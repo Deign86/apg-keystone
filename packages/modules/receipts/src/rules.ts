@@ -1,6 +1,6 @@
 import {
   count, earlier, isISODate, isJsonObject, jsonNumber, jsonObjects, jsonText, KeystoneError, lineDraft, lineDraftOf, lineItemsOf, linesBlank, linesFromDraft,
-  logged, moduleData, nextNumber, parseAmount, peso, rememberedLines, sumCentavos, thisYear, toCentavos, toPesos, today, withModuleData,
+  logged, moduleData, nextNumber, parseAmount, peso, rememberedLines, signerOf, sumCentavos, thisYear, toCentavos, toPesos, today, withModuleData,
   type Centavos, type Change, type Ctx, type Editing, type ISODate, type LineDraft, type LineItem, type RememberedLine, type TerminalState,
 } from '@keystone/core';
 
@@ -93,7 +93,7 @@ export function newReceipt(s: TerminalState, ctx: Ctx): ReceiptDraft {
   return {
     no: nextReceiptNo(s, ctx), date: today(ctx), transaction: '', reference: '', payor: '', company: '', contact: '', email: '',
     lines: [lineDraft()], mode: 'Cash', paymentRef: '', channel: '', check: '', checkDate: '', remarks: '',
-    receivedBy: ctx.who?.name ?? last?.receivedBy ?? '', position: last?.position ?? '', receivedOn: today(ctx),
+    receivedBy: signerOf(ctx) ?? last?.receivedBy ?? '', position: last?.position ?? '', receivedOn: today(ctx),
   };
 }
 

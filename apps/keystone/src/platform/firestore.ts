@@ -1,5 +1,5 @@
 import {
-  COLLECTIONS, isOwner, jsonText, LIVE_REREAD_MS, NOT_YOUR_OWN_ACCOUNT, ONLY_OWNER_MAKES, MEMBER_FIELD, ONLY_OWNER_REMOVES, onlyOwnerGrants, payoutAccountOf, sentenceOf,
+  COLLECTIONS, isOwner, jsonText, LIVE_REREAD_MS, NOT_YOUR_OWN_ACCOUNT, ONLY_OWNER_MAKES, MEMBER_FIELD, ONLY_OWNER_LINKS, ONLY_OWNER_REMOVES, onlyOwnerGrants, payoutAccountOf, sentenceOf,
   type Accounts, type DocumentChanges, type DocumentLayout, type JsonObject, type JsonValue, type Member, type MemberAccount, type MemberGrant,
   type StateDocument,
 } from '@keystone/core';
@@ -21,7 +21,7 @@ import { grantsHeld, grantToWrite } from './grants';
 // has a Firebase project (VITE_FIREBASE_*), so the SDK never reaches a build without one.
 //
 //   keystone/apg                  { status: 'ready', by, at }: the records have been started, by an owner (docs/adr/0018)
-//   keystone/apg/members/{uid}    { role: 'owner' | 'staff', name, email, bank?, …a yes-or-no field per grant }: who may open
+//   keystone/apg/members/{uid}    { role: 'owner' | 'staff', name, email, bank?, signatory?, …a yes-or-no field per grant }: who may open
 //                                 them (firestore.rules), and what a connected system lets the CEO give them (docs/adr/0030)
 //   keystone/apg/{dir|cv|bs|ids|log|ext}/{id}   { pos, body }: one record each (StateDocument)
 //   keystone/apg/company/details  { pos, body }: the company's details, which only an owner writes (docs/adr/0018)
@@ -292,10 +292,11 @@ export function openFirebase(
 
         return found.docs.map((d): MemberAccount => {
           const email = jsonText(d.get(MEMBER_FIELD.email));
+          const signatory = jsonText(d.get(MEMBER_FIELD.signatory));
 
           return {
             uid: d.id, name: jsonText(d.get(MEMBER_FIELD.name)) || email || 'A member', role: d.get(MEMBER_FIELD.role) === 'owner' ? 'owner' : 'staff', email,
-            grants: grantsHeld(grants, (field) => d.get(field) === true),
+            grants: grantsHeld(grants, (field) => d.get(field) === true), ...(signatory && { signatory }),
           };
         });
       } catch (e) {
@@ -388,6 +389,30 @@ export function openFirebase(
       }
     },
 
+    // The same for the signature a member links to (docs/adr/0058): their own, or an owner's to change. Null unlinks it.
+    async setSignatory(name) {
+      const uid = me();
+
+      if (!uid) throw new Error('Sign out and in again, then link your signature.');
+
+      try {
+        await updateDoc(doc(members, uid), { [MEMBER_FIELD.signatory]: name ?? deleteField() });
+      } catch (e) {
+        throw new Error(explainCloudError(e));
+      }
+    },
+
+    // firestore.rules let an owner write any member's document, so the CEO links anyone from Company Details.
+    async linkSignatory(uid, name) {
+      if (!owner) throw new Error(ONLY_OWNER_LINKS);
+
+      try {
+        await updateDoc(doc(members, uid), { [MEMBER_FIELD.signatory]: name ?? deleteField() });
+      } catch (e) {
+        throw new Error(e instanceof FirebaseError && e.code === 'permission-denied' ? ONLY_OWNER_LINKS : explainCloudError(e));
+      }
+    },
+
     // firestore.rules hold the same line: only an owner writes another member's document, and a member changes only
     // their own name, so nobody gives themselves this. Only a field a connector contributed is ever written: never
     // `role`, and nothing a part made up.
@@ -439,6 +464,9 @@ export function openFirebase(
       const bank = payoutAccountOf(found.get(MEMBER_FIELD.bank));
 
       if (bank) who.bank = bank;
+      const signatory = jsonText(found.get(MEMBER_FIELD.signatory));
+
+      if (signatory) who.signatory = signatory;
 
       owner = isOwner(who);
 

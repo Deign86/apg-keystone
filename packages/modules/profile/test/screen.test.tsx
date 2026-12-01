@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SERVICES, type Accounts, type Member } from '@keystone/core';
+import { companyOf, SERVICES, signerOf, type Accounts, type Member } from '@keystone/core';
+import { sampleState } from '@keystone/core/sample';
 import { App, buildRegistry, KeystoneStore } from '@keystone/kit';
 import { memoryPlatform } from '@keystone/kit/testing';
 import { profileModule } from '../src';
@@ -14,7 +15,7 @@ const { platform: base } = memoryPlatform();
 
 const signIn = (): Accounts => ({
   list: vi.fn(async () => []), create: vi.fn(), remove: vi.fn(async () => {}), changePassword: vi.fn(async () => {}), rename: vi.fn(async () => {}),
-  setBank: vi.fn(async () => {}),
+  setBank: vi.fn(async () => {}), setSignatory: vi.fn(async () => {}),
 });
 
 async function open(who?: Member, accounts?: Accounts) {
@@ -109,6 +110,34 @@ describe('the Profile screen', () => {
     expect(store.ctx.who?.bank).toEqual(bank);
     expect(store.state.log[0].text).toBe('Deign Lazaro saved their bank account.');
     expect(within(form).getByText('Saved with your sign-in.')).toBeInTheDocument();
+  });
+
+  it('links whoever is signed in to their signature on Company Details, which they then sign with (docs/adr/0058)', async () => {
+    const accounts = signIn();
+    const signed = { ...sampleState(), company: { ...companyOf(sampleState()), signatures: { 'DEIGN B. LAZARO': 'data:image/png;base64,iVBORw0KGgo=' } } };
+    const store = await KeystoneStore.open({ ...memoryPlatform(JSON.stringify(signed)).platform, who: owner, provides: { [SERVICES.accounts]: accounts } });
+
+    window.location.hash = '#profile';
+    render(<App store={store} registry={buildRegistry([profileModule], [])} />);
+    await act(async () => {});
+    const form = screen.getByRole('form', { name: 'Your signature' });
+
+    expect(within(form).getByText('Not linked yet.')).toBeInTheDocument();
+    fireEvent.click(within(form).getByRole('combobox', { name: 'Signature' }));
+    await act(async () => {});
+    const option = await screen.findByRole('option', { name: 'DEIGN B. LAZARO' });
+    fireEvent.pointerDown(option);
+    fireEvent.click(option);
+    await act(async () => {});
+    expect(within(form).getByRole('img', { name: 'Signature of DEIGN B. LAZARO' })).toBeInTheDocument();
+
+    fireEvent.click(within(form).getByRole('button', { name: 'Link signature' }));
+    await act(async () => {});
+    expect(accounts.setSignatory).toHaveBeenCalledWith('DEIGN B. LAZARO');
+    expect(store.ctx.who?.signatory).toBe('DEIGN B. LAZARO');
+    expect(signerOf(store.ctx)).toBe('DEIGN B. LAZARO');
+    expect(store.state.log[0].text).toBe('Deign Lazaro linked their sign-in to the signature of DEIGN B. LAZARO.');
+    expect(within(form).getByText('Linked to DEIGN B. LAZARO.')).toBeInTheDocument();
   });
 
   it('with nobody signed in, says there is no profile', async () => {

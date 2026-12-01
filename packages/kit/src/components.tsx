@@ -1,7 +1,7 @@
 import { Button, CellInput, EmptyState, Field, FieldMarks, FieldRow, Panel, SectionLabel, SelectInput, Tag, TextInput, cn, useConfirm, type Refusal } from '@keystone/ui';
 import { Pin, X } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type FormEvent, type KeyboardEvent as KeyEvent, type ReactNode } from 'react';
-import { companyOf, lineDraft, SERVICES, shortDate, signatoryNames, signedNames, withLineDesc, type BankAccount, type Connector, type LineDraft, type LinePricing, type LogEntry, type RememberedLine } from '@keystone/core';
+import { companyOf, lineDraft, SERVICES, shortDate, signatoryNames, signedNames, signerOf, withLineDesc, type BankAccount, type Connector, type LineDraft, type LinePricing, type LogEntry, type RememberedLine } from '@keystone/core';
 import { useChangedElsewhere, useConnectorUpdate, useDraft, useKeystone, useModuleApp, useOpenConnector, type HeldRecord } from './context';
 import { MARKS } from './paper';
 import { ActivePart, FILLS } from './parts';
@@ -304,7 +304,7 @@ export function SignatoryPicker({ label, value, onChange, names = [], hint, anyo
   const [focused, setFocused] = useState(false);
   const d = companyOf(state);
   const signed = anyone ? [] : signedNames(d);
-  const listed = signed.length ? signed : signatoryNames(state, [d.preparedBy, d.checkedBy, d.approvedBy, d.signatory, ctx.who?.name ?? '', ...names]);
+  const listed = signed.length ? signed : signatoryNames(state, [d.preparedBy, d.checkedBy, d.approvedBy, d.signatory, signerOf(ctx) ?? '', ...names]);
   // A name shows as the choice it matches, whatever its capitals: a voucher keeps names in capitals.
   const match = listed.find((n) => n.toUpperCase() === value.trim().toUpperCase());
   const options = [...(value.trim() && !match ? [value] : []), ...listed];

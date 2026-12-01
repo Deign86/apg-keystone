@@ -333,6 +333,25 @@ test('firestore.rules let a member change their own name, and nothing else of th
   expect(await field('members', owner.uid, 'name')).toBe('Mark Reyes');
 });
 
+test('firestore.rules let a member link their own sign-in to a signature, and the CEO link anyone\'s (docs/adr/0058)', async () => {
+  const owner = await makeAccount('owner', 'Mark Reyes');
+  const hr = await makeAccount('staff', 'Ana Cruz');
+  const it = await makeAccount('staff', 'Paolo Santos');
+  const [ownerToken, hrToken, itToken] = await Promise.all([owner, hr, it].map(idToken));
+
+  expect(await setMemberFieldAs(hrToken, hr.uid, 'signatory', 'ANA M. CRUZ')).toBe(200);
+  expect(await field('members', hr.uid, 'signatory')).toBe('ANA M. CRUZ');
+
+  // Never someone else's, never blank or too long.
+  expect(await setMemberFieldAs(itToken, hr.uid, 'signatory', 'PAOLO SANTOS')).toBe(403);
+  expect(await setMemberFieldAs(hrToken, hr.uid, 'signatory', '')).toBe(403);
+  expect(await setMemberFieldAs(hrToken, hr.uid, 'signatory', 'A'.repeat(81))).toBe(403);
+
+  // The CEO links anyone, from Company Details.
+  expect(await setMemberFieldAs(ownerToken, it.uid, 'signatory', 'PAOLO R. SANTOS')).toBe(200);
+  expect(await field('members', it.uid, 'signatory')).toBe('PAOLO R. SANTOS');
+});
+
 test('firestore.rules let only the CEO remove a member', async () => {
   const owner = await makeAccount('owner', 'Mark Reyes');
   const hr = await makeAccount('staff', 'Ana Cruz');

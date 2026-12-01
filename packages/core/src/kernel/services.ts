@@ -105,7 +105,7 @@ export interface EmployeeAttendance {
 
 /** Resizing a signature from a paper, by the rules Company Details keeps signatures by. */
 export interface SignatureSizes {
-  /** Whether whoever is signed in may resize signatures: the CEO, or anyone on a computer nobody signs in on. */
+  /** Whether whoever is signed in may resize and move signatures: any member, staff too (docs/adr/0045). */
   canResize(ctx: Ctx): boolean;
   /** Draws whoever is named's signature at `size` of the standard height, on every paper; 1 is the standard. */
   resize(state: TerminalState, name: string, size: number, ctx: Ctx): Change<CompanyDetails>;
@@ -177,6 +177,16 @@ export interface Accounts {
    * change it; their requests for funds by transfer start with it. Absent where it cannot be kept.
    */
   setBank?(bank: PayoutAccount | null): Promise<void>;
+  /**
+   * Links the member signed in to the signature Company Details keeps under `name`, or with null unlinks them
+   * (docs/adr/0058). What they request, prepare or approve is then signed with that name. Absent where it cannot be kept.
+   */
+  setSignatory?(name: string | null): Promise<void>;
+  /**
+   * Links any member to the signature Company Details keeps under `name`, or with null unlinks them (docs/adr/0058): the
+   * CEO's, from Company Details. Only an owner may. Absent where it cannot be kept.
+   */
+  linkSignatory?(uid: string, name: string | null): Promise<void>;
   /**
    * Gives a staff member something a connected system lets the CEO give (`MemberGrant.field`), or takes it back
    * (docs/adr/0030). Only an owner may, and only a field a connector contributed. Absent where it cannot be kept.

@@ -1,4 +1,4 @@
-import { CLOUD_LAYOUT, KeystoneError, logged, type Change, type Ctx, type Member, type PayoutAccount, type TerminalState } from '@keystone/core';
+import { CLOUD_LAYOUT, companyOf, KeystoneError, logged, signatureKey, signatureOf, type Change, type Ctx, type Member, type PayoutAccount, type TerminalState } from '@keystone/core';
 
 // Your own profile (docs/adr/0020): the name Keystone shows for whoever is signed in, in the rail, as who prepared a
 // voucher or asked for funds, and in the activity log. The name lives with the sign-in (core's `accounts` service); these rules
@@ -70,5 +70,36 @@ export function nameChanged(s: TerminalState, from: string, to: string, ctx: Ctx
     state: logged(s, TAG, `${from} changed their name to ${to}.`, ctx),
     record: { ...ctx.who, name: to },
     message: `Keystone shows you as ${to} from now on.`,
+  };
+}
+
+// ---------- your signature (docs/adr/0058) ----------
+
+/**
+ * The name of the signature to link to, as Company Details keeps it, or the sentence saying what to fix. Only a
+ * signature Company Details keeps can be linked: the CEO adds them there.
+ */
+export function checkSignatory(name: string, s: TerminalState, ctx: Ctx): string {
+  if (!ctx.who) throw new KeystoneError(NO_SIGN_IN);
+  const key = signatureKey(name);
+
+  if (!key) throw new KeystoneError('Choose your signature.', 'signatory');
+
+  if (!signatureOf(companyOf(s), key)) throw new KeystoneError(`Company Details keeps no signature for ${key}. Ask the CEO to add it there first.`, 'signatory');
+
+  if (key === ctx.who.signatory) throw new KeystoneError('Your sign-in is already linked to that signature.', 'signatory');
+
+  return key;
+}
+
+/** Logs that the member signed in linked their sign-in to the signature kept under `name`, or with null unlinked it. */
+export function signatoryChanged(s: TerminalState, name: string | null, ctx: Ctx): Change<Member> {
+  if (!ctx.who) throw new KeystoneError(NO_SIGN_IN);
+  const { signatory: _old, ...who } = ctx.who;
+
+  return {
+    state: logged(s, TAG, name ? `${ctx.who.name} linked their sign-in to the signature of ${name}.` : `${ctx.who.name} unlinked their signature.`, ctx),
+    record: name ? { ...who, signatory: name } : who,
+    message: name ? `What you request, prepare or approve is signed as ${name} from now on.` : `What you sign is signed as ${who.name} from now on.`,
   };
 }

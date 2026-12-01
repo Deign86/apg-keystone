@@ -48,10 +48,10 @@ export interface MemberGrant {
 }
 
 /** What a member document already holds; a grant is never kept under one of these. */
-export const MEMBER_FIELDS = ['role', 'name', 'email', 'bank'] as const;
+export const MEMBER_FIELDS = ['role', 'name', 'email', 'bank', 'signatory'] as const;
 
 /** The same names to write by, so the platform spells none of them: `MEMBER_FIELD.role`. */
-export const MEMBER_FIELD = { role: MEMBER_FIELDS[0], name: MEMBER_FIELDS[1], email: MEMBER_FIELDS[2], bank: MEMBER_FIELDS[3] } as const;
+export const MEMBER_FIELD = { role: MEMBER_FIELDS[0], name: MEMBER_FIELDS[1], email: MEMBER_FIELDS[2], bank: MEMBER_FIELDS[3], signatory: MEMBER_FIELDS[4] } as const;
 
 /**
  * A member's bank account as their member document holds it (docs/adr/0052), read leniently: absent unless it names at
@@ -79,6 +79,7 @@ export function grantProblem(g: MemberGrant): string | null {
 
 export const ONLY_OWNER_MAKES = 'Only the CEO makes accounts.';
 export const ONLY_OWNER_REMOVES = 'Only the CEO removes accounts.';
+export const ONLY_OWNER_LINKS = 'Only the CEO links accounts to signatures.';
 export const NOT_YOUR_OWN_ACCOUNT = 'You cannot remove your own account.';
 export const CANNOT_KEEP_GRANT = 'This Keystone cannot keep that.';
 

@@ -153,8 +153,10 @@ test('lists the expenses to be paid back by transfer, and previews the fund tran
   await expect(paper).toContainText('COURIER FOR PAYROLL DOCUMENTS ₱480.00');
   await expect(paper).toContainText('Three Thousand Seven Hundred Thirty Pesos and 75/100 Only');
   await expect(paper).toContainText('Not approved yet: this request waits for the CEO\'s decision.');
-  // Three sign it: who asked, who checks (Company Details' checker until another is picked), and the CEO.
-  await expect(paper).toContainText(/Ana Cruz\s*Requested by\s*Accounting\s*Checked by\s*Approved by/i);
+  // Three sign it: who asked, who checks and who approves (Company Details' checker and approver until others are
+  // picked). The approver prints, unsigned, while the request waits (docs/adr/0058).
+  await expect(form.getByRole('combobox', 'Approved by')).toHaveText('CEO');
+  await expect(paper).toContainText(/Ana Cruz\s*Requested by\s*Accounting\s*Checked by\s*CEO\s*Approved by/i);
   await expect(form.getByRole('button', 'Export PDF')).toBeHidden();
   // Money is signed for by hand: e-signatures print only when ticked, and the choice is kept (docs/adr/0051).
   const eSign = form.getByRole('checkbox', 'Show e-signatures on the fund transfer request (leave unticked to sign by hand)');

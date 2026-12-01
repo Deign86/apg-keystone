@@ -11,19 +11,25 @@ or asked for funds, and in the activity log. First under Settings on the rail, b
   - **Your bank account** (docs/adr/0052): bank, branch, account name and account number, with **Save bank account**
     and **Remove…**. Requests for Funds starts a transfer with it. Shown when the `accounts` service can keep it
     (`setBank`).
+  - **Your signature** (docs/adr/0058): the signatures Company Details keeps, the one picked shown, with **Link
+    signature** and **Unlink…**. What the member requests, prepares or approves is then signed with its name (core's
+    `signerOf`). Shown when the `accounts` service can keep it (`setSignatory`).
   - **Records kept on this computer:** nobody signs in, so the screen says there is no profile to change.
 - `src/rules.ts`: its rules, tested in `test/rules.test.ts`:
   - a new name is kept on one line with single spaces, needs at least one character and at most 80, and differs from
     the name now shown (`checkName`), and a refusal names the name field, which the form marks;
   - the log line names the old name and the new (`nameChanged`);
   - a bank account needs a bank, an account name and a number with a digit, each short text, and a refusal names its
-    field (`checkBank`); the log says it was saved or removed, never the bank or the number (`bankChanged`).
+    field (`checkBank`); the log says it was saved or removed, never the bank or the number (`bankChanged`);
+  - a signature is linked only when Company Details keeps one under that name (`checkSignatory`), and the log says it
+    was linked or unlinked (`signatoryChanged`).
 - The screen against a stand-in sign-in is tested in `test/screen.test.tsx`.
 
 The name is not in the saved state. It lives with the sign-in, in the member document (`keystone/apg/members/{uid}`:
-`name`, and `bank`), which the platform offers to change as the `accounts` service's `rename` and `setBank` when the build keeps its records in the cloud;
-the app's `platform/firestore.ts` writes it. `firestore.rules` let a member change their own name and their own bank
-account, and nothing else of their member document. The kit then shows the member under the new name: it moves `ctx.who` when `rename` succeeds.
+`name`, `bank` and `signatory`), which the platform offers to change as the `accounts` service's `rename`, `setBank`
+and `setSignatory` when the build keeps its records in the cloud; the app's `platform/firestore.ts` writes it.
+`firestore.rules` let a member change their own name, their own bank account and their own linked signature, and
+nothing else of their member document. The kit then shows the member under the new name: it moves `ctx.who` when `rename` succeeds.
 
 ## Contributes
 - **Activity:** log tag `PROF` (filter "Profile"): each name changed.

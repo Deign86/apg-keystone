@@ -90,6 +90,28 @@ function offeredBy(store: KeystoneStore): ServiceProviders {
           store.ctx = { ...store.ctx, who: bank ? { ...who, bank: { ...bank } } : who };
         },
       }),
+      // And the signature they linked, so what they sign next carries its name (docs/adr/0058).
+      ...(accounts.setSignatory && {
+        setSignatory: async (name) => {
+          await accounts.setSignatory?.(name);
+
+          if (!store.ctx.who) return;
+          const { signatory: _old, ...who } = store.ctx.who;
+
+          store.ctx = { ...store.ctx, who: name ? { ...who, signatory: name } : who };
+        },
+      }),
+      // The CEO linking their own account from Company Details moves it the same way.
+      ...(accounts.linkSignatory && {
+        linkSignatory: async (uid, name) => {
+          await accounts.linkSignatory?.(uid, name);
+
+          if (store.ctx.who?.uid !== uid) return;
+          const { signatory: _old, ...who } = store.ctx.who;
+
+          store.ctx = { ...store.ctx, who: name ? { ...who, signatory: name } : who };
+        },
+      }),
     },
   };
 }

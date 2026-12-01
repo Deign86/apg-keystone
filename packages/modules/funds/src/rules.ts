@@ -1,6 +1,6 @@
 import {
   addDays, changeEach, companyOf, count, earlier, rememberedLines, type RememberedLine, isISODate, isJsonObject, isOwner, jsonNumber, jsonObjects, jsonText, KeystoneError, lineDraft, lineDraftOf, linesBlank, linesFromDraft, logged,
-  moduleData, nameOf, newestFirst, nextNumber, parseAmount, payees, peso, recordOf, shortDate, stamp, sumCentavos, thisYear,
+  moduleData, nameOf, newestFirst, nextNumber, parseAmount, payees, peso, recordOf, shortDate, signerOf, stamp, sumCentavos, thisYear,
   toCentavos, toPesos, today, withModuleData, type Centavos, type Change, type Ctx, type Editing, type Figure, type Finding,
   type ISODate, type JsonObject, type JsonValue, type LineDraft, type RecordDocuments, type Reference, type TerminalState, type Tone,
   type VoucherDrafts, type WaitingItem,
@@ -108,6 +108,11 @@ export type FundsRequest = {
   requester: string;
   /** Who checks it before the CEO decides, by name, signing the fund transfer request between the two. Optional. */
   checked?: string;
+  /**
+   * Who is to approve it, by name, as picked on the form: the fund transfer request prints it on its Approved by line
+   * until the CEO decides, and then the name of the CEO who did. Optional.
+   */
+  approved?: string;
   /** Who asked, when they were signed in to the cloud: only they and the CEO may read it there. */
   uid?: string;
   status: RequestStatus;
@@ -185,6 +190,8 @@ export function dataOf(s: TerminalState): FundsData {
     if (jsonText(r.paid)) request.paid = jsonText(r.paid);
 
     if (jsonText(r.checked)) request.checked = jsonText(r.checked);
+
+    if (jsonText(r.approved)) request.approved = jsonText(r.approved);
 
     return request;
   });
@@ -283,6 +290,8 @@ export interface RequestDraft extends Editing {
   requester: string;
   /** Who checks it, picked as a voucher's signatories are. */
   checked: string;
+  /** Who is to approve it, picked the same way. */
+  approved: string;
 }
 
 const NO_ACCOUNT: TransferAccount = { bank: '', branch: '', name: '', number: '' };
@@ -300,9 +309,11 @@ export function newRequest(s: TerminalState, ctx: Ctx): RequestDraft {
   return {
     purpose: '', lines: [lineDraft()], pay: mine[0]?.pay ?? 'transfer',
     payee: mine.find((r) => r.pay === 'check' && recordOf(s, r.payee))?.payee ?? payees(s)[0]?.code ?? '',
-    account: account ? { ...account } : { ...NO_ACCOUNT }, when: ASAP, by: '', requester: ctx.who?.name ?? '',
-    // Checked by whoever checked this person's last request, or Company Details' checker before their first.
+    account: account ? { ...account } : { ...NO_ACCOUNT }, when: ASAP, by: '', requester: signerOf(ctx) ?? '',
+    // Checked by whoever checked this person's last request, or Company Details' checker before their first; approved
+    // the same way, by Company Details' approver.
     checked: mine.find((r) => r.checked)?.checked ?? companyOf(s).checkedBy ?? '',
+    approved: mine.find((r) => r.approved)?.approved ?? companyOf(s).approvedBy ?? '',
   };
 }
 
@@ -330,7 +341,7 @@ export function requestDraftFrom(s: TerminalState, ctx: Ctx, saved: Partial<Requ
 export const requestDraftOf = (r: FundsRequest): RequestDraft => ({
   editing: r.no, purpose: r.purpose, lines: expensesOf(r).map(lineDraftOf), pay: r.pay, payee: r.payee,
   account: r.account ? { ...r.account } : { ...NO_ACCOUNT }, when: r.settle === ASAP ? ASAP : 'date', by: r.settle === ASAP ? '' : r.settle,
-  requester: r.requester, checked: r.checked ?? '',
+  requester: r.requester, checked: r.checked ?? '', approved: r.approved ?? '',
 });
 
 /**
@@ -385,8 +396,8 @@ export function requestPreview(s: TerminalState, d: RequestDraft, ctx: Ctx): Fun
   return {
     no: saved?.no ?? nextRequestNo(s, ctx), date: saved?.date ?? today(ctx), purpose: d.purpose.trim(), lines,
     amount: toPesos(sumCentavos(lines, (l) => toCentavos(l.amt))), pay: d.pay, account: { ...d.account }, payee: d.payee,
-    settle: d.when === 'date' ? d.by : ASAP, requester: ctx.who?.name ?? d.requester.trim(), status: saved?.status ?? 'For Approval',
-    ...(d.checked.trim() && { checked: d.checked.trim() }),
+    settle: d.when === 'date' ? d.by : ASAP, requester: signerOf(ctx) ?? d.requester.trim(), status: saved?.status ?? 'For Approval',
+    ...(d.checked.trim() && { checked: d.checked.trim() }), ...(d.approved.trim() && { approved: d.approved.trim() }),
   };
 }
 
@@ -397,7 +408,7 @@ export function requestPreview(s: TerminalState, d: RequestDraft, ctx: Ctx): Fun
  */
 export function fileRequest(s: TerminalState, d: RequestDraft, ctx: Ctx): Change<FundsRequest> {
   const purpose = d.purpose.trim();
-  const requester = ctx.who?.name ?? d.requester.trim();
+  const requester = signerOf(ctx) ?? d.requester.trim();
 
   if (!purpose) throw new KeystoneError('Say what the money is for.', 'purpose');
   const lines = expensesTyped(d.lines);
@@ -415,14 +426,15 @@ export function fileRequest(s: TerminalState, d: RequestDraft, ctx: Ctx): Change
   const amount = toPesos(sumCentavos(lines, (l) => toCentavos(l.amt)));
   // A transfer names no payee and a check no account, so a request switched from one to the other keeps neither.
   const checked = d.checked.trim();
-  const fields = { purpose, lines, amount, pay: d.pay, payee: account ? '' : d.payee, settle: d.when === ASAP ? ASAP : d.by, ...(account && { account }), ...(checked && { checked }) };
+  const approved = d.approved.trim();
+  const fields = { purpose, lines, amount, pay: d.pay, payee: account ? '' : d.payee, settle: d.when === ASAP ? ASAP : d.by, ...(account && { account }), ...(checked && { checked }), ...(approved && { approved }) };
   const original = d.editing ? data.requests.find((r) => r.no === d.editing) : undefined;
 
   if (original) {
     const lock = requestLock(original, ctx);
 
     if (lock) throw new KeystoneError(lock);
-    const { account: _before, checked: _was, ...kept } = original;
+    const { account: _before, checked: _was, approved: _named, ...kept } = original;
     // Signed in, the requester stays the member who filed it; on a computer with no sign-in, the name typed is theirs.
     const updated: FundsRequest = { ...kept, ...fields, ...(!ctx.who && { requester }) };
 
@@ -514,7 +526,8 @@ export function decideRequest(s: TerminalState, no: string, verdict: Verdict, no
 
   if (r.status !== 'For Approval') throw new KeystoneError(`${no} is already ${r.status.toLowerCase()}.`);
 
-  const decision: Decision = { by: who.name, uid: who.uid, at: stamp(ctx.now()) };
+  // Decided as the CEO signs, with the signature they linked on Profile (docs/adr/0058).
+  const decision: Decision = { by: signerOf(ctx) ?? who.name, uid: who.uid, at: stamp(ctx.now()) };
 
   if (note.trim()) decision.note = note.trim();
   let updated: FundsRequest = { ...r, status: verdict, decision };

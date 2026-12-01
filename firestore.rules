@@ -3,9 +3,10 @@ rules_version = '2';
 // Who may read and change Keystone's records in Firestore (docs/adr/0009). Deploy with `firebase deploy --only firestore:rules`.
 //
 //   keystone/{company}                   the records have been started: { status: 'ready', by, at } (docs/adr/0018)
-//   keystone/{company}/members/{uid}     who may open the records: { role: 'owner' | 'staff', name, email, bank? }
+//   keystone/{company}/members/{uid}     who may open the records: { role: 'owner' | 'staff', name, email, bank?, signatory? }
 //   keystone/{company}/{list}/{id}       one record each: { pos, body } (list is dir, cv, bs, ids, log or ext)
 //   keystone/{company}/company/details   the company's details: { pos, body } (docs/adr/0018)
+//   keystone/{company}/company/layout    the sizes and places of its signatures: { pos, body } (docs/adr/0045)
 //   keystone/{company}/rf/{no}           a request for funds: { pos, body, status, uid, decision } (docs/adr/0011)
 //   keystone/{company}/idreg/{no}        an issued employee ID, named by its number: { id, year, seq, name, …, kind, by } (docs/adr/0025)
 //   keystone/{company}/idreg/{no}/replacements/{at}   a replacement card for that number (docs/adr/0025)
@@ -15,12 +16,14 @@ rules_version = '2';
 //
 // The records are only ever what members save here: an owner starts them empty, and Keystone copies nothing in from a
 // computer. Only an owner starts them and changes the company's details, which every document prints (payment
-// instructions name the account clients pay into), so no other member can change where money goes.
+// instructions name the account clients pay into), so no other member can change where money goes. Any member sizes
+// and places the signatures, which are kept apart from the details for that (docs/adr/0045).
 //
 // Only members can read or write anything. Only an owner adds, changes or removes members: Keystone's User Accounts
 // screen makes and removes staff members (docs/adr/0014, 0015), and the first owner is added by hand in the Firebase
 // console (docs/FIREBASE.md). A sign-in nobody made a member, or whose member was removed, opens nothing. A member
-// changes only their own name (Profile, docs/adr/0020) and their own bank account (docs/adr/0052), never their role.
+// changes only their own name (Profile, docs/adr/0020), their own bank account (docs/adr/0052) and the signature their
+// sign-in is linked to (docs/adr/0058), never their role.
 //
 // The register of issued employee IDs is written by the Alpha Premier ID Maker (Deign86/apg-id-creator), not by
 // Keystone. A member reads it and adds to it, as themselves; nobody changes or removes an issued ID from an app, so a
@@ -137,6 +140,11 @@ service cloud.firestore {
         allow update: if member(company) && uid == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bank'])
           && (!('bank' in request.resource.data) || payoutAccount(request.resource.data.bank));
+        // And links their own sign-in to a signature Company Details keeps, by its name, or unlinks it (docs/adr/0058).
+        allow update: if member(company) && uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['signatory'])
+          && (!('signatory' in request.resource.data) || (request.resource.data.signatory is string
+            && request.resource.data.signatory.size() > 0 && request.resource.data.signatory.size() <= 80));
       }
 
       // A kiosk's account (docs/adr/0026). Only an owner lists, renames or removes one; a device sees only its own.
@@ -161,8 +169,11 @@ service cloud.firestore {
       match /company/{id} {
         allow read: if member(company);
         allow create, update: if owner(company) && id == 'details' && record();
-        // An owner restoring a backup made before there were company details.
-        allow delete: if owner(company);
+        // The sizes and places of the signatures, which any member changes where a paper shows them (docs/adr/0045).
+        // Keystone reads back only sizes and places in range, whatever else this holds.
+        allow create, update: if member(company) && id == 'layout' && record();
+        // An owner restoring a backup made before there were company details; any member, sizes left with no details.
+        allow delete: if owner(company) || (member(company) && id == 'layout');
       }
 
       // An owner may write any request (deciding it, moving the records in, restoring a backup). Anyone else files one as

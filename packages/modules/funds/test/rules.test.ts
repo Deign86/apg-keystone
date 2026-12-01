@@ -74,7 +74,7 @@ describe('filing a request', () => {
     const r = fileRequest(state(), { ...ask(), requester: 'Someone else' }, at(hr));
     expect(r.record).toEqual({
       no: 'RF-2026-0001', date: '2026-11-02', purpose: 'Christmas party: venue deposit', lines: [{ desc: 'Venue deposit', amt: 48000 }], amount: 48000,
-      pay: 'check', payee: 'V-002', settle: 'ASAP', requester: 'Ana Cruz', uid: 'hr-1', status: 'For Approval', checked: 'Accounting',
+      pay: 'check', payee: 'V-002', settle: 'ASAP', requester: 'Ana Cruz', uid: 'hr-1', status: 'For Approval', checked: 'Accounting', approved: 'CEO',
     });
     expect(r.message).toBe('RF-2026-0001 sent to the CEO for approval.');
     expect(r.state.log[0]).toEqual({ when: '2026-11-02 10:00', mod: 'RF', text: 'RF-2026-0001 filed by Ana Cruz.', by: 'Ana Cruz' });
@@ -126,7 +126,7 @@ describe('a request paid by transfer', () => {
     expect(r.record).toEqual({
       no: 'RF-2026-0001', date: '2026-11-02', purpose: 'Revolving fund, Nov 1 to 15',
       lines: [{ desc: 'Pantry groceries', amt: 3250.75 }, { desc: 'Courier for payroll documents', amt: 480 }], amount: 3730.75,
-      pay: 'transfer', account: fund, payee: '', settle: 'ASAP', requester: 'Ana Cruz', uid: 'hr-1', status: 'For Approval', checked: 'Accounting',
+      pay: 'transfer', account: fund, payee: '', settle: 'ASAP', requester: 'Ana Cruz', uid: 'hr-1', status: 'For Approval', checked: 'Accounting', approved: 'CEO',
     });
     // The log, which everyone reads, still names only the request and who filed it.
     expect(r.state.log[0].text).toBe('RF-2026-0001 filed by Ana Cruz.');
@@ -303,6 +303,39 @@ describe('who checks a request', () => {
     expect(newRequest(r.state, at(hr)).checked).toBe('Liza Ramos');
     // Left blank, the request keeps none.
     expect(fileRequest(state(), { ...ask(), checked: ' ' }, at(hr)).record).not.toHaveProperty('checked');
+  });
+});
+
+describe('who approves a request', () => {
+  it('is picked on the form, kept, and starts each next request as that person\'s last, or Company Details\' approver', () => {
+    expect(newRequest(state(), at(hr)).approved).toBe('CEO');
+    const r = fileRequest(state(), { ...ask(), approved: '  Mark Reyes ' }, at(hr));
+    expect(r.record.approved).toBe('Mark Reyes');
+    expect(requestDraftOf(r.record).approved).toBe('Mark Reyes');
+    expect(newRequest(r.state, at(hr)).approved).toBe('Mark Reyes');
+    expect(requestPreview(state(), { ...ask(), approved: 'Mark Reyes' }, at(hr)).approved).toBe('Mark Reyes');
+    // Left blank, the request keeps none.
+    expect(fileRequest(state(), { ...ask(), approved: ' ' }, at(hr)).record).not.toHaveProperty('approved');
+  });
+});
+
+describe('a requester whose sign-in is linked to a signature (docs/adr/0058)', () => {
+  const linked: Member = { ...hr, signatory: 'ANA M. CRUZ' };
+
+  it('asks, and is shown on the paper, as the signature\'s name', () => {
+    expect(newRequest(state(), at(linked)).requester).toBe('ANA M. CRUZ');
+    expect(requestPreview(state(), ask(), at(linked)).requester).toBe('ANA M. CRUZ');
+    const r = fileRequest(state(), ask(), at(linked));
+    expect(r.record.requester).toBe('ANA M. CRUZ');
+    // Still theirs by their sign-in, not by the name.
+    expect(r.record.uid).toBe('hr-1');
+    expect(requestLock(r.record, at(hr))).toBeNull();
+  });
+
+  it('decides as the CEO\'s linked signature', () => {
+    const filed = fileRequest(state(), ask(), at(hr));
+    const decided = decideRequest(filed.state, filed.record.no, 'Approved', '', at({ ...owner, signatory: 'MARK A. REYES' }), vouchers);
+    expect(decided.record.decision?.by).toBe('MARK A. REYES');
   });
 });
 

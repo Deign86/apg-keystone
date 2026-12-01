@@ -263,11 +263,12 @@ export function Lines({ columns, lines, empty, footer, part }: { columns: LineCo
 /**
  * Who signs, side by side: a line, the name under it, the position when the document keeps one, and what they sign as.
  * With `signed` (a lookup of the signatures Company Details keeps, `signatureOf`), a signatory's signature prints above
- * their line. A signatory's `part` names their place as the part of the paper a field fills (`Fills`).
+ * their line; it is told what they sign as, so a line not yet signed for can be left blank. A signatory's `part` names
+ * their place as the part of the paper a field fills (`Fills`).
  */
 export function Signatures({ names, signed }: {
   names: [who: string, role: string, position?: string, part?: string][];
-  signed?: (who: string) => string | undefined;
+  signed?: (who: string, role: string) => string | undefined;
 }) {
   const mark = usePaperPart();
 
@@ -275,7 +276,7 @@ export function Signatures({ names, signed }: {
   return (
     <div className="mt-20 grid break-inside-avoid gap-8" style={{ gridTemplateColumns: `repeat(${names.length}, minmax(0,1fr))` }}>
       {names.map(([who, role, position, part]) => {
-        const signature = who ? signed?.(who) : undefined;
+        const signature = who ? signed?.(who, role) : undefined;
 
         return (
           <div key={role} {...mark(part)} className="relative border-t border-paper-ink pt-1 text-[11px]">

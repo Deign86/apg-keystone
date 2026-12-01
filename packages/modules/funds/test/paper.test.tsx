@@ -62,6 +62,19 @@ describe('the fund transfer request on paper', () => {
     expect(screen.queryAllByAltText(/^Signature of /)).toHaveLength(2);
   });
 
+  it('names who is to approve it while it waits, unsigned, and the CEO who did once approved', () => {
+    const signed = { ...company, signatures: { 'MARK REYES': 'data:image/png;base64,iVBORw0KGgo=' } };
+    const approvedBy = () => screen.getByText('Approved by').parentElement!;
+    const { unmount } = render(<TransferPaper request={{ ...request, status: 'For Approval', decision: undefined, approved: 'Mark Reyes' }} company={signed} eSigned />);
+
+    expect(approvedBy()).toHaveTextContent('Mark Reyes');
+    expect(screen.queryByAltText('Signature of Mark Reyes')).toBeNull();
+    unmount();
+    render(<TransferPaper request={{ ...request, approved: 'CEO' }} company={signed} eSigned />);
+    expect(approvedBy()).toHaveTextContent('Mark Reyes');
+    expect(screen.getByAltText('Signature of Mark Reyes')).toBeInTheDocument();
+  });
+
   it('lays out one still waiting, with no account and no expenses listed, the same way', () => {
     render(<TransferPaper request={{ ...request, no: 'RF-2026-0008', status: 'For Approval', decision: undefined, account: undefined, lines: [], settle: 'ASAP' }} company={company} />);
 
