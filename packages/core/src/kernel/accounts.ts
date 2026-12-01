@@ -15,8 +15,6 @@ export const isOwner = (who: Pick<Member, 'role'> | null | undefined): boolean =
 /** A member of the records in the cloud, with the email they sign in with ('' for one added by hand without it). */
 export interface MemberAccount extends Member {
   email: string;
-  /** What the CEO has given this member, by the field each is kept under (`MemberGrant.field`). */
-  grants?: readonly string[];
 }
 
 /** What the CEO gives for a new account: the person's name, their email, and the password they first sign in with. */
@@ -27,9 +25,10 @@ export interface NewAccount {
 }
 
 /**
- * Something a connected system lets the CEO give a staff member's account, which that system then reads from the
- * member (docs/adr/0030). A connector contributes it (`Connector.memberGrant`); the accounts screen and the platform
- * know only this, never the system.
+ * Something the CEO gives a staff member's account, kept as a yes-or-no field on their member document. A connected
+ * system contributes one it reads from the member (`Connector.memberGrant`, docs/adr/0030); a module, a screen that
+ * opens only for the members given it (`ModuleDef.grant`, docs/adr/0059). The accounts screen and the platform know
+ * only this, never the part.
  */
 export interface MemberGrant {
   /** The yes-or-no field kept on the member, which the connected system reads: letters only, never `role`, `name` or `email`. */
@@ -45,6 +44,11 @@ export interface MemberGrant {
     give(who: string): string;
     take(who: string): string;
   };
+  /**
+   * A screen of the member's own (docs/adr/0059): the CEO does not open it either, so it is never given to an owner.
+   * Without it, a CEO opens what the grant opens already.
+   */
+  personal?: boolean;
 }
 
 /** What a member document already holds; a grant is never kept under one of these. */

@@ -22,7 +22,8 @@ import { grantsHeld, grantToWrite } from './grants';
 //
 //   keystone/apg                  { status: 'ready', by, at }: the records have been started, by an owner (docs/adr/0018)
 //   keystone/apg/members/{uid}    { role: 'owner' | 'staff', name, email, bank?, signatory?, …a yes-or-no field per grant }: who may open
-//                                 them (firestore.rules), and what a connected system lets the CEO give them (docs/adr/0030)
+//                                 them (firestore.rules), and what the CEO gave them: what a connected system lets them do
+//                                 (docs/adr/0030), and a screen of their own (docs/adr/0059)
 //   keystone/apg/{dir|cv|bs|ids|log|ext}/{id}   { pos, body }: one record each (StateDocument)
 //   keystone/apg/company/details  { pos, body }: the company's details, which only an owner writes (docs/adr/0018)
 //   keystone/apg/{a module's own}/{id}          { pos, body, ...its checked fields }: one record each (docs/adr/0011)
@@ -101,7 +102,7 @@ function explainCloudError(cause: unknown): string {
 /**
  * The emulators, when given (config.ts › firebaseEmulators), stand in for Google's servers: the end-to-end tests'.
  * `layout` names the lists modules keep as documents of their own, so they are read and written too. `grants` are what
- * the installed connected systems let the CEO give a member (Connector.memberGrant): the only fields beside a member's
+ * the CEO may give a member (Registry.grants: Connector.memberGrant, ModuleDef.grant): the only fields beside a member's
  * own that are read from and written to a member document.
  */
 export function openFirebase(
@@ -414,8 +415,8 @@ export function openFirebase(
     },
 
     // firestore.rules hold the same line: only an owner writes another member's document, and a member changes only
-    // their own name, so nobody gives themselves this. Only a field a connector contributed is ever written: never
-    // `role`, and nothing a part made up.
+    // their own name, so nobody gives themselves this. Only a field a connector or module contributed is ever written:
+    // never `role`, and nothing a part made up.
     async setGrant(uid, field, on) {
       const grant = grantToWrite(grants, field, who);
 
@@ -467,6 +468,10 @@ export function openFirebase(
       const signatory = jsonText(found.get(MEMBER_FIELD.signatory));
 
       if (signatory) who.signatory = signatory;
+      // What the CEO gave them: what a connected system lets them do, and the screens of their own (docs/adr/0059).
+      const held = grantsHeld(grants, (field) => found.get(field) === true);
+
+      if (held.length) who.grants = held;
 
       owner = isOwner(who);
 

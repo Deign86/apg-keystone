@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { refusalOf } from '@keystone/kit/testing';
 import { CLOUD_LAYOUT, lineDraft, logged, withModuleData, type Ctx, type Member, type TerminalState, type Voucher, type VoucherDrafts } from '@keystone/core';
 import {
-  dataOf, decideRefusal, decideRequest, decisionLine, deleteRefusal, deleteRequest, deleteRequests, expensesOf, fileRequest, fundsFigure, fundsFinding, fundsLine, fundsWaiting, newRequest,
+  dataOf, decideRefusal, decideRequest, fileAsk, requestStanding, decisionLine, deleteRefusal, deleteRequest, deleteRequests, expensesOf, fileRequest, fundsFigure, fundsFinding, fundsLine, fundsWaiting, newRequest,
   nextRequestNo, earlierPurposes, rememberedExpenses, paidLine, paymentStatus, payRequest, RECEIPTS_MOST, receiptsLock, REQUEST_STATUSES, requestDocuments, requestDraftFrom, requestDraftOf, requestDraftTitle, requestLock, requestPreview, transactionState, transferReady, waitingRequests, withdrawRequest, type RequestDraft,
 } from '../src/rules';
 import { sampleState } from '@keystone/core/sample';
@@ -441,5 +441,38 @@ describe('a saved draft of a request (docs/adr/0041)', () => {
 
     expect(back).toMatchObject({ purpose: 'Pantry', requester: 'Ana Cruz', account: { bank: 'BDO', branch: '', name: '', number: '' } });
     expect(back.lines.map((l) => [l.desc, l.amount])).toEqual([['Coffee', '1250']]);
+  });
+});
+
+describe('budgets asked for from another screen (the fund-requests service)', () => {
+  const party = { purpose: 'Team building (budget proposal BP-2026-0001)', lines: [{ desc: 'Venue', amt: 15000 }, { desc: 'Food', amt: 7500.5 }], requester: 'Ana Cruz' };
+
+  it('files a request For Approval, paid to the account kept on Profile, by the date asked', () => {
+    const out = fileAsk(state(), { ...party, by: '2026-11-20' }, at({ ...hr, bank: fund }));
+
+    expect(out.record).toMatchObject({
+      no: 'RF-2026-0001', purpose: party.purpose, lines: party.lines, amount: 22500.5, pay: 'transfer', account: fund, settle: '2026-11-20', requester: 'Ana Cruz', uid: 'hr-1', status: 'For Approval',
+    });
+    expect(out.message).toBe('RF-2026-0001 sent to the CEO for approval.');
+    expect(requestStanding(out.state, 'RF-2026-0001')).toEqual({ status: 'Pending', tone: 'warn' });
+  });
+
+  it('pays it as the last request was, when no account is kept on Profile', () => {
+    const s = fileRequest(state(), ask(), at(hr)).state;
+
+    expect(fileAsk(s, party, at(hr)).record).toMatchObject({ pay: 'check', payee: 'V-002', settle: 'ASAP' });
+  });
+
+  it('refuses it with nowhere to send the money, and as the form would refuse it', () => {
+    expect(refusalOf(() => fileAsk(state(), party, at(hr)))?.error).toBe('Save your bank account on Profile, or file one request by bank transfer in Requests for Funds, so the money has an account to go to.');
+    expect(refusalOf(() => fileAsk(state(), { ...party, by: '2026-10-01' }, at({ ...hr, bank: fund })))?.error).toBe('Oct 1, 2026 has passed. Choose a later date, or ASAP.');
+  });
+
+  it('says where it stands once the CEO answers, with their note', () => {
+    const filed = fileAsk(state(), party, at({ ...hr, bank: fund })).state;
+    const declined = decideRequest(filed, 'RF-2026-0001', 'Declined', 'Next quarter.', at(owner)).state;
+
+    expect(requestStanding(declined, 'RF-2026-0001')).toEqual({ status: 'Declined', tone: 'bad', note: 'Next quarter.' });
+    expect(requestStanding(declined, 'RF-2026-0099')).toBeUndefined();
   });
 });

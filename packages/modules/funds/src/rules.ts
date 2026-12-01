@@ -3,7 +3,7 @@ import {
   moduleData, nameOf, newestFirst, nextNumber, parseAmount, payees, peso, recordOf, shortDate, signerOf, stamp, sumCentavos, thisYear,
   toCentavos, toPesos, today, withModuleData, type Centavos, type Change, type Ctx, type Editing, type Figure, type Finding,
   type ISODate, type JsonObject, type JsonValue, type LineDraft, type RecordDocuments, type Reference, type TerminalState, type Tone,
-  type VoucherDrafts, type WaitingItem,
+  type FundRequests, type FundsAsk, type FundsStanding, type VoucherDrafts, type WaitingItem,
 } from '@keystone/core';
 
 // Requests for funds (docs/adr/0011, 0021): staff list the expenses they need money for, the CEO approves or
@@ -470,6 +470,38 @@ export function withdrawRequest(s: TerminalState, no: string, ctx: Ctx): Change<
     record: updated, message: `${no} withdrawn.`,
   };
 }
+
+// ---------- asked for from another screen (SERVICES.fundRequests) ----------
+
+const NO_ACCOUNT_YET = 'Save your bank account on Profile, or file one request by bank transfer in Requests for Funds, so the money has an account to go to.';
+const NO_PAYEE_YET = 'Your requests are paid by check, and the payee of your last one is not in the directory. File this one in Requests for Funds.';
+
+/**
+ * Files money asked for elsewhere (a budget proposal) as a request For Approval: its purpose, its expenses and its
+ * deadline, paid the way a new request of this person's starts in the form (`newRequest`): to the bank account they
+ * keep on Profile, or as their last request was. Refused, with the form's sentences, as the form would refuse it.
+ */
+export function fileAsk(s: TerminalState, ask: FundsAsk, ctx: Ctx): Change<FundsRequest> {
+  const fresh = newRequest(s, ctx);
+
+  if (fresh.pay === 'transfer' && (!fresh.account.bank.trim() || !fresh.account.name.trim() || !/\d/.test(fresh.account.number))) throw new KeystoneError(NO_ACCOUNT_YET);
+
+  if (fresh.pay === 'check' && !recordOf(s, fresh.payee)) throw new KeystoneError(NO_PAYEE_YET);
+
+  return fileRequest(s, { ...fresh, purpose: ask.purpose, lines: ask.lines.map(lineDraftOf), when: ask.by ? 'date' : ASAP, by: ask.by ?? '', requester: ask.requester }, ctx);
+}
+
+/** Where a request stands, as the register says it: Pending while it waits for the CEO, else its status. */
+export function requestStanding(s: TerminalState, no: string): FundsStanding | undefined {
+  const r = requestOf(s, no);
+
+  if (!r) return undefined;
+
+  return { status: r.status === 'For Approval' ? transactionState(r.status) : r.status, tone: requestTone(r.status), ...(r.decision?.note && { note: r.decision.note }) };
+}
+
+/** What this module offers the screens that plan spending: filing a request for it, and following it. */
+export const fundRequests: FundRequests = { file: fileAsk, standing: requestStanding };
 
 // ---------- deleting ----------
 

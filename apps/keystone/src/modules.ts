@@ -12,6 +12,7 @@ import { internsModule } from '@keystone/module-interns';
 import { overviewModule } from '@keystone/module-overview';
 import { payrollModule } from '@keystone/module-payroll';
 import { profileModule } from '@keystone/module-profile';
+import { proposalsModule } from '@keystone/module-proposals';
 import { receiptsModule } from '@keystone/module-receipts';
 import { soaModule } from '@keystone/module-soa';
 import { timekeepingModule } from '@keystone/module-timekeeping';
@@ -23,7 +24,7 @@ import { vouchersModule } from '@keystone/module-vouchers';
  * tile, Overview figure, finding, waiting items, log filter and services go with it.
  */
 export const builtInModules: ModuleDef[] = [
-  homeModule, overviewModule, vouchersModule, fundsModule, billingModule, soaModule, receiptsModule, directoryModule, activityModule, timekeepingModule,
+  homeModule, overviewModule, vouchersModule, fundsModule, proposalsModule, billingModule, soaModule, receiptsModule, directoryModule, activityModule, timekeepingModule,
   payrollModule, internsModule, profileModule, accountsModule, dataModule, banksModule, companyModule,
 ];
 
@@ -33,10 +34,11 @@ export const builtInModules: ModuleDef[] = [
  * Directory its clients are picked from (a statement can bill no one without it), Statements of Account for leases
  * (docs/adr/0040), Profile, where whoever is signed in changes their name (docs/adr/0020), User Accounts, where the
  * CEO makes the staff's sign-ins, and Bank Accounts and Company Details, which vouchers print from now that nothing is
- * built in (docs/adr/0018). The others show behind "Coming soon" except in a beta build (docs/adr/0017, 0019). To release
+ * built in (docs/adr/0018), Interns (docs/adr/0056), and Budget Proposals, which opens only for a member the CEO gives
+ * it to (docs/adr/0059). The others show behind "Coming soon" except in a beta build (docs/adr/0017, 0019). To release
  * one, add its id here.
  */
-export const RELEASED = ['home', 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'directory', 'profile', 'accounts', 'banks', 'company', 'interns'];
+export const RELEASED = ['home', 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'directory', 'profile', 'accounts', 'banks', 'company', 'interns', 'proposals'];
 
 /** The installed screens as this build shows them: every one in a beta build, otherwise the unreleased coming soon. */
 export function shippedModules(beta: boolean): ModuleDef[] {

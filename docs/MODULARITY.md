@@ -76,6 +76,7 @@ changes.
 | `onOpen` | | Housekeeping when Keystone opens (marking overdue or expired records) |
 | `provides` | | Services it offers other parts, by published name (see below) |
 | `documents` | | One list in its data kept in the cloud as a document per record, in a collection of its own that `firestore.rules` names, with the fields the rules check beside each body (docs/adr/0011). The registry refuses a collection that is taken. |
+| `grant` | | A screen of their own for the members the CEO gives it to in User Accounts: the yes-or-no field kept on the member and its words. Signed in, nobody else sees the screen or anything it contributes; its records' privacy is `firestore.rules`'. The registry refuses a field that is taken (docs/adr/0059). |
 
 A module reaches the rest of the app only through `useModuleApp()`: `go`, `has`, `setDraft`, `service`, `state`, `ctx`.
 Everything else it needs comes from `@keystone/core`, `@keystone/ui` and `@keystone/kit`.

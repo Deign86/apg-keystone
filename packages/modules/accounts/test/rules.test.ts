@@ -182,6 +182,15 @@ describe('who opens the attendance tracker\'s admin screens', () => {
     expect(() => grantSet(sampleState(), ceo, admin, true, asOwner)).toThrow('is the CEO');
   });
 
+  it('never gives a CEO a screen of a staff member\'s own (docs/adr/0059)', () => {
+    const own = { ...admin, label: 'Budget Proposals', opens: 'Budget Proposals', personal: true };
+
+    expect(grantRefusal(ana, own, asOwner)).toBeNull();
+    expect(grantRefusal(ceo, own, asOwner)).toBe('Mark Reyes is the CEO; Budget Proposals is given to staff.');
+    expect([grantAction(ana, own), grantTitle(ana, own)]).toEqual(['Give Budget Proposals', 'Give Ana Cruz Budget Proposals?']);
+    expect([grantAction({ ...ana, grants: [own.field] }, own), grantTitle({ ...ana, grants: [own.field] }, own)]).toEqual(['Take back Budget Proposals', 'Take Budget Proposals back from Ana Cruz?']);
+  });
+
   it('logs who was let in and who was stopped, and says so beside their role', () => {
     const s = sampleState();
     const made = grantSet(s, ana, admin, true, asOwner);

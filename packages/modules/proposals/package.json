@@ -1,0 +1,19 @@
+{
+  "name": "@keystone/module-proposals",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Budget Proposals: a staff member's own proposals for the CEO, with the purpose, plan and budget, printed, and asked for through Requests for Funds.",
+  "main": "src/index.tsx",
+  "types": "src/index.tsx",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@keystone/core": "*",
+    "@keystone/kit": "*",
+    "@keystone/ui": "*",
+    "react": "^18.3.1"
+  }
+}

@@ -125,21 +125,35 @@ export const roleLine = (m: MemberAccount, grants: readonly MemberGrant[] = []) 
 
 /**
  * Why the CEO may not change this here, or null when they may. A CEO opens everything a grant opens already, so there
- * is nothing to give or take.
+ * is nothing to give or take; a screen of a member's own (`MemberGrant.personal`, docs/adr/0059) is a staff member's.
  */
 export function grantRefusal(m: MemberAccount, g: MemberGrant, ctx: Ctx): string | null {
   if (!makesAccounts(ctx)) return onlyOwnerGrants(g);
 
-  if (isOwner(m)) return `${m.name} is the CEO, who opens ${g.opens} already.`;
+  if (isOwner(m)) return g.personal ? `${m.name} is the CEO; ${g.opens} is given to staff.` : `${m.name} is the CEO, who opens ${g.opens} already.`;
 
   return null;
 }
 
-/** The row menu's item and the question's button, giving it or taking it back: "Make <label>", "Remove as <label>". */
-export const grantAction = (m: MemberAccount, g: MemberGrant) => (hasGrant(m, g) ? `Remove as ${g.label.toLowerCase()}` : `Make ${g.label.toLowerCase()}`);
+/**
+ * The row menu's item and the question's button, giving it or taking it back: "Make <label>", "Remove as <label>"; for
+ * a screen of their own, "Give <label>", "Take back <label>".
+ */
+export function grantAction(m: MemberAccount, g: MemberGrant): string {
+  if (g.personal) return hasGrant(m, g) ? `Take back ${g.label}` : `Give ${g.label}`;
 
-/** The question's title, with the person's name: "Make <name> <as>?", "Remove <name> as <label>?". */
-export const grantTitle = (m: MemberAccount, g: MemberGrant) => (hasGrant(m, g) ? `Remove ${m.name} as ${g.label.toLowerCase()}?` : `Make ${m.name} ${g.as}?`);
+  return hasGrant(m, g) ? `Remove as ${g.label.toLowerCase()}` : `Make ${g.label.toLowerCase()}`;
+}
+
+/**
+ * The question's title, with the person's name: "Make <name> <as>?", "Remove <name> as <label>?"; for a screen of their
+ * own, "Give <name> <label>?", "Take <label> back from <name>?".
+ */
+export function grantTitle(m: MemberAccount, g: MemberGrant): string {
+  if (g.personal) return hasGrant(m, g) ? `Take ${g.label} back from ${m.name}?` : `Give ${m.name} ${g.label}?`;
+
+  return hasGrant(m, g) ? `Remove ${m.name} as ${g.label.toLowerCase()}?` : `Make ${m.name} ${g.as}?`;
+}
 
 /** What the CEO is asked before giving it, or taking it back, in the connected system's own words. */
 export const grantQuestion = (m: MemberAccount, g: MemberGrant) => (hasGrant(m, g) ? g.asks.take(named(m)) : g.asks.give(named(m)));

@@ -70,6 +70,10 @@
   (docs/adr/0041). Only its author, and the CEO's Keystone, hold it.
 - **Directory:** the payee of a request paid by check is kept (`refersTo`), marked `RF`; a new vendor is said to be
   selectable in Requests for Funds (`selects`). Every member's Keystone knows every request.
+- **Service `funds.requests`** (`SERVICES.fundRequests`, docs/adr/0059): files money asked for on another screen (a
+  budget proposal) as a request For Approval, with its purpose, expenses and deadline, paid the way a new request of
+  that person's starts (the bank account on Profile, or as their last request was), refused as the form would refuse
+  it; and says where a request stands (Pending, Approved, Paid, Declined, Withdrawn, with the CEO's note).
 
 ## Needs
 - Directory records to pay (data, not the Directory module).
