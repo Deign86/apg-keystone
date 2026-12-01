@@ -4,7 +4,7 @@ import { changeEach, companyOf, count, nameOf, payees, peso, SERVICES, shortDate
 import { Fills, FormCard, SignatoryPicker, LineEditor, printElement, SaveDraftButton, SavedDrafts, savePdf, useDraft, useKeystone, useModuleApp, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
 import {
   accountLabel, ASAP, decideRefusal, decideRequest, decides, deleteRefusal, earlierPurposes, rememberedExpenses, deleteRequest, deleteRequests, decisionLine, expensesOf, fileRequest, fundsFigure, fundsFinding,
-  fundsLine, fundsWaiting, newRequest, requestDocuments, requestDraftBlank, requestDraftFrom, requestDraftOf, requestDraftTitle, requestLock, requestOf, requestPreview, requestsNewestFirst,
+  fundRequests, fundsLine, fundsWaiting, newRequest, requestDocuments, requestDraftBlank, requestDraftFrom, requestDraftOf, requestDraftTitle, requestLock, requestOf, requestPreview, requestsNewestFirst,
   requestTone, requestTotal, paymentStatus, settleText, transactionState, transferReady, waitingRequests, withdrawRequest, type FundsRequest, type TransferAccount,
   type Verdict, ID, TAG, refersTo,
 } from './rules';
@@ -405,5 +405,6 @@ export const fundsModule: ModuleDef = {
   selects: { Vendor: 'Requests for Funds' },
   logTags: { [TAG]: 'Requests for funds' },
   documents: requestDocuments,
+  provides: { [SERVICES.fundRequests]: fundRequests },
   Screen: Funds,
 };

@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import {
-  CLOUD_LAYOUT, COLLECTIONS, DRAFT_DOCUMENTS, validateConnector, type Connector, type Ctx, type DocumentLayout, type Figure, type Finding, type MemberGrant, type RecordDocuments, type Reference,
+  CLOUD_LAYOUT, COLLECTIONS, DRAFT_DOCUMENTS, grantProblem, validateConnector, type Connector, type Ctx, type DocumentLayout, type Figure, type Finding, type Member, type MemberGrant, type RecordDocuments, type Reference,
   type RecordType, type ServiceContracts, type ServiceName, type ServiceProviders, type TerminalState, type WaitingItem,
 } from '@keystone/core';
 
@@ -75,11 +75,22 @@ export interface ModuleDef {
    * names (docs/adr/0011). Locally nothing changes: the list stays in `state.ext[id]`.
    */
   documents?: RecordDocuments;
+  /**
+   * A screen of their own for the members the CEO gives this to, in User Accounts (docs/adr/0059). Signed in, anyone
+   * else never sees it: not its rail entry, tile, figure, finding, waiting items, "New …" button or services. With
+   * nobody signed in, it opens like any other screen. Its records' privacy is firestore.rules' to keep, not this.
+   */
+  grant?: MemberGrant;
 }
 
 export interface Registry {
   modules: ModuleDef[];
   connectors: Connector[];
+  /**
+   * What the CEO may give a member: the installed connectors' (`Connector.memberGrant`, docs/adr/0033) and the
+   * installed modules' (`ModuleDef.grant`), each field once. Kept whatever screens the member signed in opens.
+   */
+  grants: MemberGrant[];
   /** Definitions that were left out, with the reason, shown on the Data screen. */
   refused: { id: string; reason: string }[];
 }
@@ -113,6 +124,8 @@ export function buildRegistry(builtIn: ModuleDef[], installed: Connector[]): Reg
 
     connectors.push(c);
   }
+
+  const grants: MemberGrant[] = connectors.flatMap((c) => c.memberGrant ?? []);
 
   const seen = new Set<string>();
 
@@ -177,7 +190,38 @@ export function buildRegistry(builtIn: ModuleDef[], installed: Connector[]): Reg
     return true;
   });
 
-  return { modules, connectors, refused };
+  // A screen given to members keeps its own field on them, which nobody else keeps, and is worded.
+  modules = modules.filter((m) => {
+    if (!m.grant) return true;
+    const problem = grantProblem(m.grant);
+    const taken = grants.find((g) => g.field === m.grant?.field);
+
+    if (problem || taken) {
+      refused.push({ id: m.id, reason: problem ? `${m.title} cannot be given to a member: ${problem}.` : `${m.title} keeps "${m.grant.field}" on a member, which something else already does.` });
+
+      return false;
+    }
+
+    grants.push(m.grant);
+
+    return true;
+  });
+
+  return { modules, connectors, grants, refused };
+}
+
+/**
+ * Whether a screen opens for whoever is signed in: one given to members (`ModuleDef.grant`) only for a member holding
+ * it; any other for everyone. With nobody signed in, every screen opens.
+ */
+export const opensFor = (m: Pick<ModuleDef, 'grant'>, who: Member | undefined): boolean =>
+  !m.grant || !who || (who.grants?.includes(m.grant.field) ?? false);
+
+/** The registry as the member signed in sees it: without the screens not given to them (docs/adr/0059). */
+export function registryFor(r: Registry, who: Member | undefined): Registry {
+  const modules = r.modules.filter((m) => opensFor(m, who));
+
+  return modules.length === r.modules.length ? r : { ...r, modules };
 }
 
 const COLLECTION = /^[a-z]+$/;
@@ -188,11 +232,6 @@ const COLLECTION = /^[a-z]+$/;
  */
 export function documentLayout(modules: ModuleDef[]): DocumentLayout {
   return { ...DRAFT_DOCUMENTS, ...Object.fromEntries(modules.flatMap((m) => (m.documents ? [[m.id, m.documents]] : []))) };
-}
-
-/** What the installed connected systems let the CEO give a member (`Connector.memberGrant`, docs/adr/0033). */
-export function memberGrants(connectors: readonly Connector[]): MemberGrant[] {
-  return connectors.flatMap((c) => c.memberGrant ?? []);
 }
 
 /** The provider of a named service among the installed modules, if any. */

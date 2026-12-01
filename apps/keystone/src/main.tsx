@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import { sentenceOf, SERVICES } from '@keystone/core';
-import { App, buildRegistry, documentLayout, KeystoneStore, memberGrants, type Platform } from '@keystone/kit';
+import { App, buildRegistry, documentLayout, KeystoneStore, type Platform } from '@keystone/kit';
 import { watchTouch } from '@keystone/ui';
 import { connectors } from './connectors';
 import { SignIn, StartFailed } from './Gate';
@@ -32,9 +32,8 @@ async function start() {
   if (options) {
     const { openFirebase } = await import('./platform/firestore');
     const layout = documentLayout(registry.modules);
-    // What the installed connected systems let the CEO give a member (the attendance tracker's admins, docs/adr/0030).
-    const grants = memberGrants(registry.connectors);
-    const cloud = openFirebase(options, firebaseEmulators(import.meta.env), layout, grants);
+    // What the CEO may give a member: the attendance tracker's admins (docs/adr/0030), a screen of one's own (docs/adr/0059).
+    const cloud = openFirebase(options, firebaseEmulators(import.meta.env), layout, registry.grants);
     const local = platform;
     const session = cloudSession(() => cloud.signOut().then(() => location.reload()));
 

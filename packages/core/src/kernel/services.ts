@@ -1,7 +1,7 @@
 import type { MemberAccount, NewAccount } from './accounts';
 import type { ISODate } from './dates';
 import type { Centavos } from './money';
-import type { BankAccount, CompanyDetails, SignatureOffset, Statement, TerminalState, Voucher } from './schema';
+import type { BankAccount, CompanyDetails, SignatureOffset, Statement, TerminalState, Tone, Voucher } from './schema';
 import type { Change, Ctx, PayoutAccount } from './state';
 
 // Published service contracts. When one part needs something another part does, the
@@ -25,6 +25,8 @@ export const SERVICES = {
   accounts: 'platform.accounts',
   /** Offered by the company module: resizing and moving a signatory's signature where a paper shows it. */
   signatureSizes: 'company.signature-sizes',
+  /** Offered by the funds module: a request for funds filed for spending planned elsewhere (a budget proposal), and where it stands. */
+  fundRequests: 'funds.requests',
 } as const;
 
 /**
@@ -38,6 +40,7 @@ export interface ServiceContracts {
   [SERVICES.voucherDrafts]: VoucherDrafts;
   [SERVICES.accounts]: Accounts;
   [SERVICES.signatureSizes]: SignatureSizes;
+  [SERVICES.fundRequests]: FundRequests;
 }
 
 export type ServiceName = keyof ServiceContracts;
@@ -143,6 +146,37 @@ export interface VoucherDrafts {
    * check yet, for accounting to complete. Refuses a payee missing from the directory, or no amount.
    */
   draft(state: TerminalState, request: VoucherRequest, ctx: Ctx): Change<Voucher>;
+}
+
+/** Money asked for from outside Requests for Funds: what it is for, each expense, and by when. */
+export interface FundsAsk {
+  /** What the money is for, in a line. */
+  purpose: string;
+  /** Each expense with its amount in pesos; at least one. */
+  lines: { desc: string; amt: number }[];
+  /** The deadline, or undefined for as soon as possible. */
+  by?: ISODate;
+  /** Who is asking, where nobody signs in; signed in, the member is. */
+  requester: string;
+}
+
+/** Where a request for funds stands, as Requests for Funds says it. */
+export interface FundsStanding {
+  /** "Pending" while it waits for the CEO, then "Approved", "Paid", "Declined" or "Withdrawn". */
+  status: string;
+  tone: Tone;
+  /** The CEO's note with their answer, if they wrote one. */
+  note?: string;
+}
+
+export interface FundRequests {
+  /**
+   * Files a request For Approval, paid the way a new request of this person's starts in Requests for Funds (to the bank
+   * account they keep on Profile, or as their last one was). Refuses, with the sentence to show, what the form would.
+   */
+  file(state: TerminalState, ask: FundsAsk, ctx: Ctx): Change<{ no: string }>;
+  /** Where the request numbered `no` stands, or undefined when there is none (deleted). */
+  standing(state: TerminalState, no: string): FundsStanding | undefined;
 }
 
 /**

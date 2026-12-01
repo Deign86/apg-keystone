@@ -19,8 +19,10 @@ test('has a tile for each screen, with its figure, that opens it', async ({ app,
   const tiles = screen.getByRole('main').getByRole('list').first();
 
   // One per screen on Home, Acknowledgement Receipts' and Interns' among them (docs/adr/0054, 0056); the ID Maker's is
-  // no longer installed (docs/adr/0046), and its desktop app stays among the connected systems.
-  await expect(tiles.getByRole('listitem')).toHaveCount(11);
+  // no longer installed (docs/adr/0046), and its desktop app stays among the connected systems. Budget Proposals' shows
+  // here, where nobody signs in; signed in, only for a member the CEO gives it to (docs/adr/0059).
+  await expect(tiles.getByRole('listitem')).toHaveCount(12);
+  await expect(tiles.getByRole('button', /^Budget Proposals .* Your proposals 0$/)).toBeVisible();
   await expect(tiles.getByRole('button', /^Interns .* On OJT 0$/)).toBeVisible();
   await expect(tiles.getByRole('button', /^Acknowledgement Receipts .* Issued 0$/)).toBeVisible();
   await expect(tiles.getByRole('button', /^Check Vouchers .* Awaiting approval 1$/)).toBeVisible();

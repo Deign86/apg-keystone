@@ -182,6 +182,20 @@ export async function setMemberFieldAs(token: string, uid: string, name: string,
 }
 
 /**
+ * What firestore.rules answer a member who sets one yes-or-no field of a member document, as User Accounts gives a
+ * grant (docs/adr/0030, 0059), signed in with `token` (200 allowed, 403 refused).
+ */
+export async function setMemberFlagAs(token: string, uid: string, name: string, value: boolean): Promise<number> {
+  const res = await fetch(`${DATABASE}/documents/keystone/apg/members/${uid}?updateMask.fieldPaths=${name}`, {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fields: { [name]: { booleanValue: value } } }),
+  });
+
+  return res.status;
+}
+
+/**
  * What firestore.rules answer a member who sets the bank account on a member document, as Profile keeps one
  * (docs/adr/0052), or with null removes it, signed in with `token` (200 allowed, 403 refused). `also` writes other string
  * fields in the same change.

@@ -90,3 +90,24 @@ describe('the voucher-drafts service, as shipped', () => {
     expect(r.modules.map((m) => m.id)).toContain('funds');
   });
 });
+
+describe('the fund-requests service, as shipped', () => {
+  it('is provided by funds under its published name, files a request For Approval and says where it stands', async () => {
+    const requests = findService(buildRegistry(builtInModules, connectors).modules, SERVICES.fundRequests);
+    const store = await KeystoneStore.open({ ...browserPlatform, loadState: async () => sampleText, saveState: async () => {} });
+
+    expect(requests).toBeDefined();
+    // Nobody signs in here and nothing was filed before, so a request starts paid by transfer, to no account yet.
+    expect(() => requests!.file(store.state, { purpose: 'Team building (budget proposal BP-2026-0001)', lines: [{ desc: 'Venue', amt: 15000 }], requester: 'Ana Cruz' }, store.ctx))
+      .toThrow('Save your bank account on Profile, or file one request by bank transfer in Requests for Funds, so the money has an account to go to.');
+    expect(requests!.standing(store.state, 'RF-2026-0001')).toBeUndefined();
+  });
+
+  it('is absent, not broken, without funds, and proposals stays installed', () => {
+    const r = buildRegistry(builtInModules.filter((m) => m.id !== 'funds'), connectors);
+
+    expect(r.refused).toEqual([]);
+    expect(findService(r.modules, SERVICES.fundRequests)).toBeUndefined();
+    expect(r.modules.map((m) => m.id)).toContain('proposals');
+  });
+});

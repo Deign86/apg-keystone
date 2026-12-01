@@ -57,6 +57,11 @@ export interface Member {
    * they request, prepare or approve is signed with it. Absent until they link one: they sign with their name.
    */
   signatory?: string;
+  /**
+   * What the CEO has given this member, by the field each is kept under on their member document (`MemberGrant.field`,
+   * docs/adr/0033): what a connected system lets them do, and a screen of their own (`ModuleDef.grant`, docs/adr/0059).
+   */
+  grants?: readonly string[];
 }
 
 /**

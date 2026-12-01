@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DRAFT_DOCUMENTS } from '@keystone/core';
-import { buildRegistry, documentLayout, findService, memberGrants, type ModuleDef } from '../src/registry';
+import { buildRegistry, documentLayout, findService, opensFor, registryFor, type ModuleDef } from '../src/registry';
 import { okConnector } from './fakes';
 
 // Made-up services for these tests, published the way a real one is.
@@ -49,8 +49,39 @@ describe('registry', () => {
       { id: 'odd', reason: 'Connector "odd" offers something for members that cannot be kept: the field "site admin" must be letters, starting lowercase.' },
     ]);
     // What the accounts screen offers and the cloud platform may write: the installed connectors' grants, and no other.
-    expect(memberGrants(r.connectors).map((g) => g.field)).toEqual(['siteAdmin']);
-    expect(memberGrants([okConnector('plain')])).toEqual([]);
+    expect(r.grants.map((g) => g.field)).toEqual(['siteAdmin']);
+    expect(buildRegistry([], [okConnector('plain')]).grants).toEqual([]);
+  });
+
+  // A screen of a member's own (docs/adr/0059).
+  const given = (field: string) => ({ field, label: 'Plans', as: 'a planner', opens: 'Plans', asks: { give: () => 'Give?', take: () => 'Take?' }, personal: true });
+
+  it('offers a module’s grant beside the connectors’, and refuses one whose field is taken or cannot be kept', () => {
+    const site = { memberGrant: { ...given('siteAdmin'), personal: undefined } };
+    const r = buildRegistry([mod('plans', { grant: given('plans') }), mod('copy', { grant: given('siteAdmin') }), mod('rogue', { grant: given('name') }), mod('home')], [okConnector('site', site)]);
+
+    expect(r.modules.map((m) => m.id)).toEqual(['plans', 'home']);
+    expect(r.grants.map((g) => g.field)).toEqual(['siteAdmin', 'plans']);
+    expect(r.refused).toEqual([
+      { id: 'copy', reason: 'Copy keeps "siteAdmin" on a member, which something else already does.' },
+      { id: 'rogue', reason: 'Rogue cannot be given to a member: the field "name" is the member\'s own.' },
+    ]);
+  });
+
+  it('opens a given screen only for a member holding it, and every screen where nobody signs in', () => {
+    const r = buildRegistry([mod('home'), mod('plans', { grant: given('plans') })], []);
+    const jean = { uid: 'u1', name: 'Jean', role: 'staff' as const, grants: ['plans'] };
+    const ana = { uid: 'u2', name: 'Ana', role: 'staff' as const };
+    const ceo = { uid: 'u3', name: 'Mark', role: 'owner' as const };
+
+    expect(registryFor(r, jean).modules.map((m) => m.id)).toEqual(['home', 'plans']);
+    expect(registryFor(r, ana).modules.map((m) => m.id)).toEqual(['home']);
+    // The CEO is never given a screen of someone's own, so does not open it either.
+    expect(registryFor(r, ceo).modules.map((m) => m.id)).toEqual(['home']);
+    expect(registryFor(r, undefined)).toBe(r);
+    // What the CEO may give stays, whatever the member signed in opens: User Accounts offers it from the CEO's rail.
+    expect(registryFor(r, ceo).grants.map((g) => g.field)).toEqual(['plans']);
+    expect(opensFor(mod('home'), ana)).toBe(true);
   });
 
   it('refuses a module id that cannot be a route', () => {

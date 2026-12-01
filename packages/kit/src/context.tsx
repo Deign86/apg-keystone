@@ -4,7 +4,7 @@ import {
 } from 'react';
 import { changedElsewhere, companyOf, DEADLINES, SERVICES, signatureOf, signatureOffsetOf, signatureSizeOf, type Change, type SignatureOffset, type Connector, type ConnectorEnv, type ConnectorUpdate, type Ctx, type ServiceName, type ServiceProviders, type SystemBridge, type TerminalState } from '@keystone/core';
 import type { Platform } from './platform';
-import { findService, type ModuleApp, type Registry } from './registry';
+import { findService, registryFor, type ModuleApp, type Registry } from './registry';
 import type { KeystoneStore, Outcome } from './store';
 
 /** Asking the person where to save a file, or for one to open. */
@@ -118,7 +118,10 @@ function offeredBy(store: KeystoneStore): ServiceProviders {
 
 const KeystoneContext = createContext<KeystoneContextValue | null>(null);
 
-export function KeystoneProvider({ store, registry, children }: { store: KeystoneStore; registry: Registry; children: ReactNode }) {
+export function KeystoneProvider({ store, registry: installed, children }: { store: KeystoneStore; registry: Registry; children: ReactNode }) {
+  // The screens the member signed in opens: one given to members only for those given it (docs/adr/0059). What the CEO
+  // gave them is read once, at sign-in, so the rail is the same until the next start.
+  const registry = useMemo(() => registryFor(installed, store.ctx.who), [installed, store]);
   // The route lives in the address (#vouchers), so screens can be linked to and reloads keep their place.
   const known = useCallback((id: string) => registry.modules.some((m) => m.id === id), [registry]);
   const start = registry.modules.some((m) => m.id === 'home') ? 'home' : registry.modules[0]?.id ?? '';

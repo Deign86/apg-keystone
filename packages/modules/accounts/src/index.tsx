@@ -1,7 +1,7 @@
 import { Button, EmptyState, Field, FieldMarks, Panel, Register, ScreenHeader, Sheet, TextInput, useConfirm, type Column, type Refusal } from '@keystone/ui';
 import { CANNOT_KEEP_GRANT, DASH, fieldsOf, sentenceOf, SERVICES, type Accounts, type MemberAccount, type MemberGrant } from '@keystone/core';
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
-import { memberGrants, useKeystone, useModuleApp, type ModuleDef } from '@keystone/kit';
+import { useKeystone, useModuleApp, type ModuleDef } from '@keystone/kit';
 import {
   accountMade, accountRemoved, accountsLine, checkAccount, grantAction, grantQuestion, grantRefusal, grantSet, grantTitle, hasGrant, checkPasswordChange, checkRemoval, CLOUD_ONLY, makesAccounts, membersInOrder,
   MIN_PASSWORD, newAccountDraft, newPasswordDraft, NO_SIGN_IN, passwordChanged, removalQuestion, removeRefusal, roleLine, TAG, ID,
@@ -110,8 +110,8 @@ function PasswordForm({ accounts, onDone }: { accounts: Accounts; onDone: () => 
 /** Who can open the records in the cloud; for the CEO, making and removing staff accounts; for anyone, their password. */
 function Members({ accounts }: { accounts: Accounts }) {
   const { ctx, run, notify, registry } = useKeystone();
-  // What the installed connected systems let the CEO give a staff member (Connector.memberGrant). None installed: none offered.
-  const grants = memberGrants(registry.connectors);
+  // What the CEO may give a staff member: the installed connectors' and screens' (Registry.grants). None installed: none offered.
+  const grants = registry.grants;
   const confirm = useConfirm();
   const [members, setMembers] = useState<MemberAccount[] | null>(null);
   const [error, setError] = useState<string | null>(null);

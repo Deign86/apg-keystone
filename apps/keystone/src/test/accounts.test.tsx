@@ -13,7 +13,9 @@ import { grantsHeld, grantToWrite } from '../platform/grants';
 
 const ceo: Member = { uid: 'owner-1', name: 'Mark Reyes', role: 'owner' };
 const ana: Member = { uid: 'hr-1', name: 'Ana Cruz', role: 'staff' };
-const grants = connectors.flatMap((c) => c.memberGrant ?? []);
+
+// What the CEO may give, as shipped: the attendance connector's, and Budget Proposals' (docs/adr/0059).
+const grants = buildRegistry(builtInModules, connectors).grants;
 
 /** A sign-in that keeps its members in memory and refuses what the cloud platform refuses. */
 function signIn(who: Member) {
@@ -91,7 +93,47 @@ describe('User Accounts with the attendance connector, as shipped', () => {
     await open(ceo, ['attendance']);
 
     fireEvent.click(screen.getByRole('button', { name: 'Actions for Ana Cruz' }));
-    expect((await screen.findAllByRole('menuitem')).map((i) => i.textContent)).toEqual(['Remove…']);
+    expect((await screen.findAllByRole('menuitem')).map((i) => i.textContent)).toEqual(['Give Budget Proposals…', 'Remove…']);
+  });
+});
+
+describe('Budget Proposals, a screen of one member’s own, as shipped (docs/adr/0059)', () => {
+  /** The rail's entries, by their names. */
+  const rail = () => within(screen.getByRole('navigation', { name: 'Keystone' })).getAllByRole('button').map((b) => b.textContent ?? '');
+
+  it('is given by the CEO in User Accounts, under the field firestore.rules read', async () => {
+    const { store, wrote } = await open(ceo);
+    const table = screen.getByRole('table', { name: 'User accounts' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Ana Cruz' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Give Budget Proposals…' }));
+    const question = await screen.findByRole('alertdialog', { name: 'Give Ana Cruz Budget Proposals?' });
+
+    expect(question).toHaveTextContent('Their proposals are theirs: nobody else\'s Keystone shows them.');
+    fireEvent.click(within(question).getByRole('button', { name: 'Give Budget Proposals' }));
+    await act(async () => {});
+
+    expect(wrote).toEqual(['hr-1 proposals true']);
+    expect(within(table).getByRole('row', { name: /^Ana Cruz ana\.cruz@keystone\.test Staff · Budget Proposals$/ })).toBeInTheDocument();
+    expect(store.state.log[0].text).toBe('Ana Cruz (ana.cruz@keystone.test) made a Budget Proposals user.');
+    // The CEO is never given it (their row has no menu), and does not see it.
+    expect(rail().some((t) => t.includes('Budget Proposals'))).toBe(false);
+  });
+
+  it('opens only for a member given it: in the rail, on Home, and by its address', async () => {
+    await open({ ...ana, grants: ['proposals'] });
+    expect(rail().some((t) => t.includes('Budget Proposals'))).toBe(true);
+    window.location.hash = '';
+  });
+
+  it('never opens for a member not given it, even by its address', async () => {
+    const { store } = await open(ana);
+
+    expect(rail().some((t) => t.includes('Budget Proposals'))).toBe(false);
+    window.location.hash = '#proposals';
+    await act(async () => { window.dispatchEvent(new HashChangeEvent('hashchange')); });
+    expect(screen.queryByRole('heading', { name: 'Budget Proposals', level: 1 })).toBeNull();
+    expect(store.ctx.who?.grants).toBeUndefined();
   });
 });
 
