@@ -1,6 +1,6 @@
 import { Button, Checkbox, EarlierPicks, EmptyState, Field, FieldRow, Panel, Register, ScreenHeader, SectionLabel, SelectInput, StatusPill, Tabs, TextArea, TextInput, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { changeEach, companyOf, count, nameOf, payees, peso, SERVICES, shortDate, toCentavos, type TerminalState } from '@keystone/core';
+import { changeEach, companyOf, count, nameOf, payees, peso, SERVICES, shortDate, signerOf, toCentavos, type TerminalState } from '@keystone/core';
 import { Fills, FormCard, SignatoryPicker, LineEditor, printElement, SaveDraftButton, SavedDrafts, savePdf, useDraft, useKeystone, useModuleApp, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
 import {
   accountLabel, ASAP, decideRefusal, decideRequest, decides, deleteRefusal, earlierPurposes, rememberedExpenses, deleteRequest, deleteRequests, decisionLine, expensesOf, fileRequest, fundsFigure, fundsFinding,
@@ -119,6 +119,8 @@ function Funds() {
   const purposes = useMemo(() => earlierPurposes(state, ctx), [state, ctx]);
   // Whoever has checked a request before, offered with the company's signatories.
   const checkers = useMemo(() => requestsNewestFirst(state).flatMap((r) => (r.checked ? [r.checked] : [])), [state]);
+  // And whoever was to approve one, or did.
+  const approvers = useMemo(() => requestsNewestFirst(state).flatMap((r) => [r.approved ?? '', r.decision?.by ?? ''].filter(Boolean)), [state]);
   const locked = editing ? requestLock(editing, ctx) : null;
   // A request that can no longer be changed shows as it was saved.
   const shown = useMemo(() => (locked && editing ? requestDraftOf(editing) : draft), [locked, editing, draft]);
@@ -260,13 +262,20 @@ function Funds() {
           </Fills>
         </FieldRow>
         <Fills part="requester">
-          <Field name="requester" label="Requested by" hint={ctx.who ? 'The name on your Keystone account.' : 'Nobody signs in on this computer, so type your name.'}>
-            <TextInput capitalize readOnly={!!ctx.who} value={ctx.who && !editing ? ctx.who.name : shown.requester} onChange={(requester) => setDraft({ ...draft, requester })} />
+          <Field name="requester" label="Requested by" hint={ctx.who ? (ctx.who.signatory ? 'Your signature on Company Details, linked to your sign-in on Profile.' : 'The name on your Keystone account. Link your signature on Profile to sign with it.') : 'Nobody signs in on this computer, so type your name.'}>
+            <TextInput capitalize readOnly={!!ctx.who} value={ctx.who && !editing ? signerOf(ctx) ?? '' : shown.requester} onChange={(requester) => setDraft({ ...draft, requester })} />
           </Field>
+          {/* Where the name comes from: the signature linked on Profile, or the account's own name (docs/adr/0058). */}
+          {ctx.who && !ctx.who.signatory && !editing && app.has('profile') && (
+            <Button size="sm" kind="quiet" onClick={() => app.go('profile')}>Link your signature on Profile</Button>
+          )}
         </Fills>
-        {/* The fund transfer request is signed by three: who asked, who checked, and the CEO who approved. */}
+        {/* The fund transfer request is signed by three: who asked, who checked, and the CEO who approves. */}
         <Fills part="checked">
           <SignatoryPicker name="checked" label="Checked by" hint="Optional. Signs the fund transfer request between you and the CEO." names={checkers} value={shown.checked} onChange={(checked) => setDraft({ ...draft, checked })} />
+        </Fills>
+        <Fills part="approved">
+          <SignatoryPicker name="approved" label="Approved by" hint="Optional. Prints on the fund transfer request; its signature shows once the CEO approves it in Keystone." names={approvers} value={shown.approved} onChange={(approved) => setDraft({ ...draft, approved })} />
         </Fills>
       </fieldset>
       {/* Outside the fieldset, so it still works once the request can no longer change: that is when it is printed. */}

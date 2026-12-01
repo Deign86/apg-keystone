@@ -1,6 +1,6 @@
 import {
   addDays, changeEach, companyOf, count, isOwner, KeystoneError, lineDraft, lineDraftOf, lineItemsOf, linesBlank, linesFromDraft, logged, nameOf, newestFirst, nextNumber, rememberedLines,
-  peso, recordOf, shortDate, sumCentavos, toCentavos, today, type Centavos, type Change, type Ctx,
+  peso, recordOf, shortDate, signerOf, sumCentavos, toCentavos, today, type Centavos, type Change, type Ctx,
   type Editing, type Figure, type Finding, type LineDraft, type Reference, type TerminalState, type Tone, type Voucher, type VoucherDrafts,
   type WaitingItem
 } from '@keystone/core';
@@ -112,7 +112,7 @@ function blankVoucher(s: TerminalState, ctx: Ctx, bank: string): VoucherDraft {
   return {
     no: nextVoucherNo(s), date: today(ctx), payee: '', address: '', tin: '', check: '', checkDate: '',
     bank: last?.bank || bank, issuer: last?.issuer ?? '',
-    lines: [lineDraft()], prepared: ctx.who?.name ?? last?.prepared ?? d.preparedBy, checked: last?.checked ?? d.checkedBy,
+    lines: [lineDraft()], prepared: signerOf(ctx) ?? last?.prepared ?? d.preparedBy, checked: last?.checked ?? d.checkedBy,
     approved: last?.approved ?? d.approvedBy,
     preparedPos: last?.preparedPos ?? '', checkedPos: last?.checkedPos ?? '', approvedPos: last?.approvedPos ?? '',
   };
@@ -273,7 +273,7 @@ export function saveVoucher(s: TerminalState, d: VoucherDraft, ctx: Ctx, asNew =
   }
 
   // A copy of a saved voucher takes the next number; a new one, the number typed on it (draftNo).
-  return addVoucher(s, v, ctx, approvesOnSave(ctx) ? ctx.who?.name : undefined, d.editing ? nextVoucherNo(s) : draftNo(s, d));
+  return addVoucher(s, v, ctx, approvesOnSave(ctx) ? signerOf(ctx) : undefined, d.editing ? nextVoucherNo(s) : draftNo(s, d));
 }
 
 /** An approved voucher with only its check number or date of check changed: it stays approved. */

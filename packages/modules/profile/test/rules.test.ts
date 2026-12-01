@@ -1,10 +1,34 @@
 import { describe, expect, it } from 'vitest';
 import { refusalOf } from '@keystone/kit/testing';
-import { emptyState, type Ctx } from '@keystone/core';
-import { bankChanged, checkBank, checkName, MAX_NAME, nameChanged, NO_SIGN_IN } from '../src/rules';
+import { companyOf, emptyState, signerOf, type Ctx } from '@keystone/core';
+import { bankChanged, checkBank, checkName, checkSignatory, MAX_NAME, nameChanged, NO_SIGN_IN, signatoryChanged } from '../src/rules';
 
 /** 12 Nov 2026, 10:46 in Manila, signed in as the CEO. */
 const ctx: Ctx = { now: () => new Date(2026, 10, 12, 10, 46), who: { uid: 'owner-1', name: 'Deign Lazaro', role: 'owner' } };
+
+describe('your signature (docs/adr/0058)', () => {
+  const s = { ...emptyState(), company: { ...companyOf(emptyState()), signatures: { 'DEIGN B. LAZARO': 'data:image/png;base64,AAAA' } } };
+
+  it('links only a signature Company Details keeps, by its name there', () => {
+    expect(checkSignatory(' deign  b. lazaro ', s, ctx)).toBe('DEIGN B. LAZARO');
+    expect(refusalOf(() => checkSignatory('Mark Reyes', s, ctx))).toEqual({ error: 'Company Details keeps no signature for MARK REYES. Ask the CEO to add it there first.', fields: ['signatory'] });
+    expect(refusalOf(() => checkSignatory(' ', s, ctx))).toEqual({ error: 'Choose your signature.', fields: ['signatory'] });
+    expect(refusalOf(() => checkSignatory('DEIGN B. LAZARO', s, { ...ctx, who: { ...ctx.who!, signatory: 'DEIGN B. LAZARO' } }))).toEqual({ error: 'Your sign-in is already linked to that signature.', fields: ['signatory'] });
+    expect(() => checkSignatory('DEIGN B. LAZARO', s, { now: ctx.now })).toThrow(NO_SIGN_IN);
+  });
+
+  it('logs the link, and signs with it from then on, or with the name once unlinked', () => {
+    const linked = signatoryChanged(emptyState(), 'DEIGN B. LAZARO', ctx);
+    expect(linked.state.log[0]).toMatchObject({ mod: 'PROF', text: 'Deign Lazaro linked their sign-in to the signature of DEIGN B. LAZARO.' });
+    expect(linked.record).toEqual({ ...ctx.who, signatory: 'DEIGN B. LAZARO' });
+    expect(signerOf({ ...ctx, who: linked.record })).toBe('DEIGN B. LAZARO');
+    const unlinked = signatoryChanged(emptyState(), null, { ...ctx, who: linked.record });
+    expect(unlinked.state.log[0].text).toBe('Deign Lazaro unlinked their signature.');
+    expect(unlinked.record).not.toHaveProperty('signatory');
+    expect(signerOf({ ...ctx, who: unlinked.record })).toBe('Deign Lazaro');
+    expect(signerOf({ now: ctx.now })).toBeUndefined();
+  });
+});
 
 describe('your bank account (docs/adr/0052)', () => {
   const typed = { bank: ' BDO ', branch: ' ', name: ' Deign Lazaro ', number: ' 0012 3456 7890 ' };

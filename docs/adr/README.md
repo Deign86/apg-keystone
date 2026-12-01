@@ -68,6 +68,7 @@ Consequences**.
 | [0055](0055-filled-in-values-print-in-capitals-and-bold.md) | What someone fills in prints in capitals and bold, and a row's boxes line up | Accepted |
 | [0056](0056-interns.md) | Interns, brought over from HR's spreadsheet | Accepted; importer superseded by 0057 |
 | [0057](0057-interns-without-the-importer.md) | HR keeps the interns in Keystone, with no importer | Accepted |
+| [0058](0058-a-sign-in-is-linked-to-a-signature.md) | A sign-in is linked to a signature, and signs with it | Accepted |
 
 Template:
 

@@ -1,8 +1,8 @@
-import { Button, EmptyState, Panel, SectionLabel, Sheet, useConfirm } from '@keystone/ui';
-import { useRef, useState, type PointerEvent } from 'react';
-import { companyOf, sentenceOf } from '@keystone/core';
-import { SignatoryPicker, trimSignature, useKeystone } from '@keystone/kit';
-import { setSignature } from './rules';
+import { Button, EmptyState, Panel, SectionLabel, SelectInput, Sheet, useConfirm } from '@keystone/ui';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { companyOf, sentenceOf, SERVICES, type MemberAccount } from '@keystone/core';
+import { SignatoryPicker, trimSignature, useKeystone, useModuleApp } from '@keystone/kit';
+import { linkRefusal, setSignature, signatureLinked } from './rules';
 
 // Each signatory's signature, kept with the company's details (docs/adr/0038). Uploaded once, as a scan or a photo, or
 // drawn here; every voucher, statement and request then prints it above that person's name.
@@ -102,13 +102,60 @@ function SignaturePad({ onSave, onCancel }: { onSave: (image: string) => void; o
   );
 }
 
-/** The signatures Company Details keeps: whose, each as it prints, to add, replace or remove. Only an owner changes them. */
+/** The choice for a signature no account signs with: never a member's uid, which Firebase makes 28 characters long. */
+const NO_ACCOUNT = 'none';
+
+/**
+ * The signatures Company Details keeps: whose, each as it prints, to add, replace or remove, and the Keystone account
+ * that signs with each (docs/adr/0058). Only an owner changes them.
+ */
 export function SignaturesPanel({ editable }: { editable: boolean }) {
-  const { state, run, files, notify } = useKeystone();
+  const { state, ctx, run, files, notify } = useKeystone();
   const confirm = useConfirm();
+  const accounts = useModuleApp().service(SERVICES.accounts);
   const [who, setWho] = useState('');
   const [pad, setPad] = useState(false);
+  // Everyone who signs in, with the signature each is linked to; null until read, or where nobody signs in.
+  const [people, setPeople] = useState<MemberAccount[] | null>(null);
   const kept = Object.entries(companyOf(state).signatures ?? {}).sort(([a], [b]) => a.localeCompare(b));
+  const signedIn = ctx.who?.uid;
+  const linking = editable && !!accounts?.linkSignatory && !!people?.length;
+
+  useEffect(() => {
+    let live = true;
+
+    if (accounts && signedIn) accounts.list().then((found) => { if (live) setPeople(found); }, () => { if (live) setPeople(null); });
+
+    return () => { live = false; };
+  }, [accounts, signedIn]);
+
+  /** Links the signature kept under `name` to the account `uid`, or to none; one account to a signature. */
+  const link = async (name: string, uid: string) => {
+    const refused = linkRefusal(state, name, ctx);
+    const to = people?.find((p) => p.uid === uid);
+
+    if (refused || !accounts?.linkSignatory || !people) {
+      notify(refused ?? 'Accounts cannot be linked here.', 'error');
+
+      return;
+    }
+
+    try {
+      // Whoever signed with it before no longer does.
+      for (const p of people) if (p.signatory === name && p.uid !== to?.uid) await accounts.linkSignatory(p.uid, null);
+
+      if (to) await accounts.linkSignatory(to.uid, name);
+      setPeople(people.map((p) => {
+        if (p.uid === to?.uid) return { ...p, signatory: name };
+        const { signatory, ...rest } = p;
+
+        return signatory === name ? rest : p;
+      }));
+      run((s, c) => signatureLinked(s, name, to?.name ?? null, c));
+    } catch (e) {
+      notify(sentenceOf(e), 'error');
+    }
+  };
 
   // Kept trimmed to its ink, so it is drawn the same size as everyone else's on every paper.
   const save = async (image: string) => {
@@ -144,21 +191,38 @@ export function SignaturesPanel({ editable }: { editable: boolean }) {
       )}
       {kept.length ? (
         <ul aria-label="Signatures kept" className="m-0 flex list-none flex-col p-0">
-          {kept.map(([name, image]) => (
-            <li key={name} className="flex items-center gap-3 border-t border-line py-2">
-              <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{name}</span>
-              <img src={image} alt={`Signature of ${name}`} className="h-12 w-36 rounded-control bg-white object-contain p-1" />
-              {editable && (
-                <Button
-                  size="sm"
-                  kind="quiet"
-                  onClick={() => confirm({ title: `Remove the signature of ${name}?`, body: 'Documents stop printing it, those already printed and exported keep it.', confirm: 'Remove signature', danger: true, onConfirm: () => run((s, c) => setSignature(s, name, null, c)) })}
-                >
-                  Remove…
-                </Button>
-              )}
-            </li>
-          ))}
+          {kept.map(([name, image]) => {
+            const holder = people?.find((p) => p.signatory === name);
+
+            return (
+              <li key={name} className="flex flex-wrap items-center gap-3 border-t border-line py-2">
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className="truncate text-[13px] font-semibold">{name}</span>
+                  {/* The Keystone account that signs with it: what they request, prepare or approve carries it. */}
+                  {linking
+                    ? <div className="max-w-64">
+                      <SelectInput
+                        label={`Keystone account for ${name}`}
+                        value={holder?.uid ?? NO_ACCOUNT}
+                        onChange={(uid) => void link(name, uid)}
+                        options={[{ value: NO_ACCOUNT, label: 'No account linked' }, ...(people ?? []).map((p) => ({ value: p.uid, label: p.email ? `${p.name} (${p.email})` : p.name }))]}
+                      />
+                    </div>
+                    : people && <span className="text-xs text-ink-2">{holder ? `Linked to ${holder.name}'s account.` : 'No account linked.'}</span>}
+                </div>
+                <img src={image} alt={`Signature of ${name}`} className="h-12 w-36 rounded-control bg-white object-contain p-1" />
+                {editable && (
+                  <Button
+                    size="sm"
+                    kind="quiet"
+                    onClick={() => confirm({ title: `Remove the signature of ${name}?`, body: 'Documents stop printing it, those already printed and exported keep it.', confirm: 'Remove signature', danger: true, onConfirm: () => run((s, c) => setSignature(s, name, null, c)) })}
+                  >
+                    Remove…
+                  </Button>
+                )}
+              </li>
+            );
+          })}
         </ul>
       ) : <EmptyState text="No signatures yet. Documents leave the line to sign by hand." />}
       <Sheet open={pad} onOpenChange={setPad} title={`Signature of ${who}`} description="Sign in the box. It prints as drawn, above the name.">

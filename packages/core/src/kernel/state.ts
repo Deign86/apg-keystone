@@ -52,7 +52,18 @@ export interface Member {
    * Their requests for funds by transfer start with it. Absent until they save one on Profile.
    */
   bank?: PayoutAccount;
+  /**
+   * The name the member's signature is kept under on Company Details, which they link to on Profile (docs/adr/0058). What
+   * they request, prepare or approve is signed with it. Absent until they link one: they sign with their name.
+   */
+  signatory?: string;
 }
+
+/**
+ * The name whoever is signed in signs a paper with: the signature they linked on Profile (docs/adr/0058), or else their
+ * name. Undefined when nobody signs in.
+ */
+export const signerOf = (ctx: Ctx): string | undefined => (ctx.who ? ctx.who.signatory || ctx.who.name : undefined);
 
 /**
  * What Keystone calls a member's role. The owner is the CEO; the role stays saved as `owner` in the cloud, where

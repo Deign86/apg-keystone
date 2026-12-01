@@ -178,6 +178,16 @@ export interface Accounts {
    */
   setBank?(bank: PayoutAccount | null): Promise<void>;
   /**
+   * Links the member signed in to the signature Company Details keeps under `name`, or with null unlinks them
+   * (docs/adr/0058). What they request, prepare or approve is then signed with that name. Absent where it cannot be kept.
+   */
+  setSignatory?(name: string | null): Promise<void>;
+  /**
+   * Links any member to the signature Company Details keeps under `name`, or with null unlinks them (docs/adr/0058): the
+   * CEO's, from Company Details. Only an owner may. Absent where it cannot be kept.
+   */
+  linkSignatory?(uid: string, name: string | null): Promise<void>;
+  /**
    * Gives a staff member something a connected system lets the CEO give (`MemberGrant.field`), or takes it back
    * (docs/adr/0030). Only an owner may, and only a field a connector contributed. Absent where it cannot be kept.
    */

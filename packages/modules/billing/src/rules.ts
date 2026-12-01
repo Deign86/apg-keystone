@@ -1,6 +1,6 @@
 import {
   addDays, changeEach, companyOf, count, KeystoneError, lineDraft, lineDraftOf, lineItemsOf, linesBlank, linesFromDraft, logged, nameOf, newestFirst,
-  percent, peso, recordsOf, shortDate, sumCentavos, toCentavos, today,
+  percent, peso, recordsOf, shortDate, signerOf, sumCentavos, toCentavos, today,
   type BankAccount, type Centavos, type Change, type Ctx, type Editing, type Figure, type Finding, type LineDraft,
   type ISODate, type Payment, type Statement, type StatementPayments,
   type Reference, type TerminalState, type Tone, type WaitingItem, earlier, rememberedLines,
@@ -129,7 +129,7 @@ export function newStatement(s: TerminalState, ctx: Ctx, accounts: BankAccount[]
     no: nextStatementNo(s, t), date: t, invoiceDate: t, due: d.dueInDays ? addDays(t, d.dueInDays) : '', paymentMode: '', client: '',
     address: '', tin: '', attention: '', lines: [lineDraft()], vat: false, ewt: false, ewtRate: EWT_RATE,
     notes: account ? payInto(d.paymentInstructions, account) : d.paymentInstructions, note: '', penalty: d.billingTerms,
-    prepared: ctx.who?.name ?? last?.prepared ?? d.preparedBy, checked: last?.checked ?? d.checkedBy, approved: last?.approved ?? d.approvedBy,
+    prepared: signerOf(ctx) ?? last?.prepared ?? d.preparedBy, checked: last?.checked ?? d.checkedBy, approved: last?.approved ?? d.approvedBy,
     preparedPos: last?.preparedPos ?? '', checkedPos: last?.checkedPos ?? '', approvedPos: last?.approvedPos ?? '',
   };
 }

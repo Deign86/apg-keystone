@@ -1,5 +1,5 @@
 import {
-  clampOffset, COMPANY, companyOf, isOwner, KeystoneError, logged, SIGNATURE_SIZE, signatureKey, signatureOffsetOf, signatureSizeOf, type Change, type SignatureOffset, type SignatureSizes, type CompanyDetails, type Ctx, type Defaults, type TerminalState,
+  clampOffset, COMPANY, companyOf, isOwner, KeystoneError, logged, ONLY_OWNER_LINKS, SIGNATURE_SIZE, signatureKey, signatureOffsetOf, signatureSizeOf, type Change, type SignatureOffset, type SignatureSizes, type CompanyDetails, type Ctx, type Defaults, type TerminalState,
 } from '@keystone/core';
 
 // What the company's documents start from (docs/adr/0018). Core keeps them with the records (`state.company`, in the
@@ -176,3 +176,36 @@ export const signatureSizes: SignatureSizes = { canResize: () => true, resize: r
 
 /** The line under the title. */
 export const COMPANY_LINE = 'What each new voucher, statement and ID starts from. The company\'s name, address and contacts are built in.';
+
+// ---------- whose sign-in signs with each signature (docs/adr/0058) ----------
+
+/**
+ * Why this person cannot link a Keystone account to the signature kept under `name`, or null when they can: the CEO,
+ * signed in to the cloud, where there are accounts to link.
+ */
+export function linkRefusal(s: TerminalState, name: string, ctx: Ctx): string | null {
+  if (!ctx.who) return 'Accounts are linked to signatures in the cloud, where people sign in.';
+
+  if (!isOwner(ctx.who)) return ONLY_OWNER_LINKS;
+
+  if (!companyOf(s).signatures?.[signatureKey(name)]) return `No signature is kept for ${line(name) || 'that name'}.`;
+
+  return null;
+}
+
+/**
+ * Logs that the CEO linked the signature kept under `name` to the sign-in of `account` (who is named), or with null
+ * unlinked it. What that person requests, prepares or approves is then signed with it.
+ */
+export function signatureLinked(s: TerminalState, name: string, account: string | null, ctx: Ctx): Change<string> {
+  const refused = linkRefusal(s, name, ctx);
+
+  if (refused) throw new KeystoneError(refused);
+  const key = signatureKey(name);
+  const message = account ? `${account} signs as ${key} from now on.` : `The signature of ${key} is linked to no account now.`;
+
+  return {
+    state: logged(s, TAG, account ? `Signature for ${key} linked to ${account}'s account.` : `Signature for ${key} unlinked from its account.`, ctx),
+    record: key, message,
+  };
+}

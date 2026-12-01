@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { refusalOf } from '@keystone/kit/testing';
 import { COMPANY, companyOf, emptyState, parseState, SERVICES, signatureOf, signatureOffsetOf, signatureSizeOf, type Ctx, type Member } from '@keystone/core';
-import { canChange, COMPANY_LINE, companyDraftOf, moveSignature, resizeSignature, saveCompany, setSignature, signatureSizes, type CompanyDraft } from '../src/rules';
+import { canChange, COMPANY_LINE, companyDraftOf, linkRefusal, signatureLinked, moveSignature, resizeSignature, saveCompany, setSignature, signatureSizes, type CompanyDraft } from '../src/rules';
 import { companyModule } from '../src';
 import { sampleState } from '@keystone/core/sample';
 
@@ -187,5 +187,25 @@ describe('company details', () => {
     const before = JSON.stringify(s);
     saveCompany(s, { ...companyDraftOf(s), signatory: 'Another' }, at(owner));
     expect(JSON.stringify(s)).toBe(before);
+  });
+});
+
+describe('the Keystone account that signs with a signature (docs/adr/0058)', () => {
+  const signed = () => setSignature(emptyState(), 'Deign B. Lazaro', 'data:image/png;base64,AAAA', at(owner)).state;
+
+  it('is linked by the CEO only, signed in, to a signature Company Details keeps', () => {
+    expect(linkRefusal(signed(), 'deign b. lazaro', at(owner))).toBeNull();
+    expect(linkRefusal(signed(), 'DEIGN B. LAZARO', at(staff))).toBe('Only the CEO links accounts to signatures.');
+    expect(linkRefusal(signed(), 'DEIGN B. LAZARO', at())).toMatch(/in the cloud, where people sign in/);
+    expect(linkRefusal(signed(), 'Mark Reyes', at(owner))).toBe('No signature is kept for Mark Reyes.');
+    expect(() => signatureLinked(signed(), 'DEIGN B. LAZARO', 'Deign Lazaro', at(staff))).toThrow('Only the CEO links accounts to signatures.');
+  });
+
+  it('logs whose account it was linked to, or that it was unlinked', () => {
+    const linked = signatureLinked(signed(), 'deign b. lazaro', 'Deign Lazaro', at(owner));
+    expect(linked.record).toBe('DEIGN B. LAZARO');
+    expect(linked.state.log[0]).toMatchObject({ text: 'Signature for DEIGN B. LAZARO linked to Deign Lazaro\'s account.', by: 'Mark Reyes' });
+    expect(linked.message).toBe('Deign Lazaro signs as DEIGN B. LAZARO from now on.');
+    expect(signatureLinked(signed(), 'DEIGN B. LAZARO', null, at(owner)).state.log[0].text).toBe('Signature for DEIGN B. LAZARO unlinked from its account.');
   });
 });

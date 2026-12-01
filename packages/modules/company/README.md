@@ -23,11 +23,15 @@ What each new voucher, statement and ID starts from. The company itself, its nam
   one signatory (`state.company.signatureSizes`, half to twice the standard height) and `moveSignature` a place about
   its line (`state.company.signatureOffsets`), by any member, staff too: in the cloud they are a document of their own
   (`company/layout`) beside the details only the CEO writes (docs/adr/0045).
+  - **The Keystone account each signature is linked to** (docs/adr/0058), signed in to the cloud: the CEO picks it from
+    every account (the `accounts` service's `list` and `linkSignatory`); one account to a signature, so linking another
+    unlinks the first. That person's papers are then signed with the signature's name. Staff see the link and cannot
+    change it. `linkRefusal` and `signatureLinked` check and log it.
 - The data itself is the kernel's: `state.company` (`CompanyDetails` in core), read everywhere with `companyOf`, which
   gives the built-in company and "" (or 0) for anything not filled in.
 
 ## Contributes
-- **Activity:** log tag `CO` (filter "Company Details"): each save, and each signature added, replaced, removed or resized.
+- **Activity:** log tag `CO` (filter "Company Details"): each save, and each signature added, replaced, removed or resized, and linked to an account or unlinked.
 
 ## Provides
 `company.signature-sizes` (`SERVICES.signatureSizes`, typed `SignatureSizes` in core): whether whoever is signed in may
@@ -35,7 +39,9 @@ resize signatures (anyone), and resizing or moving one. The kit's signature on a
 resize handle; without this module a signature is drawn at the standard size and cannot be resized.
 
 ## Needs
-Nothing. Vouchers, Billing, ID Maker and Payroll read the details through core, not through this module.
+Nothing. Vouchers, Billing, ID Maker and Payroll read the details through core, not through this module. With the
+platform's `accounts` service (a build that keeps its records in the cloud), it links accounts to signatures; without
+it, the signatures are listed with no accounts.
 
 ## Removing it
 The screen and its log filter disappear. What was saved stays in `state.company` (and the cloud's

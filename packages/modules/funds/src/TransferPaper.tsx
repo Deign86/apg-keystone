@@ -36,6 +36,9 @@ export const TransferPaper = forwardRef<HTMLElement, Props>(function TransferPap
   const total = requestTotal(r);
   const a = r.account;
   const mark = usePaperPart();
+  // Approved by the CEO who decided, once they approved it; until then whoever the form names, unsigned.
+  const decided = r.status === 'Approved' || r.status === 'Paid';
+  const approver = (decided && r.decision?.by) || r.approved || '';
 
   return (
     <Sheet ref={ref} label={`Fund transfer request ${r.no}`}>
@@ -63,7 +66,10 @@ export const TransferPaper = forwardRef<HTMLElement, Props>(function TransferPap
         part="lines"
       />
 
-      <Signatures signed={eSigned ? (who) => signatureOf(company, who) : undefined} names={[[r.requester, 'Requested by', '', 'requester'], [r.checked ?? '', 'Checked by', '', 'checked'], [r.status === 'Approved' || r.status === 'Paid' ? r.decision?.by ?? '' : '', 'Approved by']]} />
+      <Signatures
+        signed={eSigned ? (who, role) => (role === 'Approved by' && !decided ? undefined : signatureOf(company, who)) : undefined}
+        names={[[r.requester, 'Requested by', '', 'requester'], [r.checked ?? '', 'Checked by', '', 'checked'], [approver, 'Approved by', '', 'approved']]}
+      />
       <p className="m-0 mt-3 text-[11px] font-medium text-pretty">{standing(r)}</p>
     </Sheet>
   );
