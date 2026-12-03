@@ -41,7 +41,11 @@ test('issues a receipt for a payment by check, and prints it as the company form
   await expect(paper).toContainText('VIRTUAL OFFICE, DECEMBER 2026 ₱2,299.00');
   await expect(paper).toContainText(/Total amount received ₱2,799\.00/i);
   await expect(paper).toContainText('Two Thousand Seven Hundred Ninety-Nine Pesos Only');
-  await expect(paper.getByRole('list', 'Mode of payment')).toContainText(/□ Cash\s*□ Bank transfer\s*■ CHECK/);
+  await expect(paper.getByRole('list', 'Mode of payment')).toContainText(/Cash\s*Bank transfer\s*CHECK/);
+  // Numbered by itself: 888 and the date, then that day's count. Two sign: the company that received it, and the client.
+  await expect(form.getByRole('textbox', 'Transaction No.')).toHaveValue('888110226');
+  await expect(paper).toContainText(/Reference\s*888110226-1/i);
+  await expect(paper).toContainText(/Sunrise Bakeshop Co\.\s*Authorized representative\s*Client \/ Payor/i);
   await expect(paper).toContainText(/Check No\.\s*0004512/i);
   await expect(paper).toContainText(/Rosa Lim\s*Cashier\s*Received by/i);
   await expect(paper).toContainText('is not, by itself, an Official Receipt or Invoice for tax purposes.');

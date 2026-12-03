@@ -3,7 +3,7 @@ import { refusalOf } from '@keystone/kit/testing';
 import { emptyState, lineDraft, withModuleData, type Ctx, type Member } from '@keystone/core';
 import {
   earlierReceiptEntries, newReceipt, nextReceiptNo, receiptDraftBlank, receiptDraftFrom, receiptDraftOf, receiptDraftTitle, receiptsLine, receiptsOf,
-  rememberedReceiptLines, removeReceipt, saveReceipt, withPayor, type ReceiptDraft,
+  rememberedReceiptLines, removeReceipt, saveReceipt, transactionNo, withDate, withPayor, type ReceiptDraft,
 } from '../src/rules';
 
 /** Nov 26, 2026, 10:00 in Manila. */
@@ -18,6 +18,39 @@ const paid = (patch: Partial<ReceiptDraft> = {}): ReceiptDraft => ({
 });
 
 describe('acknowledgement receipts', () => {
+  it('numbers the transaction 888 and its date, and the reference by that day\'s count, by itself', () => {
+    expect(transactionNo('2026-12-03')).toBe('888120326');
+    expect(transactionNo('')).toBe('');
+    expect(newReceipt(emptyState(), ctx)).toMatchObject({ transaction: '888112626', reference: '888112626-1' });
+    const first = saveReceipt(emptyState(), paid(), ctx);
+    expect(first.record).toMatchObject({ transaction: '888112626', reference: '888112626-1' });
+    // The next that day counts on; another day starts again at 1.
+    const next = newReceipt(first.state, ctx);
+    expect(next.reference).toBe('888112626-2');
+    expect(withDate(first.state, next, '2026-12-03')).toMatchObject({ transaction: '888120326', reference: '888120326-1' });
+    // Saved, a receipt keeps its numbers when its date changes.
+    expect(withDate(first.state, receiptDraftOf(first.record), '2026-12-03')).toMatchObject({ date: '2026-12-03', transaction: '888112626', reference: '888112626-1' });
+  });
+
+  it('lists a particular typed as Pending in its place, with no amount, and leaves it out of the total', () => {
+    const lines = [lineDraft({ desc: 'Broker\'s 1 month commission', amount: '13,500' }), lineDraft({ desc: 'Year 2 commission', amount: 'pending' })];
+    const r = saveReceipt(emptyState(), paid({ lines }), ctx);
+    expect(r.record).toMatchObject({ amount: 13500, lines: [{ desc: 'Broker\'s 1 month commission', amt: 13500 }, { desc: 'Year 2 commission', amt: 0, pending: true }] });
+    expect(receiptsOf(r.state)[0].lines[1]).toEqual({ desc: 'Year 2 commission', amt: 0, pending: true });
+    // Opened again, it reads Pending; it is never offered again as an amount.
+    expect(receiptDraftOf(r.record).lines[1].amount).toBe('Pending');
+    expect(rememberedReceiptLines(r.state).map((l) => l.desc)).toEqual(['Broker\'s 1 month commission']);
+    // Pending alone is not a payment.
+    expect(refusalOf(() => saveReceipt(emptyState(), paid({ lines: [lineDraft({ desc: 'Year 2', amount: 'Pending' })] }), ctx))).toMatchObject({ error: 'List what was paid for, each with its amount.' });
+  });
+
+  it('signs for the client as an authorized representative until told otherwise, and remembers who signed for a payor', () => {
+    expect(newReceipt(emptyState(), ctx)).toMatchObject({ clientRep: '', clientPosition: 'Authorized representative' });
+    const s = saveReceipt(emptyState(), paid({ clientRep: 'Ana Reyes', clientPosition: 'Treasurer' }), ctx).state;
+    expect(newReceipt(s, ctx).clientPosition).toBe('Treasurer');
+    expect(withPayor(s, newReceipt(s, ctx), 'Juan Dela Cruz').clientRep).toBe('Ana Reyes');
+  });
+
   it('numbers AR-2026-0001 and on, within the year, and starts blank, dated and received today', () => {
     const d = newReceipt(emptyState(), ctx);
     expect(d).toMatchObject({ no: 'AR-2026-0001', date: '2026-11-26', receivedOn: '2026-11-26', mode: 'Cash', payor: '', receivedBy: '' });
@@ -44,7 +77,7 @@ describe('acknowledgement receipts', () => {
     const s = emptyState();
     expect(refusalOf(() => saveReceipt(s, paid({ payor: ' ' }), ctx))).toEqual({ error: 'Enter who paid.', fields: ['payor'] });
     expect(refusalOf(() => saveReceipt(s, paid({ lines: [lineDraft()] }), ctx))).toEqual({ error: 'List what was paid for, each with its amount.', fields: ['lines.0.desc'] });
-    expect(refusalOf(() => saveReceipt(s, paid({ lines: [lineDraft({ desc: 'Rent' })] }), ctx))).toEqual({ error: 'Enter the amount for line 1, Rent.', fields: ['lines.0.amount'] });
+    expect(refusalOf(() => saveReceipt(s, paid({ lines: [lineDraft({ desc: 'Rent' })] }), ctx))).toEqual({ error: 'Enter the amount for line 1, Rent, or Pending.', fields: ['lines.0.amount'] });
     expect(refusalOf(() => saveReceipt(s, paid({ lines: [lineDraft({ amount: '10' })] }), ctx))).toEqual({ error: 'Say what line 1 is for.', fields: ['lines.0.desc'] });
     expect(refusalOf(() => saveReceipt(s, paid({ check: '' }), ctx))).toEqual({ error: 'Enter the check number.', fields: ['check'] });
     expect(refusalOf(() => saveReceipt(s, paid({ email: 'juan' }), ctx))).toEqual({ error: 'Enter a whole email address, like juan.delacruz@gmail.com, or leave it blank.', fields: ['email'] });
