@@ -71,6 +71,7 @@ Consequences**.
 | [0058](0058-a-sign-in-is-linked-to-a-signature.md) | A sign-in is linked to a signature, and signs with it | Accepted |
 | [0060](0060-receipts-sign-with-company-signatures.md) | Acknowledgement receipts sign as every other paper does | Accepted |
 | [0061](0061-an-e-signature-tick-per-signatory.md) | An e-signature tick for each signatory, on every signed paper | Accepted |
+| [0062](0062-receipts-numbered-by-date-pending-lines-and-two-signatures.md) | Receipts are numbered by their date, list pending particulars, and are signed by both sides | Accepted |
 
 Template:
 

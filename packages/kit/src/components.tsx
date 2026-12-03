@@ -15,13 +15,15 @@ import { ActivePart, FILLS } from './parts';
  * next line, adding one after the last; in a line that is not, it moves to its empty box. Either way it never submits
  * the form around it.
  */
-export function LineEditor({ title, lines, onChange, pricing = 'amount', name = 'lines', remembered }: {
+export function LineEditor({ title, lines, onChange, pricing = 'amount', name = 'lines', remembered, amountPlaceholder }: {
   title: string; lines: LineDraft[]; onChange: (l: LineDraft[]) => void; pricing?: LinePricing; name?: string;
   /**
    * Lines saved before (core's `rememberedLines`, docs/adr/0053): their descriptions are offered as one is typed, and
    * one typed again brings its quantity and amount onto a line that has none yet.
    */
   remembered?: readonly RememberedLine[];
+  /** What an empty amount cell shows, when a form takes more than a figure there ("0.00 or Pending"). */
+  amountPlaceholder?: string;
 }) {
   const set = (id: string, patch: Partial<LineDraft>) => onChange(lines.map((l) => (l.id === id ? { ...l, ...patch } : l)));
   const described = (l: LineDraft, desc: string) => onChange(lines.map((x) => (x.id === l.id ? withLineDesc(x, desc, remembered ?? []) : x)));
@@ -75,7 +77,7 @@ export function LineEditor({ title, lines, onChange, pricing = 'amount', name = 
         >
           <CellInput name={`${name}.${i}.desc`} label={`Line ${i + 1} description`} placeholder="Description" value={l.desc} suggestions={offered} onChange={(v) => described(l, v)} />
           {unit && <CellInput name={`${name}.${i}.qty`} label={`Line ${i + 1} quantity`} placeholder="Qty" align="right" value={l.qty} onChange={(v) => set(l.id, { qty: v })} />}
-          <CellInput name={`${name}.${i}.amount`} label={unit ? `Line ${i + 1} unit price` : `Line ${i + 1} amount`} placeholder={unit ? 'Unit price' : '0.00'} align="right" value={l.amount} onChange={(v) => set(l.id, { amount: v })} />
+          <CellInput name={`${name}.${i}.amount`} label={unit ? `Line ${i + 1} unit price` : `Line ${i + 1} amount`} placeholder={unit ? 'Unit price' : amountPlaceholder ?? '0.00'} align="right" value={l.amount} onChange={(v) => set(l.id, { amount: v })} />
           <button
             type="button"
             aria-label={`Remove line ${i + 1}`}

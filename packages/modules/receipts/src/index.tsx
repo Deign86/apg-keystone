@@ -4,7 +4,7 @@ import { companyOf, count, peso, shortDate } from '@keystone/core';
 import { Fills, FormCard, LineEditor, printElement, SaveDraftButton, SavedDrafts, savePdf, SignatoryPicker, useDraft, useESigns, ESignChecks, useKeystone, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
 import {
   earlierReceiptEntries, ID, newReceipt, PAY_MODES, receiptDraftBlank, receiptDraftFrom, receiptDraftOf, receiptDraftTitle, receiptOf, receiptsLine,
-  receiptsNewestFirst, receiptsOf, receiptTotal, rememberedReceiptLines, removeReceipt, saveReceipt, TAG, withPayor, type Receipt, type ReceiptDraft,
+  receiptsNewestFirst, receiptsOf, receiptTotal, rememberedReceiptLines, removeReceipt, saveReceipt, TAG, withDate, withPayor, type Receipt, type ReceiptDraft,
 } from './rules';
 import { RECEIPT_ESIGNS, ReceiptPaper } from './ReceiptPaper';
 
@@ -105,11 +105,12 @@ function Receipts() {
                   <TextInput figures readOnly={!!draft.editing} value={draft.editing ?? draft.no} onChange={(no) => set({ no })} />
                 </Field>
               </Fills>
-              <Fills part="date"><Field name="date" label="Date"><TextInput type="date" value={draft.date} onChange={(date) => set({ date })} /></Field></Fills>
+              <Fills part="date"><Field name="date" label="Date"><TextInput type="date" value={draft.date} onChange={(date) => setDraft(withDate(state, draft, date))} /></Field></Fills>
             </FieldRow>
+            {/* Numbered by themselves from the date: 888 and MMDDYY, and the reference counts that day's receipts. */}
             <FieldRow>
-              <Fills part="transaction"><Field label="Transaction No." hint="Optional."><TextInput value={draft.transaction} onChange={(transaction) => set({ transaction })} /></Field></Fills>
-              <Fills part="reference"><Field label="Reference" hint="Optional."><TextInput value={draft.reference} onChange={(reference) => set({ reference })} /></Field></Fills>
+              <Fills part="transaction"><Field label="Transaction No." hint="Automatic: 888 and the receipt's date."><TextInput figures readOnly value={draft.transaction} onChange={() => undefined} /></Field></Fills>
+              <Fills part="reference"><Field label="Reference" hint="Automatic: the transaction number and that day's count."><TextInput figures readOnly value={draft.reference} onChange={() => undefined} /></Field></Fills>
             </FieldRow>
 
             <SectionLabel>Client information</SectionLabel>
@@ -125,7 +126,10 @@ function Receipts() {
             </FieldRow>
 
             <SectionLabel>Payment details</SectionLabel>
-            <Fills part="lines"><LineEditor title="Particulars" lines={draft.lines} remembered={remembered} onChange={(lines) => set({ lines })} /></Fills>
+            <Fills part="lines">
+              <LineEditor title="Particulars" lines={draft.lines} remembered={remembered} amountPlaceholder="0.00 or Pending" onChange={(lines) => set({ lines })} />
+              <p className="m-0 text-xs text-ink-2">Type an amount, or Pending for one still to be paid: it prints PENDING and is not in the total.</p>
+            </Fills>
             <p className="m-0 text-right font-display text-lg font-semibold text-gold-bright tabular-nums" aria-live="polite">
               <span className="sr-only">Total amount received </span>{peso(receiptTotal(live))}
             </p>
@@ -153,11 +157,19 @@ function Receipts() {
             </Fills>
 
             {/* The receiver, picked as every signed paper picks its signatories (docs/adr/0060), over their position. */}
+            <SectionLabel>Received by</SectionLabel>
+            <Fills part="receivedBy"><SignatoryPicker name="receivedBy" label="Received by" names={offered.receivers} value={draft.receivedBy} onChange={(receivedBy) => set({ receivedBy })} /></Fills>
             <FieldRow>
-              <Fills part="receivedBy"><SignatoryPicker name="receivedBy" label="Received by" names={offered.receivers} value={draft.receivedBy} onChange={(receivedBy) => set({ receivedBy })} /></Fills>
               <Fills part="receivedBy"><Field label="Receiver's position"><TextInput suggestions={offered.positions} value={draft.position} onChange={(position) => set({ position })} /></Field></Fills>
+              <Fills part="receivedOn"><Field label="Date received"><TextInput type="date" value={draft.receivedOn} onChange={(receivedOn) => set({ receivedOn })} /></Field></Fills>
             </FieldRow>
-            <Fills part="receivedOn"><Field label="Date received"><TextInput type="date" value={draft.receivedOn} onChange={(receivedOn) => set({ receivedOn })} /></Field></Fills>
+
+            {/* The client signs beside the receiver, under their company's name (the payor's, with no company). */}
+            <SectionLabel>Client / Payor signature</SectionLabel>
+            <FieldRow>
+              <Fills part="clientRep"><Field label="Signed for the client by"><TextInput capitalize suggestions={offered.clientReps} value={draft.clientRep} onChange={(clientRep) => set({ clientRep })} /></Field></Fills>
+              <Fills part="clientRep"><Field label="Their position"><TextInput suggestions={offered.clientPositions} value={draft.clientPosition} onChange={(clientPosition) => set({ clientPosition })} /></Field></Fills>
+            </FieldRow>
             <ESignChecks lines={[['receivedBy', 'Received by', draft.receivedBy]]} eSigns={eSigns} onChange={setESign} />
           </FormCard>
         }
