@@ -1,12 +1,12 @@
 import { Button, EmptyState, Field, FieldRow, Panel, Register, ScreenHeader, SelectInput, StatusPill, Tabs, TextArea, TextInput, useConfirm, type Column, type Refusal } from '@keystone/ui';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { companyOf, peso, SERVICES, shortDate, signerOf } from '@keystone/core';
-import { Fills, FormCard, LineEditor, printElement, SaveDraftButton, SavedDrafts, savePdf, useDraft, useKeystone, useModuleApp, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
+import { ESignChecks, Fills, FormCard, LineEditor, printElement, SaveDraftButton, SavedDrafts, savePdf, useDraft, useESigns, useKeystone, useModuleApp, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
 import {
   askForFunds, askRefusal, deleteProposal, ID, newProposal, proposalDocuments, proposalDraftBlank, proposalDraftFrom, proposalDraftOf, proposalLock, proposalOf,
   proposalPreview, proposalsLine, proposalsOf, proposalStanding, proposalTotal, PROPOSER, rememberedBudget, saveProposal, TAG, type Proposal,
 } from './rules';
-import { ProposalPaper } from './ProposalPaper';
+import { PROPOSAL_ESIGNS, ProposalPaper } from './ProposalPaper';
 
 /** The form's draft key; Overview's "New budget proposal" sets it through ModuleApp.setDraft. */
 const DRAFT = `${ID}.draft`;
@@ -28,6 +28,7 @@ function Proposals() {
   // is still written and printed.
   const funds = app.service(SERVICES.fundRequests);
   const [draft, setDraft] = useDraft(DRAFT, () => newProposal(ctx));
+  const [eSigns, setESign] = useESigns(ID, PROPOSAL_ESIGNS);
   const [view, setView] = useDraft<View>(VIEW, () => 'register');
 
   // A proposal is its author's, so its drafts are too (docs/adr/0041).
@@ -159,6 +160,8 @@ function Proposals() {
           </Field>
         </Fills>
       </fieldset>
+      {/* Outside the locked fieldset: a saved proposal is still printed, signed or not. */}
+      <ESignChecks lines={[['preparedBy', 'Prepared by', ctx.who && !editing ? signerOf(ctx) ?? '' : shown.preparedBy]]} eSigns={eSigns} onChange={setESign} />
     </FormCard>
   );
 
@@ -205,7 +208,7 @@ function Proposals() {
             value: 'entry',
             label: 'Proposal',
             note: editing ? editing.no : 'New',
-            panel: <Workspace form={form} preview={<ProposalPaper ref={paper} proposal={live} company={companyOf(state)} standing={standing?.status} />} previewTitle="Budget proposal" previewNote={locked ? 'As saved' : 'Updates as you type'} />,
+            panel: <Workspace form={form} preview={<ProposalPaper ref={paper} proposal={live} company={companyOf(state)} standing={standing?.status} eSigns={eSigns} />} previewTitle="Budget proposal" previewNote={locked ? 'As saved' : 'Updates as you type'} />,
           },
         ]}
       />

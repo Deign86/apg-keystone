@@ -2,7 +2,7 @@
 import { forwardRef, type ReactNode } from 'react';
 import { amountInWords, longDate, peso, signatureOf, toCentavos, type Company, type CompanyDetails, type Voucher } from '@keystone/core';
 import { caps, voucherTotal, type Payee } from './rules';
-import { Letterhead, paperHeading as heading, paperLabel, paperStripe, paperValue, SignatureImage, TwoUp, usePaperPart } from '@keystone/kit';
+import { Letterhead, paperHeading as heading, paperLabel, paperStripe, paperValue, SignatureImage, TwoUp, usePaperPart, type ESigns } from '@keystone/kit';
 
 // The company's Check Voucher, twice on one A4 sheet: once on each half, cut apart along the dashed line across the
 // middle. Ruled into boxes as the printed cash voucher is, out to near the paper's edges: who and where on the left, the
@@ -10,7 +10,10 @@ import { Letterhead, paperHeading as heading, paperLabel, paperStripe, paperValu
 // each signature. Everything filled in is bold, so it reads at a glance.
 
 /** `payee` is who the voucher pays, as printed (payeeOf). */
-type Props = { voucher: Voucher; payee: Payee; company: Company & Pick<CompanyDetails, 'signatures'> };
+type Props = { voucher: Voucher; payee: Payee; company: Company & Pick<CompanyDetails, 'signatures'>; eSigns?: ESigns };
+
+/** Each signatory signs with their kept e-signature until it is unticked on the form (docs/adr/0061). */
+export const VOUCHER_ESIGNS: ESigns = { prepared: true, checked: true, approved: true };
 
 /** One labelled box in the ruled grid; `part` is the part of the paper the form's field for it fills. */
 function Box({ label, part, children, className = '' }: { label: string; part?: string; children?: ReactNode; className?: string }) {
@@ -24,7 +27,7 @@ function Box({ label, part, children, className = '' }: { label: string; part?: 
   );
 }
 
-export const VoucherPaper = forwardRef<HTMLDivElement, Props>(function VoucherPaper({ voucher: v, payee, company }, ref) {
+export const VoucherPaper = forwardRef<HTMLDivElement, Props>(function VoucherPaper({ voucher: v, payee, company, eSigns = VOUCHER_ESIGNS }, ref) {
   const total = voucherTotal(v);
   const mark = usePaperPart();
 
@@ -97,8 +100,8 @@ export const VoucherPaper = forwardRef<HTMLDivElement, Props>(function VoucherPa
               <p className={`m-0 ${paperLabel}`}>{role}</p>
               {/* Room to sign above the line; under it the signatory's name, then their position. */}
               <div className="relative mx-1 mt-auto border-t border-paper-ink pt-1 text-center">
-                {/* Their signature over the line, when Company Details keeps one. */}
-                {who && signatureOf(company, who) && <SignatureImage src={signatureOf(company, who) ?? ''} who={who} />}
+                {/* Their signature over the line, when it is ticked on the form and Company Details keeps one. */}
+                {who && part && eSigns[part] && signatureOf(company, who) && <SignatureImage src={signatureOf(company, who) ?? ''} who={who} />}
                 <p className={`m-0 min-h-4 ${paperValue}`}>{who}</p>
                 <p className={`m-0 min-h-4 ${paperValue}`}>{position}</p>
               </div>

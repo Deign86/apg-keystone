@@ -46,7 +46,8 @@ Status: Accepted · Date: 2026-11-26
 - **Words:** the form's "Settle" and "Settle by" are now "Deadline" and "Deadline date". The register's "Settle" is now
   "Deadline", and the fund transfer request's "Settle by" is now "Deadline". "Asked by" is now "Requested by" on the
   register and on the approval card.
-- **E-signatures are optional on the fund transfer request.** Below the form there is a checkbox, "Show e-signatures on
+- **E-signatures are optional on the fund transfer request** (the single checkbox is superseded by 0061: one tick per
+  signatory). Below the form there is a checkbox, "Show e-signatures on
   the fund transfer request (leave unticked to sign by hand)". It is unticked by default, and then the paper prints
   blank lines to sign by hand. Ticked, the paper prints the signatures that Company Details keeps (0045). The choice is
   kept with the drafts (`funds.esign`), so it stays the same when you come back. Other papers are unchanged.

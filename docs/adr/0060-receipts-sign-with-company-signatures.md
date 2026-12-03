@@ -28,5 +28,5 @@ Status: Accepted · Date: 2026-12-03
   - One way to name and sign a paper, on every module that has signatories.
   - A cashier whose signature Company Details keeps no longer signs every receipt by hand.
 - **Cost and limits:**
-  - As on Billing, the signature always prints when one is kept; there is no e-signature switch on the form.
+  - The signature prints when one is kept; 0061 adds a tick to turn it off for the receiver, as on every signed paper.
   - Receipts saved before keep the name they were saved with, and print its signature if one is kept now.

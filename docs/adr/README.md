@@ -70,6 +70,7 @@ Consequences**.
 | [0057](0057-interns-without-the-importer.md) | HR keeps the interns in Keystone, with no importer | Accepted |
 | [0058](0058-a-sign-in-is-linked-to-a-signature.md) | A sign-in is linked to a signature, and signs with it | Accepted |
 | [0060](0060-receipts-sign-with-company-signatures.md) | Acknowledgement receipts sign as every other paper does | Accepted |
+| [0061](0061-an-e-signature-tick-per-signatory.md) | An e-signature tick for each signatory, on every signed paper | Accepted |
 
 Template:
 

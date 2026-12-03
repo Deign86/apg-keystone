@@ -1,6 +1,6 @@
 import { forwardRef } from 'react';
-import { amountInWords, longDate, peso, signatureOf, type Company, type CompanyDetails } from '@keystone/core';
-import { amountColumn, Letterhead, Lines, Meta, orDash, paperLabel, Sheet, Signatures, usePaperPart } from '@keystone/kit';
+import { amountInWords, longDate, peso, type Company, type CompanyDetails } from '@keystone/core';
+import { amountColumn, eSignedBy, Letterhead, Lines, Meta, orDash, paperLabel, Sheet, Signatures, usePaperPart, type ESigns } from '@keystone/kit';
 import { expensesOf, requestTotal, settleText, type FundsRequest } from './rules';
 
 // The fund transfer request (docs/adr/0021): once the CEO approves a request paid by transfer, the paper that asks
@@ -11,11 +11,13 @@ type Props = {
   request: FundsRequest;
   company: Company & Pick<CompanyDetails, 'signatures'>;
   /**
-   * Whether the signatures Company Details keeps print above the lines (docs/adr/0051). Money is signed for by hand, so
-   * by default the lines are left blank for wet signatures.
+   * Which signatories' kept signatures print above their lines, ticked one by one on the form (docs/adr/0051, 0061).
+   * Money is signed for by hand, so by default every line is left blank for wet signatures.
    */
-  eSigned?: boolean;
+  eSigns?: ESigns;
 };
+
+export const TRANSFER_ESIGNS: ESigns = { requester: false, checked: false, approved: false };
 
 /** "Nov 15, 2026 at 14:02", from a decision's "2026-11-15 14:02". */
 const when = (at: string) => `${longDate(at.slice(0, 10))} at ${at.slice(11, 16)}`;
@@ -32,7 +34,7 @@ function standing(r: FundsRequest): string {
   return `This request was ${r.status.toLowerCase()} and is not to be paid.`;
 }
 
-export const TransferPaper = forwardRef<HTMLElement, Props>(function TransferPaper({ request: r, company, eSigned = false }, ref) {
+export const TransferPaper = forwardRef<HTMLElement, Props>(function TransferPaper({ request: r, company, eSigns = TRANSFER_ESIGNS }, ref) {
   const total = requestTotal(r);
   const a = r.account;
   const mark = usePaperPart();
@@ -67,7 +69,7 @@ export const TransferPaper = forwardRef<HTMLElement, Props>(function TransferPap
       />
 
       <Signatures
-        signed={eSigned ? (who, role) => (role === 'Approved by' && !decided ? undefined : signatureOf(company, who)) : undefined}
+        signed={(who, role, part) => (role === 'Approved by' && !decided ? undefined : eSignedBy(company, eSigns)(who, role, part))}
         names={[[r.requester, 'Requested by', '', 'requester'], [r.checked ?? '', 'Checked by', '', 'checked'], [approver, 'Approved by', '', 'approved']]}
       />
       <p className="m-0 mt-3 text-[11px] font-medium text-pretty">{standing(r)}</p>

@@ -2,8 +2,8 @@ import { EarlierPicks, Button, Checkbox, EmptyState, Field, FieldRow, Panel, Reg
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { companyOf, count, nameOf, peso, shortDate, type Statement, SERVICES } from '@keystone/core';
 import { billingFigure, billingFinding, billingWaiting, EWT_RATES, markOverdue, newStatement, outstanding, outstandingTotal, overdue, statementDraftBlank, statementDraftFrom, statementDraftTitle, paidInto, payInto, earlierStatementEntries, rememberedCharges, saveStatement, setStatementStatus, setStatementsStatus, STATEMENT_STATUSES, statementDraftOf, statementTone, statementOf, statementsNewestFirst, statementTotals, withClient, withStatementDate, statementPayments, type StatementDraft, type StatementStatus, ID, TAG, refersTo } from './rules';
-import { BankAccountPicker, Fills, SaveDraftButton, SavedDrafts, SignatoryPicker, useDraft, useSavedDrafts, useKeystone, useModuleApp, type ModuleApp, type ModuleDef, printElement, savePdf, FormCard, LineEditor, Workspace } from '@keystone/kit';
-import { StatementPaper } from './StatementPaper';
+import { BankAccountPicker, ESignChecks, Fills, SaveDraftButton, SavedDrafts, SignatoryPicker, useDraft, useESigns, useSavedDrafts, useKeystone, useModuleApp, type ModuleApp, type ModuleDef, printElement, savePdf, FormCard, LineEditor, Workspace } from '@keystone/kit';
+import { STATEMENT_ESIGNS, StatementPaper } from './StatementPaper';
 
 const DRAFT = `${ID}.draft`;
 
@@ -48,6 +48,7 @@ function Billing() {
   const accounts = keptAccounts(app);
   const confirm = useConfirm();
   const [draft, setDraft] = useDraft(DRAFT, () => newStatement(state, ctx, accounts));
+  const [eSigns, setESign] = useESigns(ID, STATEMENT_ESIGNS);
   const [view, setView] = useDraft<View>(VIEW, () => 'register');
   const drafts = useSavedDrafts(draft, setDraft, { module: ID, title: statementDraftTitle, blank: statementDraftBlank, restore: (d) => statementDraftFrom(state, ctx, accounts, d) });
   const [error, setError] = useState<Refusal | null>(null);
@@ -223,9 +224,10 @@ function Billing() {
                         </div>
                       </Fills>
                     </FieldRow>
+                    <ESignChecks lines={[['prepared', 'Prepared by', draft.prepared], ['checked', 'Checked by', draft.checked], ['approved', 'Approved by', draft.approved]]} eSigns={eSigns} onChange={setESign} />
                   </FormCard>
                 }
-                preview={<StatementPaper ref={paper} statement={{ ...live, no: draft.no.trim() || draft.editing || '' }} billTo={draft.client} company={companyOf(state)} terms={companyOf(state).billingTerms} />}
+                preview={<StatementPaper ref={paper} statement={{ ...live, no: draft.no.trim() || draft.editing || '' }} billTo={draft.client} company={companyOf(state)} terms={companyOf(state).billingTerms} eSigns={eSigns} />}
               />
             ),
           },

@@ -1,12 +1,12 @@
 import { Button, EarlierPicks, EmptyState, Field, FieldRow, Panel, Register, ScreenHeader, SectionLabel, SelectInput, TextArea, TextInput, useConfirm, type Column, type Refusal } from '@keystone/ui';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { companyOf, count, peso, shortDate } from '@keystone/core';
-import { Fills, FormCard, LineEditor, printElement, SaveDraftButton, SavedDrafts, savePdf, SignatoryPicker, useDraft, useKeystone, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
+import { Fills, FormCard, LineEditor, printElement, SaveDraftButton, SavedDrafts, savePdf, SignatoryPicker, useDraft, useESigns, ESignChecks, useKeystone, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
 import {
   earlierReceiptEntries, ID, newReceipt, PAY_MODES, receiptDraftBlank, receiptDraftFrom, receiptDraftOf, receiptDraftTitle, receiptOf, receiptsLine,
   receiptsNewestFirst, receiptsOf, receiptTotal, rememberedReceiptLines, removeReceipt, saveReceipt, TAG, withPayor, type Receipt, type ReceiptDraft,
 } from './rules';
-import { ReceiptPaper } from './ReceiptPaper';
+import { RECEIPT_ESIGNS, ReceiptPaper } from './ReceiptPaper';
 
 const DRAFT = `${ID}.draft`;
 
@@ -16,6 +16,7 @@ function Receipts() {
   const { state, ctx, run, files, notify } = useKeystone();
   const confirm = useConfirm();
   const [draft, setDraft] = useDraft<ReceiptDraft>(DRAFT, () => newReceipt(state, ctx));
+  const [eSigns, setESign] = useESigns(ID, RECEIPT_ESIGNS);
   const drafts = useSavedDrafts(draft, setDraft, { module: ID, title: receiptDraftTitle, blank: receiptDraftBlank, restore: (d) => receiptDraftFrom(state, ctx, d) });
   const [error, setError] = useState<Refusal | null>(null);
   const paper = useRef<HTMLElement>(null);
@@ -157,9 +158,10 @@ function Receipts() {
               <Fills part="receivedBy"><Field label="Receiver's position"><TextInput suggestions={offered.positions} value={draft.position} onChange={(position) => set({ position })} /></Field></Fills>
             </FieldRow>
             <Fills part="receivedOn"><Field label="Date received"><TextInput type="date" value={draft.receivedOn} onChange={(receivedOn) => set({ receivedOn })} /></Field></Fills>
+            <ESignChecks lines={[['receivedBy', 'Received by', draft.receivedBy]]} eSigns={eSigns} onChange={setESign} />
           </FormCard>
         }
-        preview={<ReceiptPaper ref={paper} receipt={{ ...live, no: draft.editing ?? live.no }} company={companyOf(state)} />}
+        preview={<ReceiptPaper ref={paper} receipt={{ ...live, no: draft.editing ?? live.no }} company={companyOf(state)} eSigns={eSigns} />}
       />
     </>
   );

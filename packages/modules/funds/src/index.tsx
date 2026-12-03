@@ -1,7 +1,7 @@
-import { Button, Checkbox, EarlierPicks, EmptyState, Field, FieldRow, Panel, Register, ScreenHeader, SectionLabel, SelectInput, StatusPill, Tabs, TextArea, TextInput, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
+import { Button, EarlierPicks, EmptyState, Field, FieldRow, Panel, Register, ScreenHeader, SectionLabel, SelectInput, StatusPill, Tabs, TextArea, TextInput, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { changeEach, companyOf, count, nameOf, payees, peso, SERVICES, shortDate, signerOf, toCentavos, type TerminalState } from '@keystone/core';
-import { Fills, FormCard, SignatoryPicker, LineEditor, printElement, SaveDraftButton, SavedDrafts, savePdf, useDraft, useKeystone, useModuleApp, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
+import { ESignChecks, Fills, FormCard, SignatoryPicker, useESigns, LineEditor, printElement, SaveDraftButton, SavedDrafts, savePdf, useDraft, useKeystone, useModuleApp, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
 import {
   accountLabel, ASAP, decideRefusal, decideRequest, decides, deleteRefusal, earlierPurposes, rememberedExpenses, deleteRequest, deleteRequests, decisionLine, expensesOf, fileRequest, fundsFigure, fundsFinding,
   fundRequests, fundsLine, fundsWaiting, newRequest, requestDocuments, requestDraftBlank, requestDraftFrom, requestDraftOf, requestDraftTitle, requestLock, requestOf, requestPreview, requestsNewestFirst,
@@ -9,7 +9,7 @@ import {
   type Verdict, ID, TAG, refersTo,
 } from './rules';
 import { Receipts } from './Receipts';
-import { TransferPaper } from './TransferPaper';
+import { TRANSFER_ESIGNS, TransferPaper } from './TransferPaper';
 
 /** The form's draft key; Overview's actions set it through ModuleApp.setDraft. */
 const DRAFT = `${ID}.draft`;
@@ -103,8 +103,8 @@ function Funds() {
   const confirm = useConfirm();
   const [draft, setDraft] = useDraft(DRAFT, () => newRequest(state, ctx));
   const [view, setView] = useDraft<View>(VIEW, () => 'register');
-  // Money is signed for by hand: the fund transfer request prints blank lines unless e-signatures are asked for.
-  const [eSigned, setESigned] = useDraft(`${ID}.esign`, () => false);
+  // Money is signed for by hand: the fund transfer request prints each line blank unless its e-signature is ticked.
+  const [eSigns, setESign] = useESigns(ID, TRANSFER_ESIGNS);
 
   // A request is read only by its requester and the CEO, so its drafts are kept to whoever wrote them (docs/adr/0041).
   const drafts = useSavedDrafts(draft, setDraft, {
@@ -280,7 +280,7 @@ function Funds() {
       </fieldset>
       {/* Outside the fieldset, so it still works once the request can no longer change: that is when it is printed. */}
       {shown.pay === 'transfer' && (
-        <Checkbox checked={eSigned} onChange={setESigned}>Show e-signatures on the fund transfer request (leave unticked to sign by hand)</Checkbox>
+        <ESignChecks lines={[['requester', 'Requested by', ctx.who && !editing ? signerOf(ctx) ?? '' : shown.requester], ['checked', 'Checked by', shown.checked ?? ''], ['approved', 'Approved by', shown.approved ?? '']]} eSigns={eSigns} onChange={setESign} />
       )}
     </FormCard>
   );
@@ -370,7 +370,7 @@ function Funds() {
             note: editing ? editing.no : 'New',
             // Paid by check, there is nothing to print here: the approval drafts a check voucher instead.
             panel: shown.pay === 'transfer'
-              ? <Workspace form={entry} preview={<TransferPaper ref={paper} request={live} company={companyOf(state)} eSigned={eSigned} />} previewTitle="Fund transfer request" previewNote={ready ? 'As approved' : locked ? 'As saved' : 'Updates as you type'} />
+              ? <Workspace form={entry} preview={<TransferPaper ref={paper} request={live} company={companyOf(state)} eSigns={eSigns} />} previewTitle="Fund transfer request" previewNote={ready ? 'As approved' : locked ? 'As saved' : 'Updates as you type'} />
               : <div className="max-w-[720px]">{entry}</div>,
           },
         ]}

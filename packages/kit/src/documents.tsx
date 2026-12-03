@@ -268,7 +268,8 @@ export function Lines({ columns, lines, empty, footer, part }: { columns: LineCo
  */
 export function Signatures({ names, signed }: {
   names: [who: string, role: string, position?: string, part?: string][];
-  signed?: (who: string, role: string) => string | undefined;
+  /** The signature to print over a line, by its name, role and part, or nothing to sign by hand (`eSignedBy`). */
+  signed?: (who: string, role: string, part?: string) => string | undefined;
 }) {
   const mark = usePaperPart();
 
@@ -276,7 +277,7 @@ export function Signatures({ names, signed }: {
   return (
     <div className="mt-20 grid break-inside-avoid gap-8" style={{ gridTemplateColumns: `repeat(${names.length}, minmax(0,1fr))` }}>
       {names.map(([who, role, position, part]) => {
-        const signature = who ? signed?.(who, role) : undefined;
+        const signature = who ? signed?.(who, role, part) : undefined;
 
         return (
           <div key={role} {...mark(part)} className="relative border-t border-paper-ink pt-1 text-[11px]">
