@@ -1,6 +1,6 @@
 import { forwardRef, type ReactNode } from 'react';
-import { DASH, peso, periodLabel, type Centavos, type Company } from '@keystone/core';
-import { FitWidth, LandscapePage, Letterhead, Meta, Sheet, Signatures, orDash, paperHeading, paperStripe } from '@keystone/kit';
+import { DASH, peso, periodLabel, type Centavos, type Company, type CompanyDetails } from '@keystone/core';
+import { eSignedBy, FitWidth, LandscapePage, Letterhead, Meta, Sheet, Signatures, orDash, paperHeading, paperStripe, type ESigns } from '@keystone/kit';
 import { totalOf, type Cutoff, type PayKey, type PayLine } from './rules';
 
 // These documents only lay out the fields of a Pay (./pay.ts). They add up nothing themselves: the payslip's late and
@@ -8,6 +8,19 @@ import { totalOf, type Cutoff, type PayKey, type PayLine } from './rules';
 
 // The two documents a cut-off produces, laid out as the HR supervisor's spreadsheet lays them out: the payroll sheet
 // everyone signs, and one payslip per employee.
+
+/** Who signs the payroll's papers, picked on the screen (docs/adr/0063). Blank, a line is left to fill in by hand. */
+export interface PayrollSigners { prepared: string; checked: string; approved: string }
+
+const NO_SIGNERS: PayrollSigners = { prepared: '', checked: '', approved: '' };
+
+/**
+ * Pay is signed for by hand, as a fund transfer is (docs/adr/0051): each line prints its kept e-signature only once
+ * ticked on the screen (docs/adr/0061, 0063). `employee` is the employee's own line on their payslip.
+ */
+export const PAYROLL_ESIGNS: ESigns = { prepared: false, checked: false, approved: false, employee: false };
+
+type Signed = { company: Company & Pick<CompanyDetails, 'signatures'>; signers?: PayrollSigners; eSigns?: ESigns };
 
 /** "7,068.00", or a dash for nothing, as on the sheet. */
 const figure = (c: Centavos) => (c ? peso(c).replace('₱', '') : DASH);
@@ -41,7 +54,7 @@ const COLUMNS: SheetColumn[] = [
   { header: 'Signature', cell: () => '' },
 ];
 
-export const PayrollSheet = forwardRef<HTMLDivElement, { cutoff: Cutoff; company: Company }>(function PayrollSheet({ cutoff, company }, ref) {
+export const PayrollSheet = forwardRef<HTMLDivElement, { cutoff: Cutoff } & Signed>(function PayrollSheet({ cutoff, company, signers = NO_SIGNERS, eSigns = PAYROLL_ESIGNS }, ref) {
   const label = periodLabel(cutoff.period);
 
   return (
@@ -68,7 +81,7 @@ export const PayrollSheet = forwardRef<HTMLDivElement, { cutoff: Cutoff; company
           </tfoot>
         </table>
       </FitWidth>
-      <Signatures names={[['', 'Prepared by'], ['', 'Checked by'], ['', 'Approved by']]} />
+      <Signatures signed={eSignedBy(company, eSigns)} names={[[signers.prepared, 'Prepared by', '', 'prepared'], [signers.checked, 'Checked by', '', 'checked'], [signers.approved, 'Approved by', '', 'approved']]} />
     </LandscapePage>
   );
 });
@@ -107,7 +120,7 @@ function Rows({ title, rows, total, pad }: { title: string; rows: [string, Centa
   );
 }
 
-export const Payslip = forwardRef<HTMLDivElement, { line: PayLine; cutoff: Cutoff; company: Company }>(function Payslip({ line, cutoff, company }, ref) {
+export const Payslip = forwardRef<HTMLDivElement, { line: PayLine; cutoff: Cutoff } & Signed>(function Payslip({ line, cutoff, company, signers = NO_SIGNERS, eSigns = PAYROLL_ESIGNS }, ref) {
   const p = line.pay;
   const label = periodLabel(cutoff.period);
 
@@ -147,7 +160,7 @@ export const Payslip = forwardRef<HTMLDivElement, { line: PayLine; cutoff: Cutof
         <span className="text-base font-bold tabular-nums">{peso(p.net)}</span>
       </div>
       <p className="m-0 mt-2 text-center text-[11px] tracking-[0.2em] text-paper-muted uppercase">Confidential</p>
-      <Signatures names={[['', 'Prepared by'], [line.name, 'Employee signature']]} />
+      <Signatures signed={eSignedBy(company, eSigns)} names={[[signers.prepared, 'Prepared by', '', 'prepared'], [line.name, 'Employee signature', '', 'employee']]} />
     </Sheet>
   );
 });

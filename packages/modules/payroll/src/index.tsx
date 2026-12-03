@@ -7,9 +7,9 @@ import {
   changeEach, DASH, companyOf, count, halfMonthsTo, peso, periodLabel, recordOf, recordsOf, SERVICES, toCentavos, today,
   type DirectoryRecord, type Period,
 } from '@keystone/core';
-import { printElement, savePdf, useKeystone, useModuleApp, type ModuleDef } from '@keystone/kit';
+import { ESignChecks, printElement, savePdf, SignatoryPicker, useDraft, useESigns, useKeystone, useModuleApp, type ModuleDef } from '@keystone/kit';
 import { setupSummary } from './pay';
-import { Payslip, PayrollSheet } from './PayrollPapers';
+import { PAYROLL_ESIGNS, Payslip, PayrollSheet, type PayrollSigners } from './PayrollPapers';
 import {
   AMOUNT_LABEL, closeCutoff, cutoffOf, lastCutoff, payrollFigure, payrollFinding, payrollStat, removeSetup,
   reopenCutoff, saveSetup, setupDraftOf, setupFor, SHARES, TAG, totalOf, workedOut, type AmountField, type PayLine,
@@ -95,6 +95,10 @@ function Payroll() {
   const [editing, setEditing] = useState<SetupDraft | null>(null);
   const [slipFor, setSlipFor] = useState<string | null>(null);
   const paper = useRef<HTMLDivElement>(null);
+  // Who signs the sheet and payslips, starting with Company Details' signatories, kept while Keystone is open.
+  const details = companyOf(state);
+  const [signers, setSigners] = useDraft<PayrollSigners>(`${ID}.signers`, () => ({ prepared: details.preparedBy, checked: details.checkedBy, approved: details.approvedBy }));
+  const [eSigns, setESign] = useESigns(ID, PAYROLL_ESIGNS);
 
   const period = periods.find((p) => p.from === from) ?? periods[0];
   const cut = cutoffOf(state, period, attendance, ctx);
@@ -253,10 +257,27 @@ function Payroll() {
               <Button onClick={() => paper.current && savePdf(paper.current, file, files).then((n) => n && notify(`Saved ${n}.`), (e) => notify(String(e), 'error'))}>Export PDF</Button>
             </div>
           </div>
-          <div className="overflow-hidden rounded-card border border-line">
+          {/* Who signs, as every signed paper picks them (docs/adr/0063): the payslip has Prepared by and the employee. */}
+          <Panel>
+            <div className="flex flex-col gap-3.5">
+              <FieldRow>
+                <SignatoryPicker label="Prepared by" value={signers.prepared} onChange={(prepared) => setSigners({ ...signers, prepared })} />
+                {!slip && <SignatoryPicker label="Checked by" value={signers.checked} onChange={(checked) => setSigners({ ...signers, checked })} />}
+                {!slip && <SignatoryPicker label="Approved by" value={signers.approved} onChange={(approved) => setSigners({ ...signers, approved })} />}
+              </FieldRow>
+              <ESignChecks
+                lines={slip
+                  ? [['prepared', 'Prepared by', signers.prepared], ['employee', 'Employee signature', slip.name]]
+                  : [['prepared', 'Prepared by', signers.prepared], ['checked', 'Checked by', signers.checked], ['approved', 'Approved by', signers.approved]]}
+                eSigns={eSigns}
+                onChange={setESign}
+              />
+            </div>
+          </Panel>
+          <div className="mt-3 overflow-hidden rounded-card border border-line">
             {slip
-              ? <Payslip ref={paper} line={slip} cutoff={cut} company={companyOf(state)} />
-              : <PayrollSheet ref={paper} cutoff={cut} company={companyOf(state)} />}
+              ? <Payslip ref={paper} line={slip} cutoff={cut} company={details} signers={signers} eSigns={eSigns} />
+              : <PayrollSheet ref={paper} cutoff={cut} company={details} signers={signers} eSigns={eSigns} />}
           </div>
         </section>
       ) : (
