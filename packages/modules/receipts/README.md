@@ -12,8 +12,9 @@
       check, its number and date;
     - transaction remarks;
     - who received it, their position and the date received.
-  - **Signature:** the receiver's line is always left blank, to sign by hand. Whoever takes the payment is typed in,
-    not picked from Company Details, and no signature is kept for them.
+  - **Signature (docs/adr/0060):** Received by is picked with the kit's `SignatoryPicker`, as every signed paper's
+    signatories are, and the paper prints the signature Company Details keeps for that name. A name with none kept is
+    signed by hand.
 - `src/ReceiptPaper.tsx`: the acknowledgement receipt on one A4 page, from the kit's document blocks:
   - the letterhead;
   - the numbers;

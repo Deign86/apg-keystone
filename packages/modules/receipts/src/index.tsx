@@ -1,7 +1,7 @@
 import { Button, EarlierPicks, EmptyState, Field, FieldRow, Panel, Register, ScreenHeader, SectionLabel, SelectInput, TextArea, TextInput, useConfirm, type Column, type Refusal } from '@keystone/ui';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { companyOf, count, peso, shortDate } from '@keystone/core';
-import { Fills, FormCard, LineEditor, printElement, SaveDraftButton, SavedDrafts, savePdf, useDraft, useKeystone, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
+import { Fills, FormCard, LineEditor, printElement, SaveDraftButton, SavedDrafts, savePdf, SignatoryPicker, useDraft, useKeystone, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
 import {
   earlierReceiptEntries, ID, newReceipt, PAY_MODES, receiptDraftBlank, receiptDraftFrom, receiptDraftOf, receiptDraftTitle, receiptOf, receiptsLine,
   receiptsNewestFirst, receiptsOf, receiptTotal, rememberedReceiptLines, removeReceipt, saveReceipt, TAG, withPayor, type Receipt, type ReceiptDraft,
@@ -151,10 +151,10 @@ function Receipts() {
               <EarlierPicks values={offered.remarks} value={draft.remarks} onPick={(remarks) => set({ remarks })} />
             </Fills>
 
-            <SectionLabel>Received by</SectionLabel>
+            {/* The receiver, picked as every signed paper picks its signatories (docs/adr/0060), over their position. */}
             <FieldRow>
-              <Fills part="receivedBy"><Field label="Name"><TextInput capitalize suggestions={offered.receivers} value={draft.receivedBy} onChange={(receivedBy) => set({ receivedBy })} /></Field></Fills>
-              <Fills part="receivedBy"><Field label="Position"><TextInput suggestions={offered.positions} value={draft.position} onChange={(position) => set({ position })} /></Field></Fills>
+              <Fills part="receivedBy"><SignatoryPicker name="receivedBy" label="Received by" names={offered.receivers} value={draft.receivedBy} onChange={(receivedBy) => set({ receivedBy })} /></Fills>
+              <Fills part="receivedBy"><Field label="Receiver's position"><TextInput suggestions={offered.positions} value={draft.position} onChange={(position) => set({ position })} /></Field></Fills>
             </FieldRow>
             <Fills part="receivedOn"><Field label="Date received"><TextInput type="date" value={draft.receivedOn} onChange={(receivedOn) => set({ receivedOn })} /></Field></Fills>
           </FormCard>

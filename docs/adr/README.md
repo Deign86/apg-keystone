@@ -64,11 +64,12 @@ Consequences**.
 | [0051](0051-every-member-sees-every-request-for-funds.md) | Every member sees every request for funds, and the CEO can delete one | Accepted |
 | [0052](0052-a-member-keeps-their-own-bank-account.md) | A member keeps their own bank account, and their requests for funds start with it | Accepted |
 | [0053](0053-repeated-details-fill-themselves.md) | Repeated details fill themselves, and fields offer what was typed before | Accepted |
-| [0054](0054-acknowledgement-receipts.md) | Acknowledgement Receipts, on the company's form | Accepted |
+| [0054](0054-acknowledgement-receipts.md) | Acknowledgement Receipts, on the company's form | Accepted; signatures superseded by 0060 |
 | [0055](0055-filled-in-values-print-in-capitals-and-bold.md) | What someone fills in prints in capitals and bold, and a row's boxes line up | Accepted |
 | [0056](0056-interns.md) | Interns, brought over from HR's spreadsheet | Accepted; importer superseded by 0057 |
 | [0057](0057-interns-without-the-importer.md) | HR keeps the interns in Keystone, with no importer | Accepted |
 | [0058](0058-a-sign-in-is-linked-to-a-signature.md) | A sign-in is linked to a signature, and signs with it | Accepted |
+| [0060](0060-receipts-sign-with-company-signatures.md) | Acknowledgement receipts sign as every other paper does | Accepted |
 
 Template:
 
