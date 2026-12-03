@@ -188,7 +188,7 @@ export const paperLabel = 'text-[11px] font-semibold tracking-[0.08em] text-pape
  * A document's facts as one ruled box, two to a row: a firm line around it and light ones between, each column's
  * labels lined up so the values start together. Every value is what someone filled in, so it prints as `paperValue`;
  * `strong` is kept for older callers and changes nothing. `part` names the value as the part of the paper a field
- * fills (`Fills`).
+ * fills (`Fills`). A value too long for its column (an email, a long reference) wraps inside its box, never past it.
  */
 export function Meta({ rows }: { rows: [label: string, value: ReactNode, strong?: boolean, part?: string][] }) {
   const lastRow = Math.ceil(rows.length / 2) - 1;
@@ -202,7 +202,7 @@ export function Meta({ rows }: { rows: [label: string, value: ReactNode, strong?
         return (
           <Fragment key={k}>
             <dt className={`flex items-center py-1.5 pr-3 pl-2.5 ${paperLabel} ${under} ${i % 2 ? 'border-l border-paper-line' : ''}`}>{k}</dt>
-            <dd {...mark(part)} className={`m-0 flex items-center py-1.5 pr-2.5 tabular-nums ${paperValue} ${under}`}>{v}</dd>
+            <dd {...mark(part)} className={`m-0 flex min-w-0 items-center py-1.5 pr-2.5 tabular-nums [overflow-wrap:anywhere] ${paperValue} ${under}`}>{v}</dd>
           </Fragment>
         );
       })}
@@ -268,7 +268,8 @@ export function Lines({ columns, lines, empty, footer, part }: { columns: LineCo
  */
 export function Signatures({ names, signed }: {
   names: [who: string, role: string, position?: string, part?: string][];
-  signed?: (who: string, role: string) => string | undefined;
+  /** The signature to print over a line, by its name, role and part, or nothing to sign by hand (`eSignedBy`). */
+  signed?: (who: string, role: string, part?: string) => string | undefined;
 }) {
   const mark = usePaperPart();
 
@@ -276,7 +277,7 @@ export function Signatures({ names, signed }: {
   return (
     <div className="mt-20 grid break-inside-avoid gap-8" style={{ gridTemplateColumns: `repeat(${names.length}, minmax(0,1fr))` }}>
       {names.map(([who, role, position, part]) => {
-        const signature = who ? signed?.(who, role) : undefined;
+        const signature = who ? signed?.(who, role, part) : undefined;
 
         return (
           <div key={role} {...mark(part)} className="relative border-t border-paper-ink pt-1 text-[11px]">

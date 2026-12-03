@@ -1,7 +1,7 @@
-import { Button, CellInput, EmptyState, Field, FieldMarks, FieldRow, Panel, SectionLabel, SelectInput, Tag, TextInput, cn, useConfirm, type Refusal } from '@keystone/ui';
+import { Button, CellInput, Checkbox, EmptyState, Field, FieldMarks, FieldRow, Panel, SectionLabel, SelectInput, Tag, TextInput, cn, useConfirm, type Refusal } from '@keystone/ui';
 import { Pin, X } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type FormEvent, type KeyboardEvent as KeyEvent, type ReactNode } from 'react';
-import { companyOf, lineDraft, SERVICES, shortDate, signatoryNames, signedNames, signerOf, withLineDesc, type BankAccount, type Connector, type LineDraft, type LinePricing, type LogEntry, type RememberedLine } from '@keystone/core';
+import { companyOf, lineDraft, SERVICES, shortDate, signatoryNames, signatureOf, signedNames, signerOf, withLineDesc, type BankAccount, type Connector, type LineDraft, type LinePricing, type LogEntry, type RememberedLine } from '@keystone/core';
 import { useChangedElsewhere, useConnectorUpdate, useDraft, useKeystone, useModuleApp, useOpenConnector, type HeldRecord } from './context';
 import { MARKS } from './paper';
 import { ActivePart, FILLS } from './parts';
@@ -336,6 +336,66 @@ export function SignatoryPicker({ label, value, onChange, names = [], hint, anyo
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Which of a paper's signatories sign with the e-signature Company Details keeps for them (docs/adr/0061), by the part
+ * of the paper each one's line is (`prepared`, `checked`…). The rest leave their line to sign by hand.
+ */
+export type ESigns = Record<string, boolean>;
+
+/**
+ * A form's e-signature ticks, one per signatory (docs/adr/0061): `defaults` until someone ticks or unticks one, then
+ * kept while Keystone is open, as a draft is (`useDraft`), so the next paper on the form signs the same way.
+ */
+export function useESigns(form: string, defaults: ESigns): [ESigns, (part: string, on: boolean) => void] {
+  const [ticked, setTicked] = useDraft<ESigns>(`${form}.esigns`, () => ({}));
+  const eSigns = { ...defaults, ...ticked };
+
+  return [eSigns, (part, on) => setTicked({ ...ticked, [part]: on })];
+}
+
+/**
+ * The paper's lookup for `Signatures`' `signed`: the signature Company Details keeps for whoever is on a line whose part
+ * is ticked in `eSigns`, else nothing, to sign by hand.
+ */
+export const eSignedBy = (company: Parameters<typeof signatureOf>[0], eSigns: ESigns) =>
+  (who: string, _role?: string, part?: string) => (part && eSigns[part] ? signatureOf(company, who) : undefined);
+
+/**
+ * A paper's e-signature ticks, one per signatory (docs/adr/0061), the same on every signed paper: each `lines` entry is
+ * the part of the paper the line is, its role as the paper prints it, and who is on it. Ticked, that line prints the
+ * signature Company Details keeps for them; unticked, it is left to sign by hand. A ticked name with no signature kept
+ * says so. Put it outside a form's locked fieldset: a saved paper is still printed, signed or not, after it locks.
+ */
+export function ESignChecks({ lines, eSigns, onChange }: {
+  lines: [part: string, role: string, who: string][];
+  eSigns: ESigns;
+  onChange: (part: string, on: boolean) => void;
+}) {
+  const { state } = useKeystone();
+  const company = companyOf(state);
+
+  return (
+    <fieldset className="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0">
+      <legend className="mb-1.5 p-0 text-[13px] font-medium text-ink">E-signatures</legend>
+      {lines.map(([part, role, who]) => {
+        const name = who.trim();
+        const missing = !!eSigns[part] && !!name && !signatureOf(company, name);
+
+        return (
+          <div key={part} className="flex min-w-0 flex-col">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2">
+              <Checkbox checked={!!eSigns[part]} onChange={(on) => onChange(part, on)}><span className="sr-only">E-signature for </span>{role}</Checkbox>
+              {name && <span className="text-xs text-ink-2">{name}</span>}
+            </div>
+            {missing && <p className="m-0 ml-6 text-xs text-ink-2">No signature is kept for this name on Company Details, so it is signed by hand.</p>}
+          </div>
+        );
+      })}
+      <p className="m-0 text-xs text-ink-2">Unticked, the line is left blank to sign by hand.</p>
+    </fieldset>
   );
 }
 

@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { pickSignatory, typeSignatory } from '../support/signatory';
 
 // Acknowledgement Receipts (packages/modules/receipts, docs/adr/0054): a payment received, issued on the company's
 // form, kept in the register, and printed as the template lays it out. The sample records have no receipts.
@@ -29,8 +30,8 @@ test('issues a receipt for a payment by check, and prints it as the company form
   await form.getByRole('textbox', 'Check No.').fill('0004512');
   await form.getByRole('textbox', 'Check date').fill('2026-11-30');
   await form.getByRole('textbox', 'Transaction remarks').fill('Paid in full.');
-  await form.getByRole('combobox', 'Name').fill('Rosa Lim');
-  await form.getByRole('combobox', 'Position').fill('Cashier');
+  await typeSignatory(screen, form, 'Received by', 'Rosa Lim');
+  await form.getByRole('combobox', "Receiver's position").fill('Cashier');
 
   // The paper, as the template: the numbers, who paid, the particulars and total in words, the mode ticked, who received.
   const paper = screen.getByRole('article', 'Acknowledgement receipt AR-2026-0001');
@@ -44,8 +45,11 @@ test('issues a receipt for a payment by check, and prints it as the company form
   await expect(paper).toContainText(/Check No\.\s*0004512/i);
   await expect(paper).toContainText(/Rosa Lim\s*Cashier\s*Received by/i);
   await expect(paper).toContainText('is not, by itself, an Official Receipt or Invoice for tax purposes.');
-  // The receiver signs by hand: there is no e-signature to print.
-  await expect(form.getByRole('checkbox', /e-signature/)).toBeHidden();
+  // The receiver is a signatory as on every signed paper (docs/adr/0060, 0061): their e-signature is ticked, but with
+  // none kept for Rosa Lim, her line is left to sign by hand, and the form says so.
+  await expect(form.getByRole('checkbox', 'E-signature for Received by')).toBeChecked();
+  await expect(form.getByText('No signature is kept for this name on Company Details, so it is signed by hand.')).toBeVisible();
+  await expect(paper.getByRole('img', /signature/i)).toBeHidden();
 
   await form.getByRole('button', 'Save receipt').tap();
   await expect(screen.getByRole('dialog', 'AR-2026-0001 saved.')).toBeVisible();
@@ -58,7 +62,7 @@ test('issues a receipt for a payment by check, and prints it as the company form
   const next = screen.getByRole('form', 'New receipt');
 
   await expect(next.getByRole('textbox', 'Receipt No.')).toHaveValue('AR-2026-0002');
-  await expect(next.getByRole('combobox', 'Name')).toHaveValue('Rosa Lim');
+  await expect(next.getByRole('combobox', 'Received by')).toHaveText('Rosa Lim');
   await next.getByRole('combobox', 'Client / Payor name').fill('Juan Dela Cruz');
   await expect(next.getByRole('combobox', 'Company name')).toHaveValue('Sunrise Bakeshop Co.');
   await expect(next.getByRole('textbox', 'Email')).toHaveValue('juan@sunrise.ph');
@@ -114,4 +118,30 @@ test('opens a saved receipt, changes it, and removes it after asking', async ({ 
   await ask.getByRole('checkbox', 'I understand this can’t be undone').tap();
   await ask.getByRole('button', 'Remove receipt').tap();
   await expect(screen.getByText('No receipts yet.')).toBeVisible();
+});
+
+test('signs Received by with the signature Company Details keeps, as every signed paper does', async ({ app, screen }) => {
+  // A signature kept for D. Lazaro on Company Details (docs/adr/0060).
+  await app.open('/#company');
+  const panel = screen.getByRole('region', 'Signatures');
+
+  await pickSignatory(screen, panel, 'Whose signature', 'D. Lazaro');
+  await panel.getByRole('button', 'Draw signature…').tap();
+  const pad = screen.getByRole('dialog', 'Signature of D. Lazaro');
+
+  await pad.getByRole('img', 'Sign here').dragTo(pad.getByRole('button', 'Clear'));
+  await pad.getByRole('button', 'Save signature').tap();
+  await expect(screen.getByRole('dialog', 'Signature for D. Lazaro added.')).toBeVisible();
+
+  // Received by now lists whose signatures are kept, and the receipt prints the picked one over the line.
+  await app.open('/#receipts');
+  const form = screen.getByRole('form', 'New receipt');
+
+  await pickSignatory(screen, form, 'Received by', 'D. LAZARO');
+  const signature = screen.getByRole('article', 'Acknowledgement receipt AR-2026-0001').getByRole('img', /^Signature of D\. Lazaro$/i);
+
+  await expect(signature).toBeVisible();
+  // Unticked, the line is left to sign by hand (docs/adr/0061).
+  await form.getByRole('checkbox', 'E-signature for Received by').tap();
+  await expect(signature).toBeHidden();
 });

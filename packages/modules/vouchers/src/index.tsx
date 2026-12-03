@@ -5,8 +5,8 @@ import {
   approvesOnSave, awaitingApproval, payeeFoldLabel, payeeKey, canMoveTo, caps, clearsOn, clearVoided, copyVoucher, deleteVoucher, deleteVouchers, draftNo, freesNumber, newVoucher, payeeOf, returnsForApproval, saveVoucher, setVoucherStatus, setVouchersStatus, voucherDraftBlank, voucherDraftFrom, voucherDraftOf, voucherDrafts, voucherDraftTitle,
   voucherFigure, voucherFinding, voucherLine, voucherLock, voucherOf, voucherRegister, VOID_KEPT_DAYS, VOUCHER_STATUSES, voucherTone, voucherTotal, voucherWaiting, type VoucherStatus, ID, TAG, refersTo, knownPayees, rememberedParticulars, withPayee,
 } from './rules';
-import { BankAccountPicker, Fills, SaveDraftButton, SavedDrafts, SignatoryPicker, useDraft, useSavedDrafts, useKeystone, useModuleApp, type ModuleApp, type ModuleDef, printElement, savePdf, FormCard, LineEditor, Workspace } from '@keystone/kit';
-import { VoucherPaper } from './VoucherPaper';
+import { BankAccountPicker, Fills, SaveDraftButton, SavedDrafts, ESignChecks, SignatoryPicker, useDraft, useESigns, useSavedDrafts, useKeystone, useModuleApp, type ModuleApp, type ModuleDef, printElement, savePdf, FormCard, LineEditor, Workspace } from '@keystone/kit';
+import { VOUCHER_ESIGNS, VoucherPaper } from './VoucherPaper';
 
 /** The form's draft key; Overview's actions set it through ModuleApp.setDraft. */
 const DRAFT = `${ID}.draft`;
@@ -34,6 +34,7 @@ function Vouchers() {
   const bank = firstBank(app);
   const confirm = useConfirm();
   const [draft, setDraft] = useDraft(DRAFT, () => newVoucher(state, ctx, bank));
+  const [eSigns, setESign] = useESigns(ID, VOUCHER_ESIGNS);
   const [view, setView] = useDraft<View>(VIEW, () => 'register');
   const drafts = useSavedDrafts(draft, setDraft, { module: ID, title: voucherDraftTitle, blank: voucherDraftBlank, restore: (d) => voucherDraftFrom(state, ctx, bank, d) });
   const [error, setError] = useState<Refusal | null>(null);
@@ -274,9 +275,11 @@ function Vouchers() {
                         </Fills>
                       </FieldRow>
                     </fieldset>
+                    {/* Outside the locked fieldset: a saved voucher is still printed, signed or not. */}
+                    <ESignChecks lines={[['prepared', 'Prepared by', shown.prepared], ['checked', 'Audited by', shown.checked], ['approved', 'Approved by', shown.approved]]} eSigns={eSigns} onChange={setESign} />
                   </FormCard>
                 }
-                preview={<VoucherPaper ref={paper} voucher={{ ...live, no }} payee={payeeOf(state, live)} company={companyOf(state)} />}
+                preview={<VoucherPaper ref={paper} voucher={{ ...live, no }} payee={payeeOf(state, live)} company={companyOf(state)} eSigns={eSigns} />}
               />
             ),
           },

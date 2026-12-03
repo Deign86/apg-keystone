@@ -1,8 +1,8 @@
 // The Alpha Premier Group of Companies logo made for white paper, as the check voucher carries it.
 import { forwardRef, type ReactNode } from 'react';
-import { DASH, longDate, peso, signatureOf, toCentavos, type Company, type CompanyDetails, type Statement } from '@keystone/core';
+import { DASH, longDate, peso, toCentavos, type Company, type CompanyDetails, type Statement } from '@keystone/core';
 import { ewtRateOf, statementTotals, VAT_RATE } from './rules';
-import { amountColumn, Letterhead, Lines, orDash, paperHeading, paperLabel, paperValue, Sheet, Signatures, usePaperPart } from '@keystone/kit';
+import { amountColumn, eSignedBy, Letterhead, Lines, orDash, paperHeading, paperLabel, paperValue, Sheet, Signatures, usePaperPart, type ESigns } from '@keystone/kit';
 
 // The company's Billing Statement, laid out as its printed form under every paper's letterhead (the title on top, the
 // logo with the address beside it, the number and date): who it is billed to, the invoice box, the charges, then the
@@ -38,7 +38,10 @@ function Row({ label, children, strong, first, part, filled }: { label: string; 
   );
 }
 
-export const StatementPaper = forwardRef<HTMLDivElement, { statement: Statement; billTo: string; company: Company & Pick<CompanyDetails, 'signatures'>; terms: string }>(function StatementPaper({ statement: b, billTo, company, terms }, ref) {
+/** Each signatory signs with their kept e-signature until it is unticked on the form (docs/adr/0061). */
+export const STATEMENT_ESIGNS: ESigns = { prepared: true, checked: true, approved: true };
+
+export const StatementPaper = forwardRef<HTMLDivElement, { statement: Statement; billTo: string; company: Company & Pick<CompanyDetails, 'signatures'>; terms: string; eSigns?: ESigns }>(function StatementPaper({ statement: b, billTo, company, terms, eSigns = STATEMENT_ESIGNS }, ref) {
   const t = statementTotals(b);
   const mark = usePaperPart();
 
@@ -95,7 +98,7 @@ export const StatementPaper = forwardRef<HTMLDivElement, { statement: Statement;
       <Note title="Penalty" text={b.penalty ?? terms} part="penalty" />
       {/* Notes are optional: none typed, and the paper has no Notes. */}
       <Note title="Notes" text={b.note} part="note" />
-      <Signatures signed={(who) => signatureOf(company, who)} names={[[b.prepared ?? '', 'Prepared by', b.preparedPos ?? '', 'prepared'], [b.checked ?? '', 'Checked by', b.checkedPos ?? '', 'checked'], [b.approved ?? '', 'Approved by', b.approvedPos ?? '', 'approved']]} />
+      <Signatures signed={eSignedBy(company, eSigns)} names={[[b.prepared ?? '', 'Prepared by', b.preparedPos ?? '', 'prepared'], [b.checked ?? '', 'Checked by', b.checkedPos ?? '', 'checked'], [b.approved ?? '', 'Approved by', b.approvedPos ?? '', 'approved']]} />
     </Sheet>
   );
 });

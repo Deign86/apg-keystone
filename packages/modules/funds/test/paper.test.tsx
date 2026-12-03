@@ -58,19 +58,19 @@ describe('the fund transfer request on paper', () => {
 
     expect(screen.queryAllByAltText(/^Signature of /)).toHaveLength(0);
     unmount();
-    render(<TransferPaper request={request} company={signed} eSigned />);
+    render(<TransferPaper request={request} company={signed} eSigns={{ requester: true, checked: true, approved: true }} />);
     expect(screen.queryAllByAltText(/^Signature of /)).toHaveLength(2);
   });
 
   it('names who is to approve it while it waits, unsigned, and the CEO who did once approved', () => {
     const signed = { ...company, signatures: { 'MARK REYES': 'data:image/png;base64,iVBORw0KGgo=' } };
     const approvedBy = () => screen.getByText('Approved by').parentElement!;
-    const { unmount } = render(<TransferPaper request={{ ...request, status: 'For Approval', decision: undefined, approved: 'Mark Reyes' }} company={signed} eSigned />);
+    const { unmount } = render(<TransferPaper request={{ ...request, status: 'For Approval', decision: undefined, approved: 'Mark Reyes' }} company={signed} eSigns={{ requester: true, checked: true, approved: true }} />);
 
     expect(approvedBy()).toHaveTextContent('Mark Reyes');
     expect(screen.queryByAltText('Signature of Mark Reyes')).toBeNull();
     unmount();
-    render(<TransferPaper request={{ ...request, approved: 'CEO' }} company={signed} eSigned />);
+    render(<TransferPaper request={{ ...request, approved: 'CEO' }} company={signed} eSigns={{ requester: true, checked: true, approved: true }} />);
     expect(approvedBy()).toHaveTextContent('Mark Reyes');
     expect(screen.getByAltText('Signature of Mark Reyes')).toBeInTheDocument();
   });

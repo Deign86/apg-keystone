@@ -158,12 +158,15 @@ test('lists the expenses to be paid back by transfer, and previews the fund tran
   await expect(form.getByRole('combobox', 'Approved by')).toHaveText('CEO');
   await expect(paper).toContainText(/Ana Cruz\s*Requested by\s*Accounting\s*Checked by\s*CEO\s*Approved by/i);
   await expect(form.getByRole('button', 'Export PDF')).toBeHidden();
-  // Money is signed for by hand: e-signatures print only when ticked, and the choice is kept (docs/adr/0051).
-  const eSign = form.getByRole('checkbox', 'Show e-signatures on the fund transfer request (leave unticked to sign by hand)');
 
-  await expect(eSign).not.toBeChecked();
+  // Money is signed for by hand: each signatory's e-signature prints only when ticked, one by one (docs/adr/0051, 0061).
+  for (const role of ['Requested by', 'Checked by', 'Approved by']) await expect(form.getByRole('checkbox', `E-signature for ${role}`)).not.toBeChecked();
+
+  const eSign = form.getByRole('checkbox', 'E-signature for Checked by');
+
   await eSign.tap();
   await expect(eSign).toBeChecked();
+  await expect(form.getByRole('checkbox', 'E-signature for Requested by')).not.toBeChecked();
   await eSign.tap();
   expect(await tinyPaperText(browser)).toEqual([]);
   expect(await faintPaperText(browser)).toEqual([]);

@@ -1,6 +1,6 @@
 import { forwardRef } from 'react';
-import { amountInWords, longDate, peso, signatureOf, type Company, type CompanyDetails } from '@keystone/core';
-import { amountColumn, Letterhead, Lines, Meta, orDash, paperLabel, Sheet, Signatures, usePaperPart } from '@keystone/kit';
+import { amountInWords, longDate, peso, type Company, type CompanyDetails } from '@keystone/core';
+import { amountColumn, eSignedBy, Letterhead, Lines, Meta, orDash, paperLabel, Sheet, Signatures, usePaperPart, type ESigns } from '@keystone/kit';
 import { neededBy, proposalTotal, type Proposal } from './rules';
 
 // The budget proposal as it is handed to the CEO (docs/adr/0059): what it is, why, the plan, the budget with its total
@@ -12,7 +12,11 @@ type Props = {
   company: Company & Pick<CompanyDetails, 'signatures'>;
   /** Where its request for funds stands: "Pending", "Approved"…; absent until its budget is asked for. */
   standing?: string;
+  /** Which signatories sign with their kept e-signature (docs/adr/0061). Approved by is signed by hand. */
+  eSigns?: ESigns;
 };
+
+export const PROPOSAL_ESIGNS: ESigns = { preparedBy: true };
 
 /** A heading and a paragraph of what was typed, its line breaks kept. Nothing when nothing was. */
 function Block({ label, text, part }: { label: string; text: string; part: string }) {
@@ -28,7 +32,7 @@ function Block({ label, text, part }: { label: string; text: string; part: strin
   );
 }
 
-export const ProposalPaper = forwardRef<HTMLElement, Props>(function ProposalPaper({ proposal: p, company, standing }, ref) {
+export const ProposalPaper = forwardRef<HTMLElement, Props>(function ProposalPaper({ proposal: p, company, standing, eSigns = PROPOSAL_ESIGNS }, ref) {
   const total = proposalTotal(p);
   const mark = usePaperPart();
 
@@ -52,7 +56,7 @@ export const ProposalPaper = forwardRef<HTMLElement, Props>(function ProposalPap
       <Lines columns={[{ header: 'Item', cell: (l) => l.desc }, amountColumn()]} lines={p.lines} empty="No budget lines yet." footer={[['Total', peso(total), true]]} part="lines" />
 
       <Signatures
-        signed={(who, role) => (role === 'Prepared by' ? signatureOf(company, who) : undefined)}
+        signed={eSignedBy(company, eSigns)}
         names={[[p.preparedBy, 'Prepared by', '', 'preparedBy'], ['', 'Approved by']]}
       />
       {standing && p.request && <p className="m-0 mt-3 text-[11px] font-medium text-pretty">Budget asked for in Keystone as {p.request}: {standing.toLowerCase()}.</p>}

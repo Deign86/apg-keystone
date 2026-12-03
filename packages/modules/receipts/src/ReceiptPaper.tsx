@@ -1,14 +1,16 @@
 import { forwardRef } from 'react';
-import { amountInWords, longDate, peso, type Company } from '@keystone/core';
-import { amountColumn, Letterhead, Lines, Meta, orDash, paperHeading, paperValue, Sheet, Signatures, usePaperPart } from '@keystone/kit';
+import { amountInWords, longDate, peso, type Company, type CompanyDetails } from '@keystone/core';
+import { amountColumn, eSignedBy, Letterhead, Lines, Meta, orDash, paperHeading, paperValue, Sheet, Signatures, usePaperPart, type ESigns } from '@keystone/kit';
 import { PAY_MODES, receiptTotal, type Receipt } from './rules';
 
 // The acknowledgement receipt (docs/adr/0054), as the company's form lays it out on one A4 page: the receipt's numbers,
 // who paid, the particulars and their total in figures and words, how it was paid, the remarks, the acknowledgement,
 // who received it, and the note that it is not an official receipt.
 
-/** The receiver's line is always left blank, to sign by hand: whoever takes the payment, with no saved signature. */
-type Props = { receipt: Receipt; company: Company };
+/** The receiver signs as on every signed paper (docs/adr/0060, 0061): with their kept signature, unless unticked. */
+type Props = { receipt: Receipt; company: Company & Pick<CompanyDetails, 'signatures'>; eSigns?: ESigns };
+
+export const RECEIPT_ESIGNS: ESigns = { receivedBy: true };
 
 /** A section's heading, in the paper's gold, as the form heads each part. */
 function Heading({ children, part }: { children: string; part?: string }) {
@@ -19,7 +21,14 @@ function Heading({ children, part }: { children: string; part?: string }) {
 
 const date = (d: string) => (d ? longDate(d) : '');
 
-export const ReceiptPaper = forwardRef<HTMLElement, Props>(function ReceiptPaper({ receipt: r, company }, ref) {
+/** The email, free to break before its `@` when it is too long for its box, so it wraps at the address's seam. */
+const email = (e: string) => {
+  const at = e.indexOf('@');
+
+  return at > 0 ? <>{e.slice(0, at)}<wbr />{e.slice(at)}</> : orDash(e);
+};
+
+export const ReceiptPaper = forwardRef<HTMLElement, Props>(function ReceiptPaper({ receipt: r, company, eSigns = RECEIPT_ESIGNS }, ref) {
   const total = receiptTotal(r);
   const mark = usePaperPart();
 
@@ -30,7 +39,7 @@ export const ReceiptPaper = forwardRef<HTMLElement, Props>(function ReceiptPaper
       <Meta rows={[['Receipt No.', orDash(r.no), true, 'no'], ['Date', orDash(date(r.date)), false, 'date'], ['Transaction No.', orDash(r.transaction), false, 'transaction'], ['Reference', orDash(r.reference), false, 'reference']]} />
 
       <Heading part="payor">Client information</Heading>
-      <Meta rows={[['Client / Payor name', orDash(r.payor), true, 'payor'], ['Company name', orDash(r.company), false, 'company'], ['Contact number', orDash(r.contact), false, 'contact'], ['Email', orDash(r.email), false, 'email']]} />
+      <Meta rows={[['Client / Payor name', orDash(r.payor), true, 'payor'], ['Company name', orDash(r.company), false, 'company'], ['Contact number', orDash(r.contact), false, 'contact'], ['Email', email(r.email), false, 'email']]} />
 
       <Heading part="lines">Payment details</Heading>
       <Lines
@@ -70,7 +79,7 @@ export const ReceiptPaper = forwardRef<HTMLElement, Props>(function ReceiptPaper
       <p className="m-0 mt-3 text-[12px] font-bold">RECEIVED BY:</p>
       <p className="m-0 text-[12px] uppercase">{company.name}</p>
       <div className="max-w-[60%]">
-        <Signatures names={[[r.receivedBy, 'Received by', r.position, 'receivedBy']]} />
+        <Signatures signed={eSignedBy(company, eSigns)} names={[[r.receivedBy, 'Received by', r.position, 'receivedBy']]} />
       </div>
       <p {...mark('receivedOn')} className="m-0 mt-1 text-[12px]"><span className="font-semibold">Date: </span><span className={paperValue}>{date(r.receivedOn)}</span></p>
 

@@ -24,7 +24,7 @@
   docs/adr/0058), Checked by (picked on the form, optional; a new request starts with the person's last checker, or
   Company Details' before their first) and Approved by (picked the same way, from Company Details' approver; printed
   unsigned until the CEO approves, then the CEO who did), with when. Its signature lines are blank, to sign by hand,
-  unless the form's "Show e-signatures" checkbox is ticked (`funds.esign`, docs/adr/0051).
+  unless that signatory's e-signature is ticked under the form (`funds.esigns`, docs/adr/0051, 0061).
 - `src/rules.ts`: its rules, tested in `test/rules.test.ts`:
   - numbering `RF-2026-0001` and on, from the last number given out, so a deleted request's number is never given
     out again;
