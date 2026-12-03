@@ -19,6 +19,13 @@ function Heading({ children, part }: { children: string; part?: string }) {
 
 const date = (d: string) => (d ? longDate(d) : '');
 
+/** The email, free to break before its `@` when it is too long for its box, so it wraps at the address's seam. */
+const email = (e: string) => {
+  const at = e.indexOf('@');
+
+  return at > 0 ? <>{e.slice(0, at)}<wbr />{e.slice(at)}</> : orDash(e);
+};
+
 export const ReceiptPaper = forwardRef<HTMLElement, Props>(function ReceiptPaper({ receipt: r, company }, ref) {
   const total = receiptTotal(r);
   const mark = usePaperPart();
@@ -30,7 +37,7 @@ export const ReceiptPaper = forwardRef<HTMLElement, Props>(function ReceiptPaper
       <Meta rows={[['Receipt No.', orDash(r.no), true, 'no'], ['Date', orDash(date(r.date)), false, 'date'], ['Transaction No.', orDash(r.transaction), false, 'transaction'], ['Reference', orDash(r.reference), false, 'reference']]} />
 
       <Heading part="payor">Client information</Heading>
-      <Meta rows={[['Client / Payor name', orDash(r.payor), true, 'payor'], ['Company name', orDash(r.company), false, 'company'], ['Contact number', orDash(r.contact), false, 'contact'], ['Email', orDash(r.email), false, 'email']]} />
+      <Meta rows={[['Client / Payor name', orDash(r.payor), true, 'payor'], ['Company name', orDash(r.company), false, 'company'], ['Contact number', orDash(r.contact), false, 'contact'], ['Email', email(r.email), false, 'email']]} />
 
       <Heading part="lines">Payment details</Heading>
       <Lines

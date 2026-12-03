@@ -188,7 +188,7 @@ export const paperLabel = 'text-[11px] font-semibold tracking-[0.08em] text-pape
  * A document's facts as one ruled box, two to a row: a firm line around it and light ones between, each column's
  * labels lined up so the values start together. Every value is what someone filled in, so it prints as `paperValue`;
  * `strong` is kept for older callers and changes nothing. `part` names the value as the part of the paper a field
- * fills (`Fills`).
+ * fills (`Fills`). A value too long for its column (an email, a long reference) wraps inside its box, never past it.
  */
 export function Meta({ rows }: { rows: [label: string, value: ReactNode, strong?: boolean, part?: string][] }) {
   const lastRow = Math.ceil(rows.length / 2) - 1;
@@ -202,7 +202,7 @@ export function Meta({ rows }: { rows: [label: string, value: ReactNode, strong?
         return (
           <Fragment key={k}>
             <dt className={`flex items-center py-1.5 pr-3 pl-2.5 ${paperLabel} ${under} ${i % 2 ? 'border-l border-paper-line' : ''}`}>{k}</dt>
-            <dd {...mark(part)} className={`m-0 flex items-center py-1.5 pr-2.5 tabular-nums ${paperValue} ${under}`}>{v}</dd>
+            <dd {...mark(part)} className={`m-0 flex min-w-0 items-center py-1.5 pr-2.5 tabular-nums [overflow-wrap:anywhere] ${paperValue} ${under}`}>{v}</dd>
           </Fragment>
         );
       })}
