@@ -33,4 +33,4 @@ Status: Accepted · Date: 2026-12-03
 - **Cost and limits:**
   - The ticks are per form while Keystone is open, not saved with the paper: a paper reprinted later signs as the form
     is ticked then.
-  - A payslip's lines are blank by design and are not signatories picked on a form, so payroll has no ticks.
+  - Payroll had no picked signatories then; 0063 gives its sheet and payslips pickers and ticks.

@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { test } from '@e2e-dev/web';
 import { expect, type Locator, type Screen } from 'e2e';
 import { faintPaperText, PDF_MOST_BYTES_A_PAGE, tinyPaperText } from '../support/paper';
+import { pickSignatory, typeSignatory } from '../support/signatory';
 
 // Payroll (packages/modules/payroll). The clock starts at 10:00 on Monday, Nov 2, 2026, so the cut-off to close is
 // Oct 16–31, 2026 (11 standard working days). The sample data has four employees and no pay setups. The cut-off
@@ -439,4 +440,39 @@ test('shows on Home how many employees are on the payroll', async ({ app, screen
 
   await app.open('/#home');
   await expect(screen.getByRole('button', /^Payroll /)).toContainText('On payroll 1');
+});
+
+test('names who signs the payroll sheet and payslips, and prints each one\'s e-signature only when ticked', async ({ app, screen }) => {
+  // A signature kept for Rosa Lim on Company Details.
+  await app.open('/#company');
+  const panel = screen.getByRole('region', 'Signatures');
+
+  await typeSignatory(screen, panel, 'Whose signature', 'Rosa Lim');
+  await panel.getByRole('button', 'Draw signature…').tap();
+  const pad = screen.getByRole('dialog', 'Signature of Rosa Lim');
+
+  await pad.getByRole('img', 'Sign here').dragTo(pad.getByRole('button', 'Clear'));
+  await pad.getByRole('button', 'Save signature').tap();
+  await expect(screen.getByRole('dialog', 'Signature for Rosa Lim added.')).toBeVisible();
+
+  await app.open('/#payroll');
+  await fillPay(await openJuansPay(screen), JUAN);
+  const docs = screen.getByRole('region', 'Payroll documents');
+  const sheet = docs.getByRole('article', 'Payroll sheet, Oct 16–31, 2026');
+
+  // Pay is signed for by hand (docs/adr/0063): the name prints, its e-signature only once ticked.
+  await pickSignatory(screen, docs, 'Prepared by', 'ROSA LIM');
+  await expect(sheet).toContainText(/Rosa Lim\s*Prepared by/i);
+  await expect(docs.getByRole('checkbox', 'E-signature for Prepared by')).not.toBeChecked();
+  await expect(sheet.getByRole('img', 'Signature of ROSA LIM')).toBeHidden();
+  await docs.getByRole('checkbox', 'E-signature for Prepared by').tap();
+  await expect(sheet.getByRole('img', 'Signature of ROSA LIM')).toBeVisible();
+
+  // The payslip is prepared by the same person, signed the same way, and has its employee's own tick.
+  await screen.getByRole('group', 'Show').getByRole('button', 'Payslip: Juan Miguel P. Reyes').tap();
+  const slip = docs.getByRole('article', 'Payslip, Juan Miguel P. Reyes, Oct 16–31, 2026');
+
+  await expect(slip.getByRole('img', 'Signature of ROSA LIM')).toBeVisible();
+  await expect(docs.getByRole('checkbox', 'E-signature for Employee signature')).not.toBeChecked();
+  await expect(docs.getByRole('checkbox', 'E-signature for Checked by')).toBeHidden();
 });
