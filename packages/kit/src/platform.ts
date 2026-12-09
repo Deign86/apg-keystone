@@ -34,6 +34,12 @@ export interface Platform extends SystemBridge {
   putPhoto(name: string, bytes: Uint8Array): Promise<void>;
   photoUrl(name: string): Promise<string | null>;
 
+  /**
+   * Files a part keeps for a record, such as an intern's scanned papers (docs/adr/0064): in the cloud's file storage for
+   * a signed-in build, where every member opens them; on this computer otherwise. Absent where neither can keep them.
+   */
+  readonly storedFiles?: StoredFiles;
+
   /** Asks where to save, then writes. Returns the file's name, or null if cancelled. */
   saveFile(suggestedName: string, bytes: Uint8Array, filters: FileFilter[]): Promise<string | null>;
   /** Asks for one file and reads it. Null if cancelled. */
@@ -91,4 +97,19 @@ export interface AppUpdate {
   notesUrl?: string;
   /** Downloads and installs it, reporting the share done (0 to 1, null while the size is unknown), then restarts Keystone. */
   install(onProgress: (done: number | null) => void): Promise<void>;
+}
+
+/**
+ * Files kept beside the records, by a path the part chooses under its own id ("interns/IN-0001/medical-k3x9.pdf"). The
+ * cloud's are read only by members (storage.rules); a link to one is never handed out.
+ */
+export interface StoredFiles {
+  /** Where they are kept: in the cloud, where every member opens them, or on this computer only. */
+  readonly where: 'cloud' | 'computer';
+  /** Keeps the bytes at this path, replacing any there. */
+  put(path: string, bytes: Uint8Array, type: string): Promise<void>;
+  /** The bytes kept at this path. Throws when there are none, or they cannot be read now. */
+  read(path: string): Promise<Uint8Array>;
+  /** Removes what is kept at this path; nothing when there is none. */
+  remove(path: string): Promise<void>;
 }

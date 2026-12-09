@@ -3,7 +3,7 @@ import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode,
 } from 'react';
 import { changedElsewhere, companyOf, DEADLINES, SERVICES, signatureOf, signatureOffsetOf, signatureSizeOf, type Change, type SignatureOffset, type Connector, type ConnectorEnv, type ConnectorUpdate, type Ctx, type ServiceName, type ServiceProviders, type SystemBridge, type TerminalState } from '@keystone/core';
-import type { Platform } from './platform';
+import type { Platform, StoredFiles } from './platform';
 import { findService, registryFor, type ModuleApp, type Registry } from './registry';
 import type { KeystoneStore, Outcome } from './store';
 
@@ -30,6 +30,8 @@ export interface Backup {
 /** What a screen may do to the machine: each capability by name, never the store or the platform themselves. */
 interface Capabilities {
   files: Files;
+  /** Files kept for records, in the cloud or on this computer (`Platform.storedFiles`). Absent where none can be. */
+  stored?: StoredFiles;
   photos: Photos;
   backup: Backup;
   /** Where the records are kept when nobody signs in: this computer's data folder, or this browser. */
@@ -54,6 +56,7 @@ function capabilitiesOf(store: KeystoneStore): Capabilities {
   return {
     files: { save: (name, bytes, filters) => p.saveFile(name, bytes, filters), open: (filters) => p.openFile(filters), ...(printPdf && { printPdf }) },
     photos: { put: (name, bytes) => p.putPhoto(name, bytes) },
+    ...(p.storedFiles && { stored: p.storedFiles }),
     backup: { restore: (next) => store.replaceAll(next) },
     kind: p.kind,
   };

@@ -47,6 +47,9 @@ const readBytes = async (path: string) => new Uint8Array(await invoke<ArrayBuffe
 const writeBytes = (path: string, bytes: Uint8Array) => invoke<void>(commands.writeFile, bytes, { headers: { path: encodeURIComponent(path) } });
 const dataPath = async (...parts: string[]) => join(await appDataDir(), ...parts);
 
+/** A kept file's path as one name in the data folder's files folder: "interns/IN-0001/cv-k3x9.pdf" → "interns_IN-0001_cv-k3x9.pdf". */
+const fileName = (path: string) => path.replace(/[^A-Za-z0-9._-]/g, '_');
+
 /**
  * A text file's contents, or null when there is no such file yet. A file that is there and cannot be read (no
  * permission, a failing disk, another program holding it) throws the sentence to show: answering null would open
@@ -104,6 +107,20 @@ const platformFor = (os: 'macos' | 'windows' | 'linux'): Platform => ({
   loadState: async () => readText(await dataPath('state.json')),
   saveState: async (json) => writeBytes(await dataPath('state.json'), new TextEncoder().encode(json)),
   putPhoto: async (name, bytes) => writeBytes(await dataPath('photos', name), bytes),
+  // Files kept for records (docs/adr/0064), in the data folder, each path as one file name. The native side cannot
+  // delete a file, so a removed one is emptied, and an empty one reads as gone.
+  storedFiles: {
+    where: 'computer',
+    put: async (path, bytes) => writeBytes(await dataPath('files', fileName(path)), bytes),
+    read: async (path) => {
+      const bytes = await readBytes(await dataPath('files', fileName(path))).catch(() => new Uint8Array());
+
+      if (!bytes.length) throw new Error('That file is no longer kept on this computer.');
+
+      return bytes;
+    },
+    remove: async (path) => writeBytes(await dataPath('files', fileName(path)), new Uint8Array()),
+  },
   photoUrl: async (name) => {
     try {
       const bytes = await readBytes(await dataPath('photos', name));

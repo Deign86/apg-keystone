@@ -552,14 +552,17 @@ describe('the Firebase project a build uses', () => {
 
   it('takes the project from the build\'s variables', () => {
     expect(firebaseConfig({ VITE_FIREBASE_API_KEY: 'key', VITE_FIREBASE_PROJECT_ID: 'apg-keystone', VITE_FIREBASE_APP_ID: 'app' })).toEqual({
-      apiKey: 'key', projectId: 'apg-keystone', appId: 'app', authDomain: 'apg-keystone.firebaseapp.com',
+      apiKey: 'key', projectId: 'apg-keystone', appId: 'app', authDomain: 'apg-keystone.firebaseapp.com', storageBucket: 'apg-keystone.firebasestorage.app',
     });
+    // Kept files go to the project's default bucket unless the build names another (docs/adr/0064).
+    expect(firebaseConfig({ VITE_FIREBASE_API_KEY: 'key', VITE_FIREBASE_PROJECT_ID: 'apg-keystone', VITE_FIREBASE_APP_ID: 'app', VITE_FIREBASE_STORAGE_BUCKET: 'apg-files' })?.storageBucket).toBe('apg-files');
   });
 
   it('talks to the emulators only for a demo project that names both', () => {
     const emulators = { VITE_FIREBASE_AUTH_EMULATOR: '127.0.0.1:9099', VITE_FIREBASE_FIRESTORE_EMULATOR: '127.0.0.1:8085' };
 
     expect(firebaseEmulators({ ...emulators, VITE_FIREBASE_PROJECT_ID: 'demo-keystone' })).toEqual({ auth: '127.0.0.1:9099', firestore: '127.0.0.1:8085' });
+    expect(firebaseEmulators({ ...emulators, VITE_FIREBASE_PROJECT_ID: 'demo-keystone', VITE_FIREBASE_STORAGE_EMULATOR: '127.0.0.1:9199' })?.storage).toBe('127.0.0.1:9199');
     expect(firebaseEmulators({ ...emulators, VITE_FIREBASE_PROJECT_ID: 'apg-keystone' })).toBeNull();
     expect(firebaseEmulators({ ...emulators })).toBeNull();
     expect(firebaseEmulators({ VITE_FIREBASE_PROJECT_ID: 'demo-keystone', VITE_FIREBASE_AUTH_EMULATOR: '127.0.0.1:9099' })).toBeNull();

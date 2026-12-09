@@ -57,7 +57,14 @@ async function start() {
     signedInAs = async () => {
       const who = await cloud.member();
 
-      return { ...cloudPlatform(local, cloud.remote, layout, who), session, provides: { [SERVICES.accounts]: cloud.accounts(who) } };
+      // Kept files go to the cloud with the records, so every member opens them (docs/adr/0064). A build whose project
+      // has no Storage keeps none: a file on one computer would be missing from everyone else's.
+      const { storedFiles: _onThisComputer, ...here } = local;
+
+      return {
+        ...cloudPlatform(here, cloud.remote, layout, who), session, provides: { [SERVICES.accounts]: cloud.accounts(who) },
+        ...(cloud.files && { storedFiles: cloud.files }),
+      };
     };
 
     explain = cloud.explain;

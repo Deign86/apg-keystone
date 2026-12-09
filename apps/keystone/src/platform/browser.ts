@@ -1,4 +1,4 @@
-import type { Platform } from '@keystone/kit';
+import type { Platform, StoredFiles } from '@keystone/kit';
 
 // The browser preview: everything that does not need the desktop works; the rest says so.
 
@@ -34,6 +34,39 @@ async function photoOp<T>(mode: IDBTransactionMode, op: (s: IDBObjectStore) => I
   });
 }
 
+// Files kept for records (docs/adr/0064), in IndexedDB too, when no cloud keeps them.
+function fileDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('keystone-files', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('files');
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function fileOp<T>(mode: IDBTransactionMode, op: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  const db = await fileDb();
+
+  return new Promise((resolve, reject) => {
+    const req = op(db.transaction('files', mode).objectStore('files'));
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export const browserFiles: StoredFiles = {
+  where: 'computer',
+  put: async (path, bytes, type) => { await fileOp('readwrite', (s) => s.put(new Blob([bytes.slice()], { type }), path)); },
+  read: async (path) => {
+    const blob = await fileOp<Blob | undefined>('readonly', (s) => s.get(path));
+
+    if (!blob) throw new Error('That file is no longer kept on this computer.');
+
+    return new Uint8Array(await blob.arrayBuffer());
+  },
+  remove: async (path) => { await fileOp('readwrite', (s) => s.delete(path)); },
+};
+
 function pick(accept: string): Promise<File | null> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
@@ -51,6 +84,7 @@ export const browserPlatform: Platform = {
   loadState: async () => store.get(KEY),
   saveState: async (json) => store.set(KEY, json),
   putPhoto: async (name, bytes) => { await photoOp('readwrite', (s) => s.put(new Blob([bytes.slice()]), name)); },
+  storedFiles: browserFiles,
   photoUrl: async (name) => {
     const blob = await photoOp<Blob | undefined>('readonly', (s) => s.get(name)).catch(() => undefined);
 

@@ -134,3 +134,22 @@ describe('the native commands', () => {
     expect(page).not.toMatch(/invoke(<[^>]+>)?\(['"`]/);
   });
 });
+
+describe('the desktop platform keeping files for records', () => {
+  it('reads a kept file from the data folder’s files folder, its path as one name', async () => {
+    computer(new Map([['/data/files/interns_IN-0001_cv-k3x9.pdf', '%PDF-1.7']]));
+
+    const bytes = await desktopPlatform('windows').storedFiles?.read('interns/IN-0001/cv-k3x9.pdf');
+
+    expect(new TextDecoder().decode(bytes)).toBe('%PDF-1.7');
+  });
+
+  it('says a file removed (left empty) or never kept is no longer kept', async () => {
+    computer(new Map([['/data/files/interns_IN-0001_cv-k3x9.pdf', '']]));
+    const files = desktopPlatform('macos').storedFiles;
+
+    expect(files?.where).toBe('computer');
+    await expect(files?.read('interns/IN-0001/cv-k3x9.pdf')).rejects.toThrow('That file is no longer kept on this computer.');
+    await expect(files?.read('interns/IN-0002/cv-k3x9.pdf')).rejects.toThrow('That file is no longer kept on this computer.');
+  });
+});

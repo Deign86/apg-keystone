@@ -73,6 +73,7 @@ Consequences**.
 | [0061](0061-an-e-signature-tick-per-signatory.md) | An e-signature tick for each signatory, on every signed paper | Accepted |
 | [0062](0062-receipts-numbered-by-date-pending-lines-and-two-signatures.md) | Receipts are numbered by their date, list pending particulars, and are signed by both sides | Accepted |
 | [0063](0063-payroll-names-and-e-signs-its-signatories.md) | The payroll sheet and payslips name their signatories, with an e-signature tick each | Accepted |
+| [0064](0064-onboard-in-keystone-on-firebase.md) | APG Onboard's intern records live in Keystone's Interns module, with their files in Firebase Storage | Accepted |
 
 Template:
 

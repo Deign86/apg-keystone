@@ -4,19 +4,20 @@ import { devServer } from './e2e/support/dev-server';
 import { useUtf8Locale } from './e2e/support/locale';
 
 // The cloud build (docs/adr/0009) end to end: signing in, moving a computer's records in, saving to the cloud and
-// opening the same records on another computer, against the Firebase Auth and Firestore emulators with the real
-// firestore.rules. Run it with `npm run test:e2e:cloud`: `firebase emulators:exec` starts the emulators
-// (e2e.firebase.json) for the run, names them in FIREBASE_AUTH_EMULATOR_HOST and FIRESTORE_EMULATOR_HOST, and stops
-// them after. The project is a demo one, which exists only in the emulators, so nothing here reaches a real Firebase
-// project or account (apps/keystone/src/platform/config.ts › firebaseEmulators).
+// opening the same records on another computer, against the Firebase Auth, Firestore and Storage emulators with the
+// real firestore.rules and storage.rules. Run it with `npm run test:e2e:cloud`: `firebase emulators:exec` starts the
+// emulators (e2e.firebase.json) for the run, names them in FIREBASE_AUTH_EMULATOR_HOST, FIRESTORE_EMULATOR_HOST and
+// FIREBASE_STORAGE_EMULATOR_HOST, and stops them after. The project is a demo one, which exists only in the
+// emulators, so nothing here reaches a real Firebase project or account (apps/keystone/src/platform/config.ts › firebaseEmulators).
 //
 // The tests share the emulators and empty them as they start, so they run one at a time. They keep the main suite's
 // clock and time zone (e2e.config.ts).
 const project = process.env.GCLOUD_PROJECT ?? '';
 const auth = process.env.FIREBASE_AUTH_EMULATOR_HOST ?? '';
 const firestore = process.env.FIRESTORE_EMULATOR_HOST ?? '';
+const storage = process.env.FIREBASE_STORAGE_EMULATOR_HOST ?? '';
 
-if (!project.startsWith('demo-') || !auth || !firestore) {
+if (!project.startsWith('demo-') || !auth || !firestore || !storage) {
   throw new Error('The cloud suite needs the Firebase emulators of a demo project: run it with npm run test:e2e:cloud.');
 }
 
@@ -49,6 +50,7 @@ export default {
             VITE_FIREBASE_AUTH_DOMAIN: '',
             VITE_FIREBASE_AUTH_EMULATOR: auth,
             VITE_FIREBASE_FIRESTORE_EMULATOR: firestore,
+            VITE_FIREBASE_STORAGE_EMULATOR: storage,
           },
           '.e2e/logs/cloud.log',
         ),
