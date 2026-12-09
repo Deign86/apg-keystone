@@ -9,10 +9,16 @@ import {
 /** Nov 2, 2026, 10:00 in Manila. */
 const ctx: Ctx = { now: () => new Date(2026, 10, 2, 10, 0) };
 
+/** Onboard's fields (docs/adr/0064), empty, as a record from before them reads. */
+const onboard = {
+  cv: '', clearance: '', email: '', phone: '', address: '', emergencyName: '', emergencyPhone: '', course: '', role: '', gender: '', rendered: 0, asOf: '',
+  scans: {}, reviews: {}, reviewsEarly: false, docs: {},
+} as const satisfies Partial<Intern>;
+
 const intern = (patch: Partial<Intern> = {}): Intern => ({
   no: 'IN-0001', name: 'Juan Dela Cruz', school: 'Sample University', batch: 10, start: '2026-10-26', end: '', schedule: 'Mon-Fri', hours: 486,
   idNo: 'APG-2026-120', endorsement: '2026-10-26', medical: '2026-10-27', police: '2026-10-28', moa: '2026-10-29', proof: '', status: 'Ongoing', volunteer: false,
-  remarks: '', ...patch,
+  remarks: '', ...onboard, cv: '2026-10-29', ...patch,
 });
 
 const holding = (...interns: Intern[]): TerminalState => withInterns(emptyState(), interns);
@@ -25,7 +31,7 @@ describe('the register', () => {
     expect(internsLine(emptyState())).toBe('No interns yet. Add each one as their OJT starts: their school, dates, requirements and ID number.');
     const odd = withModuleData(emptyState(), 'interns', { interns: [{ no: 'IN-0001', name: 'Ana', status: 'Retired', batch: '3' }, { name: 'No key' }, 7], roster: [{ day: 'Funday', names: ['X'] }] });
 
-    expect(internsOf(odd)).toEqual([intern({ no: 'IN-0001', name: 'Ana', school: '', batch: 0, start: '', schedule: '', hours: 0, idNo: '', endorsement: '', medical: '', police: '', moa: '' })]);
+    expect(internsOf(odd)).toEqual([intern({ no: 'IN-0001', name: 'Ana', school: '', batch: 0, start: '', schedule: '', hours: 0, idNo: '', endorsement: '', medical: '', police: '', moa: '', cv: '' })]);
     expect(rosterOf(odd).every((d) => d.names.length === 0)).toBe(true);
   });
 
@@ -52,7 +58,7 @@ describe('the register', () => {
     expect(refusalOf(() => saveIntern(s, draft({ batch: 'ten' }), ctx))).toEqual({ error: 'Enter the batch as a number, like 10.', fields: ['batch'] });
     expect(refusalOf(() => saveIntern(s, draft({ hours: 'many' }), ctx))).toEqual({ error: 'Enter the OJT hours as a number, like 486.', fields: ['hours'] });
     expect(refusalOf(() => saveIntern(s, draft({ start: '2026-12-01', end: '2026-11-01' }), ctx))).toEqual({ error: 'The end date is before the start date.', fields: ['end'] });
-    expect(refusalOf(() => saveIntern(s, draft({ police: 'next week' }), ctx))).toEqual({ error: 'Enter the police clearance’s date as a date.', fields: ['police'] });
+    expect(refusalOf(() => saveIntern(s, draft({ police: 'next week' }), ctx))).toEqual({ error: 'Enter the NBI or police clearance’s date as a date.', fields: ['police'] });
     expect(refusalOf(() => saveIntern(s, draft({ idNo: 'apg-2026-120' }), ctx))).toEqual({ error: 'apg-2026-120 is Juan Dela Cruz’s ID number. The next free one is APG-2026-121.', fields: ['idNo'] });
     expect(saveIntern(s, draft({ hours: '1,000', police: 'N/A' }), ctx).record).toMatchObject({ hours: 1000, police: 'N/A' });
   });
@@ -74,7 +80,7 @@ describe('the register', () => {
     const r = receiveRequirement(s, 'IN-0001', 'police', ctx);
 
     expect(r.record.police).toBe('2026-11-02');
-    expect(r.state.log[0].text).toBe('Juan Dela Cruz handed in the police clearance.');
+    expect(r.state.log[0].text).toBe('Juan Dela Cruz handed in the NBI or police clearance.');
     const gone = removeIntern(r.state, 'IN-0001', ctx);
 
     expect(internsOf(gone.state)).toEqual([]);
@@ -91,9 +97,9 @@ describe('reading a record', () => {
     expect(owing(i)).toBe(true);
     expect(owing(intern({ status: 'Incomplete requirements' }))).toBe(true);
     expect(owing(intern({ status: 'Completed', medical: '' }))).toBe(false);
-    expect(datesToCheck(i, ctx)).toEqual(['Police clearance']);
+    expect(datesToCheck(i, ctx)).toEqual(['NBI or police clearance']);
     // A requirement dated after today was not handed in yet: the date is a slip.
-    expect(datesToCheck(intern({ police: '2027-09-14' }), ctx)).toEqual(['Police clearance']);
+    expect(datesToCheck(intern({ police: '2027-09-14' }), ctx)).toEqual(['NBI or police clearance']);
     expect(datesToCheck(intern({ end: '2027-01-15' }), ctx)).toEqual([]);
   });
 
@@ -135,11 +141,13 @@ describe('what it tells Home and Overview', () => {
     const done = intern({ no: 'IN-0003', name: 'Fe Lim', status: 'Completed' });
 
     expect(internsFinding(holding(past, owes, done), ctx)).toEqual({ priority: 6, text: 'Juan Dela Cruz’s OJT was to end on Oct 30, 2026; mark how it ended.' });
-    expect(internsFinding(holding(owes, done), ctx)).toEqual({ priority: 5, text: 'Ana Reyes still owes the police clearance and MOA.' });
+    expect(internsFinding(holding(owes, done), ctx)).toEqual({ priority: 5, text: 'Ana Reyes still owes the NBI or police clearance and MOA.' });
     expect(internsFinding(holding(intern({ status: 'Incomplete requirements' })), ctx)?.text).toBe('Juan Dela Cruz’s requirements are marked incomplete.');
     expect(internsFinding(holding(owes, { ...owes, no: 'IN-0004' }), ctx)?.text).toBe('2 interns still owe requirements.');
     expect(internsFinding(holding(done), ctx)).toEqual({ priority: 4, text: 'Fe Lim completed their OJT; their certificate is still to be issued.' });
-    expect(internsFinding(holding(intern()), ctx)).toBeNull();
+    // On OJT with every paper in, but no scanned copies kept yet (docs/adr/0064).
+    expect(internsFinding(holding(intern()), ctx)).toEqual({ priority: 4, text: 'Juan Dela Cruz’s scanned copies are not all kept yet.' });
+    expect(internsFinding(holding(intern({ status: 'Terminated' })), ctx)).toBeNull();
     expect(certificateDue(done)).toBe(true);
     expect(isActive(done)).toBe(false);
   });

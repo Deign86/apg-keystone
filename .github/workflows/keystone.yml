@@ -109,8 +109,9 @@ jobs:
         run: npm test
       - name: Chromium for the end-to-end tests
         run: npx @e2e-dev/web install chromium --with-deps
-      # The cloud suite (e2e.cloud.config.ts) runs against the Firebase Auth and Firestore emulators of a demo project,
-      # never a real one. The Firestore emulator is a Java program (Java 21 for firebase-tools 15), downloaded once.
+      # The cloud suite (e2e.cloud.config.ts) runs against the Firebase Auth, Firestore and Storage emulators of a demo
+      # project, never a real one. The Firestore and Storage emulators are Java programs (Java 21 for firebase-tools 15),
+      # downloaded once.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

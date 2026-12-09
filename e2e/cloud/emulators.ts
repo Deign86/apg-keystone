@@ -19,6 +19,7 @@ const env = (name: string) => {
 export const PROJECT = env('GCLOUD_PROJECT');
 export const AUTH_EMULATOR = env('FIREBASE_AUTH_EMULATOR_HOST');
 export const FIRESTORE_EMULATOR = env('FIRESTORE_EMULATOR_HOST');
+export const STORAGE_EMULATOR = env('FIREBASE_STORAGE_EMULATOR_HOST');
 
 if (!PROJECT.startsWith('demo-')) throw new Error(`The cloud suite runs only against a demo project, not ${PROJECT}.`);
 
@@ -33,7 +34,10 @@ async function call(url: string, init: RequestInit = {}) {
   return res;
 }
 
-/** Empties both emulators, so each test starts with no accounts and nothing in the cloud. */
+/** The bucket Keystone keeps files in: the project's default, as apps/keystone/src/platform/config.ts names it. */
+const BUCKET = `http://${STORAGE_EMULATOR}/v0/b/${PROJECT}.firebasestorage.app/o`;
+
+/** Empties the emulators, so each test starts with no accounts and nothing in the cloud. */
 export async function emptyCloud() {
   await call(`http://${FIRESTORE_EMULATOR}/emulator/v1/projects/${PROJECT}/databases/(default)/documents`, { method: 'DELETE' });
   await call(`http://${AUTH_EMULATOR}/emulator/v1/projects/${PROJECT}/accounts`, { method: 'DELETE' });
@@ -394,4 +398,37 @@ export async function signIn(screen: Screen, account: Account) {
 /** Keystone itself, past the sign-in: Home's greeting. */
 export async function expectHome(screen: Screen) {
   await expect(screen.getByRole('heading', { name: 'Good morning', level: 1 })).toBeVisible({ timeout: 15_000 });
+}
+
+/** Every file kept in the Storage emulator's bucket under `prefix`, read as its admin. */
+export async function filesInCloud(prefix: string): Promise<string[]> {
+  const res = await fetch(`${BUCKET}?prefix=${encodeURIComponent(prefix)}`, { headers: ADMIN });
+
+  if (res.status === 404) return [];
+
+  // SAFETY: a successful Storage list answers with its items, each with its name; any other status is not read.
+  const { items = [] } = (await res.json()) as { items?: { name: string }[] };
+
+  return items.map((i) => i.name);
+}
+
+/**
+ * What storage.rules answer someone who goes past Keystone with Firebase Storage's REST API, signed in with `token`:
+ * the HTTP status of keeping `bytes` of `type` at `path` (with `write`), or of reading it (200 allowed, 403 refused).
+ */
+export async function fileAs(token: string, path: string, write?: { type: string; bytes: Uint8Array }): Promise<number> {
+  const at = `${BUCKET}${write ? `?uploadType=media&name=${encodeURIComponent(path)}` : `/${encodeURIComponent(path)}?alt=media`}`;
+
+  const res = await fetch(at, {
+    method: write ? 'POST' : 'GET',
+    headers: { Authorization: `Firebase ${token}`, ...(write && { 'Content-Type': write.type }) },
+    body: write?.bytes,
+  });
+
+  return res.status;
+}
+
+/** Empties the Storage emulator's bucket under keystone/, as its admin. */
+export async function emptyFiles() {
+  for (const name of await filesInCloud('keystone/')) await call(`${BUCKET}/${encodeURIComponent(name)}`, { method: 'DELETE', headers: ADMIN });
 }

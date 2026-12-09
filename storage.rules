@@ -1,0 +1,35 @@
+rules_version = '2';
+
+// Who may keep and open files beside Keystone's records in Firebase Storage (docs/adr/0064). Deploy with
+// `firebase deploy --only storage`.
+//
+//   keystone/{company}/files/{module}/{path}   a file a part keeps for a record: an intern's scanned papers, documents
+//                                              and review screenshots (interns/IN-0001/medical-k3x9.pdf)
+//
+// Only members open or keep anything: the same member document firestore.rules reads decides, so removing someone in
+// User Accounts also closes the files to them. A file is a PDF, a Word file or a picture of at most 15 MB, which is what
+// Keystone takes. Keystone reads bytes through the SDK, so these rules decide every read; it never hands out a link.
+// Medical certificates and clearances are sensitive personal information (RA 10173): nothing here is public.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function member(company) {
+      return request.auth != null
+        && firestore.exists(/databases/(default)/documents/keystone/$(company)/members/$(request.auth.uid));
+    }
+
+    function keptFile() {
+      return request.resource.size > 0 && request.resource.size <= 15 * 1024 * 1024
+        && request.resource.contentType.matches('application/pdf|image/(jpeg|png|webp)|application/msword|application/vnd[.]openxmlformats-officedocument[.]wordprocessingml[.]document');
+    }
+
+    match /keystone/{company}/files/{module}/{path=**} {
+      allow read, delete: if member(company);
+      allow create, update: if member(company) && module.matches('[a-z][a-z0-9-]*') && keptFile();
+    }
+
+    // Anything else is closed.
+    match /{all=**} {
+      allow read, write: if false;
+    }
+  }
+}

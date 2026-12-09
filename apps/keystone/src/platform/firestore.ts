@@ -13,7 +13,9 @@ import {
   collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, getDocs, initializeFirestore, onSnapshot, persistentLocalCache, persistentMultipleTabManager,
   query, serverTimestamp, setDoc, updateDoc, where, writeBatch, type WriteBatch,
 } from 'firebase/firestore';
+import type { StoredFiles } from '@keystone/kit';
 import type { RemoteDocs } from './cloud';
+import { cloudFiles } from './storage';
 import type { FirebaseEmulators } from './config';
 import { grantsHeld, grantToWrite } from './grants';
 
@@ -42,6 +44,8 @@ const ENTER_EMAIL = 'Enter the email you sign in with, like ana.cruz@alphapremie
 
 export interface CloudSession {
   remote: RemoteDocs;
+  /** The files kept for records in the project's Storage bucket (docs/adr/0064), or null when the build names none. */
+  files: StoredFiles | null;
   /** True when someone is already signed in on this computer. */
   signedIn(): Promise<boolean>;
   /** Signs in, or throws the sentence to show. */
@@ -430,6 +434,8 @@ export function openFirebase(
 
   return {
     remote,
+    // A demo project keeps files only in a Storage emulator: Google serves no bucket for it.
+    files: options.projectId?.startsWith('demo-') && !emulators?.storage ? null : cloudFiles(app, emulators?.storage ?? null),
     accounts,
     signedIn: async () => {
       await auth.authStateReady();

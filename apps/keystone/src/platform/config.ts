@@ -14,7 +14,10 @@ export function firebaseConfig(env: Record<string, string | boolean | undefined>
 
   if (!apiKey || !projectId || !appId) return null;
 
-  return { apiKey, projectId, appId, authDomain: text('VITE_FIREBASE_AUTH_DOMAIN') ?? `${projectId}.firebaseapp.com` };
+  // The Storage bucket kept files go to (docs/adr/0064): the project's default unless the build names another.
+  const storageBucket = text('VITE_FIREBASE_STORAGE_BUCKET') ?? `${projectId}.firebasestorage.app`;
+
+  return { apiKey, projectId, appId, authDomain: text('VITE_FIREBASE_AUTH_DOMAIN') ?? `${projectId}.firebaseapp.com`, storageBucket };
 }
 
 /**
@@ -33,6 +36,8 @@ export interface FirebaseEmulators {
   auth: string;
   /** `host:port` of the Firestore emulator. */
   firestore: string;
+  /** `host:port` of the Storage emulator, when the tests start one. */
+  storage?: string;
 }
 
 /**
@@ -47,6 +52,7 @@ export function firebaseEmulators(env: Record<string, string | boolean | undefin
   const firestore = text('VITE_FIREBASE_FIRESTORE_EMULATOR');
 
   if (!text('VITE_FIREBASE_PROJECT_ID')?.startsWith('demo-') || !auth || !firestore) return null;
+  const storage = text('VITE_FIREBASE_STORAGE_EMULATOR');
 
-  return { auth, firestore };
+  return { auth, firestore, ...(storage && { storage }) };
 }

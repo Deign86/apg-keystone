@@ -23,7 +23,7 @@ up Auth and Firestore, and deploy `firestore.rules`.
    `apps/keystone/.env.example`): `apiKey`, `projectId`, `appId`, and optionally `authDomain`.
 3. **Auth:** turn on the Email/Password sign-in method (`firebase.json` declares it, so
    `npx -y firebase-tools@latest deploy --only auth` does this). Add the first CEO's account under
-   Authentication › Users; the CEO makes everyone else's in Keystone (step 6). Keystone makes an account as a
+   Authentication › Users; the CEO makes everyone else's in Keystone (step 7). Keystone makes an account as a
    sign-up, so leave sign-up allowed (on a project upgraded to Identity Platform: Authentication › Settings › User
    actions › Enable create). An account the CEO did not make opens nothing: only members open the records.
    **Forgot password?** emails a link from Firebase (docs/adr/0016): set the project's public-facing name to
@@ -39,7 +39,17 @@ up Auth and Firestore, and deploy `firestore.rules`.
 
    `.firebaserc` names `apg-keystone` as the default project, so `--project` is only needed for another one.
 
-6. **Members:** in Firestore, create `keystone/apg/members/<uid>` for the first CEO, with the uid from
+6. **Files (Blaze):** Keystone keeps files beside the records, such as an intern's scanned papers, in Firebase
+   Storage (docs/adr/0064). Storage needs the Blaze (pay as you go) plan. Then, from the repository root:
+   - Storage › Get started, in the same region as Firestore. The default bucket is `<project id>.firebasestorage.app`;
+     set `VITE_FIREBASE_STORAGE_BUCKET` only for another.
+   - Deploy the rules: `npx -y firebase-tools@latest deploy --only storage --project <project id>`. Only members open
+     or keep a file, as for the records.
+   - Let the browser read files' bytes: `gcloud storage buckets update gs://<project id>.firebasestorage.app
+     --cors-file=storage.cors.json`. It allows only reading; what is read is still decided by the rules.
+
+   Without Storage, Keystone still opens: the record says files cannot be kept, and everything else works.
+7. **Members:** in Firestore, create `keystone/apg/members/<uid>` for the first CEO, with the uid from
    Authentication › Users, and the fields `role` (`owner`, which Keystone shows as CEO; docs/adr/0022), `name` and
    `email`. `name` is how Keystone shows the
    person (who asked for funds, who decided); each member changes their own afterwards on **Settings › Profile**
@@ -48,18 +58,18 @@ up Auth and Firestore, and deploy `firestore.rules`.
    which the CEO hands over (docs/adr/0014). It makes the sign-in and the member document together. A second CEO,
    or a change of role, is still made here in the console. Every member reads every request for funds
    (docs/adr/0051); only a CEO approves, declines or deletes one (docs/adr/0011).
-7. **Start the records:** sign in to a build with the variables set as a CEO. Keystone starts APG's records in
+8. **Start the records:** sign in to a build with the variables set as a CEO. Keystone starts APG's records in
    the cloud, empty: the cloud is their only source, and nothing a computer holds is ever copied in (docs/adr/0018).
    Staff who sign in before then are told the CEO signs in first. Then fill in **Settings › Company Details** (the
    letterhead, signatories, payment instructions) and **Settings › Bank Accounts**; every document prints from them.
    Records kept on a computer by an older build come in only on purpose: back them up there (**Settings › Data ›
    Back up data…**, in a build without the variables) and restore that file here as a CEO.
-8. **Release builds:** add the same four values as repository variables (Settings › Secrets and variables › Actions
+9. **Release builds:** add the same four values as repository variables (Settings › Secrets and variables › Actions
    › Variables): `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` and
    `VITE_FIREBASE_AUTH_DOMAIN`. The next release then ships with the cloud records. Set them as **Variables**, not
    Secrets: the workflow refuses to make a release without the first three (docs/adr/0017), since such a copy would
    open on "Administrator access" with no sign-in.
-9. **On a phone or in a browser:** the web app is served from Vercel only, and Vercel deploys it by itself on every
+10. **On a phone or in a browser:** the web app is served from Vercel only, and Vercel deploys it by itself on every
    merge to `main` (docs/WEB.md, docs/adr/0047). Keystone is not deployed to Firebase Hosting: `firebase.json` has no
    `hosting`, so `firebase deploy` sends only the rules and the sign-in settings.
 
@@ -85,8 +95,9 @@ up Auth and Firestore, and deploy `firestore.rules`.
   them. Each computer then opens the copy its last save left in `state.json`.
 - **Starting over:** delete the `keystone/apg` document and its collections, but not `members`. The CEO's next
   sign-in starts the records again, empty.
-- **Rules:** deploy `firestore.rules` after changing them (step 5). Only a CEO starts the records and changes
-  `keystone/apg/company/details`, which every document prints, payment instructions included.
+- **Rules:** deploy `firestore.rules` after changing them (step 5), and `storage.rules` likewise (step 6). Only a CEO
+  starts the records and changes `keystone/apg/company/details`, which every document prints, payment instructions
+  included.
 - **The ID register:** the Alpha Premier ID Maker (Deign86/apg-id-creator) keeps the register of issued employee IDs
   in this project, under `keystone/apg/idreg`, and HR signs in to it with their Keystone account (docs/adr/0025).
   Keystone does not read or write it yet. Its rules are in `firestore.rules` with the rest: deploy them (step 5) before
@@ -101,7 +112,9 @@ up Auth and Firestore, and deploy `firestore.rules`.
   only an owner can read them, in the console or in Keystone. A kiosk with an empty database fills itself from
   here. Corrections are made on the kiosk: a document edited here by hand is overwritten when its row next changes.
 - **Tests never touch the project.** The end-to-end cloud suite (`npm run test:e2e:cloud`, `e2e/cloud/`) runs the
-  cloud build against the Firebase Auth and Firestore emulators with `firestore.rules`, as the demo project
-  `demo-keystone`, which exists only in the emulators. A build connects to emulators only for a `demo-` project
-  (`VITE_FIREBASE_AUTH_EMULATOR` and `VITE_FIREBASE_FIRESTORE_EMULATOR`, set by `e2e.cloud.config.ts`), so the
-  variables can never point a real build at one.
+  cloud build against the Firebase Auth, Firestore and Storage emulators with `firestore.rules` and `storage.rules`,
+  as the demo project `demo-keystone`, which exists only in the emulators. A build connects to emulators only for a
+  `demo-` project (`VITE_FIREBASE_AUTH_EMULATOR`, `VITE_FIREBASE_FIRESTORE_EMULATOR` and
+  `VITE_FIREBASE_STORAGE_EMULATOR`, set by `e2e.cloud.config.ts`), so the variables can never point a real build at
+  one. Behind an HTTPS proxy, run the suite with `HTTPS_PROXY` unset: the Storage emulator asks the Firestore one who
+  is a member through it, and a proxy that refuses local addresses makes every file refused.

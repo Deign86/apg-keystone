@@ -5,17 +5,23 @@ import {
 import { useId, useMemo, useState } from 'react';
 import { count, DASH, isISODate } from '@keystone/core';
 import { useDraft, useKeystone, type ModuleDef } from '@keystone/kit';
+import { hoursMinutes, MAX_REVIEW_PLACES } from './onboard';
+import { InternRecord } from './record';
 import {
-  addToRoster, batchesOf, batchLabel, dateText, datesToCheck, hoursText, ID, internDraftOf, internsFigure, internsFinding, internsLine, internsOf, isActive, NOT_NEEDED,
-  newIntern, owed, owing, receiveRequirement, removeFromRoster, removeIntern, REQUIREMENTS, requirementText, rosterOf, rosterSuggestions, saveIntern, STATUS_TONE,
-  STATUSES, TAG, unreadDate, type Intern, type InternDraft, type RequirementKey, type Weekday,
+  addPlace, addToRoster, batchesOf, batchLabel, CLEARANCES, dateText, datesToCheck, GENDERS, hoursText, ID, internDraftOf, internsFigure, internsFinding, internsLine,
+  internsOf, isActive, NOT_NEEDED, newIntern, owed, owing, placesOf, progressFor, receiveRequirement, removeFromRoster, removeIntern, removePlace, REQUIREMENTS,
+  requirementText, reviewsFor, rosterOf, rosterSuggestions, saveIntern, STATUS_TONE, STATUSES, TAG, unreadDate, type Clearance, type Gender, type Intern, type InternDraft,
+  type RequirementKey, type Weekday,
 } from './rules';
 
 const DRAFT = `${ID}.draft`;
 
 const VIEW = `${ID}.view`;
 
-type View = 'register' | 'papers' | 'cleaning';
+/** The record open, by its key, or null for the register (docs/adr/0064). */
+const OPEN = `${ID}.open`;
+
+type View = 'register' | 'papers' | 'reviews' | 'cleaning';
 
 type Show = 'All' | (typeof STATUSES)[number] | 'Dates to check';
 
@@ -120,10 +126,43 @@ function InternForm({ draft, onDone }: { draft: InternDraft; onDone: () => void 
           <Field name="hours" label="OJT hours" hint="What their school requires."><TextInput figures value={d.hours} onChange={(hours) => set({ hours })} /></Field>
         </FieldRow>
 
+        <FieldRow>
+          <Field label="Course"><TextInput value={d.course} onChange={(course) => set({ course })} /></Field>
+          <Field label="Role" hint="Like Marketing intern."><TextInput capitalize value={d.role} onChange={(role) => set({ role })} /></Field>
+        </FieldRow>
+
+        <SectionLabel>Contact</SectionLabel>
+        <FieldRow>
+          <Field name="email" label="Email"><TextInput type="email" value={d.email} onChange={(email) => set({ email })} /></Field>
+          <Field name="phone" label="Mobile number"><TextInput figures value={d.phone} onChange={(phone) => set({ phone })} /></Field>
+        </FieldRow>
+        <Field label="Home address"><TextInput value={d.address} onChange={(address) => set({ address })} /></Field>
+        <FieldRow>
+          <Field label="Emergency contact"><TextInput capitalize value={d.emergencyName} onChange={(emergencyName) => set({ emergencyName })} /></Field>
+          <Field name="emergencyPhone" label="Emergency contact number"><TextInput figures value={d.emergencyPhone} onChange={(emergencyPhone) => set({ emergencyPhone })} /></Field>
+        </FieldRow>
+        <div className="max-w-56">
+          <SelectInput
+            label="Gender"
+            value={d.gender}
+            onChange={(v) => set({ gender: GENDERS.find((g) => g.value === v)?.value ?? ('' satisfies Gender) })}
+            options={[{ value: '', label: 'Not said' }, ...GENDERS.map((g) => ({ value: g.value, label: g.label }))]}
+          />
+        </div>
+
         <SectionLabel>Requirements</SectionLabel>
+        <p className="m-0 -mt-2 text-xs text-ink-2">The day each physical copy came in. Scanned copies are kept on the intern’s record.</p>
         <FieldRow min={200}>
           {REQUIREMENTS.map((r) => <RequirementField key={r.key} k={r.key} label={r.label} value={d[r.key]} onChange={(v) => set({ [r.key]: v })} />)}
         </FieldRow>
+        <div className="max-w-56">
+          <SelectInput
+            label="Which clearance"
+            value={d.clearance}
+            onChange={(v) => set({ clearance: CLEARANCES.find((c) => c.value === v)?.value ?? ('' satisfies Clearance) })}
+            options={[{ value: '', label: 'Not said' }, ...CLEARANCES.map((c) => ({ value: c.value, label: c.label }))]}
+          />
+        </div>
 
         <SectionLabel>Completion</SectionLabel>
         <FieldRow>
@@ -148,7 +187,7 @@ function InternForm({ draft, onDone }: { draft: InternDraft; onDone: () => void 
 }
 
 /** The interns, filtered by status, batch and a search, a page at a time. */
-function InternRegister({ onOpen }: { onOpen: (i: Intern) => void }) {
+function InternRegister({ onOpen, onEdit }: { onOpen: (i: Intern) => void; onEdit: (i: Intern) => void }) {
   const { state, ctx, run } = useKeystone();
   const confirm = useConfirm();
   const [picked, setShow] = useState<Show>('All');
@@ -178,7 +217,16 @@ function InternRegister({ onOpen }: { onOpen: (i: Intern) => void }) {
     { key: 'name', header: 'Name', cell: (i) => <>{i.name}{i.school && <span className="block text-xs text-ink-2">{i.school}</span>}</> },
     { key: 'batch', header: 'Batch', width: 64, cell: (i) => <span className="tabular-nums">{i.batch || DASH}</span> },
     { key: 'dates', header: 'Dates', width: 208, cell: (i) => <span className="text-ink-2 tabular-nums">{datesOf(i)}</span> },
-    { key: 'hours', header: 'Hours', width: 92, align: 'right', detail: true, cell: (i) => <span className="tabular-nums">{hoursText(i)}</span> },
+    {
+      key: 'hours', header: 'Hours', width: 112, align: 'right', detail: true,
+      cell: (i) => {
+        const p = progressFor(i, ctx);
+
+        return i.rendered
+          ? <span className={cn('tabular-nums', isActive(i) && p.behind && 'text-warn')}>{p.percent === null ? hoursMinutes(i.rendered) : `${p.percent}% of ${i.hours.toLocaleString('en-PH')}`}</span>
+          : <span className="tabular-nums">{hoursText(i)}</span>;
+      },
+    },
     { key: 'papers', header: 'Papers', width: 72, cell: (i) => <span className={cn('tabular-nums', owing(i) ? 'text-warn' : 'text-ink-2')}>{papersOf(i)}</span> },
     {
       key: 'status', header: 'Status', width: 160, cell: (i) => (
@@ -192,7 +240,8 @@ function InternRegister({ onOpen }: { onOpen: (i: Intern) => void }) {
   ];
 
   const actions = (i: Intern): RowAction[] => [
-    { label: 'Edit…', onSelect: () => onOpen(i) },
+    { label: 'Open record', onSelect: () => onOpen(i) },
+    { label: 'Edit…', onSelect: () => onEdit(i) },
     ...(isActive(i) || owing(i) ? owed(i).map((r) => ({ label: `${r.label} handed in today`, onSelect: () => void run((s, c) => receiveRequirement(s, i.no, r.key, c)) })) : []),
     {
       label: 'Remove…', danger: true,
@@ -249,7 +298,7 @@ function InternRegister({ onOpen }: { onOpen: (i: Intern) => void }) {
 }
 
 /** Who still owes requirements, with each requirement's date, and the button to mark one handed in today. */
-function Requirements({ onOpen }: { onOpen: (i: Intern) => void }) {
+function Requirements({ onOpen, onEdit }: { onOpen: (i: Intern) => void; onEdit: (i: Intern) => void }) {
   const { state, run } = useKeystone();
   const rows = internsOf(state).filter(owing).sort((a, b) => b.batch - a.batch);
 
@@ -272,7 +321,8 @@ function Requirements({ onOpen }: { onOpen: (i: Intern) => void }) {
         onOpen={onOpen}
         actions={(i) => [
           ...owed(i).map((r) => ({ label: `${r.label} handed in today`, onSelect: () => void run((s, c) => receiveRequirement(s, i.no, r.key, c)) })),
-          { label: 'Edit…', onSelect: () => onOpen(i) },
+          { label: 'Open record', onSelect: () => onOpen(i) },
+          { label: 'Edit…', onSelect: () => onEdit(i) },
         ]}
         pageSize={PAGE_SIZE}
         empty={<EmptyState text="Every intern on OJT has handed in their requirements." />}
@@ -322,6 +372,72 @@ function RosterDayCard({ day, names, offered }: { day: Weekday; names: string[];
   );
 }
 
+/** The places interns review on Google Maps before their certificate, and the reviews waiting for HR to check. */
+function Reviews({ onOpen }: { onOpen: (i: Intern) => void }) {
+  const { state, ctx, run } = useKeystone();
+  const places = placesOf(state);
+  const [name, setName] = useState('');
+  const [url, setUrl] = useState('');
+  const [error, setError] = useState<Refusal | null>(null);
+  const said = useId();
+  const waiting = internsOf(state).filter((i) => reviewsFor(state, i, ctx).toCheck > 0);
+
+  const add = () => {
+    const r = run((s, c) => addPlace(s, name, url, Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => (b % 36).toString(36)).join(''), c));
+
+    setError(r.ok ? null : r);
+
+    if (r.ok) { setName(''); setUrl(''); }
+  };
+
+  return (
+    <div className="grid items-start gap-3 min-[900px]:grid-cols-2">
+      <Panel aria-labelledby="review-places" className="flex flex-col gap-2">
+        <SectionLabel id="review-places">Places to review</SectionLabel>
+        <p className="m-0 text-[13px] text-ink-2">
+          Before their Certificate of Completion, each intern on OJT reviews these places on Google Maps and sends the link and a screenshot. HR checks each one; the
+          certificate and Completed wait until all are verified or waived. With no places, nothing is asked.
+        </p>
+        <ul aria-label="Places to review" className="m-0 flex list-none flex-col p-0">
+          {places.map((p) => (
+            <li key={p.id} className="flex items-center justify-between gap-2 border-t border-line py-1.5 text-[13px]">
+              <span className="min-w-0 truncate">{p.name}{p.url && <a href={p.url} target="_blank" rel="noreferrer" className="ml-2 text-xs text-gold-bright">Open</a>}</span>
+              <Button size="sm" kind="quiet" aria-label={`Stop asking for ${p.name}`} onClick={() => run((s, c) => removePlace(s, p.id, c))}>Remove</Button>
+            </li>
+          ))}
+        </ul>
+        {places.length < MAX_REVIEW_PLACES && (
+          <form aria-label="Add a place" className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); add(); }}>
+            <FieldMarks refusal={error} describedBy={said}>
+              <FieldRow>
+                <Field name="place" label="Place, as Google Maps names it"><TextInput value={name} onChange={setName} /></Field>
+                <Field name="placeUrl" label="Its Google Maps link" hint="Optional."><TextInput value={url} onChange={setUrl} /></Field>
+              </FieldRow>
+            </FieldMarks>
+            <div className="flex items-center justify-end gap-2">
+              {error && <p id={said} role="alert" className="m-0 mr-auto text-xs text-bad">{error.error}</p>}
+              <Button type="submit">Add place</Button>
+            </div>
+          </form>
+        )}
+      </Panel>
+      <Panel aria-labelledby="reviews-waiting" className="flex flex-col gap-2">
+        <SectionLabel id="reviews-waiting">To check</SectionLabel>
+        {waiting.length ? (
+          <ul aria-label="Reviews to check" className="m-0 flex list-none flex-col p-0">
+            {waiting.map((i) => (
+              <li key={i.no} className="flex items-center justify-between gap-2 border-t border-line py-1.5 text-[13px]">
+                <span>{i.name} <span className="text-xs text-ink-2">{count(reviewsFor(state, i, ctx).toCheck, 'review')}</span></span>
+                <Button size="sm" onClick={() => onOpen(i)}>Check</Button>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="m-0 text-[13px] text-ink-2">No review is waiting to be checked.</p>}
+      </Panel>
+    </div>
+  );
+}
+
 function Cleaning() {
   const { state } = useKeystone();
   const offered = rosterSuggestions(state);
@@ -337,8 +453,11 @@ function Interns() {
   const { state, ctx } = useKeystone();
   const [editing, setEditing] = useDraft<InternDraft | null>(DRAFT, () => null);
   const [view, setView] = useDraft<View>(VIEW, () => 'register');
+  const [openNo, setOpenNo] = useDraft<string | null>(OPEN, () => null);
   const all = internsOf(state);
-  const open = (i: Intern) => setEditing(internDraftOf(i));
+  const edit = (i: Intern) => setEditing(internDraftOf(i));
+  const open = (i: Intern) => setOpenNo(i.no);
+  const toCheck = all.filter((i) => reviewsFor(state, i, ctx).toCheck > 0).length;
 
   return (
     <>
@@ -348,16 +467,19 @@ function Interns() {
         line={internsLine(state)}
         actions={<Button kind="primary" onClick={() => setEditing(newIntern(state, ctx))}>Add intern</Button>}
       />
-      <Tabs<View>
-        label="Interns"
-        value={view}
-        onChange={setView}
-        tabs={[
-          { value: 'register', label: 'Register', note: String(all.length), panel: <InternRegister onOpen={open} /> },
-          { value: 'papers', label: 'Requirements', note: String(all.filter(owing).length), panel: <Requirements onOpen={open} /> },
-          { value: 'cleaning', label: 'Cleaning schedule', panel: <Cleaning /> },
-        ]}
-      />
+      {openNo ? <InternRecord no={openNo} onBack={() => setOpenNo(null)} onEdit={edit} /> : (
+        <Tabs<View>
+          label="Interns"
+          value={view}
+          onChange={setView}
+          tabs={[
+            { value: 'register', label: 'Register', note: String(all.length), panel: <InternRegister onOpen={open} onEdit={edit} /> },
+            { value: 'papers', label: 'Requirements', note: String(all.filter(owing).length), panel: <Requirements onOpen={open} onEdit={edit} /> },
+            { value: 'reviews', label: 'Google reviews', note: toCheck ? `${toCheck} to check` : undefined, panel: <Reviews onOpen={open} /> },
+            { value: 'cleaning', label: 'Cleaning schedule', panel: <Cleaning /> },
+          ]}
+        />
+      )}
       <Sheet
         open={editing !== null}
         onOpenChange={(o) => !o && setEditing(null)}
@@ -373,7 +495,7 @@ function Interns() {
 export const internsModule: ModuleDef = {
   id: ID,
   title: 'Interns',
-  blurb: 'Each batch of OJT interns: their requirements, ID numbers, certificates, and the cleaning schedule.',
+  blurb: 'Each batch of OJT interns: their requirements and scanned copies, hours, Google reviews, certificates, and the cleaning schedule.',
   // After Payroll, with the other people screens.
   order: 8.5,
   onHome: true,
