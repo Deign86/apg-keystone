@@ -1,7 +1,9 @@
 import {
   addDays, count, isISODate, isJsonObject, jsonNumber, jsonObjects, jsonText, KeystoneError, logged, mondayOf, moduleData, shortDate, today,
-  weekdayOf, withModuleData, type Change, type Ctx, type Figure, type ISODate, type JsonObject, type RecordDocuments, type TerminalState,
+  weekdayOf, withModuleData, type Change, type Ctx, type Figure, type ISODate, type JsonObject, type Period, type RecordDocuments, type TerminalState,
 } from '@keystone/core';
+import { convertBulletsToParagraph, formatTasksAsBullets, generateWholeWeekSummary, loggedTask } from './narrative';
+import { compileTurnover, type TurnoverRow } from './turnover';
 
 // The Daily Progress Report (docs/adr/0066): what each intern did each day. Whoever keeps it adds the interns present
 // that day, each starting with the day's listing work ("Look for listing and inquiries", with the listings and
@@ -53,6 +55,23 @@ export interface Day {
 interface ProgressData {
   /** Appended as days are first logged, so a new day never moves the others' documents. */
   days: Day[];
+  /**
+   * The weekly school report's words as edited, by intern and day ("APG-2026-102::2026-11-03") or by intern and week
+   * ("APG-2026-102::WEEK::2026-11-02::2026-11-06"). A day or week not in here reads from the logs.
+   */
+  school: Record<string, string>;
+  /** Each intern's turnover document as saved, by `personKey`. */
+  turnovers: Record<string, Turnover>;
+}
+
+/** An intern's turnover document as saved: their name and role as it prints, and the job tasks with who takes each. */
+export interface Turnover {
+  fullName: string;
+  role: string;
+  rows: TurnoverRow[];
+  /** When it was last saved, and by whom ('' where nobody signs in). */
+  at: string;
+  by: string;
 }
 
 /** In the cloud each day is a document of its own, named by its date (docs/adr/0011, 0066). */
@@ -73,12 +92,25 @@ function taskOf(r: JsonObject): Task {
   return t;
 }
 
+function turnoverOfJson(r: JsonObject): Turnover {
+  return {
+    fullName: jsonText(r.fullName), role: jsonText(r.role), at: jsonText(r.at), by: jsonText(r.by),
+    rows: jsonObjects(r.rows).map((x, i) => ({ id: jsonText(x.id) || `row-${i + 1}`, jobTask: jsonText(x.jobTask), turnoverTo: jsonText(x.turnoverTo) })),
+  };
+}
+
 function dataOf(s: TerminalState): ProgressData {
   const raw = moduleData(s, ID);
 
-  if (!isJsonObject(raw)) return { days: [] };
+  if (!isJsonObject(raw)) return { days: [], school: {}, turnovers: {} };
+  const school = isJsonObject(raw.school) ? Object.fromEntries(Object.entries(raw.school).map(([k, v]) => [k, jsonText(v)])) : {};
+  const turnovers = isJsonObject(raw.turnovers) ? Object.fromEntries(Object.entries(raw.turnovers).flatMap(([k, v]) => (isJsonObject(v) ? [[k, turnoverOfJson(v)]] : []))) : {};
 
-  return { days: jsonObjects(raw.days).filter((d) => isISODate(jsonText(d.date))).map((d) => ({ date: jsonText(d.date), tasks: jsonObjects(d.tasks).map(taskOf) })) };
+  return {
+    days: jsonObjects(raw.days).filter((d) => isISODate(jsonText(d.date))).map((d) => ({ date: jsonText(d.date), tasks: jsonObjects(d.tasks).map(taskOf) })),
+    school,
+    turnovers,
+  };
 }
 
 const saved = (s: TerminalState, data: ProgressData) => withModuleData(s, ID, {
@@ -86,6 +118,8 @@ const saved = (s: TerminalState, data: ProgressData) => withModuleData(s, ID, {
     date: d.date,
     tasks: d.tasks.map((t) => ({ ...t, checklist: t.checklist.map((c) => ({ ...c })) })),
   })),
+  school: { ...data.school },
+  turnovers: Object.fromEntries(Object.entries(data.turnovers).map(([k, t]) => [k, { ...t, rows: t.rows.map((r) => ({ ...r })) }])),
 });
 
 /** Every logged day, oldest first. */
@@ -153,7 +187,7 @@ function withDay(data: ProgressData, date: ISODate, change: (tasks: Task[]) => T
   const days = exists ? data.days.map((d) => (d.date === date ? { ...d, tasks: change(d.tasks) } : d)) : [...data.days, { date, tasks: change([]) }];
 
   // A day left with no one on it is no longer kept.
-  return { days: days.filter((d) => d.tasks.length > 0) };
+  return { ...data, days: days.filter((d) => d.tasks.length > 0) };
 }
 
 /** The next key on a day: "d20261210-4", after the highest given there. */
@@ -443,3 +477,239 @@ export function reportOf(s: TerminalState, period: ReportPeriod): Report {
 
 /** "Daily progress report December 2026.pdf". */
 export const reportFile = (p: ReportPeriod) => `Daily progress report ${p.label.replace(/^\w+, /, '')}.pdf`;
+
+// ---------- who the reports are for ----------
+
+/** Someone with logs: who they are, and their key. */
+export interface Logged {
+  key: string;
+  who: string;
+  idNo?: string;
+}
+
+/** Everyone with logs, by name, each named as their latest log names them. */
+export function loggedPeople(s: TerminalState): Logged[] {
+  const people = new Map<string, Logged>();
+
+  for (const d of daysOf(s)) for (const t of d.tasks) people.set(personKey(t), { key: personKey(t), who: t.who, ...(t.idNo && { idNo: t.idNo }) });
+
+  return [...people.values()].sort((a, b) => a.who.localeCompare(b.who));
+}
+
+/** One person's tasks with their days, oldest first. */
+function tasksOf(s: TerminalState, key: string, from = '', to = '9999-12-31') {
+  return daysOf(s).filter((d) => d.date >= from && d.date <= to).flatMap((d) => d.tasks.filter((t) => personKey(t) === key).map((t) => loggedTask(t, d.date)));
+}
+
+// ---------- the weekly school report ----------
+
+const LONG_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** "November 3, 2026", as the school report writes a date. */
+export const fullDate = (date: ISODate) => `${LONG_MONTHS[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(8))}, ${date.slice(0, 4)}`;
+
+/** The Monday-to-Friday week a date falls in. */
+export function workweekOf(date: ISODate): Period {
+  const from = mondayOf(date);
+
+  return { from, to: addDays(from, 4) };
+}
+
+/** One weekday of the school report: its words, from the logs or as edited. */
+export interface SchoolDay {
+  date: ISODate;
+  /** "Tuesday". */
+  day: string;
+  text: string;
+  /** Whether the words were edited here rather than read from the logs. */
+  edited: boolean;
+}
+
+export interface SchoolReport {
+  key: string;
+  who: string;
+  from: ISODate;
+  to: ISODate;
+  /** "November 2, 2026 – November 6, 2026". */
+  period: string;
+  days: SchoolDay[];
+  /** The week in one paragraph, from the logs or as edited. */
+  summary: string;
+  summaryEdited: boolean;
+  listings: number;
+  inquiries: number;
+}
+
+const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const dayKey = (key: string, date: ISODate) => `${key}::${date}`;
+const weekKey = (key: string, from: ISODate, to: ISODate) => `${key}::WEEK::${from}::${to}`;
+
+/** At most a month of weekdays: the school report covers a week, or a few. */
+const MOST_DAYS = 31;
+
+function readPeriod(from: ISODate, to: ISODate) {
+  if (!isISODate(from)) throw new KeystoneError('Choose the first day of the report.', 'from');
+
+  if (!isISODate(to)) throw new KeystoneError('Choose the last day of the report.', 'to');
+
+  if (to < from) throw new KeystoneError('The last day comes before the first.', 'to');
+}
+
+/**
+ * An intern's school report for the weekdays from `from` to `to`: each day's tasks as bullets, unless edited here, and
+ * the week in one paragraph, as the Daily Progress Report app wrote them.
+ */
+export function schoolReport(s: TerminalState, key: string, from: ISODate, to: ISODate): SchoolReport {
+  const { school } = dataOf(s);
+  const person = loggedPeople(s).find((p) => p.key === key);
+  const span = isISODate(from) && isISODate(to) && from <= to ? from : '';
+  const dates = span ? Array.from({ length: MOST_DAYS }, (_, i) => addDays(from, i)).filter((d) => d <= to && weekdayOf(d) >= 1 && weekdayOf(d) <= 5) : [];
+  const all = span ? tasksOf(s, key, from, to) : [];
+  const period = !span ? '' : from === to ? fullDate(from) : `${fullDate(from)} – ${fullDate(to)}`;
+
+  const days = dates.map((date): SchoolDay => {
+    const edited = Object.hasOwn(school, dayKey(key, date));
+
+    return { date, day: WEEKDAY_NAMES[weekdayOf(date)], text: edited ? school[dayKey(key, date)] : formatTasksAsBullets(all.filter((t) => t.date === date)), edited };
+  });
+
+  const week = days.flatMap((d) => all.filter((t) => t.date === d.date));
+  const summaryEdited = Object.hasOwn(school, weekKey(key, from, to));
+
+  return {
+    key, who: person?.who ?? '', from, to, period, days,
+    summary: summaryEdited ? school[weekKey(key, from, to)] : generateWholeWeekSummary(week, period),
+    summaryEdited,
+    listings: week.reduce((n, t) => n + t.listingsCount, 0),
+    inquiries: week.reduce((n, t) => n + t.inquiriesCount, 0),
+  };
+}
+
+const withSchool = (s: TerminalState, change: (school: Record<string, string>) => Record<string, string>) => {
+  const data = dataOf(s);
+
+  return saved(s, { ...data, school: change({ ...data.school }) });
+};
+
+/** Keeps a day's words as typed. Saved quietly, as they are typed. */
+export function editSchoolDay(s: TerminalState, key: string, date: ISODate, text: string): Change<string> {
+  if (!isISODate(date)) throw new KeystoneError('Choose the day.', 'date');
+
+  return { state: withSchool(s, (school) => ({ ...school, [dayKey(key, date)]: text })), record: text, message: '' };
+}
+
+/** Keeps the week's paragraph as typed. Saved quietly, as it is typed. */
+export function editSchoolWeek(s: TerminalState, key: string, from: ISODate, to: ISODate, text: string): Change<string> {
+  readPeriod(from, to);
+
+  return { state: withSchool(s, (school) => ({ ...school, [weekKey(key, from, to)]: text })), record: text, message: '' };
+}
+
+/** Writes each day with words as one formal paragraph, as the Daily Progress Report app did. */
+export function schoolParagraphs(s: TerminalState, key: string, from: ISODate, to: ISODate): Change<number> {
+  readPeriod(from, to);
+  const report = schoolReport(s, key, from, to);
+  const written = report.days.flatMap((d, i) => (d.text.trim() ? [[dayKey(key, d.date), convertBulletsToParagraph(d.text, i)] as const] : []));
+
+  if (!written.length) throw new KeystoneError('Nothing is logged for these days to write as paragraphs.');
+
+  return {
+    state: withSchool(s, (school) => ({ ...school, ...Object.fromEntries(written) })),
+    record: written.length,
+    message: `${count(written.length, 'day')} written as paragraphs.`,
+  };
+}
+
+/** Puts the days back as the logs give them, as bullets. */
+export function schoolFromLogs(s: TerminalState, key: string, from: ISODate, to: ISODate): Change<number> {
+  readPeriod(from, to);
+  const report = schoolReport(s, key, from, to);
+  const keys = new Set(report.days.map((d) => dayKey(key, d.date)));
+
+  return {
+    state: withSchool(s, (school) => Object.fromEntries(Object.entries(school).filter(([k]) => !keys.has(k)))),
+    record: keys.size,
+    message: 'The days are back as the logs give them.',
+  };
+}
+
+/** Writes the week's paragraph again from the logs. */
+export function schoolWeekFromLogs(s: TerminalState, key: string, from: ISODate, to: ISODate): Change<string> {
+  readPeriod(from, to);
+  const state = withSchool(s, (school) => Object.fromEntries(Object.entries(school).filter(([k]) => k !== weekKey(key, from, to))));
+
+  return { state, record: schoolReport(state, key, from, to).summary, message: 'The week is written again from the logs.' };
+}
+
+/** "Bea Santos weekly report November 2-6, 2026.pdf". */
+export const schoolFile = (r: SchoolReport) => `${r.who || 'Intern'} weekly report ${r.period.replace(/ – /g, ' to ')}.pdf`;
+
+// ---------- the turnover document ----------
+
+/** An intern's turnover as the form holds it. */
+export interface TurnoverDraft {
+  fullName: string;
+  role: string;
+  rows: TurnoverRow[];
+}
+
+/** What the logs give for an intern's turnover, and what was read. */
+export interface TurnoverFromLogs extends TurnoverDraft {
+  logs: number;
+  kept: number;
+  /** "Mar 30, 2026 – Nov 26, 2026", or "No logs recorded yet". */
+  period: string;
+}
+
+/** An intern's turnover worked out from their logs: their job tasks, and their role when HR gave none. */
+export function turnoverFromLogs(s: TerminalState, key: string, role = ''): TurnoverFromLogs {
+  const person = loggedPeople(s).find((p) => p.key === key);
+  const compiled = compileTurnover(tasksOf(s, key), role);
+
+  return { fullName: person?.who ?? '', role: compiled.role, rows: compiled.rows, logs: compiled.totalLogsScanned, kept: compiled.qualifyingLogsCount, period: compiled.dateRangeLabel };
+}
+
+export const savedTurnover = (s: TerminalState, key: string): Turnover | undefined => dataOf(s).turnovers[key];
+
+/** The turnover as saved, or as the logs give it while none is. */
+export function turnoverDraftOf(s: TerminalState, key: string, role = ''): TurnoverDraft {
+  const kept = savedTurnover(s, key);
+
+  if (kept) return { fullName: kept.fullName, role: kept.role, rows: kept.rows.map((r) => ({ ...r })) };
+  const fromLogs = turnoverFromLogs(s, key, role);
+
+  return { fullName: fromLogs.fullName, role: fromLogs.role, rows: fromLogs.rows };
+}
+
+/** The next row's key in a turnover, after the highest. */
+export const nextRowId = (rows: TurnoverRow[]) => `row-${rows.reduce((n, r) => Math.max(n, Number(r.id.replace(/\D/g, '')) || 0), 0) + 1}`;
+
+/** Saves an intern's turnover. It needs their name and at least one job task; a row left blank is dropped. */
+export function saveTurnover(s: TerminalState, key: string, d: TurnoverDraft, ctx: Ctx): Change<Turnover> {
+  const fullName = d.fullName.trim();
+
+  if (!fullName) throw new KeystoneError('Enter the intern’s name as it prints.', 'fullName');
+  const rows = d.rows.flatMap((r) => (r.jobTask.trim() ? [{ id: r.id, jobTask: r.jobTask.trim(), turnoverTo: r.turnoverTo.trim() }] : []));
+
+  if (!rows.length) throw new KeystoneError('List at least one job task to hand over.', 'rows');
+  const data = dataOf(s);
+  const turnover: Turnover = { fullName, role: d.role.trim(), rows, at: ctx.now().toISOString(), by: ctx.who?.name ?? '' };
+
+  return {
+    state: logged(saved(s, { ...data, turnovers: { ...data.turnovers, [key]: turnover } }), TAG, `${fullName}'s turnover saved.`, ctx),
+    record: turnover,
+    message: `${fullName}'s turnover saved.`,
+  };
+}
+
+/** Lets the saved turnover go, so it reads from the logs again. */
+export function turnoverFromLogsAgain(s: TerminalState, key: string): Change<TurnoverDraft> {
+  const data = dataOf(s);
+  const turnovers = Object.fromEntries(Object.entries(data.turnovers).filter(([k]) => k !== key));
+  const state = saved(s, { ...data, turnovers });
+
+  return { state, record: turnoverDraftOf(state, key), message: 'The turnover is worked out from the logs again.' };
+}
+
+/** "Bea Santos turnover.pdf". */
+export const turnoverFile = (d: TurnoverDraft) => `${d.fullName || 'Intern'} turnover.pdf`;

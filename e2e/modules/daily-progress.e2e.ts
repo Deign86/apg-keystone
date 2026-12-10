@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { test, type Browser, type WebApp } from '@e2e-dev/web';
-import { expect } from 'e2e';
+import { expect, type Screen } from 'e2e';
 
 // Daily Progress Report (packages/modules/daily-progress, docs/adr/0066): what each intern did each day. The sample
 // records have no interns, so a test that adds them from Interns puts these made-up ones where the browser keeps the
@@ -171,4 +171,90 @@ test('prints the week as the progress report, and exports it as a PDF', async ({
 
   expect(file.suggestedFilename).toBe('Daily progress report Nov 2–6, 2026.pdf');
   expect((await readFile(file.absolutePath)).subarray(0, 5).toString()).toBe('%PDF-');
+});
+
+/** Logs Ana Cruz today, Monday Nov 2, with her listings and one more task. */
+async function anaToday(screen: Screen, task: string) {
+  const typed = screen.getByRole('form', 'Add someone by name');
+
+  await typed.getByRole('textbox', 'Someone else').fill('Ana Cruz');
+  await typed.getByRole('button', 'Add').tap();
+  const ana = screen.getByRole('region', 'Ana Cruz');
+
+  await ana.getByRole('button', 'One more listing for Ana Cruz').tap();
+  await ana.getByRole('button', 'Add a task').tap();
+  const add = screen.getByRole('form', 'Add a task for Ana Cruz');
+
+  await add.getByRole('textbox', 'Task').fill(task);
+  await add.getByRole('button', 'Add task').tap();
+  await expect(screen.getByRole('dialog', 'Task added for Ana Cruz.')).toBeVisible();
+}
+
+test('writes the week\'s school report from the logs, day by day or as one paragraph, and keeps what is typed', async ({ app, screen, browser }) => {
+  await app.open('/#daily-progress');
+  await anaToday(screen, 'Posting');
+
+  await screen.getByRole('tab', 'School report').tap();
+  const form = screen.getByRole('form', 'Ana Cruz');
+  const monday = form.getByRole('textbox', 'Monday, November 2, 2026');
+
+  await expect(form.getByRole('combobox', 'Intern')).toHaveText('Ana Cruz');
+  await expect(monday).toHaveValue('• Look for listing and inquiries (1 listing)\n• Posting');
+  await expect(form.getByText('1 listing and 0 inquiries in November 2, 2026 – November 6, 2026.')).toBeVisible();
+
+  // As the Daily Progress Report app wrote it: the bullets as one formal paragraph.
+  await form.getByRole('button', 'Write as paragraphs').tap();
+  await expect(screen.getByRole('dialog', '1 day written as paragraphs.')).toBeVisible();
+  await expect(monday).toHaveValue(/^I searched for property listings and monitored client inquiries, successfully recording 1 listing, and created and published social media property postings/);
+
+  // What is typed is kept, and survives a reload.
+  await form.getByRole('textbox', 'Tuesday, November 3, 2026').fill('Attended the orientation on property law.');
+  await browser.reload();
+  await screen.getByRole('tab', 'School report').tap();
+  await expect(form.getByRole('textbox', 'Tuesday, November 3, 2026')).toHaveValue('Attended the orientation on property law.');
+  await form.getByRole('button', 'Back to the logs\' bullets').tap();
+  await expect(form.getByRole('textbox', 'Tuesday, November 3, 2026')).toHaveValue('');
+
+  await form.getByRole('combobox', 'Written as').tap();
+  await screen.getByRole('option', 'The week in one paragraph').tap();
+  await expect(form.getByRole('textbox', 'The week')).toHaveValue(/^During the week of November 2, 2026 – November 6, 2026, I searched for property listings/);
+
+  const file = await browser.waitForDownload(async () => {
+    await form.getByRole('button', 'Export PDF').tap();
+    await expect(screen.getByRole('dialog', 'Saved Ana Cruz weekly report November 2, 2026 to November 6, 2026.pdf.')).toBeVisible({ timeout: 20_000 });
+  });
+
+  expect((await readFile(file.absolutePath)).subarray(0, 5).toString()).toBe('%PDF-');
+});
+
+test('works out a turnover from the logs, hands each job task to someone, and keeps it saved', async ({ app, screen, browser }) => {
+  await app.open('/#daily-progress');
+  await anaToday(screen, 'Updated the company website listings page');
+
+  await screen.getByRole('tab', 'Turnover').tap();
+  const form = screen.getByRole('form', 'Ana Cruz');
+
+  await expect(form.getByText('Worked out from 2 logs (Nov 2, 2026), 1 of them past routine work. Change anything, then save it.')).toBeVisible();
+  await expect(form.getByRole('textbox', 'Role')).toHaveValue('IT Associate');
+  await expect(form.getByRole('textbox', 'Job task 1')).toHaveValue('Developing, revising, and maintaining company websites.');
+
+  await form.getByRole('combobox', 'Turned over to, job task 1').fill('Gio Sy');
+  await form.getByRole('button', 'Add a job task').tap();
+  await form.getByRole('textbox', 'Job task 2').fill('Keeping the **listings folder** in order.');
+  await form.getByRole('combobox', 'Turned over to, job task 2').fill('Hana Go');
+  await form.getByRole('button', 'Save turnover').tap();
+  await expect(screen.getByRole('dialog', 'Ana Cruz\'s turnover saved.')).toBeVisible();
+
+  // The paper: each job task beside who takes it over, the bold part in bold.
+  await expect(screen.getByRole('row', 'Developing, revising, and maintaining company websites. Gio Sy')).toBeVisible();
+  await expect(screen.getByRole('row', 'Keeping the listings folder in order. Hana Go').getByText('listings folder', { exact: true })).toBeVisible();
+
+  await browser.reload();
+  await screen.getByRole('tab', 'Turnover').tap();
+  await expect(form.getByText('Saved Nov 2, 2026.')).toBeVisible();
+  await expect(form.getByRole('textbox', 'Job task 2')).toHaveValue('Keeping the **listings folder** in order.');
+
+  await form.getByRole('button', 'Start again from the logs').tap();
+  await expect(screen.getByRole('dialog', 'The turnover is worked out from the logs again.')).toBeVisible();
+  await expect(form.getByRole('textbox', 'Job task 2')).toBeHidden();
 });

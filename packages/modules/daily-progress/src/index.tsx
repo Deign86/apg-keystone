@@ -6,14 +6,15 @@ import { useId, useMemo, useRef, useState } from 'react';
 import { addDays, companyOf, count, isISODate, SERVICES, today, type ISODate } from '@keystone/core';
 import { FormCard, printElement, savePdf, useDraft, useKeystone, useModuleApp, Workspace, type ModuleDef } from '@keystone/kit';
 import { ProgressPaper } from './ProgressPaper';
+import { SchoolView, TurnoverView } from './reports';
 import {
   addPeople, addTask, dayDocuments, dayLabel, dayOf, editTask, ID, loggedWork, monthLabel, monthTotals, peopleOf, personKey, progressFigure, progressLine,
   progressStat, removePerson, removeTask, reportFile, reportOf, reportPeriod, SCOPES, setCount, setStatus, STATUSES, TAG, taskDraftOf, toggleCheck,
   type PersonDay, type Scope, type Task, type TaskDraft,
 } from './rules';
 
-/** The screen's two tabs: the day's log, and the progress report to print. */
-type View = 'day' | 'report';
+/** The screen's tabs: the day's log, the progress report, the weekly school report and the turnover document. */
+type View = 'day' | 'report' | 'school' | 'turnover';
 
 const VIEW = `${ID}.view`;
 const DAY = `${ID}.day`;
@@ -296,6 +297,8 @@ function DailyProgress() {
         tabs={[
           { value: 'day', label: 'Day', panel: <DayView /> },
           { value: 'report', label: 'Progress report', panel: <ReportView /> },
+          { value: 'school', label: 'School report', panel: <SchoolView /> },
+          { value: 'turnover', label: 'Turnover', panel: <TurnoverView /> },
         ]}
       />
     </>
@@ -305,7 +308,7 @@ function DailyProgress() {
 export const dailyProgressModule: ModuleDef = {
   id: ID,
   title: 'Daily Progress Report',
-  blurb: 'What each intern did each day: their tasks and checklists, the listings and inquiries they found, and the report to print.',
+  blurb: 'What each intern did each day: their tasks, listings and inquiries, the progress report, school reports and turnovers.',
   // After Interns, whose interns it logs.
   order: 8.6,
   onHome: true,

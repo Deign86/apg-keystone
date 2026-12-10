@@ -163,13 +163,13 @@ describe('what it tells Home and Overview', () => {
 describe('the interns on OJT, for the Daily Progress Report', () => {
   it('names each intern on OJT with their ID number, by name, and nobody whose OJT ended', () => {
     const s = holding(
-      intern({ name: 'Zed Cruz', idNo: 'APG-2026-121' }),
+      intern({ name: 'Zed Cruz', idNo: 'APG-2026-121', role: 'IT Intern' }),
       intern({ no: 'IN-0002', name: 'Ana Reyes', idNo: '' }),
       intern({ no: 'IN-0003', name: 'Done Already', status: 'Completed' }),
       intern({ no: 'IN-0004', name: 'Left Early', status: 'Terminated' }),
     );
 
-    expect(internRoster.onOjt(s)).toEqual([{ idNo: '', name: 'Ana Reyes' }, { idNo: 'APG-2026-121', name: 'Zed Cruz' }]);
+    expect(internRoster.onOjt(s)).toEqual([{ idNo: '', name: 'Ana Reyes', role: '' }, { idNo: 'APG-2026-121', name: 'Zed Cruz', role: 'IT Intern' }]);
     expect(internRoster.onOjt(emptyState())).toEqual([]);
   });
 });
