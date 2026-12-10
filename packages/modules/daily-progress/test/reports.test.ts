@@ -3,9 +3,10 @@ import { refusalOf } from '@keystone/kit/testing';
 import { emptyState, type Ctx, type TerminalState } from '@keystone/core';
 import { convertBulletsToParagraph, formatTasksAsBullets, generateWholeWeekSummary, loggedTask } from '../src/narrative';
 import { compileTurnover } from '../src/turnover';
+import { asWord, progressWord, schoolWord, turnoverWord } from '../src/documents';
 import {
   addPeople, addTask, dayOf, editSchoolDay, editSchoolWeek, loggedPeople, nextRowId, peopleOf, saveTurnover, savedTurnover, schoolFile, schoolFromLogs,
-  schoolParagraphs, schoolReport, schoolWeekFromLogs, setCount, toggleCheck, turnoverDraftOf, turnoverFromLogs, turnoverFromLogsAgain, workweekOf,
+  reportOf, reportPeriod, schoolParagraphs, schoolReport, schoolWeekFromLogs, setCount, toggleCheck, turnoverDraftOf, turnoverFromLogs, turnoverFromLogsAgain, workweekOf,
   type Task,
 } from '../src/rules';
 
@@ -189,5 +190,49 @@ describe('the turnover document', () => {
 
     expect(refusalOf(() => saveTurnover(s, KEY, { fullName: ' ', role: '', rows: turnoverDraftOf(s, KEY).rows }, ctx))).toEqual({ error: 'Enter the intern’s name as it prints.', fields: ['fullName'] });
     expect(refusalOf(() => saveTurnover(s, KEY, { fullName: 'Bea Santos', role: '', rows: [{ id: 'row-1', jobTask: '', turnoverTo: 'Gio Sy' }] }, ctx))).toEqual({ error: 'List at least one job task to hand over.', fields: ['rows'] });
+  });
+});
+
+describe('as Word documents', () => {
+  const company = { name: 'Alpha Premier Group of Companies', address: 'Sample Tower, Pasig City' };
+
+  it('lays the school report out as its paper: the facts, each day or the week, and the signature lines', () => {
+    const r = schoolReport(beaWeek(), KEY, WEEK.from, WEEK.to);
+    const daily = schoolWord(r, false, company);
+
+    expect(daily.blocks.map((b) => b.kind)).toEqual(['title', 'facts', 'table', 'signatures']);
+    expect(daily.blocks[1]).toEqual({ kind: 'facts', rows: [['Intern', 'Bea Santos'], ['Period covered', 'November 2, 2026 – November 6, 2026'], ['Listings', '4 listings'], ['Inquiries', '1 inquiry']] });
+    expect(daily.blocks[2]).toMatchObject({ head: ['Date', 'Day', 'Activities'] });
+    expect(daily.blocks[2].kind === 'table' && daily.blocks[2].rows.map((row) => row.map((cell) => cell.map((run) => run.text).join('')))).toEqual([
+      ['November 2, 2026', 'Monday', MONDAY], ['November 3, 2026', 'Tuesday', TUESDAY], ['November 4, 2026', 'Wednesday', 'No recorded activities.'],
+      ['November 5, 2026', 'Thursday', 'No recorded activities.'], ['November 6, 2026', 'Friday', 'No recorded activities.'],
+    ]);
+    expect(schoolWord(r, true, company).blocks[2]).toMatchObject({ head: ['Week', 'Weekly accomplishment summary'], rows: [[[{ text: r.period }], [{ text: r.summary }]]] });
+    expect(asWord(schoolFile(r))).toBe('Bea Santos weekly report November 2, 2026 to November 6, 2026.docx');
+  });
+
+  it('lays the progress report out as its paper: each day under its heading, each intern named once over their tasks', () => {
+    const doc = progressWord(reportOf(beaWeek(), reportPeriod('2026-11-02', 'week')), company);
+    const text = (cell: { text: string }[]) => cell.map((r) => r.text).join('');
+
+    expect(doc.blocks.map((b) => (b.kind === 'heading' || b.kind === 'centred' || b.kind === 'title' ? `${b.kind}: ${b.text}` : b.kind))).toEqual([
+      'title: Daily Progress Report', 'centred: Nov 2–6, 2026', 'centred: 5 tasks', 'heading: Monday, Nov 2, 2026', 'table', 'heading: Tuesday, Nov 3, 2026', 'table',
+    ]);
+    expect(doc.blocks[4].kind === 'table' && doc.blocks[4].rows.map((row) => row.map(text))).toEqual([
+      ['Bea Santos', 'Look for listing and inquiries\n3 listings · 1 inquiry', '—', 'In progress'],
+      ['', 'Posting\n[x] Makati, 1,110 Gil Puyat Avenue\n[ ] Taguig, 70 Rizal Dr.', '—', 'In progress'],
+    ]);
+    expect(progressWord(reportOf(beaWeek(), reportPeriod('2026-12-01', 'day')), company).blocks.at(-1)).toEqual({ kind: 'paragraph', runs: [{ text: 'Nothing was logged for Tuesday, Dec 1, 2026.' }] });
+  });
+
+  it('lays the turnover out as its paper, a blank row left out and the double-asterisk words bold', () => {
+    const doc = turnoverWord({ fullName: 'Bea Santos', role: 'IT Associate', rows: [{ id: 'row-1', jobTask: 'Keeping the **website** up.', turnoverTo: 'Gio Sy' }, { id: 'row-2', jobTask: ' ', turnoverTo: '' }] }, company);
+
+    expect(doc.blocks).toEqual([
+      { kind: 'title', text: 'Intern Turnover Document' },
+      { kind: 'centred', text: 'Bea Santos', bold: true },
+      { kind: 'centred', text: 'IT Associate' },
+      { kind: 'table', head: ['Job tasks', 'Turnover'], widths: [1, 1], centre: [1], rows: [[[{ text: 'Keeping the ' }, { text: 'website', bold: true }, { text: ' up.' }], [{ text: 'Gio Sy' }]]] },
+    ]);
   });
 });

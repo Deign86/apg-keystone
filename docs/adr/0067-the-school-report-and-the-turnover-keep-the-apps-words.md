@@ -1,6 +1,6 @@
 # 0067. The school report and the turnover keep the app's words
 
-Status: Accepted · Date: 2026-12-10 · Follows [0066](0066-the-daily-progress-report-comes-into-keystone.md)
+Status: Accepted · Date: 2026-12-10 · Follows [0066](0066-the-daily-progress-report-comes-into-keystone.md) · Word files added by [0068](0068-a-paper-as-a-word-document.md)
 
 ## Context
 
