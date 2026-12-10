@@ -186,8 +186,10 @@ export function useKeystone() {
   const run = useCallback(<T,>(rule: (s: TerminalState, ctx: Ctx) => Change<T>): Outcome<T> => {
     const r = store.run(rule);
 
-    if (r.ok) notify(r.message);
-    else notify(r.error, 'error');
+    // A rule with nothing to say (a count stepped up, a box ticked) changes the records without a word.
+    if (r.ok) {
+      if (r.message) notify(r.message);
+    } else notify(r.error, 'error');
 
     return r;
   }, [store, notify]);

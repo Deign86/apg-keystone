@@ -53,12 +53,17 @@ importer (docs/adr/0056, 0057, 0064).
   else someone behind on their hours; else scanned copies owed; else a completed intern with no certificate issued.
 - **Activity:** log tag `INT`.
 
+## Provides
+`interns.roster` (`SERVICES.internRoster`, typed `InternRoster` in core, docs/adr/0066): the interns on OJT, each one's
+name and ID number, by name. The Daily Progress Report adds them to a day with it.
+
 ## Needs
 - The kernel, and its kept files (`useKeystone().stored`, docs/adr/0064): Firebase Storage in the cloud, a folder
   beside `state.json` on a computer, the browser's storage otherwise. Without them the record says so, and everything
   but the files still works.
 
 ## Removing it
-The screen, its tile, its figure, its finding, its button and its log filter disappear. The interns, the review
+The screen, its tile, its figure, its finding, its button and its log filter disappear, and so does the roster
+service: the Daily Progress Report then takes each intern's name typed. The interns, the review
 places and the cleaning schedule stay in `state.json` under `ext.interns`, and in the cloud in `ext/interns`, and the
 kept files under `files/interns/`, until a build with this module opens them again.

@@ -1,6 +1,6 @@
 import {
   count, DASH, isISODate, isJsonObject, isOwner, jsonNumber, jsonObjects, jsonText, KeystoneError, logged, moduleData, nextNumber, shortDate, thisYear, today,
-  withModuleData, type Change, type Ctx, type Editing, type Figure, type Finding, type JsonObject, type JsonValue, type TerminalState, type Tone,
+  withModuleData, type Change, type Ctx, type Editing, type Figure, type Finding, type InternRoster, type JsonObject, type JsonValue, type TerminalState, type Tone,
 } from '@keystone/core';
 import {
   copyStatus, googleMapsLink, hoursFrom, hoursMinutes, MAX_REVIEW_PLACES, progressOf, reminderMessage, REVIEW_STATUSES, reviewsHold, reviewsSummary, workDaysOf,
@@ -307,6 +307,14 @@ export const nextIdNo = (s: TerminalState, ctx: Ctx) => nextNumber(internsOf(s).
 
 /** On their OJT now. */
 export const isActive = (i: Pick<Intern, 'status'>) => i.status === 'Ongoing';
+
+/**
+ * The interns on OJT, for a screen that logs their work (SERVICES.internRoster): each one's name and ID number, by
+ * name. Only who they are, nothing else of their record.
+ */
+export const internRoster: InternRoster = {
+  onOjt: (s) => internsOf(s).filter(isActive).map((i) => ({ idNo: i.idNo, name: i.name })).sort((a, b) => a.name.localeCompare(b.name)),
+};
 
 /** The requirements not handed in yet. */
 export const owed = (i: Intern) => REQUIREMENTS.filter((r) => !i[r.key].trim());

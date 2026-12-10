@@ -27,6 +27,8 @@ export const SERVICES = {
   signatureSizes: 'company.signature-sizes',
   /** Offered by the funds module: a request for funds filed for spending planned elsewhere (a budget proposal), and where it stands. */
   fundRequests: 'funds.requests',
+  /** Offered by the interns module: the interns on OJT, for a screen that logs their work (the Daily Progress Report). */
+  internRoster: 'interns.roster',
 } as const;
 
 /**
@@ -41,6 +43,7 @@ export interface ServiceContracts {
   [SERVICES.accounts]: Accounts;
   [SERVICES.signatureSizes]: SignatureSizes;
   [SERVICES.fundRequests]: FundRequests;
+  [SERVICES.internRoster]: InternRoster;
 }
 
 export type ServiceName = keyof ServiceContracts;
@@ -226,4 +229,16 @@ export interface Accounts {
    * (docs/adr/0030). Only an owner may, and only a field a connector contributed. Absent where it cannot be kept.
    */
   setGrant?(uid: string, field: string, on: boolean): Promise<void>;
+}
+
+/** An intern on OJT, as HR's register names them. */
+export interface RosterIntern {
+  /** The ID number they were given: "APG-2026-102"; '' while they have none. */
+  idNo: string;
+  name: string;
+}
+
+export interface InternRoster {
+  /** The interns on OJT, by name. */
+  onOjt(state: TerminalState): RosterIntern[];
 }
