@@ -172,6 +172,13 @@ test('prints the week as the progress report, and exports it as a PDF', async ({
 
   expect(file.suggestedFilename).toBe('Daily progress report Nov 2–6, 2026.pdf');
   expect((await readFile(file.absolutePath)).subarray(0, 5).toString()).toBe('%PDF-');
+
+  const word = await browser.waitForDownload(async () => {
+    await week.getByRole('button', 'Export Word').tap();
+    await expect(screen.getByRole('dialog', 'Saved Daily progress report Nov 2–6, 2026.docx.')).toBeVisible({ timeout: 20_000 });
+  });
+
+  expect(strFromU8(unzipSync(await readFile(word.absolutePath))['word/document.xml'])).toContain('MONDAY, NOV 2, 2026');
 });
 
 /** Logs Ana Cruz today, Monday Nov 2, with her listings and one more task. */

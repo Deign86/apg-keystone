@@ -3,10 +3,10 @@ import { refusalOf } from '@keystone/kit/testing';
 import { emptyState, type Ctx, type TerminalState } from '@keystone/core';
 import { convertBulletsToParagraph, formatTasksAsBullets, generateWholeWeekSummary, loggedTask } from '../src/narrative';
 import { compileTurnover } from '../src/turnover';
-import { asWord, schoolWord, turnoverWord } from '../src/documents';
+import { asWord, progressWord, schoolWord, turnoverWord } from '../src/documents';
 import {
   addPeople, addTask, dayOf, editSchoolDay, editSchoolWeek, loggedPeople, nextRowId, peopleOf, saveTurnover, savedTurnover, schoolFile, schoolFromLogs,
-  schoolParagraphs, schoolReport, schoolWeekFromLogs, setCount, toggleCheck, turnoverDraftOf, turnoverFromLogs, turnoverFromLogsAgain, workweekOf,
+  reportOf, reportPeriod, schoolParagraphs, schoolReport, schoolWeekFromLogs, setCount, toggleCheck, turnoverDraftOf, turnoverFromLogs, turnoverFromLogsAgain, workweekOf,
   type Task,
 } from '../src/rules';
 
@@ -209,6 +209,20 @@ describe('as Word documents', () => {
     ]);
     expect(schoolWord(r, true, company).blocks[2]).toMatchObject({ head: ['Week', 'Weekly accomplishment summary'], rows: [[[{ text: r.period }], [{ text: r.summary }]]] });
     expect(asWord(schoolFile(r))).toBe('Bea Santos weekly report November 2, 2026 to November 6, 2026.docx');
+  });
+
+  it('lays the progress report out as its paper: each day under its heading, each intern named once over their tasks', () => {
+    const doc = progressWord(reportOf(beaWeek(), reportPeriod('2026-11-02', 'week')), company);
+    const text = (cell: { text: string }[]) => cell.map((r) => r.text).join('');
+
+    expect(doc.blocks.map((b) => (b.kind === 'heading' || b.kind === 'centred' || b.kind === 'title' ? `${b.kind}: ${b.text}` : b.kind))).toEqual([
+      'title: Daily Progress Report', 'centred: Nov 2–6, 2026', 'centred: 5 tasks', 'heading: Monday, Nov 2, 2026', 'table', 'heading: Tuesday, Nov 3, 2026', 'table',
+    ]);
+    expect(doc.blocks[4].kind === 'table' && doc.blocks[4].rows.map((row) => row.map(text))).toEqual([
+      ['Bea Santos', 'Look for listing and inquiries\n3 listings · 1 inquiry', '—', 'In progress'],
+      ['', 'Posting\n[x] Makati, 1,110 Gil Puyat Avenue\n[ ] Taguig, 70 Rizal Dr.', '—', 'In progress'],
+    ]);
+    expect(progressWord(reportOf(beaWeek(), reportPeriod('2026-12-01', 'day')), company).blocks.at(-1)).toEqual({ kind: 'paragraph', runs: [{ text: 'Nothing was logged for Tuesday, Dec 1, 2026.' }] });
   });
 
   it('lays the turnover out as its paper, a blank row left out and the double-asterisk words bold', () => {

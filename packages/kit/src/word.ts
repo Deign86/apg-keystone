@@ -19,6 +19,8 @@ export const plain = (text: string): WordRun[] => [{ text }];
 export type WordBlock =
   /** The document's title, centred, in gold capitals. */
   | { kind: 'title'; text: string }
+  /** A heading over the part of the document under it: a day of a report. */
+  | { kind: 'heading'; text: string }
   /** A line centred under the title: a name (bold), a role. */
   | { kind: 'centred'; text: string; bold?: boolean }
   /** The document's facts, two to a row, as on the paper: [label, value]. */
@@ -162,6 +164,8 @@ export async function wordBytes(doc: WordDocument): Promise<Uint8Array> {
     switch (b.kind) {
       case 'title':
         return [new d.Paragraph({ alignment: d.AlignmentType.CENTER, spacing: { before: 120, after: 200 }, children: [text({ text: b.text.toUpperCase(), bold: true }, 14, GOLD)] })];
+      case 'heading':
+        return [new d.Paragraph({ keepNext: true, spacing: { before: 200, after: 80 }, children: [text({ text: b.text.toUpperCase(), bold: true }, 9, MUTED)] })];
       case 'centred':
         return [new d.Paragraph({ alignment: d.AlignmentType.CENTER, spacing: { after: 60 }, children: [text({ text: b.text, bold: b.bold }, b.bold ? 12 : 10.5)] })];
       case 'facts':

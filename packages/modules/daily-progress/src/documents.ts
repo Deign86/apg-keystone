@@ -1,9 +1,9 @@
-import { count, type Company } from '@keystone/core';
-import { boldRuns, plain, type WordDocument } from '@keystone/kit';
-import { fullDate, type SchoolReport, type TurnoverDraft } from './rules';
+import { count, DASH, type Company } from '@keystone/core';
+import { boldRuns, plain, type WordCell, type WordDocument } from '@keystone/kit';
+import { dayLabel, fullDate, type Report, type SchoolReport, type TurnoverDraft } from './rules';
 
-// The weekly school report and the turnover document as Word documents (docs/adr/0068), laid out as their papers are,
-// for a school or a supervisor who wants to change them after they leave Keystone.
+// The progress report, the weekly school report and the turnover document as Word documents (docs/adr/0068), laid out
+// as their papers are, for whoever wants to change them after they leave Keystone.
 
 const NO_SCHOOL_ACTIVITIES = 'No recorded activities.';
 
@@ -35,3 +35,32 @@ export function turnoverWord(t: TurnoverDraft, company: Pick<Company, 'name' | '
 
 /** The Word file's name: the PDF's, as a .docx. */
 export const asWord = (pdfName: string) => pdfName.replace(/\.pdf$/, '.docx');
+
+/** A task as the progress report writes it: the task, the listings and inquiries it found, then its checklist. */
+function taskCell(t: Report['days'][number]['people'][number]['tasks'][number]): WordCell {
+  return [
+    { text: t.task, bold: true },
+    ...(t.listings > 0 || t.inquiries > 0 ? [{ text: `\n${count(t.listings, 'listing')} · ${count(t.inquiries, 'inquiry', 'inquiries')}` }] : []),
+    ...t.checklist.map((c) => ({ text: `\n${c.done ? '[x]' : '[ ]'} ${c.text}` })),
+  ];
+}
+
+/** The progress report: each day under its heading, every intern's tasks with their time and status. */
+export function progressWord(r: Report, company: Pick<Company, 'name' | 'address'>): WordDocument {
+  return {
+    company,
+    blocks: [
+      { kind: 'title', text: 'Daily Progress Report' },
+      { kind: 'centred', text: r.period.label, bold: true },
+      { kind: 'centred', text: count(r.tasks, 'task') },
+      ...(r.days.length ? [] : [{ kind: 'paragraph' as const, runs: plain(`Nothing was logged for ${r.period.label}.`) }]),
+      ...r.days.flatMap((d) => [
+        { kind: 'heading' as const, text: dayLabel(d.date) },
+        {
+          kind: 'table' as const, head: ['Intern', 'Task', 'Time', 'Status'], widths: [1.6, 4, 1.4, 1.2],
+          rows: d.people.flatMap((p) => p.tasks.map((t, i) => [plain(i === 0 ? p.who : ''), taskCell(t), plain(t.time || DASH), plain(t.status)])),
+        },
+      ]),
+    ],
+  };
+}

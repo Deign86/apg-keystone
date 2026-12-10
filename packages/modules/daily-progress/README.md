@@ -15,7 +15,8 @@ Daily Progress Report app (`ishixxvi/APC-Daily-Progress-Report-System`) until it
     status (In progress, Blocked, Completed) and its checklist to tick. **Add a task** takes several pasted lines as
     a task and its checklist; **Change** edits a task's description, time and checklist, or removes it; **Take off the
     day** removes an intern and their tasks, asking first when they had logged work.
-  - **Progress report:** a day, a Monday-to-Friday week or a month beside its paper, to print or export as a PDF.
+  - **Progress report:** a day, a Monday-to-Friday week or a month beside its paper, to print or export as a PDF or a
+    Word document.
   - **School report** and **Turnover** (`src/reports.tsx`), below.
 - `src/reports.tsx`: the two reports for one intern with logs, each a form beside its paper.
   - **School report:** the weekdays from one date to another (this week, or last week, with a button each), written
@@ -25,8 +26,9 @@ Daily Progress Report app (`ishixxvi/APC-Daily-Progress-Report-System`) until it
   - **Turnover:** the job tasks the intern hands over, worked out from their logs, each with who takes it over (the
     interns' names offered as it is typed), their name and role as they print, rows added or removed. **Save
     turnover** keeps it; **Start again from the logs** lets it go.
-- `src/documents.ts`: the two reports as Word documents (**Export Word** on each form), laid out as their papers are,
-  through the kit's `saveWord` (docs/adr/0068), for a school or a supervisor who changes them after they leave Keystone.
+- `src/documents.ts`: the progress report, the school report and the turnover as Word documents (**Export Word** on
+  each form), laid out as their papers are, through the kit's `saveWord` (docs/adr/0068), for whoever changes them
+  after they leave Keystone.
 - `src/SchoolReportPaper.tsx`: the Weekly Internship Accomplishment Report: the intern, the period, the week's listings
   and inquiries, each weekday's activities or the week's summary, and the lines the intern and the supervisor sign.
 - `src/TurnoverPaper.tsx`: the Intern Turnover Document: the intern's name and role, then each job task beside who

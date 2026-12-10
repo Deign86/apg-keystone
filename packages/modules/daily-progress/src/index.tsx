@@ -4,7 +4,8 @@ import {
 } from '@keystone/ui';
 import { useId, useMemo, useRef, useState } from 'react';
 import { addDays, companyOf, count, isISODate, SERVICES, today, type ISODate } from '@keystone/core';
-import { FormCard, printElement, savePdf, useDraft, useKeystone, useModuleApp, Workspace, type ModuleDef } from '@keystone/kit';
+import { FormCard, printElement, savePdf, saveWord, useDraft, useKeystone, useModuleApp, Workspace, type ModuleDef } from '@keystone/kit';
+import { asWord, progressWord } from './documents';
 import { ProgressPaper } from './ProgressPaper';
 import { SchoolView, TurnoverView } from './reports';
 import {
@@ -267,6 +268,7 @@ function ReportView() {
       onSubmit={() => paper.current && printElement(paper.current)}
       actions={<>
         <Button onClick={() => paper.current && savePdf(paper.current, reportFile(period), files).then((n) => n && notify(`Saved ${n}.`), (e) => notify(String(e), 'error'))}>Export PDF</Button>
+        <Button onClick={() => saveWord(progressWord(report, companyOf(state)), asWord(reportFile(period)), files).then((n) => n && notify(`Saved ${n}.`), (e) => notify(String(e), 'error'))}>Export Word</Button>
         <Button kind="primary" type="submit">Print</Button>
       </>}
     >

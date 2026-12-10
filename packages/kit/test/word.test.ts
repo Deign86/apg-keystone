@@ -14,6 +14,7 @@ const doc: WordDocument = {
     { kind: 'centred', text: 'Bea Santos', bold: true },
     { kind: 'facts', rows: [['Intern', 'Bea Santos'], ['Period covered', 'November 2, 2026']] },
     { kind: 'table', head: ['Job tasks', 'Turnover'], rows: [[boldRuns('Keeping the **listings folder** in order.'), plain('Gio Sy')], [plain('Line one\nLine two'), plain('')]], widths: [1, 1], centre: [1] },
+    { kind: 'heading', text: 'Monday, Nov 2, 2026' },
     { kind: 'paragraph', runs: plain('A good week.') },
     { kind: 'signatures', names: [['Bea Santos', 'Prepared by'], ['', 'Immediate supervisor']] },
   ],
@@ -33,7 +34,7 @@ describe('a paper as a Word document', () => {
       'ALPHA PREMIER GROUP OF COMPANIES', 'Suite 1, Sample Tower, Pasig City', 'INTERN TURNOVER DOCUMENT', 'Bea Santos',
       'INTERN', 'Bea Santos', 'PERIOD COVERED', 'November 2, 2026',
       'JOB TASKS', 'TURNOVER', 'Keeping the ', 'listings folder', ' in order.', 'Gio Sy', 'Line one', 'Line two',
-      'A good week.', 'BEA SANTOS', 'PREPARED BY', 'IMMEDIATE SUPERVISOR',
+      'MONDAY, NOV 2, 2026', 'A good week.', 'BEA SANTOS', 'PREPARED BY', 'IMMEDIATE SUPERVISOR',
     ].join('|'));
   });
 
