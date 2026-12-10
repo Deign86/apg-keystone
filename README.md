@@ -9,6 +9,8 @@ Directory, an Activity Log, and employee Timekeeping and Payroll (each employee'
 - **The Alpha Premier ID Maker:** the same. Employee IDs are made there; Keystone's own ID Maker screen is not
   installed (docs/adr/0046).
 - **Alpha Branding Studio:** the same as the attendance tracker.
+- **The Daily Progress Report:** opens the web app in the browser. It keeps the interns' daily tasks in the company's
+  Google Drive and signs in there itself (docs/adr/0066).
 - **The website:** opens its admin portal in the browser.
 
 It is one Tauri 2 + React + TypeScript codebase for macOS and Windows: the same stack as the attendance tracker.
@@ -18,7 +20,7 @@ proves it on every push. Agents and co-developers start with [`AGENTS.md`](AGENT
 ```
 apps/keystone/        the app: lists the installed modules and connectors, the platform, the native side (src-tauri)
 packages/modules/     one package per screen, with its rules and tests: vouchers, billing, id-maker, directory, timekeeping, payroll, …
-packages/connectors/  one package per connected system, its logo and how to open it: attendance, id-maker-app, branding-studio, website
+packages/connectors/  one package per connected system, its logo and how to open it: attendance, id-maker-app, branding-studio, daily-progress, website
 packages/kit/         the app runtime: registries, services, store, connector shortcuts, shell, shared components
 packages/core/        the shared kernel: money, dates, the saved state, the directory, contracts
 packages/ui/          the APG design system: Tailwind theme from shared/design/tokens.json, Base UI controls

@@ -21,7 +21,8 @@ Modularity comes from design, not from tools. The checks only stop it from slipp
 Alpha Premier Group's admin app: check vouchers, requests for funds, billing statements, a shared directory, an
 activity log, and employee timekeeping and payroll. It connects to the other APG systems: the attendance tracker (`Deign86/alpha-premier-attendance`),
 the Alpha Premier ID Maker (`Deign86/apg-id-creator`), which makes the employee IDs (docs/adr/0046), Alpha Branding
-Studio (`Deign86/Alpha_Branding`) and the website (`Deign86/apg-website`). It is one Tauri 2 + React 18
+Studio (`Deign86/Alpha_Branding`), the Daily Progress Report (`Deign86/apg-daily-progress-report`, docs/adr/0066)
+and the website (`Deign86/apg-website`). It is one Tauri 2 + React 18
 + TypeScript codebase for macOS and Windows, which is also a web app for phones, tablets and browsers, served from
 Vercel (docs/adr/0047, docs/WEB.md).
 
@@ -143,7 +144,7 @@ regression suites that guard the architecture live in the composition root:
 | Suite | Where | Guards |
 |---|---|---|
 | Rules | `packages/modules/<id>/test/`, `packages/core/test/` | Numbering, tax math, amount in words, statuses, findings, the prototype's results kept exactly |
-| Connectors | `packages/connectors/<id>/test/` | Each shortcut against a fake computer (never a real one): which app it looks for, that it starts it, the download page when it is missing, the website's admin portal |
+| Connectors | `packages/connectors/<id>/test/` | Each shortcut against a fake computer (never a real one): which app it looks for, that it starts it, the download page when it is missing, the web apps' addresses |
 | Kit | `packages/kit/test/` | Registry refusals, one provider per service, what a screen is given, store saves and damaged files and what the rail says of them, a connector shortcut that says what happened or gives up on a hang |
 | Desktop platform | `apps/keystone/src/test/desktop.test.ts` | The desktop platform against a stand-in for the native side: no saved state yet opens empty, one that cannot be read stops with a sentence |
 | Removal | `apps/keystone/src/test/removal.test.tsx` | Every screen renders with any one part removed, with any one part alone, and with nothing but the kernel; a crashing screen stays contained |
@@ -263,6 +264,6 @@ This relies on two repository settings, **Allow auto-merge** and **Automatically
 - `docs/adr/`: why things are the way they are, one decision per file.
 - `REVIEW.md`: what a review checks, by what the diff touches.
 - `docs/MODULARITY.md`: the contracts in full, and why the kernel and parts are split this way.
-- `docs/ARCHITECTURE.md`: how a change flows, where data lives, the four connectors.
+- `docs/ARCHITECTURE.md`: how a change flows, where data lives, the five connectors.
 - `docs/DESIGN.md`: the look and where it comes from.
 - `README.md` in each package: what that part owns and what removing it does.

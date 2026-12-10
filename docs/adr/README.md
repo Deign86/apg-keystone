@@ -75,6 +75,7 @@ Consequences**.
 | [0063](0063-payroll-names-and-e-signs-its-signatories.md) | The payroll sheet and payslips name their signatories, with an e-signature tick each | Accepted |
 | [0064](0064-onboard-in-keystone-on-firebase.md) | APG Onboard's intern records live in Keystone's Interns module, with their files in Firebase Storage | Accepted |
 | [0065](0065-a-typed-payee-a-paper-for-checks-and-who-prints.md) | A request for funds names its payee by typing, prints for a check too, and prints only for its requester and the CEO | Accepted |
+| [0066](0066-the-daily-progress-report-is-a-connected-web-app.md) | The Daily Progress Report is a connected web app: a shortcut on Home that opens it | Accepted |
 
 Template:
 

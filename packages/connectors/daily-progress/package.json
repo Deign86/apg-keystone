@@ -1,0 +1,16 @@
+{
+  "name": "@keystone/connector-daily-progress",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Connector for the APG Daily Progress Report: its shortcut on Home opens the web app.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@keystone/core": "*"
+  }
+}
