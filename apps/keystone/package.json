@@ -26,7 +26,6 @@
     "@keystone/module-banks": "*",
     "@keystone/module-billing": "*",
     "@keystone/module-company": "*",
-    "@keystone/module-daily-progress": "*",
     "@keystone/module-data": "*",
     "@keystone/module-directory": "*",
     "@keystone/module-funds": "*",

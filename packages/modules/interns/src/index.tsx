@@ -3,12 +3,12 @@ import {
   TextInput, useConfirm, type Column, type Refusal, type RowAction,
 } from '@keystone/ui';
 import { useId, useMemo, useState } from 'react';
-import { count, DASH, isISODate, SERVICES } from '@keystone/core';
+import { count, DASH, isISODate } from '@keystone/core';
 import { useDraft, useKeystone, type ModuleDef } from '@keystone/kit';
 import { hoursMinutes, MAX_REVIEW_PLACES } from './onboard';
 import { InternRecord } from './record';
 import {
-  addPlace, addToRoster, batchesOf, internRoster, batchLabel, CLEARANCES, dateText, datesToCheck, GENDERS, hoursText, ID, internDraftOf, internsFigure, internsFinding, internsLine,
+  addPlace, addToRoster, batchesOf, batchLabel, CLEARANCES, dateText, datesToCheck, GENDERS, hoursText, ID, internDraftOf, internsFigure, internsFinding, internsLine,
   internsOf, isActive, NOT_NEEDED, newIntern, owed, owing, placesOf, progressFor, receiveRequirement, removeFromRoster, removeIntern, removePlace, REQUIREMENTS,
   requirementText, reviewsFor, rosterOf, rosterSuggestions, saveIntern, STATUS_TONE, STATUSES, TAG, unreadDate, type Clearance, type Gender, type Intern, type InternDraft,
   type RequirementKey, type Weekday,
@@ -504,6 +504,5 @@ export const internsModule: ModuleDef = {
   finding: internsFinding,
   create: { label: 'Add an intern', run: (app) => { app.setDraft(DRAFT, newIntern(app.state, app.ctx)); app.go(ID); } },
   logTags: { [TAG]: 'Interns' },
-  provides: { [SERVICES.internRoster]: internRoster },
   Screen: Interns,
 };

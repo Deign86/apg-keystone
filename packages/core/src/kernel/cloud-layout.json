@@ -7,8 +7,7 @@
     "rf": { "fields": ["status", "uid", "decision"], "statuses": ["For Approval", "Approved", "Paid", "Declined", "Withdrawn"] },
     "drafts": { "fields": [] },
     "mydrafts": { "fields": ["uid"] },
-    "bp": { "fields": ["uid"] },
-    "dpr": { "fields": [] }
+    "bp": { "fields": ["uid"] }
   },
   "reserved": ["members", "devices", "idreg"],
   "maxName": 80

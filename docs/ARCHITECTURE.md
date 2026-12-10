@@ -13,8 +13,7 @@ packages/kit               @keystone/kit    registries, services, store, connect
                                             screen and document building blocks, Platform interface    (kernel)
 packages/modules/<id>      @keystone/module-<id>      home · overview · vouchers · funds · billing ·
                                                       id-maker · directory · activity · timekeeping ·
-                                                      payroll · daily-progress · profile · accounts ·
-                                                      data · banks ·
+                                                      payroll · profile · accounts · data · banks ·
                                                       company; id-maker is kept but not installed
                                                       (docs/adr/0046)                                  (parts)
 packages/connectors/<id>   @keystone/connector-<id>   attendance · id-maker-app · branding-studio ·

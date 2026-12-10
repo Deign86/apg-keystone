@@ -19,7 +19,7 @@ Modularity comes from design, not from tools. The checks only stop it from slipp
 ## What Keystone is
 
 Alpha Premier Group's admin app: check vouchers, requests for funds, billing statements, a shared directory, an
-activity log, employee timekeeping and payroll, HR's interns and their daily progress report (docs/adr/0066). It connects to the other APG systems: the attendance tracker (`Deign86/alpha-premier-attendance`),
+activity log, and employee timekeeping and payroll. It connects to the other APG systems: the attendance tracker (`Deign86/alpha-premier-attendance`),
 the Alpha Premier ID Maker (`Deign86/apg-id-creator`), which makes the employee IDs (docs/adr/0046), Alpha Branding
 Studio (`Deign86/Alpha_Branding`) and the website (`Deign86/apg-website`). It is one Tauri 2 + React 18
 + TypeScript codebase for macOS and Windows, which is also a web app for phones, tablets and browsers, served from
@@ -149,7 +149,7 @@ regression suites that guard the architecture live in the composition root:
 | Removal | `apps/keystone/src/test/removal.test.tsx` | Every screen renders with any one part removed, with any one part alone, and with nothing but the kernel; a crashing screen stays contained |
 | Contract | `apps/keystone/src/test/contract.test.ts` | Every installed module's contributions are well formed, never mutate the state, name only real parts and services; log tags are unique; the most urgent finding wins |
 | Payroll | `apps/keystone/src/test/payroll.test.tsx` | One cut-off with every kind of day, from saved days through Timekeeping, its service and Payroll's engine to the screen, sheet and payslip, to the centavo; and without Timekeeping |
-| Services | `apps/keystone/src/test/services.test.tsx` | Billing provides the statement-payments service, timekeeping the employee-attendance service, banks the bank-accounts service, vouchers the voucher-drafts service and interns the intern-roster service as shipped, and each one's absence refuses nothing |
+| Services | `apps/keystone/src/test/services.test.tsx` | Billing provides the statement-payments service, timekeeping the employee-attendance service, banks the bank-accounts service and vouchers the voucher-drafts service as shipped, and each one's absence refuses nothing |
 | End to end | `e2e/` (`npm run test:e2e`), in Chromium against the dev server | `screens.e2e.ts`: every screen the rail lists opens without the error panel, the shortcuts, saved work surviving a reload. `modules/<id>.e2e.ts` and `connectors/<id>.e2e.ts`, one per installed part (`npm run check:e2e`): what a person does on that screen or shortcut and what it shows after, including what it contributes to Home, Overview and the Activity Log |
 | Released | `apps/keystone/src/test/released.test.tsx`, and `e2e/stable/` (`npm run test:e2e:stable`, part of `npm run test:e2e`) in Chromium against a stable dev server | A release opens only the screens in `RELEASED` and the connected systems; the others are marked in the rail and on Home and show behind "Coming soon", and keep the same record layout and services as a beta |
 | Mobile end to end | `e2e/mobile/` (`npm run test:e2e:mobile`, part of `npm run test:e2e`) in Chromium as an iPhone and an Android tablet, worked by touch | Every screen and tab at every phone and tablet size, upright and on its side: nothing scrolls sideways and every control takes a finger (44 px); the shell, the forms, drafts, papers, Print, Export PDF, signatures, pickers, dialogs and files by touch |

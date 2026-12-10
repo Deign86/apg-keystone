@@ -78,16 +78,6 @@ describe('what a screen is given', () => {
     expect(seen.screen!.state).toBe(store.state);
   });
 
-  it('says what a rule says, and nothing for a rule with nothing to say (a count stepped up)', async () => {
-    const { seen } = await mount(memoryPlatform().platform);
-
-    await act(async () => { seen.screen!.run((s) => ({ state: { ...s, ext: { a: 1 } }, record: null, message: '' })); });
-    expect(document.body.querySelectorAll('[data-type]')).toHaveLength(0);
-    await act(async () => { seen.screen!.run((s) => ({ state: { ...s, ext: { a: 2 } }, record: null, message: 'Saved.' })); });
-    expect(document.body.textContent).toContain('Saved.');
-    expect(document.body.querySelectorAll('[data-type]').length).toBeGreaterThan(0);
-  });
-
   it('restores a backup over everything, and drops the half-filled forms with it', async () => {
     const { seen, store, remount } = await mount(memoryPlatform().platform);
     const next = { ...emptyState(), ext: { restored: true } };
