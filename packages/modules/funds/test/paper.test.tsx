@@ -80,4 +80,15 @@ describe('the fund transfer request on paper', () => {
 
     expect(markup(screen.getByRole('article', { name: 'Fund transfer request RF-2026-0008' }))).toMatchSnapshot('waiting');
   });
+
+  it('prints a request paid by check as a request for funds, its payee where the account would be (docs/adr/0065)', () => {
+    render(<TransferPaper request={{ ...request, pay: 'check', payee: 'V-002', account: undefined }} company={company} payee="Manila Water Company" />);
+    const paper = screen.getByRole('article', { name: 'Request for funds RF-2026-0007' });
+
+    expect(paper).toHaveTextContent('Request for Funds');
+    expect(paper).toHaveTextContent('Pay by check to');
+    expect(paper).toHaveTextContent('PayeeManila Water Company');
+    expect(paper).not.toHaveTextContent('Transfer to');
+    expect(paper).not.toHaveTextContent('Account no.');
+  });
 });

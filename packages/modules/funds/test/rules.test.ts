@@ -3,7 +3,7 @@ import { refusalOf } from '@keystone/kit/testing';
 import { CLOUD_LAYOUT, lineDraft, logged, withModuleData, type Ctx, type Member, type TerminalState, type Voucher, type VoucherDrafts } from '@keystone/core';
 import {
   dataOf, decideRefusal, decideRequest, fileAsk, requestStanding, decisionLine, deleteRefusal, deleteRequest, deleteRequests, expensesOf, fileRequest, fundsFigure, fundsFinding, fundsLine, fundsWaiting, newRequest,
-  nextRequestNo, earlierPurposes, rememberedExpenses, paidLine, paymentStatus, payRequest, RECEIPTS_MOST, receiptsLock, REQUEST_STATUSES, requestDocuments, requestDraftFrom, requestDraftOf, requestDraftTitle, requestLock, requestPreview, transactionState, transferReady, waitingRequests, withdrawRequest, type RequestDraft,
+  nextRequestNo, earlierPurposes, rememberedExpenses, paidLine, paymentStatus, payRequest, RECEIPTS_MOST, receiptsLock, REQUEST_STATUSES, requestDocuments, requestDraftFrom, requestDraftOf, requestDraftTitle, requestLock, requestPreview, transactionState, paperReady, payeeFrom, payeeSuggestions, printRefusal, refersTo, waitingRequests, withdrawRequest, type RequestDraft,
 } from '../src/rules';
 import { sampleState } from '@keystone/core/sample';
 
@@ -96,7 +96,7 @@ describe('filing a request', () => {
     expect(refusalOf(() => fileRequest(s, ask({ lines: [lineDraft()] }), local))).toEqual({ error: 'List the expenses, each with its amount.', fields: ['lines.0.desc'] });
     expect(refusalOf(() => fileRequest(s, ask({ lines: lines(['Venue deposit', '0']) }), local))).toEqual({ error: 'Enter the amount for line 1, Venue deposit.', fields: ['lines.0.amount'] });
     expect(refusalOf(() => fileRequest(s, ask({ lines: lines(['Venue deposit', '48000'], ['', '500']) }), local))).toEqual({ error: 'Say what line 2 is for.', fields: ['lines.1.desc'] });
-    expect(refusalOf(() => fileRequest(s, ask({ payee: 'V-999' }), local))).toEqual({ error: 'Choose a payee from the directory.', fields: ['payee'] });
+    expect(refusalOf(() => fileRequest(s, ask({ payee: '   ' }), local))).toEqual({ error: 'Enter the payee the check is made out to.', fields: ['payee'] });
     expect(refusalOf(() => fileRequest(s, ask({ when: 'date', by: '' }), local))).toEqual({ error: 'Choose the deadline date, or ASAP.', fields: ['by'] });
     expect(refusalOf(() => fileRequest(s, ask({ when: 'date', by: '2026-11-01' }), local))).toEqual({ error: 'Nov 1, 2026 has passed. Choose a later date, or ASAP.', fields: ['by'] });
     expect(refusalOf(() => fileRequest(s, ask({ requester: ' ' }), local))).toEqual({ error: 'Enter your name, so the CEO knows who is asking.', fields: ['requester'] });
@@ -149,7 +149,8 @@ describe('a request paid by transfer', () => {
     expect(newRequest(s, at(it2))).toMatchObject({ pay: 'transfer', account: { bank: '', branch: '', name: '', number: '' } });
 
     const thenCheck = fileRequest(s, ask(), at(hr)).state;
-    expect(newRequest(thenCheck, at(hr))).toMatchObject({ pay: 'check', payee: 'V-002', account: fund });
+    // The payee shows as people read it, the directory's name for its code.
+    expect(newRequest(thenCheck, at(hr))).toMatchObject({ pay: 'check', payee: 'Manila Water Company', account: fund });
   });
 
   it('starts a transfer with the bank account the person keeps on Profile, before any request of theirs (docs/adr/0052)', () => {
@@ -174,14 +175,14 @@ describe('a request paid by transfer', () => {
     expect(r.record).toMatchObject({ status: 'Approved', decision: { by: 'Mark Reyes', at: '2026-11-02 10:00' } });
     expect(r.record).not.toHaveProperty('voucher');
     expect(r.state.cv).toEqual(s.cv);
-    expect(transferReady(r.record)).toBe(true);
-    expect(transferReady(dataOf(s).requests[0])).toBe(false);
+    expect(paperReady(r.record)).toBe(true);
+    expect(paperReady(dataOf(s).requests[0])).toBe(false);
     expect(r.message).toBe('RF-2026-0001 approved. Its fund transfer request is ready to print or save as a PDF.');
     expect(r.state.log[0].text).toBe('RF-2026-0001 approved by Mark Reyes.');
     expect(fundsFinding(r.state, at(hr))).toEqual({ priority: 40, text: 'RF-2026-0001 was approved; open it to print or save its fund transfer request, and upload its receipts once the money is spent.' });
 
     const declined = decideRequest(s, 'RF-2026-0001', 'Declined', '', at(owner), vouchers).record;
-    expect(transferReady(declined)).toBe(false);
+    expect(paperReady(declined)).toBe(false);
   });
 
   it('previews the paper as the form is typed, before anything is checked', () => {
@@ -212,15 +213,13 @@ describe('deciding a request', () => {
     expect(() => decideRequest(r.state, 'RF-2026-0001', 'Declined', '', at(owner), vouchers)).toThrow('RF-2026-0001 is already approved.');
   });
 
-  it('approves without a voucher when Check Vouchers is not installed, or the payee left the directory', () => {
+  it('approves without a voucher when Check Vouchers is not installed', () => {
     const s = filed();
     const alone = decideRequest(s, 'RF-2026-0001', 'Approved', '', at(owner));
     expect(alone.record).not.toHaveProperty('voucher');
     expect(alone.state.cv).toEqual(s.cv);
     expect(alone.message).toBe('RF-2026-0001 approved. Check Vouchers is not installed, so no voucher was drafted.');
 
-    const gone = decideRequest({ ...s, dir: s.dir.filter((d) => d.code !== 'V-002') }, 'RF-2026-0001', 'Approved', '', at(owner), vouchers);
-    expect(gone.message).toBe('RF-2026-0001 approved. V-002 is no longer in the directory, so no voucher was drafted.');
   });
 
   it('declining keeps the CEO\'s note for the requester, and drafts nothing', () => {
@@ -254,7 +253,7 @@ describe('marking a request paid (docs/adr/0050)', () => {
 
   it('keeps the fund transfer request printable once paid', () => {
     const s = decideRequest(fileRequest(state(), topUp(), at(hr)).state, 'RF-2026-0001', 'Approved', '', at(owner)).state;
-    expect(transferReady(payRequest(s, 'RF-2026-0001', [photo], at(hr)).record)).toBe(true);
+    expect(paperReady(payRequest(s, 'RF-2026-0001', [photo], at(hr)).record)).toBe(true);
   });
 
   it('refuses before the approval, for anyone but the requester, and with no receipt, an odd file or too much', () => {
@@ -474,5 +473,59 @@ describe('budgets asked for from another screen (the fund-requests service)', ()
 
     expect(requestStanding(declined, 'RF-2026-0001')).toEqual({ status: 'Declined', tone: 'bad', note: 'Next quarter.' });
     expect(requestStanding(declined, 'RF-2026-0099')).toBeUndefined();
+  });
+});
+
+describe('a payee typed in (docs/adr/0065)', () => {
+  it('keeps someone in the directory by code, whatever the capitals or spacing, and anyone else by name', () => {
+    const s = state();
+    expect(payeeFrom(s, '  manila   WATER company ')).toBe('V-002');
+    expect(payeeFrom(s, 'V-002')).toBe('V-002');
+    expect(payeeFrom(s, ' Juan  Dela Cruz ')).toBe('Juan Dela Cruz');
+    expect(payeeFrom(s, '  ')).toBe('');
+
+    const typed = fileRequest(s, ask({ payee: 'Manila Water Company' }), local).record;
+    expect(typed.payee).toBe('V-002');
+    const other = fileRequest(s, ask({ payee: 'Juan Dela Cruz' }), local);
+    expect(other.record.payee).toBe('Juan Dela Cruz');
+    // A name typed in is no directory record, so it keeps none.
+    expect(Array.from(refersTo.codes(other.state))).toEqual([]);
+    expect(Array.from(refersTo.codes(fileRequest(s, ask(), local).state))).toEqual(['V-002']);
+  });
+
+  it('offers the directory\'s payees, then the person\'s own earlier ones, each once', () => {
+    const s = fileRequest(state(), ask({ payee: 'Juan Dela Cruz' }), at(hr)).state;
+    const offered = payeeSuggestions(s, at(hr));
+    expect(offered).toContain('Manila Water Company');
+    expect(offered.at(-1)).toBe('Juan Dela Cruz');
+    expect(payeeSuggestions(s, at(it2))).not.toContain('Juan Dela Cruz');
+    expect(newRequest(s, at(hr)).payee).toBe('Juan Dela Cruz');
+  });
+
+  it('drafts the check voucher by name when the CEO approves it', () => {
+    const s = fileRequest(state(), ask({ payee: 'Juan Dela Cruz' }), at(hr)).state;
+    const r = decideRequest(s, 'RF-2026-0001', 'Approved', '', at(owner), vouchers);
+    expect(r.state.cv.at(-1)).toMatchObject({ payee: 'Juan Dela Cruz', lines: [{ desc: 'Christmas party: venue deposit (RF-2026-0001)', amt: 48000 }] });
+  });
+});
+
+describe('printing a request\'s paper', () => {
+  it('is for the CEO and whoever filed it, once the CEO approved it, by transfer or by check', () => {
+    const transfer = fileRequest(state(), topUp(), at(hr));
+    expect(printRefusal(transfer.record, at(hr))).toBe('RF-2026-0001 prints once the CEO approves it.');
+    expect(printRefusal(transfer.record, at(owner))).toBe('RF-2026-0001 prints once the CEO approves it.');
+
+    const approved = decideRequest(transfer.state, 'RF-2026-0001', 'Approved', '', at(owner)).record;
+    expect(printRefusal(approved, at(hr))).toBeNull();
+    expect(printRefusal(approved, at(owner))).toBeNull();
+    // Every member reads it, but nobody else prints it.
+    expect(printRefusal(approved, at(it2))).toBe('Only Ana Cruz and the CEO print RF-2026-0001.');
+
+    const check = decideRequest(filed(), 'RF-2026-0002', 'Approved', '', at(owner), vouchers).record;
+    expect(printRefusal(check, at(it2))).toBeNull();
+    expect(printRefusal(check, at(hr))).toBe('Only Paolo Santos and the CEO print RF-2026-0002.');
+
+    const declined = decideRequest(filed(), 'RF-2026-0002', 'Declined', '', at(owner)).record;
+    expect(printRefusal(declined, at(it2))).toBe('RF-2026-0002 was declined, so it does not print.');
   });
 });

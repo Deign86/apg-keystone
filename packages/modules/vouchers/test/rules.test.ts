@@ -250,7 +250,11 @@ describe('check vouchers', () => {
     expect(r.record).not.toHaveProperty('checkDate');
     expect(r.state.cv).toHaveLength(s.cv.length + 1);
     expect(r.state.log[0].text).toBe('888001 for MANILA WATER COMPANY saved and routed for approval (₱48,230.55).');
-    expect(refusalOf(() => voucherDrafts.draft(s, { payee: 'V-999', amount: 100, particulars: 'Nothing' }, ctx))).toEqual({ error: 'Choose a payee from the directory.', fields: [] });
+    // A payee not in the directory, typed on the request, is made out by name, with no address yet (docs/adr/0065).
+    const typed = voucherDrafts.draft(s, { payee: ' Juan  dela Cruz ', amount: 100, particulars: 'Petty cash' }, ctx).record;
+    expect(typed.payee).toBe('JUAN DELA CRUZ');
+    expect(typed.address ?? '').toBe('');
+    expect(refusalOf(() => voucherDrafts.draft(s, { payee: '  ', amount: 100, particulars: 'Nothing' }, ctx))).toEqual({ error: 'Name the payee the check is made out to.', fields: [] });
     expect(refusalOf(() => voucherDrafts.draft(s, { payee: 'V-002', amount: 0, particulars: 'Nothing' }, ctx))).toEqual({ error: 'Add at least one particular with an amount.', fields: ['lines.0.amount'] });
     // The CEO's decision drafts it, and accounting still completes it: it waits for approval like any other.
     const ceo: Ctx = { ...ctx, who: { uid: 'ceo-1', name: 'Mark Reyes', role: 'owner' } };

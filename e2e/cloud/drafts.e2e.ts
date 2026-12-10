@@ -77,8 +77,7 @@ test('a request\'s draft stays with its author on any computer, and a voucher\'s
   await expect(opened.getByRole('textbox', 'Line 1 amount')).toHaveValue('1550.50');
   await opened.getByRole('combobox', 'Paid by').tap();
   await screen.getByRole('option', 'Check').tap();
-  await opened.getByRole('combobox', 'Payee').tap();
-  await screen.getByRole('option', 'Manila Water Company (V-002)').tap();
+  await opened.getByRole('combobox', 'Payee').fill('Manila Water Company');
   await opened.getByRole('button', 'Send for approval').tap();
   await expect(screen.getByRole('dialog', 'RF-2026-0001 sent to the CEO for approval.')).toBeVisible();
   await expect.poll(() => documentIds('mydrafts'), { timeout: 10_000 }).toEqual([]);

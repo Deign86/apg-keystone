@@ -9,7 +9,7 @@ import { sampleState } from '@keystone/core/sample';
 
 // A request for funds across the parts as shipped (docs/adr/0011, 0021): the CEO, signed in, approves it on the
 // Requests for Funds screen. A check: Check Vouchers drafts the voucher through its vouchers.drafts service, and without
-// Check Vouchers the approval still stands. A transfer: the fund transfer request opens, ready to print or save, and no
+// Check Vouchers the approval still stands; either way its paper, a request for funds, opens to print or save. A transfer: the fund transfer request opens, ready to print or save, and no
 // voucher is drafted. Staff and a computer with nobody signed in are never offered the decision.
 
 const owner: Member = { uid: 'owner-1', name: 'Mark Reyes', role: 'owner' };
@@ -74,7 +74,10 @@ describe('a request for funds, as shipped', () => {
     const voucher = store.state.cv.at(-1);
     expect(voucher).toMatchObject({ no: '888001', payee: 'MANILA WATER COMPANY', address: 'MWSS Compound, Quezon City', status: 'For Approval', lines: [{ desc: 'Christmas party: venue deposit (RF-2026-0001)', amt: 48000 }] });
     expect(store.state.ext?.funds).toMatchObject({ requests: [{ no: 'RF-2026-0001', status: 'Approved', voucher: '888001', decision: { by: 'Mark Reyes', uid: 'owner-1' } }] });
-    expect(screen.getByRole('table', { name: 'Requests for funds' })).toHaveTextContent('Processing');
+    // Approving opens the request with its paper, a request for funds to the payee, for the CEO to print or save (docs/adr/0065).
+    expect(screen.getByRole('form', { name: 'Viewing RF-2026-0001' })).toHaveTextContent('Its request for funds is ready to print or save as a PDF.');
+    expect(screen.getByRole('article', { name: 'Request for funds RF-2026-0001' })).toHaveTextContent('Manila Water Company');
+    expect(screen.getByRole('button', { name: 'Export PDF' })).toBeInTheDocument();
   });
 
   it('without Check Vouchers, the approval stands and no voucher is drafted', async () => {

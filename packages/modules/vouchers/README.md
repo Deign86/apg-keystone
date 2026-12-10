@@ -73,7 +73,8 @@ Older vouchers keep the account code they were saved with; it is no longer enter
 
 ## Needs
 Directory records (data, not the Directory module), only for vouchers saved with a directory code, and for one drafted
-through `vouchers.drafts`, which still names its payee by code and takes that record's name and address.
+through `vouchers.drafts`, which names its payee by code, taking that record's name and address, or by name as typed,
+with the address and TIN of their last voucher when they were paid before (docs/adr/0065).
 Optionally the bank-accounts service (Bank Accounts): the form's **Bank** lists its accounts for the one a check is
 drawn on, and **Others…** last. Others opens a small form (Bank name, Account number, Account name starting as the
 company's, an optional Branch) whose **Save account** keeps the account in Bank Accounts through the service and picks

@@ -1,15 +1,15 @@
 import { Button, EarlierPicks, EmptyState, Field, FieldRow, Panel, Register, ScreenHeader, SectionLabel, SelectInput, StatusPill, Tabs, TextArea, TextInput, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { changeEach, companyOf, count, nameOf, payees, peso, SERVICES, shortDate, signerOf, toCentavos, type TerminalState } from '@keystone/core';
+import { changeEach, companyOf, count, peso, SERVICES, shortDate, signerOf, toCentavos, type TerminalState } from '@keystone/core';
 import { ESignChecks, Fills, FormCard, SignatoryPicker, useESigns, LineEditor, printElement, SaveDraftButton, SavedDrafts, savePdf, useDraft, useKeystone, useModuleApp, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
 import {
   accountLabel, ASAP, decideRefusal, decideRequest, decides, deleteRefusal, earlierPurposes, rememberedExpenses, deleteRequest, deleteRequests, decisionLine, expensesOf, fileRequest, fundsFigure, fundsFinding,
-  fundRequests, fundsLine, fundsWaiting, newRequest, requestDocuments, requestDraftBlank, requestDraftFrom, requestDraftOf, requestDraftTitle, requestLock, requestOf, requestPreview, requestsNewestFirst,
-  requestTone, requestTotal, paymentStatus, settleText, transactionState, transferReady, waitingRequests, withdrawRequest, type FundsRequest, type TransferAccount,
+  fundRequests, fundsLine, fundsWaiting, newRequest, paperReady, payeeName, payeeSuggestions, printRefusal, requestDocuments, requestDraftBlank, requestDraftFrom, requestDraftOf, requestDraftTitle, requestLock, requestOf, requestPreview, requestsNewestFirst,
+  requestTone, requestTotal, paymentStatus, settleText, transactionState, waitingRequests, withdrawRequest, type FundsRequest, type TransferAccount,
   type Verdict, ID, TAG, refersTo,
 } from './rules';
 import { Receipts } from './Receipts';
-import { TRANSFER_ESIGNS, TransferPaper } from './TransferPaper';
+import { paperTitle, TRANSFER_ESIGNS, TransferPaper } from './TransferPaper';
 
 /** The form's draft key; Overview's actions set it through ModuleApp.setDraft. */
 const DRAFT = `${ID}.draft`;
@@ -24,8 +24,8 @@ const WHEN = [{ value: ASAP, label: 'As soon as possible' }, { value: 'date', la
 
 const PAID_BY = [{ value: 'transfer', label: 'Bank transfer' }, { value: 'check', label: 'Check' }];
 
-/** The name a fund transfer request's PDF is saved under. */
-const pdfName = (r: FundsRequest) => `${r.no} fund transfer request.pdf`;
+/** The name a request's paper is saved under as a PDF: "RF-2026-0001 fund transfer request.pdf". */
+const pdfName = (r: FundsRequest) => `${r.no} ${paperTitle(r).toLowerCase()}.pdf`;
 
 /**
  * One request waiting for the CEO: how much, what for, each expense, where the money goes, who asked and by when,
@@ -37,7 +37,7 @@ function Waiting({ request: r, onApproved }: { request: FundsRequest; onApproved
   const confirm = useConfirm();
   const [note, setNote] = useState('');
   const vouchers = app.service(SERVICES.voucherDrafts);
-  const payee = nameOf(state, r.payee);
+  const payee = payeeName(state, r.payee);
   const amount = peso(requestTotal(r));
   const to = r.pay === 'transfer' ? (r.account ? accountLabel(r.account) : 'an account not given') : payee;
 
@@ -48,7 +48,7 @@ function Waiting({ request: r, onApproved }: { request: FundsRequest; onApproved
   const decide = (verdict: Verdict) => {
     const out = run((s, c) => decideRequest(s, r.no, verdict, note, c, vouchers));
 
-    if (out.ok && verdict === 'Approved' && r.pay === 'transfer') onApproved(r.no, out.state);
+    if (out.ok && verdict === 'Approved') onApproved(r.no, out.state);
   };
 
   return (
@@ -126,7 +126,10 @@ function Funds() {
   const shown = useMemo(() => (locked && editing ? requestDraftOf(editing) : draft), [locked, editing, draft]);
   // The fund transfer request as it would print: as saved once the request can no longer change, else as typed.
   const live = locked && editing ? editing : requestPreview(state, draft, ctx);
-  const ready = editing && transferReady(editing) ? editing : undefined;
+  // Its paper prints, and saves as a PDF, once the CEO approved it, for the CEO and whoever filed it only.
+  const ready = editing && !printRefusal(editing, ctx) ? editing : undefined;
+  const noPrint = editing && paperReady(editing) ? printRefusal(editing, ctx) : null;
+  const payeeNames = useMemo(() => payeeSuggestions(state, ctx), [state, ctx]);
   const waiting = decides(ctx) ? waitingRequests(state) : [];
   const refusal = decideRefusal(ctx);
   const setAccount = (patch: Partial<TransferAccount>) => setDraft({ ...draft, account: { ...draft.account, ...patch } });
@@ -152,7 +155,7 @@ function Funds() {
   }, [run, draft, ctx, setDraft, drafts]);
 
   const withdraw = (r: FundsRequest) => confirm({
-    title: `Withdraw ${r.no}?`, body: `${peso(requestTotal(r))} to ${nameOf(state, r.payee)}. It stays on record as withdrawn; to ask again, file a new request.`, confirm: 'Withdraw', danger: true,
+    title: `Withdraw ${r.no}?`, body: `${peso(requestTotal(r))} to ${r.pay === 'transfer' && r.account ? accountLabel(r.account) : payeeName(state, r.payee)}. It stays on record as withdrawn; to ask again, file a new request.`, confirm: 'Withdraw', danger: true,
     onConfirm: () => {
       const out = run((s, c) => withdrawRequest(s, r.no, c));
 
@@ -214,7 +217,7 @@ function Funds() {
       {locked && <p className="m-0 text-[13px] text-pretty text-ink-2">{locked}</p>}
       {editing?.decision && (
         <p className="m-0 text-[13px] text-pretty text-ink">
-          {decisionLine(editing)}{editing.voucher && ` ${editing.voucher} is drafted for accounting.`}{ready && ' Its fund transfer request is ready to print or save as a PDF.'}
+          {decisionLine(editing)}{editing.voucher && ` ${editing.voucher} is drafted for accounting.`}{ready && ` Its ${paperTitle(ready).toLowerCase()} is ready to print or save as a PDF.`}{noPrint && ` ${noPrint}`}
         </p>
       )}
       {/* A disabled fieldset turns every control inside it off at once. */}
@@ -230,7 +233,7 @@ function Funds() {
           <span className="sr-only">Total </span>{peso(requestTotal(live))}
         </p>
         <Fills part="pay">
-          <Field label="Paid by" hint={shown.pay === 'transfer' ? 'Once approved, it becomes a fund transfer request to this account, to print or save as a PDF.' : 'Once approved, a check voucher for the total goes to accounting.'}>
+          <Field label="Paid by" hint={shown.pay === 'transfer' ? 'Once approved, it becomes a fund transfer request to this account, to print or save as a PDF.' : 'Once approved, a check voucher for the total goes to accounting, and the request prints or saves as a PDF.'}>
             <SelectInput value={shown.pay} onChange={(pay) => setDraft({ ...draft, pay: pay === 'check' ? 'check' : 'transfer' })} options={PAID_BY} />
           </Field>
         </Fills>
@@ -252,9 +255,13 @@ function Funds() {
               </p>
             )}
           </>
-          : <Field name="payee" label="Payee">
-            <SelectInput value={shown.payee} onChange={(payee) => setDraft({ ...draft, payee })} options={payees(state).map((d) => ({ value: d.code, label: `${d.name} (${d.code})` }))} />
-          </Field>}
+          // Typed in, with the directory's payees and this person's earlier ones offered; someone in the directory
+          // brings their address to the check voucher (docs/adr/0065).
+          : <Fills part="payee">
+            <Field name="payee" label="Payee" hint="Who the check is made out to. Type a name, or pick one from the directory.">
+              <TextInput capitalize value={payeeName(state, shown.payee)} suggestions={payeeNames} onChange={(payee) => setDraft({ ...draft, payee })} />
+            </Field>
+          </Fills>}
         <FieldRow>
           <Fills part="settle">
             <Field label="Deadline"><SelectInput value={shown.when} onChange={(when) => setDraft({ ...draft, when: when === 'date' ? 'date' : ASAP })} options={WHEN} /></Field>
@@ -279,9 +286,7 @@ function Funds() {
         </Fills>
       </fieldset>
       {/* Outside the fieldset, so it still works once the request can no longer change: that is when it is printed. */}
-      {shown.pay === 'transfer' && (
-        <ESignChecks lines={[['requester', 'Requested by', ctx.who && !editing ? signerOf(ctx) ?? '' : shown.requester], ['checked', 'Checked by', shown.checked ?? ''], ['approved', 'Approved by', shown.approved ?? '']]} eSigns={eSigns} onChange={setESign} />
-      )}
+      <ESignChecks lines={[['requester', 'Requested by', ctx.who && !editing ? signerOf(ctx) ?? '' : shown.requester], ['checked', 'Checked by', shown.checked ?? ''], ['approved', 'Approved by', shown.approved ?? '']]} eSigns={eSigns} onChange={setESign} />
     </FormCard>
   );
 
@@ -368,10 +373,8 @@ function Funds() {
             value: 'entry',
             label: 'Request entry',
             note: editing ? editing.no : 'New',
-            // Paid by check, there is nothing to print here: the approval drafts a check voucher instead.
-            panel: shown.pay === 'transfer'
-              ? <Workspace form={entry} preview={<TransferPaper ref={paper} request={live} company={companyOf(state)} eSigns={eSigns} />} previewTitle="Fund transfer request" previewNote={ready ? 'As approved' : locked ? 'As saved' : 'Updates as you type'} />
-              : <div className="max-w-[720px]">{entry}</div>,
+            // Paid by transfer, the paper is the fund transfer request; by check, the request for funds (docs/adr/0065).
+            panel: <Workspace form={entry} preview={<TransferPaper ref={paper} request={live} company={companyOf(state)} eSigns={eSigns} payee={payeeName(state, live.payee)} />} previewTitle={paperTitle(live)} previewNote={editing && paperReady(editing) ? 'As approved' : locked ? 'As saved' : 'Updates as you type'} />,
           },
         ]}
       />
