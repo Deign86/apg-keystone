@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { strFromU8, unzipSync } from 'fflate';
 import { test, type Browser, type WebApp } from '@e2e-dev/web';
 import { expect, type Screen } from 'e2e';
 
@@ -225,6 +226,16 @@ test('writes the week\'s school report from the logs, day by day or as one parag
   });
 
   expect((await readFile(file.absolutePath)).subarray(0, 5).toString()).toBe('%PDF-');
+
+  // And as a Word document, for a school that asks for one.
+  const word = await browser.waitForDownload(async () => {
+    await form.getByRole('button', 'Export Word').tap();
+    await expect(screen.getByRole('dialog', 'Saved Ana Cruz weekly report November 2, 2026 to November 6, 2026.docx.')).toBeVisible({ timeout: 20_000 });
+  });
+
+  const docx = unzipSync(await readFile(word.absolutePath));
+
+  expect(strFromU8(docx['word/document.xml'])).toContain('During the week of November 2, 2026 – November 6, 2026, I searched for property listings');
 });
 
 test('works out a turnover from the logs, hands each job task to someone, and keeps it saved', async ({ app, screen, browser }) => {
@@ -253,6 +264,13 @@ test('works out a turnover from the logs, hands each job task to someone, and ke
   await screen.getByRole('tab', 'Turnover').tap();
   await expect(form.getByText('Saved Nov 2, 2026.')).toBeVisible();
   await expect(form.getByRole('textbox', 'Job task 2')).toHaveValue('Keeping the **listings folder** in order.');
+
+  const word = await browser.waitForDownload(async () => {
+    await form.getByRole('button', 'Export Word').tap();
+    await expect(screen.getByRole('dialog', 'Saved Ana Cruz turnover.docx.')).toBeVisible({ timeout: 20_000 });
+  });
+
+  expect(strFromU8(unzipSync(await readFile(word.absolutePath))['word/document.xml'])).toContain('listings folder');
 
   await form.getByRole('button', 'Start again from the logs').tap();
   await expect(screen.getByRole('dialog', 'The turnover is worked out from the logs again.')).toBeVisible();

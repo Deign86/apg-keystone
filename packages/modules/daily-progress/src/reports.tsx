@@ -1,7 +1,8 @@
 import { Button, EmptyState, Field, FieldRow, Panel, SelectInput, TextArea, TextInput, type Refusal } from '@keystone/ui';
 import { useRef, useState } from 'react';
 import { addDays, companyOf, count, isISODate, SERVICES, shortDate, today, type ISODate } from '@keystone/core';
-import { FormCard, printElement, savePdf, useDraft, useKeystone, useModuleApp, Workspace } from '@keystone/kit';
+import { FormCard, printElement, savePdf, saveWord, useDraft, useKeystone, useModuleApp, Workspace, type WordDocument } from '@keystone/kit';
+import { asWord, schoolWord, turnoverWord } from './documents';
 import { SchoolReportPaper } from './SchoolReportPaper';
 import { TurnoverPaper } from './TurnoverPaper';
 import {
@@ -17,11 +18,15 @@ const WHO_TURNOVER = `${ID}.turnover.who`;
 
 const personOption = (p: Logged) => ({ value: p.key, label: p.idNo ? `${p.who} · ${p.idNo}` : p.who });
 
-/** Exports a paper as a PDF and says where it went. */
+/** Exports a paper as a PDF, or its document as a Word file, and says where it went. */
 function useExport() {
   const { notify, files } = useKeystone();
+  const said = (p: Promise<string | null>) => p.then((n) => n && notify(`Saved ${n}.`), (e) => notify(String(e), 'error'));
 
-  return (paper: HTMLElement | null, name: string) => paper && savePdf(paper, name, files).then((n) => n && notify(`Saved ${n}.`), (e) => notify(String(e), 'error'));
+  return {
+    pdf: (paper: HTMLElement | null, name: string) => paper && said(savePdf(paper, name, files)),
+    word: (doc: WordDocument, name: string) => said(saveWord(doc, name, files)),
+  };
 }
 
 const nobody = <Panel><EmptyState text="Nobody is logged yet. The reports are written from the interns' logs on the Day tab." /></Panel>;
@@ -36,7 +41,7 @@ export function SchoolView() {
   const [to, setTo] = useDraft<ISODate>(`${ID}.school.to`, () => week.to);
   const [weekly, setWeekly] = useDraft<boolean>(`${ID}.school.weekly`, () => false);
   const paper = useRef<HTMLElement>(null);
-  const exportPdf = useExport();
+  const exportAs = useExport();
   const key = people.some((p) => p.key === picked) ? picked : people[0]?.key ?? '';
   const report = schoolReport(state, key, from, to);
 
@@ -48,7 +53,8 @@ export function SchoolView() {
       title={report.who}
       onSubmit={() => paper.current && printElement(paper.current)}
       actions={<>
-        <Button onClick={() => exportPdf(paper.current, schoolFile(report))}>Export PDF</Button>
+        <Button onClick={() => exportAs.word(schoolWord(report, weekly, companyOf(state)), asWord(schoolFile(report)))}>Export Word</Button>
+        <Button onClick={() => exportAs.pdf(paper.current, schoolFile(report))}>Export PDF</Button>
         <Button kind="primary" type="submit">Print</Button>
       </>}
     >
@@ -105,7 +111,7 @@ export function TurnoverView() {
   const [editing, setEditing] = useDraft<Editing>(`${ID}.turnover.draft`, () => null);
   const [error, setError] = useState<Refusal | null>(null);
   const paper = useRef<HTMLElement>(null);
-  const exportPdf = useExport();
+  const exportAs = useExport();
   const key = people.some((p) => p.key === picked) ? picked : people[0]?.key ?? '';
   const role = roster.find((r) => personKey({ who: r.name, idNo: r.idNo }) === key)?.role ?? '';
   const kept = savedTurnover(state, key);
@@ -140,7 +146,8 @@ export function TurnoverView() {
       error={error}
       actions={<>
         <Button onClick={() => paper.current && printElement(paper.current)}>Print</Button>
-        <Button onClick={() => exportPdf(paper.current, turnoverFile(draft))}>Export PDF</Button>
+        <Button onClick={() => exportAs.pdf(paper.current, turnoverFile(draft))}>Export PDF</Button>
+        <Button onClick={() => exportAs.word(turnoverWord(draft, companyOf(state)), asWord(turnoverFile(draft)))}>Export Word</Button>
         {(kept || editing) && <Button onClick={again}>Start again from the logs</Button>}
         <Button kind="primary" type="submit">Save turnover</Button>
       </>}

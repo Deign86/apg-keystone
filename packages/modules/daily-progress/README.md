@@ -25,6 +25,8 @@ Daily Progress Report app (`ishixxvi/APC-Daily-Progress-Report-System`) until it
   - **Turnover:** the job tasks the intern hands over, worked out from their logs, each with who takes it over (the
     interns' names offered as it is typed), their name and role as they print, rows added or removed. **Save
     turnover** keeps it; **Start again from the logs** lets it go.
+- `src/documents.ts`: the two reports as Word documents (**Export Word** on each form), laid out as their papers are,
+  through the kit's `saveWord` (docs/adr/0068), for a school or a supervisor who changes them after they leave Keystone.
 - `src/SchoolReportPaper.tsx`: the Weekly Internship Accomplishment Report: the intern, the period, the week's listings
   and inquiries, each weekday's activities or the week's summary, and the lines the intern and the supervisor sign.
 - `src/TurnoverPaper.tsx`: the Intern Turnover Document: the intern's name and role, then each job task beside who

@@ -23,4 +23,6 @@ export { Fills, usePaperPart } from './parts';
 
 export { printElement, savePdf } from './output';
 
+export { boldRuns, plain, saveWord, splitLines, WORD_FILES, wordBytes, type WordBlock, type WordCell, type WordDocument, type WordRun } from './word';
+
 export type { AppInstaller, AppSession, AppUpdate, AppUpdater, InstallWay, Platform, StoredFiles } from './platform';
