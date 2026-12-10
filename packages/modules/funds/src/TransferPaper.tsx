@@ -6,6 +6,11 @@ import { expensesOf, requestTotal, settleText, type FundsRequest } from './rules
 // The fund transfer request (docs/adr/0021): once the CEO approves a request paid by transfer, the paper that asks
 // for its total to be sent to the account it names, for the expenses it lists. One A4 page: who asked and when, the
 // account in its own ruled box, the amount in figures and in words, the expenses, and who asked and who approved.
+// A request paid by check prints the same page as a request for funds, its payee where the account would be
+// (docs/adr/0065).
+
+/** What the paper is called: a fund transfer request for a transfer, a request for funds for a check. */
+export const paperTitle = (r: Pick<FundsRequest, 'pay'>) => (r.pay === 'transfer' ? 'Fund Transfer Request' : 'Request for Funds');
 
 type Props = {
   request: FundsRequest;
@@ -15,6 +20,8 @@ type Props = {
    * Money is signed for by hand, so by default every line is left blank for wet signatures.
    */
   eSigns?: ESigns;
+  /** A check's payee, by name as people read it (the directory's name for a code). */
+  payee?: string;
 };
 
 export const TRANSFER_ESIGNS: ESigns = { requester: false, checked: false, approved: false };
@@ -34,7 +41,7 @@ function standing(r: FundsRequest): string {
   return `This request was ${r.status.toLowerCase()} and is not to be paid.`;
 }
 
-export const TransferPaper = forwardRef<HTMLElement, Props>(function TransferPaper({ request: r, company, eSigns = TRANSFER_ESIGNS }, ref) {
+export const TransferPaper = forwardRef<HTMLElement, Props>(function TransferPaper({ request: r, company, eSigns = TRANSFER_ESIGNS, payee = '' }, ref) {
   const total = requestTotal(r);
   const a = r.account;
   const mark = usePaperPart();
@@ -43,13 +50,20 @@ export const TransferPaper = forwardRef<HTMLElement, Props>(function TransferPap
   const approver = (decided && r.decision?.by) || r.approved || '';
 
   return (
-    <Sheet ref={ref} label={`Fund transfer request ${r.no}`}>
-      <Letterhead company={company} title="Fund Transfer Request" no={r.no} date={longDate(r.decision?.at.slice(0, 10) || r.date)} />
+    <Sheet ref={ref} label={`${r.pay === 'transfer' ? 'Fund transfer request' : 'Request for funds'} ${r.no}`}>
+      <Letterhead company={company} title={paperTitle(r)} no={r.no} date={longDate(r.decision?.at.slice(0, 10) || r.date)} />
 
       <Meta rows={[['Requested by', orDash(r.requester), true, 'requester'], ['Date filed', longDate(r.date)], ['For', orDash(r.purpose), true, 'purpose'], ['Deadline', settleText(r), false, 'settle']]} />
 
-      <p {...mark('pay')} className={`m-0 mb-1 ${paperLabel}`}>Transfer to</p>
-      <Meta rows={[['Bank', orDash(a?.bank), true, 'bank'], ['Branch', orDash(a?.branch), false, 'branch'], ['Account name', orDash(a?.name), true, 'accountName'], ['Account no.', orDash(a?.number), true, 'accountNo']]} />
+      {r.pay === 'transfer'
+        ? <>
+          <p {...mark('pay')} className={`m-0 mb-1 ${paperLabel}`}>Transfer to</p>
+          <Meta rows={[['Bank', orDash(a?.bank), true, 'bank'], ['Branch', orDash(a?.branch), false, 'branch'], ['Account name', orDash(a?.name), true, 'accountName'], ['Account no.', orDash(a?.number), true, 'accountNo']]} />
+        </>
+        : <>
+          <p {...mark('pay')} className={`m-0 mb-1 ${paperLabel}`}>Pay by check to</p>
+          <Meta rows={[['Payee', orDash(payee), true, 'payee'], ['Paid by', 'Check', false, 'pay']]} />
+        </>}
 
       <div {...mark('lines')} className="mb-3 flex items-baseline justify-between gap-4 border border-paper-ink px-2.5 py-1.5">
         <span className={paperLabel}>Amount</span>

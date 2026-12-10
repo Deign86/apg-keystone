@@ -491,11 +491,16 @@ export function voucherRegister(s: TerminalState, ctx: Ctx): VoucherRegister {
  */
 export const voucherDrafts: VoucherDrafts = {
   draft: (s, r, ctx) => {
-    const payee = recordOf(s, r.payee);
+    // Someone in the directory brings their name and address. A payee typed in is kept by name, as a voucher typed on
+    // this screen is, with the address and TIN of their last voucher when they were paid before (docs/adr/0065).
+    const record = recordOf(s, r.payee);
+    const typed = r.payee.trim().replace(/\s+/g, ' ');
 
-    if (!payee) throw new KeystoneError('Choose a payee from the directory.');
+    if (!record && !typed) throw new KeystoneError('Name the payee the check is made out to.');
+    const blank = newVoucher(s, ctx);
+    const paying = record ? { ...blank, payee: record.name, address: record.detail } : withPayee(s, blank, typed);
 
-    return addVoucher(s, checkedVoucher({ ...newVoucher(s, ctx), payee: payee.name, address: payee.detail, lines: [lineDraft({ desc: r.particulars, amount: String(r.amount) })] }), ctx);
+    return addVoucher(s, checkedVoucher({ ...paying, lines: [lineDraft({ desc: r.particulars, amount: String(r.amount) })] }), ctx);
   },
 };
 

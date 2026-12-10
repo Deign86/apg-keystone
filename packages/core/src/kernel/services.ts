@@ -132,7 +132,7 @@ export interface BankAccounts {
 
 /** Spending approved elsewhere, to be paid by check: one amount to one payee. */
 export interface VoucherRequest {
-  /** Directory code of the payee. */
+  /** The payee: a directory code, whose record brings the name and address, or a name as typed (docs/adr/0065). */
   payee: string;
   /** Pesos. */
   amount: number;
@@ -143,7 +143,7 @@ export interface VoucherRequest {
 export interface VoucherDrafts {
   /**
    * Saves a voucher For Approval under the next number, with the signatories and bank a new voucher starts with and no
-   * check yet, for accounting to complete. Refuses a payee missing from the directory, or no amount.
+   * check yet, for accounting to complete. Refuses no payee, or no amount.
    */
   draft(state: TerminalState, request: VoucherRequest, ctx: Ctx): Change<Voucher>;
 }

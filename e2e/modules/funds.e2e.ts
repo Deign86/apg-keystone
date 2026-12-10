@@ -5,8 +5,8 @@ import { faintPaperText, markedPaperParts, paperLayoutWithAndWithoutMark, tinyPa
 // Requests for Funds (packages/modules/funds, docs/adr/0011, 0021). This suite runs the build that keeps its records on
 // the computer, where nobody signs in: requests are filed, edited and withdrawn here, and never decided. The CEO's
 // decision, the fund transfer request it makes and the voucher it drafts are tested in the cloud suite
-// (e2e/cloud/funds.e2e.ts). The sample data has no requests; payees come from the directory, vendors first. A first
-// request is paid by transfer.
+// (e2e/cloud/funds.e2e.ts). The sample data has no requests; a check's payee is typed, with the directory's offered. A
+// first request is paid by transfer.
 
 const OWNER_ONLY = 'Only the CEO approves or declines requests, signed in to APG\'s records in the cloud. This copy of Keystone keeps its records on this computer, where nobody signs in.';
 
@@ -21,8 +21,7 @@ async function ask(screen: Screen, request: { purpose: string; expense: string; 
   await form.getByRole('textbox', 'Line 1 amount').fill(request.amount);
   await form.getByRole('combobox', 'Paid by').tap();
   await screen.getByRole('option', 'Check').tap();
-  await form.getByRole('combobox', 'Payee').tap();
-  await screen.getByRole('option', request.payee).tap();
+  await form.getByRole('combobox', 'Payee').fill(request.payee);
 
   if (request.by) {
     await form.getByRole('combobox', 'Deadline').tap();
@@ -34,7 +33,7 @@ async function ask(screen: Screen, request: { purpose: string; expense: string; 
   await form.getByRole('button', 'Send for approval').tap();
 }
 
-const party = { purpose: 'Christmas party: venue deposit', expense: 'Venue deposit', amount: '48000', payee: 'Manila Water Company (V-002)', name: 'Ana Cruz' };
+const party = { purpose: 'Christmas party: venue deposit', expense: 'Venue deposit', amount: '48000', payee: 'Manila Water Company', name: 'Ana Cruz' };
 
 test('asks for funds, and the request waits for the CEO, who decides it signed in', async ({ app, screen }) => {
   await app.open('/#funds');
@@ -56,9 +55,41 @@ test('asks for funds, and the request waits for the CEO, who decides it signed i
   await expect(screen.getByRole('region', 'Waiting for your decision')).toBeHidden();
   await expect(screen.getByRole('button', 'Approve')).toBeHidden();
 
-  // The form is blank again, for the next request.
+  // The form is blank again, for the next request, paid by check to the same payee.
   await screen.getByRole('tab', /^Request entry/).tap();
-  await expect(screen.getByRole('form', 'New request').getByRole('textbox', 'What it is for')).toHaveValue('');
+  const next = screen.getByRole('form', 'New request');
+
+  await expect(next.getByRole('textbox', 'What it is for')).toHaveValue('');
+  await expect(next.getByRole('combobox', 'Payee')).toHaveValue('Manila Water Company');
+
+  // Paid by check, its paper still shows beside the form, a request for funds to the payee (docs/adr/0065), with
+  // nothing to print or save until the CEO approves it.
+  const paper = screen.getByRole('article', 'Request for funds RF-2026-0002');
+
+  await expect(paper).toContainText(/Pay by check to/i);
+  await expect(paper).toContainText(/Manila Water Company/i);
+  await expect(paper).toContainText('Not approved yet: this request waits for the CEO\'s decision.');
+  await expect(next.getByRole('button', 'Export PDF')).toBeHidden();
+  await expect(next.getByRole('button', 'Print')).toBeHidden();
+});
+
+test('pays by check whoever is typed in as the payee, in the directory or not', async ({ app, screen }) => {
+  await app.open('/#funds');
+  await ask(screen, { ...party, payee: 'Juan Dela Cruz' });
+  await expect(screen.getByRole('dialog', 'RF-2026-0001 sent to the CEO for approval.')).toBeVisible();
+
+  await screen.getByRole('tab', /^Requests/).tap();
+  await screen.getByRole('table', 'Requests for funds').getByRole('cell', 'RF-2026-0001').tap();
+  const form = screen.getByRole('form', 'Editing RF-2026-0001');
+
+  await expect(form.getByRole('combobox', 'Payee')).toHaveValue('Juan Dela Cruz');
+  await expect(screen.getByRole('article', 'Request for funds RF-2026-0001')).toContainText(/Juan Dela Cruz/i);
+
+  // A blank payee is refused, naming the field.
+  await form.getByRole('combobox', 'Payee').fill('');
+  await form.getByRole('button', 'Save changes').tap();
+  await expect(form.getByRole('alert')).toHaveText('Enter the payee the check is made out to.');
+  await expect(form.getByRole('combobox', 'Payee')).toBeFocused();
 });
 
 test('refuses a request it cannot act on, and says why', async ({ app, screen }) => {
@@ -319,8 +350,7 @@ test('saves a draft of a request, opens it again, and takes it away once it is s
   await expect(opened.getByRole('textbox', 'Line 1 amount')).toHaveValue('1550.50');
   await opened.getByRole('combobox', 'Paid by').tap();
   await screen.getByRole('option', 'Check').tap();
-  await opened.getByRole('combobox', 'Payee').tap();
-  await screen.getByRole('option', 'Manila Water Company (V-002)').tap();
+  await opened.getByRole('combobox', 'Payee').fill('Manila Water Company');
   await opened.getByRole('textbox', 'Requested by').fill('Ana Cruz');
   await opened.getByRole('button', 'Send for approval').tap();
   await expect(screen.getByRole('dialog', 'RF-2026-0001 sent to the CEO for approval.')).toBeVisible();

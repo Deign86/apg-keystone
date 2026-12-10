@@ -55,7 +55,7 @@ export type Decision = {
   note?: string;
 }
 
-/** How an approved request is paid: by a bank transfer to an account, or by a check to a payee in the directory. */
+/** How an approved request is paid: by a bank transfer to an account, or by a check to a payee. */
 const PAY_METHODS = ['transfer', 'check'] as const;
 
 export type PayMethod = (typeof PAY_METHODS)[number];
@@ -100,7 +100,7 @@ export type FundsRequest = {
   pay: PayMethod;
   /** Transfers: the account to transfer to. */
   account?: TransferAccount;
-  /** Checks: directory code of the payee. */
+  /** Checks: the payee, by directory code when they are in the directory, else by name as typed. */
   payee: string;
   /** The deadline: ASAP, or the date it must be paid by. */
   settle: string;
@@ -209,8 +209,39 @@ const saved = (s: TerminalState, data: FundsData) => withModuleData(s, ID, {
 export const requestsNewestFirst = (s: TerminalState) => newestFirst(dataOf(s).requests);
 export const requestOf = (s: TerminalState, no: string) => dataOf(s).requests.find((r) => r.no === no);
 
-/** A request paid by check names its payee by directory code; that record is kept. Every member reads every request. */
-export const refersTo: Reference = { tag: TAG, codes: (s) => dataOf(s).requests.map((r) => r.payee) };
+/**
+ * A request paid by check to someone in the directory names them by code; that record is kept. A payee typed in names
+ * no record. Every member reads every request.
+ */
+export const refersTo: Reference = { tag: TAG, codes: (s) => dataOf(s).requests.flatMap((r) => (r.payee && recordOf(s, r.payee) ? [r.payee] : [])) };
+
+/** The payee as people read it: the directory's name for a code, or the name as typed. */
+export const payeeName = (s: TerminalState, payee: string) => nameOf(s, payee);
+
+/**
+ * The payee typed on the form as the request keeps it: the directory's code when the name is someone's there, so the
+ * check voucher brings their address, else the name as typed, spaces tidied. Blank when nothing was typed.
+ */
+export function payeeFrom(s: TerminalState, typed: string): string {
+  const name = typed.trim().replace(/\s+/g, ' ');
+
+  if (!name || recordOf(s, name)) return name;
+  const key = name.toLowerCase();
+
+  return payees(s).find((d) => d.name.trim().replace(/\s+/g, ' ').toLowerCase() === key)?.code ?? name;
+}
+
+/**
+ * The payees the form offers as a check's payee is typed: everyone in the directory who can be paid, then whoever this
+ * person's earlier checks were made out to, each name once.
+ */
+export function payeeSuggestions(s: TerminalState, ctx: Ctx): string[] {
+  const mine = newestFirst(dataOf(s).requests).filter((r) => r.pay === 'check' && r.payee && filedBy(r, ctx)).map((r) => payeeName(s, r.payee));
+
+  // Every payee is offered, however many the directory holds.
+  return earlier([...payees(s).map((d) => d.name), ...mine], Number.POSITIVE_INFINITY);
+}
+
 export const requestTotal = (r: Pick<FundsRequest, 'amount'>): Centavos => toCentavos(r.amount);
 
 /**
@@ -229,8 +260,11 @@ export const expensesOf = (r: Pick<FundsRequest, 'lines' | 'purpose' | 'amount'>
 /** How an account reads in a sentence or a list: "BDO · Liza Ramos · 0012 3456 7890". */
 export const accountLabel = (a: TransferAccount) => [a.bank, a.name, a.number].join(' · ');
 
-/** Whether the request's fund transfer request can be printed and saved: a transfer, once the CEO approved it. */
-export const transferReady = (r: FundsRequest) => r.pay === 'transfer' && (r.status === 'Approved' || r.status === 'Paid');
+/**
+ * Whether the request's paper (the fund transfer request for a transfer, the request for funds for a check) can be
+ * printed and saved: once the CEO approved it, paid or not.
+ */
+export const paperReady = (r: Pick<FundsRequest, 'status'>) => r.status === 'Approved' || r.status === 'Paid';
 
 /** The next number after the highest given out: RF-2026-0003. */
 export function nextRequestNo(s: TerminalState, ctx: Ctx): string {
@@ -272,6 +306,19 @@ export function requestLock(r: FundsRequest, ctx: Ctx): string | null {
   return null;
 }
 
+/**
+ * Why this person cannot print the request's paper or save it as a PDF, or null when they can: once the CEO approved
+ * it, the CEO and whoever filed it. Every member reads every request (docs/adr/0051), but the paper is what the money
+ * is paid on, so nobody else prints one, and nobody prints one the CEO has not approved.
+ */
+export function printRefusal(r: FundsRequest, ctx: Ctx): string | null {
+  if (!paperReady(r)) return r.status === 'For Approval' ? `${r.no} prints once the CEO approves it.` : `${r.no} was ${r.status.toLowerCase()}, so it does not print.`;
+
+  if (!decides(ctx) && !filedBy(r, ctx)) return `Only ${r.requester || 'the person who filed it'} and the CEO print ${r.no}.`;
+
+  return null;
+}
+
 // ---------- filing ----------
 
 export interface RequestDraft extends Editing {
@@ -279,7 +326,7 @@ export interface RequestDraft extends Editing {
   /** The expenses, as typed. */
   lines: LineDraft[];
   pay: PayMethod;
-  /** Checks: the payee's directory code. */
+  /** Checks: the payee as typed, or a directory code (a request saved before payees were typed). */
   payee: string;
   /** Transfers: the account, as typed. */
   account: TransferAccount;
@@ -308,7 +355,8 @@ export function newRequest(s: TerminalState, ctx: Ctx): RequestDraft {
 
   return {
     purpose: '', lines: [lineDraft()], pay: mine[0]?.pay ?? 'transfer',
-    payee: mine.find((r) => r.pay === 'check' && recordOf(s, r.payee))?.payee ?? payees(s)[0]?.code ?? '',
+    // A check is made out to whoever this person's last check was, or to nobody yet: the payee is typed in.
+    payee: payeeName(s, mine.find((r) => r.pay === 'check' && r.payee)?.payee ?? ''),
     account: account ? { ...account } : { ...NO_ACCOUNT }, when: ASAP, by: '', requester: signerOf(ctx) ?? '',
     // Checked by whoever checked this person's last request, or Company Details' checker before their first; approved
     // the same way, by Company Details' approver.
@@ -414,7 +462,9 @@ export function fileRequest(s: TerminalState, d: RequestDraft, ctx: Ctx): Change
   const lines = expensesTyped(d.lines);
   const account = d.pay === 'transfer' ? accountTyped(d.account) : undefined;
 
-  if (d.pay === 'check' && !recordOf(s, d.payee)) throw new KeystoneError('Choose a payee from the directory.', 'payee');
+  const payee = d.pay === 'check' ? payeeFrom(s, d.payee) : '';
+
+  if (d.pay === 'check' && !payee) throw new KeystoneError('Enter the payee the check is made out to.', 'payee');
 
   if (d.when === 'date' && !isISODate(d.by)) throw new KeystoneError('Choose the deadline date, or ASAP.', 'by');
 
@@ -427,7 +477,7 @@ export function fileRequest(s: TerminalState, d: RequestDraft, ctx: Ctx): Change
   // A transfer names no payee and a check no account, so a request switched from one to the other keeps neither.
   const checked = d.checked.trim();
   const approved = d.approved.trim();
-  const fields = { purpose, lines, amount, pay: d.pay, payee: account ? '' : d.payee, settle: d.when === ASAP ? ASAP : d.by, ...(account && { account }), ...(checked && { checked }), ...(approved && { approved }) };
+  const fields = { purpose, lines, amount, pay: d.pay, payee, settle: d.when === ASAP ? ASAP : d.by, ...(account && { account }), ...(checked && { checked }), ...(approved && { approved }) };
   const original = d.editing ? data.requests.find((r) => r.no === d.editing) : undefined;
 
   if (original) {
@@ -474,7 +524,7 @@ export function withdrawRequest(s: TerminalState, no: string, ctx: Ctx): Change<
 // ---------- asked for from another screen (SERVICES.fundRequests) ----------
 
 const NO_ACCOUNT_YET = 'Save your bank account on Profile, or file one request by bank transfer in Requests for Funds, so the money has an account to go to.';
-const NO_PAYEE_YET = 'Your requests are paid by check, and the payee of your last one is not in the directory. File this one in Requests for Funds.';
+const NO_PAYEE_YET = 'Your requests are paid by check, and your last one names no payee. File this one in Requests for Funds.';
 
 /**
  * Files money asked for elsewhere (a budget proposal) as a request For Approval: its purpose, its expenses and its
@@ -486,7 +536,7 @@ export function fileAsk(s: TerminalState, ask: FundsAsk, ctx: Ctx): Change<Funds
 
   if (fresh.pay === 'transfer' && (!fresh.account.bank.trim() || !fresh.account.name.trim() || !/\d/.test(fresh.account.number))) throw new KeystoneError(NO_ACCOUNT_YET);
 
-  if (fresh.pay === 'check' && !recordOf(s, fresh.payee)) throw new KeystoneError(NO_PAYEE_YET);
+  if (fresh.pay === 'check' && !payeeFrom(s, fresh.payee)) throw new KeystoneError(NO_PAYEE_YET);
 
   return fileRequest(s, { ...fresh, purpose: ask.purpose, lines: ask.lines.map(lineDraftOf), when: ask.by ? 'date' : ASAP, by: ask.by ?? '', requester: ask.requester }, ctx);
 }
@@ -571,8 +621,8 @@ export function decideRequest(s: TerminalState, no: string, verdict: Verdict, no
       outcome = ' Its fund transfer request is ready to print or save as a PDF.';
     } else if (!vouchers) {
       outcome = ' Check Vouchers is not installed, so no voucher was drafted.';
-    } else if (!recordOf(s, r.payee)) {
-      outcome = ` ${r.payee} is no longer in the directory, so no voucher was drafted.`;
+    } else if (!r.payee.trim()) {
+      outcome = ' It names no payee, so no voucher was drafted.';
     } else {
       const voucher = vouchers.draft(s, { payee: r.payee, amount: r.amount, particulars: `${r.purpose} (${r.no})` }, ctx);
       next = voucher.state;

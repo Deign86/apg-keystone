@@ -50,8 +50,8 @@ test('staff ask for funds, the CEO decides from a phone, and the approved one be
   await form.getByRole('textbox', 'Line 1 amount').fill('48000');
   await form.getByRole('combobox', 'Paid by').tap();
   await screen.getByRole('option', 'Check').tap();
-  await form.getByRole('combobox', 'Payee').tap();
-  await screen.getByRole('option', 'Manila Water Company (V-002)').tap();
+  // The payee is typed; one in the directory is kept as that record, which brings its address to the voucher.
+  await form.getByRole('combobox', 'Payee').fill('Manila Water Company');
   await form.getByRole('button', 'Send for approval').tap();
   await expect(screen.getByRole('dialog', 'RF-2026-0001 sent to the CEO for approval.')).toBeVisible();
 
@@ -77,6 +77,7 @@ test('staff ask for funds, the CEO decides from a phone, and the approved one be
   await mine.getByRole('textbox', 'Line 1 amount').fill('2450.50');
   await mine.getByRole('combobox', 'Paid by').tap();
   await screen.getByRole('option', 'Check').tap();
+  await mine.getByRole('combobox', 'Payee').fill('Octagon Computer Superstore');
   await mine.getByRole('combobox', 'Deadline').tap();
   await screen.getByRole('option', 'By a date').tap();
   await mine.getByRole('textbox', 'Deadline date').fill('2026-11-20');
@@ -134,11 +135,26 @@ test('staff ask for funds, the CEO decides from a phone, and the approved one be
   await expect(fundsTile(screen, 0)).toBeVisible();
   await app.open('/#overview');
   await expect(screen.getByText('RF-2026-0001 was approved; 888001 is drafted. Upload its receipts once the money is spent.')).toBeVisible();
+  // HR prints the approved request's paper, a request for funds to its payee (docs/adr/0065).
+  await app.open('/#funds');
+  await screen.getByRole('tab', /^Requests/).tap();
+  await screen.getByRole('table', 'Requests for funds').getByRole('cell', 'RF-2026-0001').tap();
+  await expect(screen.getByRole('form', 'Viewing RF-2026-0001').getByRole('button', 'Export PDF')).toBeVisible();
+  await expect(screen.getByRole('article', 'Request for funds RF-2026-0001')).toContainText(/Manila Water Company/i);
 
   await signInElsewhere(app, screen, it);
   await expect(fundsTile(screen, 0)).toBeVisible();
   await app.open('/#overview');
   await expect(screen.getByText('RF-2026-0002 was declined: Use the spare in the IT cabinet.')).toBeVisible();
+  // IT reads HR's approved request, but only HR and the CEO print it or save it as a PDF.
+  await app.open('/#funds');
+  await screen.getByRole('tab', /^Requests/).tap();
+  await screen.getByRole('table', 'Requests for funds').getByRole('cell', 'RF-2026-0001').tap();
+  const notMine = screen.getByRole('form', 'Viewing RF-2026-0001');
+
+  await expect(notMine).toContainText('Only Ana Cruz and the CEO print RF-2026-0001.');
+  await expect(notMine.getByRole('button', 'Export PDF')).toBeHidden();
+  await expect(notMine.getByRole('button', 'Print')).toBeHidden();
 
   // The CEO deletes the declined request, and it leaves the cloud (docs/adr/0051).
   await browser.setViewport({ width: 1280, height: 800 });

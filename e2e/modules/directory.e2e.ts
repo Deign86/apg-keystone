@@ -33,8 +33,9 @@ test('adds a vendor, who can then be paid by a request for funds', async ({ app,
 
   await request.getByRole('combobox', 'Paid by').tap();
   await screen.getByRole('option', 'Check').tap();
-  await request.getByRole('combobox', 'Payee').tap();
-  await expect(screen.getByRole('option', 'Pasig Office Depot (V-005)')).toBeVisible();
+  // The payee is typed, with the directory's offered; the request's paper names them.
+  await request.getByRole('combobox', 'Payee').fill('Pasig Office Depot');
+  await expect(screen.getByRole('article', 'Request for funds RF-2026-0001')).toContainText(/Pasig Office Depot/i);
 
   await app.open('/');
   await expect(screen.getByRole('button', /^Directory .* Records 12$/)).toBeVisible();
