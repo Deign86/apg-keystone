@@ -111,3 +111,24 @@ describe('the fund-requests service, as shipped', () => {
     expect(r.modules.map((m) => m.id)).toContain('proposals');
   });
 });
+
+// Interns publishes intern-roster for the Daily Progress Report to add the interns on OJT to a day. The Daily Progress
+// Report still installs without it, and its interns are then typed.
+
+describe('the intern-roster service, as shipped', () => {
+  it('is provided by interns under its published name, and lists the interns on OJT, none until one is added', async () => {
+    const roster = findService(buildRegistry(builtInModules, connectors).modules, SERVICES.internRoster);
+    const store = await KeystoneStore.open({ ...browserPlatform, loadState: async () => null, saveState: async () => {} });
+
+    expect(roster).toBeDefined();
+    expect(roster!.onOjt(store.state)).toEqual([]);
+  });
+
+  it('is absent, not broken, without interns, and the Daily Progress Report stays installed', () => {
+    const r = buildRegistry(builtInModules.filter((m) => m.id !== 'interns'), connectors);
+
+    expect(r.refused).toEqual([]);
+    expect(findService(r.modules, SERVICES.internRoster)).toBeUndefined();
+    expect(r.modules.map((m) => m.id)).toContain('daily-progress');
+  });
+});

@@ -1,0 +1,19 @@
+{
+  "name": "@keystone/module-daily-progress",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Daily Progress Report: what each intern did each day, with the listings and inquiries they found, and the progress report to print.",
+  "main": "src/index.tsx",
+  "types": "src/index.tsx",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@keystone/core": "*",
+    "@keystone/kit": "*",
+    "@keystone/ui": "*",
+    "react": "^18.3.1"
+  }
+}

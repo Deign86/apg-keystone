@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { refusalOf } from '@keystone/kit/testing';
 import { emptyState, withModuleData, type Ctx, type TerminalState } from '@keystone/core';
 import {
-  addToRoster, certificateDue, datesToCheck, internDraftOf, internsFigure, internsFinding, internsLine, internsOf, isActive, newIntern, nextIdNo, owed, owing,
+  addToRoster, certificateDue, internRoster, datesToCheck, internDraftOf, internsFigure, internsFinding, internsLine, internsOf, isActive, newIntern, nextIdNo, owed, owing,
   receiveRequirement, removeFromRoster, removeIntern, requirementText, rosterOf, rosterSuggestions, saveIntern, withInterns, type Intern, type InternDraft,
 } from '../src/rules';
 
@@ -157,5 +157,19 @@ describe('what it tells Home and Overview', () => {
 
     expect(internsFigure(s)).toEqual({ label: 'Interns on OJT', value: '2', caption: '1 owing requirements · 1 certificate to issue' });
     expect(internsLine(s)).toBe('3 interns in 2 batches; 2 on OJT now, 1 still owing requirements.');
+  });
+});
+
+describe('the interns on OJT, for the Daily Progress Report', () => {
+  it('names each intern on OJT with their ID number, by name, and nobody whose OJT ended', () => {
+    const s = holding(
+      intern({ name: 'Zed Cruz', idNo: 'APG-2026-121' }),
+      intern({ no: 'IN-0002', name: 'Ana Reyes', idNo: '' }),
+      intern({ no: 'IN-0003', name: 'Done Already', status: 'Completed' }),
+      intern({ no: 'IN-0004', name: 'Left Early', status: 'Terminated' }),
+    );
+
+    expect(internRoster.onOjt(s)).toEqual([{ idNo: '', name: 'Ana Reyes' }, { idNo: 'APG-2026-121', name: 'Zed Cruz' }]);
+    expect(internRoster.onOjt(emptyState())).toEqual([]);
   });
 });

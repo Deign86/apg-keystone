@@ -9,6 +9,7 @@ rules_version = '2';
 //   keystone/{company}/company/layout    the sizes and places of its signatures: { pos, body } (docs/adr/0045)
 //   keystone/{company}/rf/{no}           a request for funds: { pos, body, status, uid, decision } (docs/adr/0011)
 //   keystone/{company}/bp/{no}           a budget proposal, its author's own: { pos, body, uid } (docs/adr/0059)
+//   keystone/{company}/dpr/{date}        a day of the Daily Progress Report, every intern's tasks on it: { pos, body } (docs/adr/0066)
 //   keystone/{company}/idreg/{no}        an issued employee ID, named by its number: { id, year, seq, name, …, kind, by } (docs/adr/0025)
 //   keystone/{company}/idreg/{no}/replacements/{at}   a replacement card for that number (docs/adr/0025)
 //   keystone/{company}/devices/{uid}     a kiosk's own account, which reads the ID register: { name } (docs/adr/0026)
@@ -214,6 +215,13 @@ service cloud.firestore {
         allow update: if proposal() && (owner(company)
           || (proposer(company) && resource.data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid));
         allow delete: if owner(company) || (member(company) && resource.data.uid == request.auth.uid);
+      }
+
+      // The Daily Progress Report (docs/adr/0066): one document per day, which any member reads, writes and removes, as
+      // they do the records in the lists below. A day is its own document so a year of logs is never one.
+      match /dpr/{date} {
+        allow read, delete: if member(company);
+        allow create, update: if member(company) && record();
       }
 
       // Saved drafts every member shares (docs/adr/0041): read, saved over and deleted by any member.
