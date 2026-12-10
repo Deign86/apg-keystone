@@ -76,6 +76,7 @@ Consequences**.
 | [0064](0064-onboard-in-keystone-on-firebase.md) | APG Onboard's intern records live in Keystone's Interns module, with their files in Firebase Storage | Accepted |
 | [0065](0065-a-typed-payee-a-paper-for-checks-and-who-prints.md) | A request for funds names its payee by typing, prints for a check too, and prints only for its requester and the CEO | Accepted |
 | [0066](0066-the-daily-progress-report-comes-into-keystone.md) | The Daily Progress Report comes into Keystone: a day per record, interns from Interns, the old logs brought over once | Accepted |
+| [0067](0067-the-school-report-and-the-turnover-keep-the-apps-words.md) | The weekly school report and the turnover document come in as tabs, their words the app's own, kept exactly | Accepted |
 
 Template:
 

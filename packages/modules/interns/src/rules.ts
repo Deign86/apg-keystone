@@ -309,11 +309,11 @@ export const nextIdNo = (s: TerminalState, ctx: Ctx) => nextNumber(internsOf(s).
 export const isActive = (i: Pick<Intern, 'status'>) => i.status === 'Ongoing';
 
 /**
- * The interns on OJT, for a screen that logs their work (SERVICES.internRoster): each one's name and ID number, by
- * name. Only who they are, nothing else of their record.
+ * The interns on OJT, for a screen that logs their work (SERVICES.internRoster): each one's name, ID number and role,
+ * by name. Only who they are, nothing else of their record.
  */
 export const internRoster: InternRoster = {
-  onOjt: (s) => internsOf(s).filter(isActive).map((i) => ({ idNo: i.idNo, name: i.name })).sort((a, b) => a.name.localeCompare(b.name)),
+  onOjt: (s) => internsOf(s).filter(isActive).map((i) => ({ idNo: i.idNo, name: i.name, role: i.role })).sort((a, b) => a.name.localeCompare(b.name)),
 };
 
 /** The requirements not handed in yet. */

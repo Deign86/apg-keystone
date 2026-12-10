@@ -55,7 +55,8 @@ importer (docs/adr/0056, 0057, 0064).
 
 ## Provides
 `interns.roster` (`SERVICES.internRoster`, typed `InternRoster` in core, docs/adr/0066): the interns on OJT, each one's
-name and ID number, by name. The Daily Progress Report adds them to a day with it.
+name, ID number and role, by name. The Daily Progress Report adds them to a day with it, and prints the role on a
+turnover.
 
 ## Needs
 - The kernel, and its kept files (`useKeystone().stored`, docs/adr/0064): Firebase Storage in the cloud, a folder

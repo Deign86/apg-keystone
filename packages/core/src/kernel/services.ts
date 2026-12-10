@@ -236,6 +236,8 @@ export interface RosterIntern {
   /** The ID number they were given: "APG-2026-102"; '' while they have none. */
   idNo: string;
   name: string;
+  /** Their role, as HR wrote it ("IT Intern"); '' when none was. */
+  role: string;
 }
 
 export interface InternRoster {
