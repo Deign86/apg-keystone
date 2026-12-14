@@ -12,8 +12,8 @@ rules_version = '2';
 // User Accounts also closes the files to them. A file is a PDF, a Word file or a picture of at most 15 MB, which is what
 // Keystone takes. Keystone reads bytes through the SDK, so these rules decide every read; it never hands out a link.
 // Medical certificates and clearances are sensitive personal information (RA 10173): nothing here is public. The one file
-// anyone else puts here is an intern's, from their own link while it is open (firestore.rules decides that from the
-// link's document); they can never read it back, and only members read or remove it.
+// anyone else puts here is an intern's, from their own link while it is open, signed in with the email address the
+// link's document names (firestore.rules); they can never read it back, and only members read or remove it.
 service firebase.storage {
   match /b/{bucket}/o {
     function member(company) {
@@ -31,14 +31,18 @@ service firebase.storage {
       allow create, update: if member(company) && module.matches('[a-z][a-z0-9-]*') && keptFile();
     }
 
-    // A file sent from an intern's link (docs/adr/0071): written once, under that link's token, as a PDF or a picture.
+    // A file sent from an intern's link (docs/adr/0071): written once, under that link's token, as a PDF or a picture, by
+    // the intern it is for, signed in with its verified email address (and no member: firestore.rules › linkHolder).
     match /keystone/{company}/intake/{token}/{name} {
       allow read, delete: if member(company);
       allow create: if resource == null && name.matches('[A-Za-z0-9]{20}-[0-9]{1,2}[.](pdf|jpg|png|webp)')
         && request.resource.size > 0 && request.resource.size <= 15 * 1024 * 1024
         && request.resource.contentType.matches('application/pdf|image/(jpeg|png|webp)')
         && firestore.exists(/databases/(default)/documents/keystone/$(company)/isys_links/$(token))
-        && firestore.get(/databases/(default)/documents/keystone/$(company)/isys_links/$(token)).data.expiresAt > request.time;
+        && firestore.get(/databases/(default)/documents/keystone/$(company)/isys_links/$(token)).data.expiresAt > request.time
+        && request.auth != null && request.auth.token.email_verified == true && request.auth.token.email is string
+        && request.auth.token.email.lower() == firestore.get(/databases/(default)/documents/keystone/$(company)/isys_links/$(token)).data.email
+        && !member(company);
     }
 
     // Anything else is closed.
