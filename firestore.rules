@@ -15,6 +15,8 @@ rules_version = '2';
 //   keystone/{company}/devices/{uid}     a kiosk's own account, which reads the ID register: { name } (docs/adr/0026)
 //   keystone/{company}/att_{table}/{id}  the attendance kiosk's records, one per row (docs/adr/0027, 0028)
 //   keystone/{company}/attprivate_{table}/{id}  the TIN and bank account number of that row, kept apart (docs/adr/0028)
+//   keystone/{company}/isys_progress/head       APG Intern Systems' Daily Progress records: { version, savedAt, savedBy, uid, parts } (docs/adr/0070)
+//   keystone/{company}/isys_progress/v{n}p{i}   part i of version n of those records: { text } (docs/adr/0070)
 //
 // The records are only ever what members save here: an owner starts them empty, and Keystone copies nothing in from a
 // computer. Only an owner starts them and changes the company's details, which every document prints (payment
@@ -42,6 +44,10 @@ rules_version = '2';
 // edits and withdraws only their own, and only while it waits. Once it is approved, its requester marks it paid with
 // its receipts, and changes nothing else. Keystone reads a request's status, requester and decision from the fields
 // beside its body, so a body edited past these rules changes none.
+//
+// APG Intern Systems (Deign86/apg-onboarding-system), the interns' systems as a desktop app, signs in with a Keystone
+// account and keeps its records under isys_…, as the attendance kiosk keeps its own under att_… (docs/adr/0070). Any
+// member reads and writes them; a save names its member, and never removes the head. Keystone never reads them.
 //
 // A budget proposal is its author's own (docs/adr/0059). Only a member the CEO gave Budget Proposals (`proposals: true`
 // on their member document, which only an owner writes) writes one, as themselves; no other member reads it. An owner
@@ -143,6 +149,17 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'body']);
     }
 
+    // A save of APG Intern Systems' Daily Progress records (docs/adr/0070): the head, naming the member who saved, or one
+    // part of a version's text, each under Firestore's 1 MiB.
+    function progressSave(id) {
+      let d = request.resource.data;
+      return (id == 'head' && d.keys().hasOnly(['version', 'savedAt', 'savedBy', 'uid', 'parts'])
+          && d.version is int && d.version > 0 && d.parts is int && d.parts > 0 && d.parts <= 40
+          && d.savedAt is string && d.savedAt.size() <= 40 && d.savedBy is string && d.savedBy.size() <= 200
+          && d.uid == request.auth.uid)
+        || (id.matches('^v[0-9]+p[0-9]+$') && d.keys().hasOnly(['text']) && d.text is string);
+    }
+
     match /keystone/{company} {
       allow read: if member(company);
       allow create, update: if owner(company) && marker();
@@ -183,6 +200,14 @@ service cloud.firestore {
         allow write: if backup.matches('att_[a-z_]+') && device(company);
         allow read: if backup.matches('attprivate_[a-z_]+') && (owner(company) || device(company));
         allow write: if backup.matches('attprivate_[a-z_]+') && device(company);
+      }
+
+      // APG Intern Systems' Daily Progress records (docs/adr/0070): any member reads and saves them, and removes the
+      // parts a newer version replaced, never the head.
+      match /isys_progress/{id} {
+        allow read: if member(company);
+        allow create, update: if member(company) && progressSave(id);
+        allow delete: if member(company) && id != 'head';
       }
 
       match /company/{id} {

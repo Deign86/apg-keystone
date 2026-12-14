@@ -111,6 +111,11 @@ up Auth and Firestore, and deploy `firestore.rules`.
   number apart under `keystone/apg/attprivate_…` (docs/adr/0027, 0028). The kiosk writes and reads them; besides it
   only an owner can read them, in the console or in Keystone. A kiosk with an empty database fills itself from
   here. Corrections are made on the kiosk: a document edited here by hand is overwritten when its row next changes.
+- **APG Intern Systems' records:** the interns' systems as a desktop app (Deign86/apg-onboarding-system) sign in with a
+  member's own Keystone account and keep their records under `keystone/apg/isys_…`; APG Daily Progress's are
+  `isys_progress/head` and the parts of its text (docs/adr/0070). Any member reads and saves them; Keystone never does.
+  The app's own `release.yml` needs the same `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_PROJECT_ID` and
+  `VITE_FIREBASE_APP_ID` as Actions variables of its repository.
 - **Tests never touch the project.** The end-to-end cloud suite (`npm run test:e2e:cloud`, `e2e/cloud/`) runs the
   cloud build against the Firebase Auth, Firestore and Storage emulators with `firestore.rules` and `storage.rules`,
   as the demo project `demo-keystone`, which exists only in the emulators. A build connects to emulators only for a
