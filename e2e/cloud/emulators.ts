@@ -224,13 +224,28 @@ export async function deleteAsMember(token: string, path: string): Promise<numbe
   return res.status;
 }
 
-/** A field's value as the Firestore REST API takes it: text, a whole number (which travels as text) or yes/no. */
-export type FirestoreValue = { stringValue: string } | { integerValue: string } | { booleanValue: boolean } | { nullValue: null };
+/**
+ * A field's value as the Firestore REST API takes it: text, a whole number (which travels as text), yes/no, bytes (which
+ * travel as base64), a time, a list or a map.
+ */
+export type FirestoreValue =
+  | { stringValue: string }
+  | { integerValue: string }
+  | { booleanValue: boolean }
+  | { nullValue: null }
+  | { bytesValue: string }
+  | { timestampValue: string }
+  | { arrayValue: { values: FirestoreValue[] } }
+  | { mapValue: { fields: Record<string, FirestoreValue> } };
 
 export const words = (value: string): FirestoreValue => ({ stringValue: value });
 export const whole = (value: number): FirestoreValue => ({ integerValue: String(value) });
 export const flag = (value: boolean): FirestoreValue => ({ booleanValue: value });
 export const empty: FirestoreValue = { nullValue: null };
+export const bytes = (value: Uint8Array): FirestoreValue => ({ bytesValue: Buffer.from(value).toString('base64') });
+export const time = (value: Date): FirestoreValue => ({ timestampValue: value.toISOString() });
+export const list = (values: FirestoreValue[]): FirestoreValue => ({ arrayValue: { values } });
+export const map = (fields: Record<string, FirestoreValue>): FirestoreValue => ({ mapValue: { fields } });
 
 /**
  * What firestore.rules answer a member who creates a document under keystone/apg with these fields, signed in with
@@ -307,6 +322,27 @@ export async function commitAs(token: string, writes: readonly (readonly [string
   });
 
   return response.status;
+}
+
+/**
+ * What firestore.rules answer someone who is not signed in at all, as an intern's link page is (docs/adr/0071): the
+ * HTTP status of reading the document at `path` under keystone/apg (200 allowed, 403 refused, 404 when it is not there),
+ * or with `fields`, of creating it there, with its `at` field set to the time the request arrives, as the Firebase SDK's
+ * serverTimestamp() does.
+ */
+export async function asAnyone(path: string, fields?: Record<string, FirestoreValue>, token?: string): Promise<number> {
+  const root = `projects/${PROJECT}/databases/(default)/documents/keystone/apg`;
+  const headers = { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) };
+
+  if (!fields) return (await fetch(`${DATABASE}/documents/keystone/apg${path}`, { headers })).status;
+
+  const write = {
+    update: { name: `${root}${path}`, fields },
+    updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }],
+    currentDocument: { exists: false },
+  };
+
+  return (await fetch(`${DATABASE}/documents:commit`, { method: 'POST', headers, body: JSON.stringify({ writes: [write] }) })).status;
 }
 
 /** The tests' sample records (packages/core/sample/sample.json), with one more log entry saying where these are kept. */
@@ -415,13 +451,14 @@ export async function filesInCloud(prefix: string): Promise<string[]> {
 /**
  * What storage.rules answer someone who goes past Keystone with Firebase Storage's REST API, signed in with `token`:
  * the HTTP status of keeping `bytes` of `type` at `path` (with `write`), or of reading it (200 allowed, 403 refused).
+ * With an empty `token`, it goes in signed in as nobody, as an intern's link page does (docs/adr/0071).
  */
 export async function fileAs(token: string, path: string, write?: { type: string; bytes: Uint8Array }): Promise<number> {
   const at = `${BUCKET}${write ? `?uploadType=media&name=${encodeURIComponent(path)}` : `/${encodeURIComponent(path)}?alt=media`}`;
 
   const res = await fetch(at, {
     method: write ? 'POST' : 'GET',
-    headers: { Authorization: `Firebase ${token}`, ...(write && { 'Content-Type': write.type }) },
+    headers: { ...(token && { Authorization: `Firebase ${token}` }), ...(write && { 'Content-Type': write.type }) },
     body: write?.bytes,
   });
 
