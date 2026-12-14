@@ -80,6 +80,7 @@ Consequences**.
 | [0068](0068-a-paper-as-a-word-document.md) | A paper as a Word document: the kit writes .docx from blocks; the progress report, the school report and the turnover export Word | Accepted |
 | [0069](0069-the-interns-systems-are-a-connected-system.md) | The interns' systems (APG Onboard, APG Certify, APG Daily Progress) are a connected system, opened at an address the build names | Changed by 0070 |
 | [0070](0070-the-interns-systems-are-a-desktop-app-on-keystones-firebase.md) | The interns' systems are a desktop app on Keystone's Firebase, like the other connected apps | Accepted |
+| [0071](0071-onboard-and-certify-in-the-desktop-app-and-interns-links.md) | APG Onboard and APG Certify join the desktop app; an intern's link opens a page on Keystone's Firebase | Accepted |
 
 Template:
 

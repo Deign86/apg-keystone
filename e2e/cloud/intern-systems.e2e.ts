@@ -1,6 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { asMember, commitAs, deleteAsMember, emptyCloud, field, idToken, makeAccount, whole, words, type Account, type FirestoreValue } from './emulators';
+import { asMember, bytes, commitAs, deleteAsMember, emptyCloud, field, idToken, makeAccount, whole, words, type Account, type FirestoreValue } from './emulators';
 
 // APG Intern Systems (Deign86/apg-onboarding-system), the interns' systems as a desktop app (docs/adr/0070). Keystone
 // does not write its records: the app does, with the Firebase SDK, signed in as a Keystone member. Its Daily Progress
@@ -81,3 +81,39 @@ test('someone who is not a member reads and writes none of it', async () => {
   expect(await commitAs(outsiderToken, [['/isys_progress/v2p0', part('{}')], ['/isys_progress/head', head(outsider, 2)]])).toBe(403);
   expect(await deleteAsMember(outsiderToken, '/isys_progress/v1p0')).toBe(403);
 });
+
+// APG Onboard and APG Certify in the same app keep each one's SQLite file the same way, under isys_onboard and
+// isys_certify, with each part as bytes (docs/adr/0071, client/src/desktop/server/system.ts).
+
+const database = (bytesOf: string) => ({ data: bytes(new TextEncoder().encode(bytesOf)) });
+
+for (const collection of ['isys_onboard', 'isys_certify']) {
+  test(`a member saves ${collection} as bytes; nobody removes its head, writes text there, or reads it unless a member`, async () => {
+    const hr = await makeAccount('staff', 'Ana Cruz');
+    const other = await makeAccount('staff', 'Ben Santos');
+    const outsider = await makeAccount();
+    const hrToken = await idToken(hr);
+    const otherToken = await idToken(other);
+    const outsiderToken = await idToken(outsider);
+
+    expect(await commitAs(hrToken, [[`/${collection}/v1p0`, database('SQLite format 3')], [`/${collection}/head`, head(hr, 1)]])).toBe(200);
+    expect(await asMember(otherToken, `/${collection}/v1p0`)).toBe(200);
+    expect(
+      await commitAs(otherToken, [
+        [`/${collection}/v2p0`, database('SQLite')],
+        [`/${collection}/v2p1`, database(' format 3')],
+        [`/${collection}/head`, head(other, 2, 2, { savedBy: words('Ben Santos') })],
+      ]),
+    ).toBe(200);
+    expect(await deleteAsMember(otherToken, `/${collection}/v1p0`)).toBe(200);
+
+    expect(await deleteAsMember(hrToken, `/${collection}/head`)).toBe(403);
+    // A part as text, as Daily Progress keeps its own, or a head in another member's name.
+    expect(await commitAs(hrToken, [[`/${collection}/v3p0`, part('SQLite format 3')]])).toBe(403);
+    expect(await commitAs(hrToken, [[`/${collection}/head`, head(other, 3)]])).toBe(403);
+
+    expect(await asMember(outsiderToken, `/${collection}/head`)).toBe(403);
+    expect(await commitAs(outsiderToken, [[`/${collection}/v3p0`, database('x')]])).toBe(403);
+    expect(await field(collection, 'head', 'savedBy')).toBe('Ben Santos');
+  });
+}
