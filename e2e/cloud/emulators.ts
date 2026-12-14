@@ -325,10 +325,10 @@ export async function commitAs(token: string, writes: readonly (readonly [string
 }
 
 /**
- * What firestore.rules answer someone who is not signed in at all, as an intern's link page is (docs/adr/0071): the
- * HTTP status of reading the document at `path` under keystone/apg (200 allowed, 403 refused, 404 when it is not there),
- * or with `fields`, of creating it there, with its `at` field set to the time the request arrives, as the Firebase SDK's
- * serverTimestamp() does.
+ * What firestore.rules answer an intern's link page (docs/adr/0071), signed in with `token` (emailLinkToken) or not at
+ * all: the HTTP status of reading the document at `path` under keystone/apg (200 allowed, 403 refused, 404 when it is
+ * not there), or with `fields`, of creating it there, with its `at` field set to the time the request arrives, as the
+ * Firebase SDK's serverTimestamp() does.
  */
 export async function asAnyone(path: string, fields?: Record<string, FirestoreValue>, token?: string): Promise<number> {
   const root = `projects/${PROJECT}/databases/(default)/documents/keystone/apg`;
@@ -343,6 +343,48 @@ export async function asAnyone(path: string, fields?: Record<string, FirestoreVa
   };
 
   return (await fetch(`${DATABASE}/documents:commit`, { method: 'POST', headers, body: JSON.stringify({ writes: [write] }) })).status;
+}
+
+/** A request to the Auth emulator's REST API: its fields are text or yes/no. */
+type AuthRequest = Record<string, string | boolean>;
+
+const JSON_POST = (body: AuthRequest): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+/**
+ * Signs in as an intern does on their link page (docs/adr/0071): Firebase emails a sign-in link to `email`, and opening
+ * it signs in with that address, verified. Gives the ID token. The Auth emulator keeps the emailed codes instead of
+ * sending them.
+ */
+export async function emailLinkToken(email: string): Promise<string> {
+  const auth = `http://${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1`;
+
+  await call(`${auth}/accounts:sendOobCode?key=demo`, JSON_POST({ requestType: 'EMAIL_SIGNIN', email, continueUrl: 'http://localhost/submit/link', canHandleCodeInApp: true }));
+
+  const codes = await call(`http://${AUTH_EMULATOR}/emulator/v1/projects/${PROJECT}/oobCodes`);
+  // SAFETY: the Auth emulator's oobCodes endpoint answers with the codes it would have emailed, in this shape.
+  const { oobCodes } = (await codes.json()) as { oobCodes: { email: string; requestType: string; oobCode: string }[] };
+  const code = oobCodes.filter((c) => c.email.toLowerCase() === email.toLowerCase() && c.requestType === 'EMAIL_SIGNIN').at(-1);
+
+  if (!code) throw new Error(`The Auth emulator kept no sign-in link for ${email}.`);
+
+  const signedIn = await call(`${auth}/accounts:signInWithEmailLink?key=demo`, JSON_POST({ email, oobCode: code.oobCode }));
+
+  // SAFETY: a successful signInWithEmailLink (call() throws on any other) answers with the ID token.
+  return ((await signedIn.json()) as { idToken: string }).idToken;
+}
+
+/**
+ * An account anyone can make with a password for an address that is not theirs: signed in, but the address is never
+ * verified. Gives the ID token.
+ */
+export async function unverifiedToken(email: string): Promise<string> {
+  const res = await call(
+    `http://${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo`,
+    JSON_POST({ email, password: randomUUID(), returnSecureToken: true }),
+  );
+
+  // SAFETY: a successful signUp (call() throws on any other) answers with the ID token.
+  return ((await res.json()) as { idToken: string }).idToken;
 }
 
 /** The tests' sample records (packages/core/sample/sample.json), with one more log entry saying where these are kept. */
@@ -451,7 +493,7 @@ export async function filesInCloud(prefix: string): Promise<string[]> {
 /**
  * What storage.rules answer someone who goes past Keystone with Firebase Storage's REST API, signed in with `token`:
  * the HTTP status of keeping `bytes` of `type` at `path` (with `write`), or of reading it (200 allowed, 403 refused).
- * With an empty `token`, it goes in signed in as nobody, as an intern's link page does (docs/adr/0071).
+ * With an empty `token`, it goes in signed in as nobody.
  */
 export async function fileAs(token: string, path: string, write?: { type: string; bytes: Uint8Array }): Promise<number> {
   const at = `${BUCKET}${write ? `?uploadType=media&name=${encodeURIComponent(path)}` : `/${encodeURIComponent(path)}?alt=media`}`;

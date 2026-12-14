@@ -117,8 +117,10 @@ up Auth and Firestore, and deploy `firestore.rules`.
   `isys_certify` with their files under Storage `files/isys-…` (docs/adr/0071). Any member reads and saves them; Keystone
   never does.
 - **Interns' links:** the one thing anyone else reaches. An intern's link from the desktop app opens a page on the
-  project's Firebase Hosting, which reads `isys_links/<token>` while it is open and adds the intern's requests to its
-  inbox, with files under Storage `intake/<token>/` (docs/adr/0071). Only members list links or read what was sent.
+  project's Firebase Hosting. The intern signs in there with the email address on their record, from a link Firebase
+  emails them (Authentication › Sign-in method › Email/Password › **Email link** must be on). Then the page reads
+  `isys_links/<token>` while it is open and adds the intern's requests to its inbox, with files under Storage
+  `intake/<token>/` (docs/adr/0071). The link alone opens nothing; only members list links or read what was sent.
   The app's own `release.yml` needs the same `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_PROJECT_ID` and
   `VITE_FIREBASE_APP_ID` as Actions variables of its repository.
 - **Tests never touch the project.** The end-to-end cloud suite (`npm run test:e2e:cloud`, `e2e/cloud/`) runs the
