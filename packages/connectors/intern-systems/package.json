@@ -1,0 +1,16 @@
+{
+  "name": "@keystone/connector-intern-systems",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Connector for the interns' systems (apg-onboarding-system): APG Onboard, APG Certify and APG Daily Progress. Its shortcut on Home opens their Choose a system page.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@keystone/core": "*"
+  }
+}

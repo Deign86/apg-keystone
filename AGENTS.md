@@ -21,7 +21,8 @@ Modularity comes from design, not from tools. The checks only stop it from slipp
 Alpha Premier Group's admin app: check vouchers, requests for funds, billing statements, a shared directory, an
 activity log, employee timekeeping and payroll, HR's interns and their daily progress report (docs/adr/0066). It connects to the other APG systems: the attendance tracker (`Deign86/alpha-premier-attendance`),
 the Alpha Premier ID Maker (`Deign86/apg-id-creator`), which makes the employee IDs (docs/adr/0046), Alpha Branding
-Studio (`Deign86/Alpha_Branding`) and the website (`Deign86/apg-website`). It is one Tauri 2 + React 18
+Studio (`Deign86/Alpha_Branding`), the website (`Deign86/apg-website`) and the interns' systems, APG Onboard, APG Certify
+and APG Daily Progress (`Deign86/apg-onboarding-system`, docs/adr/0069). It is one Tauri 2 + React 18
 + TypeScript codebase for macOS and Windows, which is also a web app for phones, tablets and browsers, served from
 Vercel (docs/adr/0047, docs/WEB.md).
 
@@ -263,6 +264,6 @@ This relies on two repository settings, **Allow auto-merge** and **Automatically
 - `docs/adr/`: why things are the way they are, one decision per file.
 - `REVIEW.md`: what a review checks, by what the diff touches.
 - `docs/MODULARITY.md`: the contracts in full, and why the kernel and parts are split this way.
-- `docs/ARCHITECTURE.md`: how a change flows, where data lives, the four connectors.
+- `docs/ARCHITECTURE.md`: how a change flows, where data lives, the connected systems.
 - `docs/DESIGN.md`: the look and where it comes from.
 - `README.md` in each package: what that part owns and what removing it does.
