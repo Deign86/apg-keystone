@@ -13,7 +13,9 @@
   "dependencies": {
     "@keystone/connector-attendance": "*",
     "@keystone/connector-branding-studio": "*",
+    "@keystone/connector-daily-progress-app": "*",
     "@keystone/connector-id-maker-app": "*",
+    "@keystone/connector-onboard-app": "*",
     "@keystone/connector-website": "*",
     "@keystone/core": "*",
     "@keystone/kit": "*",

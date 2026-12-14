@@ -35,6 +35,8 @@ for the owner of APG's Vercel and Firebase accounts: the steps that need those a
 | `VITE_FIREBASE_APP_ID` | the web app's app id | leave unset | |
 | `VITE_FIREBASE_AUTH_DOMAIN` | `apg-keystone.firebaseapp.com` (optional, this is the default) | leave unset | |
 | `VITE_KEYSTONE_CHANNEL` | `stable` | `beta` | `stable` opens only the released screens; `beta` every screen (docs/adr/0017) |
+| `VITE_ONBOARD_APP_URL` | APG Onboard's address, e.g. `http://<office pc>:4310` | the same, for interns testing it | Opened by its shortcut on Home (docs/adr/0069); unset, the shortcut says it has no address |
+| `VITE_DAILY_PROGRESS_APP_URL` | the Daily Progress Report's address | the same | The same |
 
 Set the Firebase variables for **Production only**. A preview of a pull request is then built without the Firebase
 project: it opens as the browser preview, keeping made-up records in that browser, and can never read or change APG's

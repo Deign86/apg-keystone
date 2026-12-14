@@ -3,7 +3,7 @@ import {
   addDays, addYears, amountInWords, changeEach, COMPANY, companyOf, datesBetween, emptyState, halfMonthOf, halfMonthsTo, isWeekday, lineDraft, lineDraftOf,
   isJsonObject, jsonNumber, jsonObjects, jsonText, lineItemsOf, longDate, mondayOf, moduleData, periodLabel, withModuleData,
   newDirectoryDraft, nextCode, nextNumber, parseAmount, parseBackup, parseQuantity, parseState, payees, peso, percent, removeDirectoryRecord, saveDirectoryRecord, signatoryNames, signedNames, shortDate,
-  fieldsOf, KeystoneError, laterVersion, openDesktopApp, sentenceOf, toCentavos, topFinding, usedBy, validateConnector, type Ctx, type InstalledApp, type PlatformName, type Reference, type SystemBridge, grantProblem, payoutAccountOf, earlier, rememberedLines, withLineDesc,
+  fieldsOf, KeystoneError, laterVersion, openDesktopApp, sentenceOf, toCentavos, topFinding, usedBy, validateConnector, webAppAddress, webAppShortcut, type Ctx, type InstalledApp, type PlatformName, type Reference, type SystemBridge, grantProblem, payoutAccountOf, earlier, rememberedLines, withLineDesc,
 } from '../src';
 import { sampleState } from '../sample';
 
@@ -365,6 +365,38 @@ describe('connector contract', () => {
 
     expect(await openDesktopApp(system, studio)).toBe('Alpha Branding Studio runs on a computer, so its download page is open. Install it there, or open it from Keystone’s desktop app.');
     expect(did).toEqual(['open https://github.com/Deign86/x/releases/latest']);
+  });
+});
+
+describe('a served web app\'s shortcut (docs/adr/0069)', () => {
+  it('takes only an http or https address with a host', () => {
+    expect(webAppAddress(' https://dpr.example.com ')).toBe('https://dpr.example.com/');
+    expect(webAppAddress('http://192.168.1.20:4310')).toBe('http://192.168.1.20:4310/');
+
+    for (const bad of [undefined, '', '   ', 'dpr.example.com', 'javascript:alert(1)', 'file:///C:/x', 'https://', 'ftp://x.test']) {
+      expect(webAppAddress(bad), String(bad)).toBeUndefined();
+    }
+  });
+
+  it('opens its address, on a computer and in the web app alike', async () => {
+    for (const platform of ['windows', 'macos', 'web'] as const) {
+      const opened: string[] = [];
+      const system: SystemBridge = { platform, locateApp: async () => null, launchApp: async () => {}, openUrl: async (u) => { opened.push(u); } };
+
+      expect(await webAppShortcut({ name: 'APG Onboard', address: 'http://hr-pc:4310' }).open({ system })).toBeUndefined();
+      expect(opened).toEqual(['http://hr-pc:4310/']);
+    }
+  });
+
+  it('opens nothing and says so when the build has no address for it', async () => {
+    const opened: string[] = [];
+    const system: SystemBridge = { platform: 'windows', locateApp: async () => null, launchApp: async () => {}, openUrl: async (u) => { opened.push(u); } };
+
+    for (const address of [undefined, '', 'not an address']) {
+      expect(await webAppShortcut({ name: 'APG Onboard', address }).open({ system })).toBe('APG Onboard has no address in this version of Keystone yet, so it cannot be opened from here. Ask IT for its address.');
+    }
+
+    expect(opened).toEqual([]);
   });
 });
 

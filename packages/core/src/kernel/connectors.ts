@@ -248,6 +248,39 @@ export function desktopAppShortcut(app: DesktopApp): Pick<Connector, 'open' | 'u
   };
 }
 
+/**
+ * The address a web app is served at, when it is one Keystone may open: http or https, with a host. Anything else
+ * (empty, a typo, `javascript:`) is undefined, so a build given a bad address says so instead of opening it.
+ */
+export function webAppAddress(address: string | undefined): string | undefined {
+  const text = address?.trim() ?? '';
+
+  if (!/^https?:\/\/[^\s/]/i.test(text)) return undefined;
+
+  try {
+    return new URL(text).href;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The shortcut of an APG web app served at an address each build is given (docs/adr/0069): opening it opens that
+ * address in the browser, on a computer and in the web app alike. The app signs people in itself, so Keystone hands it
+ * nothing. A build given no address, or one Keystone may not open, says so and opens nothing. Served apps are always
+ * their latest, so there is no update to offer.
+ */
+export function webAppShortcut(app: { name: string; address: string | undefined }): Pick<Connector, 'open'> {
+  const address = webAppAddress(app.address);
+
+  return {
+    open: async ({ system }) => {
+      if (!address) return `${app.name} has no address in this version of Keystone yet, so it cannot be opened from here. Ask IT for its address.`;
+      await system.openUrl(address);
+    },
+  };
+}
+
 /** Checks a connector definition when it registers, so a broken one is refused with a reason. */
 export function validateConnector(c: Connector, existing: string[]): string | null {
   if (!/^[a-z][a-z0-9-]{1,40}$/.test(c.id)) return `Connector id "${c.id}" must be lowercase letters, digits and dashes.`;

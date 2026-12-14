@@ -210,6 +210,9 @@ jobs:
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
           VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+          # The addresses of the served apps on Home (docs/adr/0069). Unset, each shortcut says it has no address yet.
+          VITE_ONBOARD_APP_URL: ${{ vars.VITE_ONBOARD_APP_URL }}
+          VITE_DAILY_PROGRESS_APP_URL: ${{ vars.VITE_DAILY_PROGRESS_APP_URL }}
         run: npx tauri build ${{ matrix.args }}
       - uses: actions/upload-artifact@v4
         with:

@@ -3,6 +3,7 @@ import { web } from '@e2e-dev/web';
 import { devServer } from './e2e/support/dev-server';
 import { sampleRecords } from './e2e/support/sample-records';
 import { useUtf8Locale } from './e2e/support/locale';
+import { DAILY_PROGRESS_APP_URL, ONBOARD_APP_URL } from './e2e/support/served-apps';
 
 // End-to-end tests drive Keystone's screens in Chromium against the browser dev server
 // (`npm run dev`, the same UI the Tauri shell shows, on the browser platform). No model is
@@ -42,7 +43,11 @@ export default {
         url: 'http://127.0.0.1:0',
         identity: 'keystone',
         command: devServer(
-          { VITE_FIREBASE_API_KEY: '', VITE_FIREBASE_PROJECT_ID: '', VITE_FIREBASE_APP_ID: '', VITE_FIREBASE_AUTH_DOMAIN: '' },
+          {
+            VITE_FIREBASE_API_KEY: '', VITE_FIREBASE_PROJECT_ID: '', VITE_FIREBASE_APP_ID: '', VITE_FIREBASE_AUTH_DOMAIN: '',
+            // The served apps' addresses (docs/adr/0069): made-up ones, so the shortcuts' tests never depend on .env.local.
+            VITE_ONBOARD_APP_URL: ONBOARD_APP_URL, VITE_DAILY_PROGRESS_APP_URL: DAILY_PROGRESS_APP_URL,
+          },
           '.e2e/logs/app.log',
         ),
       },

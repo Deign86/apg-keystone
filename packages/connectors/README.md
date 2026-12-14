@@ -8,6 +8,8 @@ of installed connectors is `apps/keystone/src/connectors.ts`, the only place con
 | `attendance/` | RFID attendance tracker (`alpha-premier-attendance`) | Starts the app, or installs it, and offers its updates | [attendance/README.md](attendance/README.md) |
 | `id-maker-app/` | Alpha Premier ID Maker (`apg-id-creator`) | Starts the app, or installs it, and offers its updates | [id-maker-app/README.md](id-maker-app/README.md) |
 | `branding-studio/` | Alpha Branding Studio (`Alpha_Branding`) | Starts the studio, or installs it, and offers its updates | [branding-studio/README.md](branding-studio/README.md) |
+| `onboard-app/` | APG Onboard (`apg-onboarding-system`) | Opens the web app at the address the build was given | [onboard-app/README.md](onboard-app/README.md) |
+| `daily-progress-app/` | APG Daily Progress Report (`apg-daily-progress-report`) | Opens the web app at the address the build was given | [daily-progress-app/README.md](daily-progress-app/README.md) |
 | `website/` | alphapremiergroup.com (`apg-website`) | Opens the admin portal in the browser | [website/README.md](website/README.md) |
 
 ## Rules
@@ -20,7 +22,9 @@ of installed connectors is `apps/keystone/src/connectors.ts`, the only place con
 - **Reach the outside world only through `env.system`:** find an installed app, start it, open a URL. Never import
   `@tauri-apps/*`. A desktop app's connector spreads `desktopAppShortcut(app)` from core, where `app` is a
   `DesktopApp`: its name, how to find it, its repository and which release file is the installer on each computer.
-  Its download page is its repository's latest release.
+  Its download page is its repository's latest release. A served web app whose address moves spreads
+  `webAppShortcut({ name, address })`, its address handed in by `apps/keystone/src/connectors.ts` from a build
+  variable (docs/adr/0069).
 - **Installing and updating** (docs/adr/0029, 0035): `desktopAppShortcut` gives both `open` and `update`. Not
   installed, `open` fetches the installer and opens it. Installed and older than the latest release, "Update to …"
   shows under its shortcut, whether or not the app also updates itself: an app's own updater runs only while it is

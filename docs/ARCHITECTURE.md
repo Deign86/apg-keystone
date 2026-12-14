@@ -18,7 +18,7 @@ packages/modules/<id>      @keystone/module-<id>      home · overview · vouche
                                                       company; id-maker is kept but not installed
                                                       (docs/adr/0046)                                  (parts)
 packages/connectors/<id>   @keystone/connector-<id>   attendance · id-maker-app · branding-studio ·
-                                                      website                                          (parts)
+                                                      onboard-app · daily-progress-app · website       (parts)
 apps/keystone              @keystone/app    the composition root
   src/modules.ts, src/connectors.ts           the only files that list the parts
   src/main.tsx                                builds the registry and starts the app
@@ -72,6 +72,8 @@ or any failure, is a message on screen (docs/adr/0007).
 | Attendance tracker | Bundle id `com.alphapremier.attendance` (macOS) or its Uninstall registry key (Windows) | Starts the app. Not installed: fetches its installer from its latest release and opens it, or opens the release page when it cannot (docs/adr/0029). Installed and older: offers the newer version under its shortcut (docs/adr/0035) |
 | Alpha Premier ID Maker | Bundle id `com.alphapremiergroup.idmaker` (macOS) or its Uninstall registry key (Windows) | The same as the attendance tracker |
 | Alpha Branding Studio | Bundle id `com.alphapremier.brandingstudio` (macOS) or its Uninstall registry key (Windows) | The same as the attendance tracker |
+| APG Onboard | Nothing to find | Opens the web app at `VITE_ONBOARD_APP_URL` in the browser, or says it has no address (docs/adr/0069) |
+| APG Daily Progress Report | Nothing to find | Opens the web app at `VITE_DAILY_PROGRESS_APP_URL` in the browser, or says it has no address (docs/adr/0069) |
 | Website | Nothing to find | Opens `alphapremiergroup.com/admin` in the browser |
 
 Keystone reads nothing from these systems and keeps no password for any of them.

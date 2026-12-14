@@ -1,0 +1,16 @@
+{
+  "name": "@keystone/connector-onboard-app",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Connector for APG Onboard (apg-onboarding-system): its shortcut on Home opens the app at the address this build was given.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@keystone/core": "*"
+  }
+}
