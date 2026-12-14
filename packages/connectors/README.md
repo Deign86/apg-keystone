@@ -9,6 +9,7 @@ of installed connectors is `apps/keystone/src/connectors.ts`, the only place con
 | `id-maker-app/` | Alpha Premier ID Maker (`apg-id-creator`) | Starts the app, or installs it, and offers its updates | [id-maker-app/README.md](id-maker-app/README.md) |
 | `branding-studio/` | Alpha Branding Studio (`Alpha_Branding`) | Starts the studio, or installs it, and offers its updates | [branding-studio/README.md](branding-studio/README.md) |
 | `website/` | alphapremiergroup.com (`apg-website`) | Opens the admin portal in the browser | [website/README.md](website/README.md) |
+| `intern-systems/` | APG Onboard, APG Certify and APG Daily Progress (`apg-onboarding-system`) | Opens their Choose a system page in the browser, at the address the build names | [intern-systems/README.md](intern-systems/README.md) |
 
 ## Rules
 

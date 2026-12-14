@@ -78,6 +78,7 @@ Consequences**.
 | [0066](0066-the-daily-progress-report-comes-into-keystone.md) | The Daily Progress Report comes into Keystone: a day per record, interns from Interns, the old logs brought over once | Accepted |
 | [0067](0067-the-school-report-and-the-turnover-keep-the-apps-words.md) | The weekly school report and the turnover document come in as tabs, their words the app's own, kept exactly | Accepted |
 | [0068](0068-a-paper-as-a-word-document.md) | A paper as a Word document: the kit writes .docx from blocks; the progress report, the school report and the turnover export Word | Accepted |
+| [0069](0069-the-interns-systems-are-a-connected-system.md) | The interns' systems (APG Onboard, APG Certify, APG Daily Progress) are a connected system, opened at an address the build names | Accepted |
 
 Template:
 
