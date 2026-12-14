@@ -45,7 +45,7 @@ test('on the desktop, a computer without the app gets its installer from the lat
 
   await screen.getByRole('button', 'Open Intern Systems').tap();
 
-  await expect(screen.getByRole('region', 'Notifications').getByText('APG Intern Systems 0.1.0 was not on this computer. Its installer is open: finish it, then open APG Intern Systems here again.')).toBeVisible();
+  await expect(screen.getByRole('region', 'Notifications').getByText('APG Intern Systems 0.1.1 was not on this computer. Its installer is open: finish it, then open APG Intern Systems here again.')).toBeVisible();
 });
 
 test('on the desktop, an older copy is offered its newer version under its shortcut, and the installer opens', async ({ app, screen, browser }) => {
@@ -55,14 +55,14 @@ test('on the desktop, an older copy is offered its newer version under its short
 
   const shortcut = screen.getByRole('group', 'Intern Systems');
 
-  await shortcut.getByRole('button', 'Update to 0.1.0').tap();
+  await shortcut.getByRole('button', 'Update to 0.1.1').tap();
 
-  await expect(screen.getByRole('region', 'Notifications').getByText('The installer for APG Intern Systems 0.1.0 is open. Close APG Intern Systems first, then finish the installer.')).toBeVisible();
-  await expect(shortcut.getByRole('button', 'Update to 0.1.0')).toBeHidden();
+  await expect(screen.getByRole('region', 'Notifications').getByText('The installer for APG Intern Systems 0.1.1 is open. Close APG Intern Systems first, then finish the installer.')).toBeVisible();
+  await expect(shortcut.getByRole('button', 'Update to 0.1.1')).toBeHidden();
 });
 
 test('on the desktop, a copy at the latest version is offered nothing', async ({ app, screen, browser }) => {
-  await fakeDesktop(browser, { installed: [installedAt(ATTENDANCE, '0.2.20'), installedAt(INTERN_SYSTEMS, '0.1.0')], releases: LATEST });
+  await fakeDesktop(browser, { installed: [installedAt(ATTENDANCE, '0.2.20'), installedAt(INTERN_SYSTEMS, '0.1.1')], releases: LATEST });
   await app.open('/');
 
   // Asked first (shortcuts are asked in Home's order), so the attendance tracker's offer shows before this one is asked.

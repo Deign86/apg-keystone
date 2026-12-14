@@ -24,13 +24,13 @@ function computer(installed: InstalledApp | null, platform: SystemBridge['platfo
   return { system, did };
 }
 
-// The real file names of release v0.1.0 (Deign86/apg-onboarding-system), so a renamed asset fails here and not on
+// The real file names of release v0.1.1 (Deign86/apg-onboarding-system), so a renamed asset fails here and not on
 // someone's desk.
-const asset = (name: string): ReleaseAsset => ({ name, url: `https://github.com/Deign86/apg-onboarding-system/releases/download/v0.1.0/${name}`, digest: 'sha256:00' });
+const asset = (name: string): ReleaseAsset => ({ name, url: `https://github.com/Deign86/apg-onboarding-system/releases/download/v0.1.1/${name}`, digest: 'sha256:00' });
 
-const V010: AppRelease = {
-  version: '0.1.0',
-  assets: ['APG.Intern.Systems_0.1.0_aarch64.dmg', 'APG.Intern.Systems_0.1.0_x64-setup.exe', 'APG.Intern.Systems_0.1.0_x64.dmg'].map(asset),
+const V011: AppRelease = {
+  version: '0.1.1',
+  assets: ['APG.Intern.Systems_0.1.1_aarch64.dmg', 'APG.Intern.Systems_0.1.1_x64-setup.exe', 'APG.Intern.Systems_0.1.1_x64.dmg'].map(asset),
 };
 
 describe('the Intern Systems shortcut', () => {
@@ -58,7 +58,7 @@ describe('the Intern Systems shortcut', () => {
   });
 
   it('not installed: fetches the installer for this computer from its latest release', async () => {
-    for (const [platform, arch, file] of [['windows', undefined, 'APG.Intern.Systems_0.1.0_x64-setup.exe'], ['macos', 'arm64', 'APG.Intern.Systems_0.1.0_aarch64.dmg'], ['macos', 'x64', 'APG.Intern.Systems_0.1.0_x64.dmg']] as const) {
+    for (const [platform, arch, file] of [['windows', undefined, 'APG.Intern.Systems_0.1.1_x64-setup.exe'], ['macos', 'arm64', 'APG.Intern.Systems_0.1.1_aarch64.dmg'], ['macos', 'x64', 'APG.Intern.Systems_0.1.1_x64.dmg']] as const) {
       const { system } = computer(null);
       const fetched: string[] = [];
 
@@ -66,7 +66,7 @@ describe('the Intern Systems shortcut', () => {
         ...system, platform, arch,
         latestRelease: async (repo) => { expect(repo).toBe('Deign86/apg-onboarding-system');
 
- return V010; },
+ return V011; },
         installFrom: async (a) => { fetched.push(a.name); },
       } });
 
@@ -79,16 +79,16 @@ describe('the Intern Systems shortcut', () => {
     const installed = (version: string) => ({
       system: {
         ...computer({ path: 'apg-intern-systems.exe', version }).system,
-        latestRelease: async () => V010,
+        latestRelease: async () => V011,
         installFrom: async () => {},
       },
     });
 
     const update = await internSystemsConnector.update?.(installed('0.0.9'));
 
-    expect(update?.version).toBe('0.1.0');
-    expect(await update?.install(installed('0.0.9'))).toBe('The installer for APG Intern Systems 0.1.0 is open. Close APG Intern Systems first, then finish the installer.');
-    expect(await internSystemsConnector.update?.(installed('0.1.0'))).toBeNull();
+    expect(update?.version).toBe('0.1.1');
+    expect(await update?.install(installed('0.0.9'))).toBe('The installer for APG Intern Systems 0.1.1 is open. Close APG Intern Systems first, then finish the installer.');
+    expect(await internSystemsConnector.update?.(installed('0.1.1'))).toBeNull();
   });
 
   it('shows APG Onboard’s own logo', () => {

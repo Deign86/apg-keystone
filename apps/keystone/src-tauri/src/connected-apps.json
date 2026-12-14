@@ -27,11 +27,11 @@
   },
   "intern-systems": {
     "repo": "Deign86/apg-onboarding-system",
-    "tag": "v0.1.0",
+    "tag": "v0.1.1",
     "installers": [
-      "APG.Intern.Systems_0.1.0_x64-setup.exe",
-      "APG.Intern.Systems_0.1.0_aarch64.dmg",
-      "APG.Intern.Systems_0.1.0_x64.dmg"
+      "APG.Intern.Systems_0.1.1_x64-setup.exe",
+      "APG.Intern.Systems_0.1.1_aarch64.dmg",
+      "APG.Intern.Systems_0.1.1_x64.dmg"
     ]
   }
 }

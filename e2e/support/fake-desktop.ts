@@ -56,8 +56,8 @@ export const INTERN_SYSTEMS = {
   path: 'C:\\Users\\apg\\AppData\\Local\\APG Intern Systems\\apg-intern-systems.exe',
   release: {
     repo: 'Deign86/apg-onboarding-system',
-    tag: 'v0.1.0',
-    files: ['APG.Intern.Systems_0.1.0_aarch64.dmg', 'APG.Intern.Systems_0.1.0_x64-setup.exe', 'APG.Intern.Systems_0.1.0_x64.dmg'],
+    tag: 'v0.1.1',
+    files: ['APG.Intern.Systems_0.1.1_aarch64.dmg', 'APG.Intern.Systems_0.1.1_x64-setup.exe', 'APG.Intern.Systems_0.1.1_x64.dmg'],
   },
 };
 
