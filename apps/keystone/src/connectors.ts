@@ -15,6 +15,5 @@ export const connectors: Connector[] = [
   idMakerAppConnector,
   brandingStudioConnector,
   websiteConnector,
-  // APG Onboard, APG Certify and APG Daily Progress, at the address this build names (docs/adr/0069).
-  internSystemsConnector(import.meta.env.VITE_INTERN_SYSTEMS_URL || undefined),
+  internSystemsConnector,
 ];

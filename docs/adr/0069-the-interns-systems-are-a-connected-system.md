@@ -1,6 +1,6 @@
 # 0069. The interns' systems are a connected system, opened at an address the build names
 
-Status: Accepted · Date: 2026-12-14
+Status: Accepted · Date: 2026-12-14 · Changed by [0070](0070-the-interns-systems-are-a-desktop-app-on-keystones-firebase.md): a desktop app on Keystone's Firebase, with no address to set
 
 ## Context
 

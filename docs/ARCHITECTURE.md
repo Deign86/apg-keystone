@@ -73,7 +73,7 @@ or any failure, is a message on screen (docs/adr/0007).
 | Alpha Premier ID Maker | Bundle id `com.alphapremiergroup.idmaker` (macOS) or its Uninstall registry key (Windows) | The same as the attendance tracker |
 | Alpha Branding Studio | Bundle id `com.alphapremier.brandingstudio` (macOS) or its Uninstall registry key (Windows) | The same as the attendance tracker |
 | Website | Nothing to find | Opens `alphapremiergroup.com/admin` in the browser |
-| Intern Systems (APG Onboard, APG Certify, APG Daily Progress) | Nothing to find | Opens their Choose a system page, `<VITE_INTERN_SYSTEMS_URL>/systems` (`http://localhost:4310` unset), in the browser (docs/adr/0069) |
+| APG Intern Systems (APG Daily Progress; APG Onboard and APG Certify next) | Bundle id `com.alphapremiergroup.internsystems` · Uninstall key `APG Intern Systems` | Starts it; not installed, fetches its installer from the latest release (docs/adr/0070) |
 
 Keystone reads nothing from these systems and keeps no password for any of them.
 

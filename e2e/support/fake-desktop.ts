@@ -50,11 +50,22 @@ export const STUDIO = {
   },
 };
 
+/** APG Intern Systems' first release (Dec 14, 2026), named as tauri-action names Tauri's installers. */
+export const INTERN_SYSTEMS = {
+  key: 'APG Intern Systems',
+  path: 'C:\\Users\\apg\\AppData\\Local\\APG Intern Systems\\apg-intern-systems.exe',
+  release: {
+    repo: 'Deign86/apg-onboarding-system',
+    tag: 'v0.1.1',
+    files: ['APG.Intern.Systems_0.1.1_aarch64.dmg', 'APG.Intern.Systems_0.1.1_x64-setup.exe', 'APG.Intern.Systems_0.1.1_x64.dmg'],
+  },
+};
+
 /** One of the apps above, installed at `version`. */
 export const installedAt = (app: typeof ATTENDANCE, version: string): FakeInstalled => ({ windowsUninstallKey: app.key, path: app.path, version });
 
 /** Every app above at its latest release. */
-export const LATEST: FakeRelease[] = [ATTENDANCE.release, ID_MAKER.release, STUDIO.release];
+export const LATEST: FakeRelease[] = [ATTENDANCE.release, ID_MAKER.release, STUDIO.release, INTERN_SYSTEMS.release];
 
 /** Makes the next page Keystone's desktop app on a fake Windows computer. Call before `app.open`. */
 export async function fakeDesktop(browser: Browser, computer: FakeDesktop) {
