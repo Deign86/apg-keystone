@@ -100,6 +100,146 @@ test('the CEO makes a staff account, and that person signs in with it on another
   await expect(screen.getByRole('button', 'Make account')).toBeHidden();
 });
 
+/** The rail's entry for a screen, by its title. */
+const railEntry = (screen: Screen, title: string) => screen.getByRole('navigation', 'Keystone').getByRole('button', new RegExp(`${title}$`));
+
+/** The screens an HR Intern opens (apps/keystone/src/roles.ts), and some of those they do not. */
+const HR_OPENS = ['Home', 'Directory', 'Timekeeping', 'Interns', 'Daily Progress Report', 'Profile', 'User Accounts'];
+const HR_CLOSED = ['Overview', 'Check Vouchers', 'Requests for Funds', 'Billing Statements', 'Statements of Account', 'Acknowledgement Receipts', 'Activity Log', 'Payroll', 'Data', 'Bank Accounts', 'Company Details'];
+
+test('the CEO makes an HR Intern account, and that person opens only HR\'s screens (docs/adr/0072)', async ({ app, screen, browser }) => {
+  const owner = await makeAccount('owner', 'Mark Reyes');
+
+  await recordsInCloud();
+  await app.open('/');
+  await signIn(screen, owner);
+  await expectHome(screen);
+  await app.open('/#accounts');
+
+  // The role is picked on the form, which says what it opens.
+  await screen.getByRole('button', 'Make account').tap();
+  const dialog = screen.getByRole('dialog', 'Make account');
+
+  await expect(dialog.getByRole('combobox', 'Role')).toHaveText('Staff');
+  await expect(dialog.getByText('Opens every screen.')).toBeVisible();
+  await dialog.getByRole('combobox', 'Role').tap();
+  await screen.getByRole('option', 'HR Intern').tap();
+  await expect(dialog.getByText('Opens only Home, Directory, Timekeeping, Interns, Daily Progress Report, Profile and User Accounts.')).toBeVisible();
+  await dialog.getByRole('textbox', 'Name').fill(liza.name);
+  await dialog.getByRole('textbox', 'Email').fill(liza.email);
+  await dialog.getByLabel('Password').fill(liza.password);
+  await dialog.getByRole('button', 'Make account').tap();
+
+  await expect(screen.getByRole('dialog', 'Liza Bautista can now sign in as liza.bautista@keystone.test.')).toBeVisible();
+  await expect(screen.getByRole('table', 'User accounts').getByRole('row', /^Liza Bautista liza\.bautista@keystone\.test HR Intern Actions for Liza Bautista$/)).toBeVisible();
+
+  // The member is in the cloud under the role's id, which the other APG systems read too.
+  const uid = (await documentIds('members')).find((id) => id !== owner.uid) ?? '';
+
+  await expect.poll(() => field('members', uid, 'role'), { timeout: 10_000 }).toBe('hr-intern');
+
+  // Liza signs in on her own computer: HR's screens and her own, and no other.
+  await app.clearState();
+  await app.open('/');
+  await signIn(screen, { ...liza, uid });
+  await expectHome(screen);
+  const rail = screen.getByRole('navigation', 'Keystone');
+
+  await expect(rail.getByText('Liza Bautista · HR Intern')).toBeVisible();
+
+  for (const title of HR_OPENS) await expect(railEntry(screen, title)).toBeVisible();
+
+  for (const title of HR_CLOSED) await expect(railEntry(screen, title)).toBeHidden();
+
+  // A screen of hers opens. The address of one that is not hers opens nothing: she stays where she is, and Keystone
+  // opened at that address starts on Home.
+  await railEntry(screen, 'Interns').tap();
+  await expect(screen.getByRole('heading', { name: 'Interns', level: 1 })).toBeVisible();
+  await app.open('/#vouchers');
+  await expect(screen.getByRole('heading', { name: 'Interns', level: 1 })).toBeVisible();
+  await expect(screen.getByRole('heading', { name: 'Check Vouchers', level: 1 })).toBeHidden();
+  await browser.reload();
+  await expectHome(screen);
+  await expect(screen.getByRole('heading', { name: 'Check Vouchers', level: 1 })).toBeHidden();
+
+  // She sees who has an account, under her role's name, and makes none and changes no role.
+  await railEntry(screen, 'User Accounts').tap();
+  await expect(screen.getByRole('table', 'User accounts').getByRole('row', /^Liza Bautista \(you\) liza\.bautista@keystone\.test HR Intern$/)).toBeVisible();
+  await expect(screen.getByRole('button', 'Make account')).toBeHidden();
+  await expect(screen.getByRole('button', /^Actions for/)).toBeHidden();
+});
+
+test('the CEO changes a member\'s role, and their screens follow the next time they open Keystone', async ({ app, screen }) => {
+  const owner = await makeAccount('owner', 'Mark Reyes');
+  const ana = await makeAccount('staff', 'Ana Cruz');
+
+  await recordsInCloud();
+  await app.open('/');
+  await signIn(screen, owner);
+  await expectHome(screen);
+  await app.open('/#accounts');
+  const table = screen.getByRole('table', 'User accounts');
+  const logged = (await documentIds('log')).length;
+
+  // Never the CEO's own role.
+  await expect(screen.getByRole('button', 'Actions for Mark Reyes')).toBeHidden();
+  await screen.getByRole('button', 'Actions for Ana Cruz').tap();
+  await screen.getByRole('menuitem', 'Change role…').tap();
+  const dialog = screen.getByRole('dialog', 'Change Ana Cruz\'s role');
+
+  await expect(dialog.getByText('Now: Staff.')).toBeVisible();
+  await dialog.getByRole('combobox', 'Role').tap();
+  await screen.getByRole('option', 'Marketing Intern').tap();
+  await expect(dialog.getByText('Opens only Home, Directory, Profile and User Accounts.')).toBeVisible();
+  await dialog.getByRole('button', 'Change role').tap();
+
+  await expect(screen.getByRole('dialog', 'Ana Cruz\'s role is now Marketing Intern. It takes effect the next time they open Keystone.')).toBeVisible();
+  await expect(table.getByRole('row', /^Ana Cruz .* Marketing Intern Actions for Ana Cruz$/)).toBeVisible();
+  await expect.poll(() => field('members', ana.uid, 'role'), { timeout: 10_000 }).toBe('marketing-intern');
+  expect(await field('members', ana.uid, 'name')).toBe('Ana Cruz');
+  await expect.poll(async () => (await documentIds('log')).length, { timeout: 10_000 }).toBe(logged + 1);
+
+  // The Activity Log says whose role changed, from what to what. (An account made in the console has no email to name.)
+  await app.open('/#activity');
+  await screen.getByRole('group', 'Module').getByRole('button', 'User Accounts').tap();
+  await expect(screen.getByRole('region', 'Entries').getByRole('listitem').first()).toContainText('Role of Ana Cruz changed from Staff to Marketing Intern.');
+
+  // Ana opens Keystone: her own screens and the Directory, and none of the records' screens.
+  await app.clearState();
+  await app.open('/');
+  await signIn(screen, ana);
+  await expectHome(screen);
+  await expect(screen.getByRole('navigation', 'Keystone').getByText('Ana Cruz · Marketing Intern')).toBeVisible();
+
+  for (const title of ['Home', 'Directory', 'Profile', 'User Accounts']) await expect(railEntry(screen, title)).toBeVisible();
+
+  for (const title of ['Check Vouchers', 'Requests for Funds', 'Interns', 'Timekeeping', 'Payroll', 'Activity Log']) await expect(railEntry(screen, title)).toBeHidden();
+});
+
+test('firestore.rules let only the CEO change a role, whatever the role', async () => {
+  const owner = await makeAccount('owner', 'Mark Reyes');
+  const hr = await makeAccount('hr-intern', 'Ana Cruz');
+  const it = await makeAccount('it-intern', 'Paolo Santos');
+  const hrToken = await idToken(hr);
+  const itToken = await idToken(it);
+
+  // A member with a role is a member: they read the members, as staff do.
+  expect(await asMember(hrToken, `/members/${owner.uid}`)).toBe(200);
+
+  // No member changes their own role or another's, and an intern whose role opens every screen is no CEO.
+  expect(await setMemberFieldAs(hrToken, hr.uid, 'role', 'it-intern')).toBe(403);
+  expect(await setMemberFieldAs(hrToken, hr.uid, 'role', 'staff')).toBe(403);
+  expect(await setMemberFieldAs(hrToken, hr.uid, 'role', 'owner')).toBe(403);
+  expect(await setMemberFieldAs(itToken, hr.uid, 'role', 'staff')).toBe(403);
+  expect(await setMemberFieldAs(itToken, it.uid, 'role', 'owner')).toBe(403);
+  expect(await field('members', hr.uid, 'role')).toBe('hr-intern');
+  expect(await field('members', it.uid, 'role')).toBe('it-intern');
+
+  // The CEO does.
+  expect(await setMemberFieldAs(await idToken(owner), hr.uid, 'role', 'accounting-intern')).toBe(200);
+  expect(await field('members', hr.uid, 'role')).toBe('accounting-intern');
+});
+
 test('an email that already has a sign-in is refused, and nothing is made', async ({ app, screen }) => {
   const owner = await makeAccount('owner', 'Mark Reyes');
   // Made in the Firebase console, never made a member.

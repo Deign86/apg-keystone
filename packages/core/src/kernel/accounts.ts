@@ -1,5 +1,5 @@
 import type { JsonValue } from './schema';
-import { isJsonObject, jsonText, type Member, type PayoutAccount } from './state';
+import { isJsonObject, jsonText, type Member, type MemberRole, type PayoutAccount } from './state';
 
 // Who may open the company's records in the cloud, as every part sees them (docs/adr/0014, 0033): a member with their
 // email, what the CEO asks for a new one, what a connected system lets the CEO give a member, the one test of "is this
@@ -22,6 +22,35 @@ export interface NewAccount {
   name: string;
   email: string;
   password: string;
+  /** The role they start with, one this Keystone names (`MemberRole.id`, docs/adr/0072). Staff when not given. */
+  role?: string;
+}
+
+/** The role every member has unless the CEO gives another: it opens every screen. */
+export const STAFF = 'staff';
+
+/** Why a role cannot be offered, or null when it can. */
+export function roleProblem(r: MemberRole): string | null {
+  if (!/^[a-z][a-z-]{1,40}$/.test(r.id)) return `the id "${r.id}" must be lowercase letters and dashes`;
+
+  if (r.id === 'owner' || r.id === STAFF) return `"${r.id}" is Keystone's own`;
+
+  if (!r.label.trim()) return 'it has no name';
+
+  return null;
+}
+
+/** Whether the CEO may give this role: staff, or one this Keystone names. Never `owner`, which is made in the console. */
+export const givenRole = (roles: readonly MemberRole[], role: string): boolean => role === STAFF || roles.some((r) => r.id === role);
+
+/**
+ * A member's role as their member document holds it, read leniently: `owner`, a role this Keystone names, or else
+ * staff. So a role typed by hand, or one a newer Keystone names, opens what staff open here, as it always has.
+ */
+export function memberRoleOf(v: JsonValue | undefined, roles: readonly MemberRole[]): string {
+  const role = jsonText(v);
+
+  return role === 'owner' || roles.some((r) => r.id === role) ? role : STAFF;
 }
 
 /**
@@ -86,6 +115,12 @@ export const ONLY_OWNER_REMOVES = 'Only the CEO removes accounts.';
 export const ONLY_OWNER_LINKS = 'Only the CEO links accounts to signatures.';
 export const NOT_YOUR_OWN_ACCOUNT = 'You cannot remove your own account.';
 export const CANNOT_KEEP_GRANT = 'This Keystone cannot keep that.';
+export const ONLY_OWNER_CHANGES_ROLES = 'Only the CEO changes roles.';
+export const NOT_YOUR_OWN_ROLE = 'You cannot change your own role.';
+export const NO_SUCH_ROLE = 'This Keystone has no such role.';
+
+/** "Mark Reyes is the CEO. A CEO's role is changed in the Firebase console (docs/FIREBASE.md)." */
+export const ceoRoleStays = (name: string) => `${name} is the CEO. A CEO's role is changed in the Firebase console (docs/FIREBASE.md).`;
 
 /** "Only the CEO decides who opens the attendance tracker's admin screens." */
 export const onlyOwnerGrants = (g: Pick<MemberGrant, 'opens'>) => `Only the CEO decides who opens ${g.opens}.`;

@@ -1,4 +1,7 @@
-import { CANNOT_KEEP_GRANT, isOwner, onlyOwnerGrants, type Member, type MemberAccount, type MemberGrant } from '@keystone/core';
+import {
+  CANNOT_KEEP_GRANT, givenRole, isOwner, NO_SUCH_ROLE, NOT_YOUR_OWN_ROLE, ONLY_OWNER_CHANGES_ROLES, onlyOwnerGrants, STAFF,
+  type Member, type MemberAccount, type MemberGrant, type MemberRole,
+} from '@keystone/core';
 
 // What a connected system lets the CEO give a member (Connector.memberGrant, docs/adr/0030), as the cloud platform
 // keeps it: a yes-or-no field on the member document. Apart from firestore.ts so it needs no Firebase to test.
@@ -21,3 +24,27 @@ export function grantToWrite(grants: readonly MemberGrant[], field: string, who:
 /** Which of the grants a member document holds, by field. Anything but `true` is "no". */
 export const grantsHeld = (grants: readonly MemberGrant[], holds: (field: string) => boolean): NonNullable<MemberAccount['grants']> =>
   grants.flatMap((g) => (holds(g.field) ? [g.field] : []));
+
+// A member's role besides staff (docs/adr/0072), as the cloud platform keeps it: the `role` on the member document.
+
+/** The role a new account starts with: the one asked for, or staff. Refuses one this Keystone does not name; never an owner. */
+export function roleToStart(roles: readonly MemberRole[], role: string | undefined): string {
+  if (role !== undefined && !givenRole(roles, role)) throw new Error(NO_SUCH_ROLE);
+
+  return role ?? STAFF;
+}
+
+/**
+ * The role to write on someone else's member document, or the sentence that refuses: only by an owner, never on their
+ * own, and only staff or a role this Keystone names, so nobody is made an owner from here. firestore.rules hold the
+ * first line too.
+ */
+export function roleToWrite(roles: readonly MemberRole[], role: string, uid: string, who: Member): string {
+  if (!isOwner(who)) throw new Error(ONLY_OWNER_CHANGES_ROLES);
+
+  if (uid === who.uid) throw new Error(NOT_YOUR_OWN_ROLE);
+
+  if (!givenRole(roles, role)) throw new Error(NO_SUCH_ROLE);
+
+  return role;
+}

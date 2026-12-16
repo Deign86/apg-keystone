@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import {
-  CLOUD_LAYOUT, COLLECTIONS, DRAFT_DOCUMENTS, grantProblem, validateConnector, type Connector, type Ctx, type DocumentLayout, type Figure, type Finding, type Member, type MemberGrant, type RecordDocuments, type Reference,
+  CLOUD_LAYOUT, COLLECTIONS, DRAFT_DOCUMENTS, grantProblem, roleProblem, validateConnector, type Connector, type Ctx, type DocumentLayout, type Figure, type Finding, type Member, type MemberGrant, type MemberRole, type RecordDocuments, type Reference,
   type RecordType, type ServiceContracts, type ServiceName, type ServiceProviders, type TerminalState, type WaitingItem,
 } from '@keystone/core';
 
@@ -91,6 +91,11 @@ export interface Registry {
    * installed modules' (`ModuleDef.grant`), each field once. Kept whatever screens the member signed in opens.
    */
   grants: MemberGrant[];
+  /**
+   * The roles the CEO may give a member besides staff, each with the screens it opens (docs/adr/0072), as the
+   * composition root listed them. Kept whatever screens the member signed in opens, as `grants` is.
+   */
+  roles: MemberRole[];
   /** Definitions that were left out, with the reason, shown on the Data screen. */
   refused: { id: string; reason: string }[];
 }
@@ -100,11 +105,20 @@ const ID = /^[a-z][a-z0-9-]*$/;
 /**
  * Builds the registry once at start. A broken part (a duplicate id, a connector with no
  * logo, a second provider of a service) is left out with its reason instead of taking
- * the app down.
+ * the app down. `named` are the roles the CEO may give a member besides staff (docs/adr/0072); one that cannot be
+ * kept, or a second of one id, is left out the same way.
  */
-export function buildRegistry(builtIn: ModuleDef[], installed: Connector[]): Registry {
+export function buildRegistry(builtIn: ModuleDef[], installed: Connector[], named: MemberRole[] = []): Registry {
   const refused: Registry['refused'] = [];
   const connectors: Connector[] = [];
+  const roles: MemberRole[] = [];
+
+  for (const r of named) {
+    const problem = roleProblem(r) ?? (roles.some((x) => x.id === r.id) ? 'two roles use this id' : null);
+
+    if (problem) refused.push({ id: r.id, reason: `The role "${r.label || r.id}" cannot be given: ${problem}.` });
+    else roles.push(r);
+  }
 
   for (const c of installed) {
     const problem = validateConnector(c, connectors.map((x) => x.id));
@@ -207,21 +221,51 @@ export function buildRegistry(builtIn: ModuleDef[], installed: Connector[]): Reg
     return true;
   });
 
-  return { modules, connectors, grants, refused };
+  return { modules, connectors, grants, roles, refused };
 }
 
 /**
- * Whether a screen opens for whoever is signed in: one given to members (`ModuleDef.grant`) only for a member holding
- * it; any other for everyone. With nobody signed in, every screen opens.
+ * Whether a screen opens for whoever is signed in. With nobody signed in, every screen opens. One given to members
+ * (`ModuleDef.grant`, docs/adr/0059) opens only for a member holding it, whatever their role. Any other opens for the
+ * CEO, for staff, and for a member whose role (`roles`, docs/adr/0072) opens it.
  */
-export const opensFor = (m: Pick<ModuleDef, 'grant'>, who: Member | undefined): boolean =>
-  !m.grant || !who || (who.grants?.includes(m.grant.field) ?? false);
+export function opensFor(m: Pick<ModuleDef, 'id' | 'grant'>, who: Member | undefined, roles: readonly MemberRole[] = []): boolean {
+  if (!who) return true;
 
-/** The registry as the member signed in sees it: without the screens not given to them (docs/adr/0059). */
+  if (m.grant) return who.grants?.includes(m.grant.field) ?? false;
+  const role = roles.find((r) => r.id === who.role);
+
+  return !role || role.opens === 'all' || role.opens.includes(m.id);
+}
+
+/**
+ * The registry as the member signed in sees it: without the screens not given to them (docs/adr/0059) and those their
+ * role does not open (docs/adr/0072). A screen left out takes its rail entry, tile, figure, finding, waiting items and
+ * "New …" button with it for that member. Its services are another matter: see `providersFor`.
+ */
 export function registryFor(r: Registry, who: Member | undefined): Registry {
-  const modules = r.modules.filter((m) => opensFor(m, who));
+  const modules = r.modules.filter((m) => opensFor(m, who, r.roles));
 
   return modules.length === r.modules.length ? r : { ...r, modules };
+}
+
+/**
+ * The modules whose services the member signed in may ask for. A role hides screens, not what the screens it opens can
+ * do (docs/adr/0072): Payroll still reads the days Timekeeping keeps for a member whose role opens Payroll alone. So
+ * every installed module provides, but one given to members (`ModuleDef.grant`), which provides only to those given
+ * it, as before roles (docs/adr/0059).
+ */
+export function providersFor(r: Registry, who: Member | undefined): ModuleDef[] {
+  return r.modules.filter((m) => opensFor(m, who));
+}
+
+/**
+ * The activity-log tags of the installed screens this member's role does not open (docs/adr/0072): what others save
+ * there is not told to them as it arrives. Empty for the CEO, for staff, and where nobody signs in. A screen given to
+ * members (`ModuleDef.grant`) is not counted: what is told of it stays as it was (docs/adr/0059).
+ */
+export function closedTags(r: Registry, who: Member | undefined): ReadonlySet<string> {
+  return new Set(r.modules.filter((m) => !m.grant && !opensFor(m, who, r.roles)).flatMap((m) => Object.keys(m.logTags ?? {})));
 }
 
 const COLLECTION = /^[a-z]+$/;

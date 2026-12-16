@@ -5,19 +5,21 @@ import { watchTouch } from '@keystone/ui';
 import { connectors } from './connectors';
 import { SignIn, StartFailed } from './Gate';
 import { shippedModules } from './modules';
+import { roles } from './roles';
 import { detectPlatform } from './platform';
 import { cloudPlatform } from './platform/cloud';
 import { firebaseConfig, firebaseEmulators, isBeta } from './platform/config';
 import { cloudSession, unusedTooLong, webStorageLog } from './platform/session';
 import './styles.css';
 
-// The composition root: with modules.ts and connectors.ts, the only place that names every part.
+// The composition root: with modules.ts, connectors.ts and roles.ts, the only place that names every part.
 async function start() {
   // A phone or tablet gets controls a finger can hit, the sign-in screen too.
   watchTouch();
   const root = createRoot(document.getElementById('root')!);
-  // A screen not released yet says "Coming soon" outside a beta build (docs/adr/0017).
-  const registry = buildRegistry(shippedModules(isBeta(import.meta.env)), connectors);
+  // A screen not released yet says "Coming soon" outside a beta build (docs/adr/0017). A member with a role sees only
+  // the screens it opens (docs/adr/0072).
+  const registry = buildRegistry(shippedModules(isBeta(import.meta.env)), connectors, roles);
 
   for (const r of registry.refused) console.warn(`Keystone left out ${r.id}: ${r.reason}`);
   let platform: Platform = await detectPlatform();
@@ -32,8 +34,9 @@ async function start() {
   if (options) {
     const { openFirebase } = await import('./platform/firestore');
     const layout = documentLayout(registry.modules);
-    // What the CEO may give a member: the attendance tracker's admins (docs/adr/0030), a screen of one's own (docs/adr/0059).
-    const cloud = openFirebase(options, firebaseEmulators(import.meta.env), layout, registry.grants);
+    // What the CEO may give a member: the attendance tracker's admins (docs/adr/0030), a screen of one's own
+    // (docs/adr/0059), and a role besides staff (docs/adr/0072).
+    const cloud = openFirebase(options, firebaseEmulators(import.meta.env), layout, registry.grants, registry.roles);
     const local = platform;
     const session = cloudSession(() => cloud.signOut().then(() => location.reload()));
 

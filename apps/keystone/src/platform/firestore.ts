@@ -1,7 +1,8 @@
 import {
-  COLLECTIONS, isOwner, jsonText, LIVE_REREAD_MS, NOT_YOUR_OWN_ACCOUNT, ONLY_OWNER_MAKES, MEMBER_FIELD, ONLY_OWNER_LINKS, ONLY_OWNER_REMOVES, onlyOwnerGrants, payoutAccountOf, sentenceOf,
+  ceoRoleStays, COLLECTIONS, isOwner, jsonText, LIVE_REREAD_MS, memberRoleOf, NOT_YOUR_OWN_ACCOUNT, ONLY_OWNER_CHANGES_ROLES, ONLY_OWNER_MAKES, MEMBER_FIELD, ONLY_OWNER_LINKS, ONLY_OWNER_REMOVES, onlyOwnerGrants,
+  payoutAccountOf, sentenceOf,
   type Accounts, type DocumentChanges, type DocumentLayout, type JsonObject, type JsonValue, type Member, type MemberAccount, type MemberGrant,
-  type StateDocument,
+  type MemberRole, type StateDocument,
 } from '@keystone/core';
 import { deleteApp, FirebaseError, initializeApp, type FirebaseOptions } from 'firebase/app';
 import {
@@ -17,15 +18,16 @@ import type { StoredFiles } from '@keystone/kit';
 import type { RemoteDocs } from './cloud';
 import { cloudFiles } from './storage';
 import type { FirebaseEmulators } from './config';
-import { grantsHeld, grantToWrite } from './grants';
+import { grantsHeld, grantToWrite, roleToStart, roleToWrite } from './grants';
 
 // The company's records in Firestore, behind the RemoteDocs interface (docs/adr/0009). Loaded only when the build
 // has a Firebase project (VITE_FIREBASE_*), so the SDK never reaches a build without one.
 //
 //   keystone/apg                  { status: 'ready', by, at }: the records have been started, by an owner (docs/adr/0018)
-//   keystone/apg/members/{uid}    { role: 'owner' | 'staff', name, email, bank?, signatory?, …a yes-or-no field per grant }: who may open
-//                                 them (firestore.rules), and what the CEO gave them: what a connected system lets them do
-//                                 (docs/adr/0030), and a screen of their own (docs/adr/0059)
+//   keystone/apg/members/{uid}    { role, name, email, bank?, signatory?, …a yes-or-no field per grant }: who may open them
+//                                 (firestore.rules), as `owner`, `staff` or a role this Keystone names (docs/adr/0072),
+//                                 and what the CEO gave them: what a connected system lets them do (docs/adr/0030), and
+//                                 a screen of their own (docs/adr/0059)
 //   keystone/apg/{dir|cv|bs|ids|log|ext}/{id}   { pos, body }: one record each (StateDocument)
 //   keystone/apg/company/details  { pos, body }: the company's details, which only an owner writes (docs/adr/0018)
 //   keystone/apg/{a module's own}/{id}          { pos, body, ...its checked fields }: one record each (docs/adr/0011)
@@ -107,10 +109,12 @@ function explainCloudError(cause: unknown): string {
  * The emulators, when given (config.ts › firebaseEmulators), stand in for Google's servers: the end-to-end tests'.
  * `layout` names the lists modules keep as documents of their own, so they are read and written too. `grants` are what
  * the CEO may give a member (Registry.grants: Connector.memberGrant, ModuleDef.grant): the only fields beside a member's
- * own that are read from and written to a member document.
+ * own that are read from and written to a member document. `roles` are the roles the CEO may give besides staff
+ * (Registry.roles, docs/adr/0072): the only ones read from a member document as themselves, and written to one.
  */
 export function openFirebase(
   options: FirebaseOptions, emulators: FirebaseEmulators | null = null, layout: DocumentLayout = {}, grants: readonly MemberGrant[] = [],
+  roles: readonly MemberRole[] = [],
 ): CloudSession {
   const app = initializeApp(options);
   // Signed in until signing out, on this computer only. No popup or redirect sign-in, so no Google frames.
@@ -300,7 +304,7 @@ export function openFirebase(
           const signatory = jsonText(d.get(MEMBER_FIELD.signatory));
 
           return {
-            uid: d.id, name: jsonText(d.get(MEMBER_FIELD.name)) || email || 'A member', role: d.get(MEMBER_FIELD.role) === 'owner' ? 'owner' : 'staff', email,
+            uid: d.id, name: jsonText(d.get(MEMBER_FIELD.name)) || email || 'A member', role: memberRoleOf(d.get(MEMBER_FIELD.role), roles), email,
             grants: grantsHeld(grants, (field) => d.get(field) === true), ...(signatory && { signatory }),
           };
         });
@@ -309,14 +313,16 @@ export function openFirebase(
       }
     },
 
-    async create({ name, email, password }) {
+    async create({ name, email, password, role: asked }) {
       // firestore.rules hold the same line: only an owner writes a member.
       if (!isOwner(who)) throw new Error(ONLY_OWNER_MAKES);
+      // Staff, or a role this Keystone names (docs/adr/0072); refused before any sign-in is made.
+      const role = roleToStart(roles, asked);
 
       try {
         return await withHelper(async (helper) => {
           const { user } = await createUserWithEmailAndPassword(helper, email, password);
-          const made: MemberAccount = { uid: user.uid, name, role: 'staff', email };
+          const made: MemberAccount = { uid: user.uid, name, role, email };
 
           try {
             await setDoc(doc(members, user.uid), { [MEMBER_FIELD.role]: made.role, [MEMBER_FIELD.name]: name, [MEMBER_FIELD.email]: email });
@@ -418,6 +424,23 @@ export function openFirebase(
       }
     },
 
+    // A member's role, changed to staff or to one this Keystone names (docs/adr/0072). firestore.rules hold the same
+    // line: only an owner writes another member's document, and a member never their own role. A CEO's stays: nobody
+    // is made an owner here, and no owner stops being one.
+    async setRole(uid, asked) {
+      const role = roleToWrite(roles, asked, uid, who);
+
+      try {
+        const found = await getDoc(doc(members, uid));
+
+        if (found.get(MEMBER_FIELD.role) === 'owner') throw new Error(ceoRoleStays(jsonText(found.get(MEMBER_FIELD.name)) || 'This member'));
+        await updateDoc(doc(members, uid), { [MEMBER_FIELD.role]: role });
+      } catch (e) {
+        // A refusal of our own (a CEO's role) passes through as its sentence.
+        throw new Error(e instanceof FirebaseError && e.code === 'permission-denied' ? ONLY_OWNER_CHANGES_ROLES : explainCloudError(e));
+      }
+    },
+
     // firestore.rules hold the same line: only an owner writes another member's document, and a member changes only
     // their own name, so nobody gives themselves this. Only a field a connector or module contributed is ever written:
     // never `role`, and nothing a part made up.
@@ -467,7 +490,7 @@ export function openFirebase(
       const found = uid ? await getDoc(doc(members, uid)) : null;
 
       if (!uid || !found?.exists()) throw new Error(NOT_A_MEMBER);
-      const who: Member = { uid, name: jsonText(found.get(MEMBER_FIELD.name)) || auth.currentUser?.email || 'A member', role: found.get(MEMBER_FIELD.role) === 'owner' ? 'owner' : 'staff' };
+      const who: Member = { uid, name: jsonText(found.get(MEMBER_FIELD.name)) || auth.currentUser?.email || 'A member', role: memberRoleOf(found.get(MEMBER_FIELD.role), roles) };
       const bank = payoutAccountOf(found.get(MEMBER_FIELD.bank));
 
       if (bank) who.bank = bank;

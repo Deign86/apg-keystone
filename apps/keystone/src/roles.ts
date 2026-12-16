@@ -1,0 +1,22 @@
+import type { MemberRole } from '@keystone/core';
+
+/**
+ * What every role opens: Home, with the shortcuts to the connected systems; the Directory everyone picks people from;
+ * and the two screens of one's own, Profile and User Accounts, where a password is changed.
+ */
+const EVERYONE = ['home', 'directory', 'profile', 'accounts'];
+
+/**
+ * The roles the CEO may give a member besides staff, each with the screens it opens (docs/adr/0072). The CEO and staff
+ * open every screen and are not listed. To add a role, add a line; to open a screen for one, add the screen's id to
+ * its line. A screen that is not installed is skipped, so removing a part needs no change here.
+ *
+ * The ids are saved on the member in the cloud, and the other APG systems that share Keystone's sign-in read them
+ * there: renaming one is a change in those systems too.
+ */
+export const roles: MemberRole[] = [
+  { id: 'accounting-intern', label: 'Accounting Intern', opens: [...EVERYONE, 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'banks', 'payroll'] },
+  { id: 'hr-intern', label: 'HR Intern', opens: [...EVERYONE, 'interns', 'daily-progress', 'timekeeping', 'id-maker'] },
+  { id: 'marketing-intern', label: 'Marketing Intern', opens: EVERYONE },
+  { id: 'it-intern', label: 'IT Intern', opens: 'all' },
+];

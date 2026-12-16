@@ -44,8 +44,9 @@ PARTS (removable; nothing may depend on them)
   packages/connectors/<id>   @keystone/connector-<id>   one connected system, its client, its tests.
 
 COMPOSITION (the only place that knows the full list)
-  apps/keystone     @keystone/app    src/modules.ts lists the modules, src/connectors.ts the connectors, src/main.tsx
-                                     starts the app; src/platform/ implements Platform for Tauri and the browser;
+  apps/keystone     @keystone/app    src/modules.ts lists the modules, src/connectors.ts the connectors, src/roles.ts
+                                     the roles and the screens each opens (docs/adr/0072), src/main.tsx starts the
+                                     app; src/platform/ implements Platform for Tauri and the browser;
                                      src-tauri/ is the native side (files, finding and starting other apps, printing
                                      a page to a PDF).
 ```
@@ -123,7 +124,8 @@ names the tests that still expect it.
   `package.json`, `tsconfig.json` and `vitest.config.ts`), then add one import and one list entry to
   `apps/keystone/src/modules.ts`, add `"@keystone/module-<id>": "*"` to `apps/keystone/package.json`, and run
   `npm install`. A new screen opens only in beta builds and says "Coming soon" in a release until its id is added to
-  `RELEASED` in the same file (docs/adr/0017).
+  `RELEASED` in the same file (docs/adr/0017). Signed in, it opens for the CEO, staff and any role that opens every
+  screen; for another role, add its id to that role's line in `apps/keystone/src/roles.ts` (docs/adr/0072).
 - **A connected system:** the same with `packages/connectors/README.md` › Template, `apps/keystone/src/connectors.ts`
   and `@keystone/connector-<id>`.
 - **Its end-to-end tests:** add `e2e/modules/<id>.e2e.ts` (or `e2e/connectors/<id>.e2e.ts`) that walks what a person
@@ -150,6 +152,7 @@ regression suites that guard the architecture live in the composition root:
 | Removal | `apps/keystone/src/test/removal.test.tsx` | Every screen renders with any one part removed, with any one part alone, and with nothing but the kernel; a crashing screen stays contained |
 | Contract | `apps/keystone/src/test/contract.test.ts` | Every installed module's contributions are well formed, never mutate the state, name only real parts and services; log tags are unique; the most urgent finding wins |
 | Payroll | `apps/keystone/src/test/payroll.test.tsx` | One cut-off with every kind of day, from saved days through Timekeeping, its service and Payroll's engine to the screen, sheet and payslip, to the centavo; and without Timekeeping |
+| Roles | `apps/keystone/src/test/roles.test.tsx` | The roles as shipped: each opens its own screens and no other, every one of them renders signed in as that role, a hidden screen still provides its services, and the cloud platform gives no role Keystone does not name and never makes a CEO |
 | Services | `apps/keystone/src/test/services.test.tsx` | Billing provides the statement-payments service, timekeeping the employee-attendance service, banks the bank-accounts service, vouchers the voucher-drafts service and interns the intern-roster service as shipped, and each one's absence refuses nothing |
 | End to end | `e2e/` (`npm run test:e2e`), in Chromium against the dev server | `screens.e2e.ts`: every screen the rail lists opens without the error panel, the shortcuts, saved work surviving a reload. `modules/<id>.e2e.ts` and `connectors/<id>.e2e.ts`, one per installed part (`npm run check:e2e`): what a person does on that screen or shortcut and what it shows after, including what it contributes to Home, Overview and the Activity Log |
 | Released | `apps/keystone/src/test/released.test.tsx`, and `e2e/stable/` (`npm run test:e2e:stable`, part of `npm run test:e2e`) in Chromium against a stable dev server | A release opens only the screens in `RELEASED` and the connected systems; the others are marked in the rail and on Home and show behind "Coming soon", and keep the same record layout and services as a beta |

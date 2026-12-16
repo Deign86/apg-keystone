@@ -4,7 +4,7 @@ import {
 } from 'react';
 import { changedElsewhere, companyOf, DEADLINES, SERVICES, signatureOf, signatureOffsetOf, signatureSizeOf, type Change, type SignatureOffset, type Connector, type ConnectorEnv, type ConnectorUpdate, type Ctx, type ServiceName, type ServiceProviders, type SystemBridge, type TerminalState } from '@keystone/core';
 import type { Platform, StoredFiles } from './platform';
-import { findService, registryFor, type ModuleApp, type Registry } from './registry';
+import { closedTags, findService, providersFor, registryFor, type ModuleApp, type ModuleDef, type Registry } from './registry';
 import type { KeystoneStore, Outcome } from './store';
 
 /** Asking the person where to save a file, or for one to open. */
@@ -45,6 +45,10 @@ interface KeystoneContextValue {
   capabilities: Capabilities;
   /** The services the platform offers beside the modules' (`Platform.provides`). */
   offered: ServiceProviders;
+  /** The modules whose services a screen may ask for (`providersFor`): more than the screens a role opens. */
+  providers: ModuleDef[];
+  /** The log tags of the screens the member's role does not open (`closedTags`). */
+  untold: ReadonlySet<string>;
   route: string;
   go: (id: string) => void;
 }
@@ -122,9 +126,12 @@ function offeredBy(store: KeystoneStore): ServiceProviders {
 const KeystoneContext = createContext<KeystoneContextValue | null>(null);
 
 export function KeystoneProvider({ store, registry: installed, children }: { store: KeystoneStore; registry: Registry; children: ReactNode }) {
-  // The screens the member signed in opens: one given to members only for those given it (docs/adr/0059). What the CEO
-  // gave them is read once, at sign-in, so the rail is the same until the next start.
+  // The screens the member signed in opens: one given to members only for those given it (docs/adr/0059), and the rest
+  // as their role opens them (docs/adr/0072). Their role and what the CEO gave them are read once, at sign-in, so the
+  // rail is the same until the next start.
   const registry = useMemo(() => registryFor(installed, store.ctx.who), [installed, store]);
+  const providers = useMemo(() => providersFor(installed, store.ctx.who), [installed, store]);
+  const untold = useMemo(() => closedTags(installed, store.ctx.who), [installed, store]);
   // The route lives in the address (#vouchers), so screens can be linked to and reloads keep their place.
   const known = useCallback((id: string) => registry.modules.some((m) => m.id === id), [registry]);
   const start = registry.modules.some((m) => m.id === 'home') ? 'home' : registry.modules[0]?.id ?? '';
@@ -154,7 +161,7 @@ export function KeystoneProvider({ store, registry: installed, children }: { sto
   }, [known]);
   const capabilities = useMemo(() => capabilitiesOf(store), [store]);
   const offered = useMemo(() => offeredBy(store), [store]);
-  const value = useMemo(() => ({ store, registry, platform: store.platform, capabilities, offered, route, go }), [store, registry, capabilities, offered, route, go]);
+  const value = useMemo(() => ({ store, registry, platform: store.platform, capabilities, offered, providers, untold, route, go }), [store, registry, capabilities, offered, providers, untold, route, go]);
 
   return <KeystoneContext.Provider value={value}>{children}</KeystoneContext.Provider>;
 }
@@ -169,9 +176,9 @@ function useCtx() {
 
 /** The store and the platform themselves, for the kit's own shell (saving, signing out, updating). Never for a screen. */
 export function useRuntime() {
-  const { store, platform } = useCtx();
+  const { store, platform, untold } = useCtx();
 
-  return { store, platform };
+  return { store, platform, untold };
 }
 
 /**
@@ -199,7 +206,7 @@ export function useKeystone() {
 
 /** The app as a module sees it: navigation, drafts, and whether another module is installed. */
 export function useModuleApp(): ModuleApp {
-  const { store, registry, offered, go } = useCtx();
+  const { store, registry, providers, offered, go } = useCtx();
   const state = useSyncExternalStore(store.subscribe, store.getState);
 
   return useMemo(() => ({
@@ -207,10 +214,10 @@ export function useModuleApp(): ModuleApp {
     has: (id: string) => registry.modules.some((m) => m.id === id),
     setDraft: <T,>(key: string, draft: T) => store.setDraft(key, draft),
     // A module's first; then the platform's own (the accounts, with a sign-in).
-    service: <N extends ServiceName>(name: N) => findService(registry.modules, name) ?? offered[name],
+    service: <N extends ServiceName>(name: N) => findService(providers, name) ?? offered[name],
     state,
     ctx: store.ctx,
-  }), [go, registry, offered, store, state]);
+  }), [go, registry, providers, offered, store, state]);
 }
 
 const noSubscribe = () => () => {};
@@ -240,7 +247,7 @@ export function useSignatureSize(who: string): SignatureSize {
   const company = companyOf(state);
   const size = signatureSizeOf(company, who);
   const offset = signatureOffsetOf(company, who);
-  const sizes = findService(v.registry.modules, SERVICES.signatureSizes);
+  const sizes = findService(v.providers, SERVICES.signatureSizes);
 
   if (!sizes?.canResize(v.store.ctx) || !signatureOf(company, who)) return { size, offset };
 
