@@ -259,6 +259,8 @@ This relies on two repository settings, **Allow auto-merge** and **Automatically
 - **The other APG repos:**
   - Treat them as external systems. Keystone only opens them; it reads nothing from them (docs/adr/0007).
   - A change to them is the owner's decision, made in that repo.
+  - List-It (`imainzed5/apg-list-it`) runs its server in Keystone's Firebase project and reads each member's `role`
+    as it changes: docs/adr/0073 says what that asks of Keystone.
 
 ## Further reading
 

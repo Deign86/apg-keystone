@@ -126,6 +126,13 @@ up Auth and Firestore, and deploy `firestore.rules`.
   `intake/<token>/` (docs/adr/0071). The link alone opens nothing; only members list links or read what was sent.
   The app's own `release.yml` needs the same `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_PROJECT_ID` and
   `VITE_FIREBASE_APP_ID` as Actions variables of its repository.
+- **List-It's server:** List-It (imainzed5/apg-list-it) is moving its server into this project, sharing the sign-in
+  and the roles (docs/adr/0073). It has its own Firestore database `list-it`, bucket `apg-keystone-list-it`, service
+  account `list-it-functions@…` and functions codebase `list-it`, deployed from its own repository, never from here.
+  One of its functions, `keystoneMember`, runs when a member document changes and gives that account List-It's `role`
+  custom claim. So a member's `role` is read there too: don't rename a role's id, set custom claims without keeping
+  the `role` already there, or name List-It's database, bucket or codebase in this repository's `firebase.json`.
+  Nothing of it is deployed yet.
 - **Tests never touch the project.** The end-to-end cloud suite (`npm run test:e2e:cloud`, `e2e/cloud/`) runs the
   cloud build against the Firebase Auth, Firestore and Storage emulators with `firestore.rules` and `storage.rules`,
   as the demo project `demo-keystone`, which exists only in the emulators. A build connects to emulators only for a

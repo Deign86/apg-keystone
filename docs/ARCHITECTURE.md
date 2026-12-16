@@ -105,6 +105,10 @@ Keystone reads nothing from these systems and keeps no password for any of them.
   the `accounts` service the cloud platform provides (`Platform.provides`). `platform/firestore.ts` makes the sign-in in a second Firebase app kept in memory, so the owner
   stays signed in, then writes the member document; removing deletes that document and leaves the sign-in, which then
   opens nothing. `firestore.rules` let only an owner write or delete a member.
+- **Another system's server in the project (docs/adr/0073):** List-It's functions, database `list-it` and bucket run
+  in the same Firebase project, deployed from List-It's repository. One of its functions is called when a member
+  document changes and gives the account List-It's role from the member's `role`; it reads nothing else here, and
+  Keystone reads nothing of List-It's. Not deployed yet.
 - **Passwords (docs/adr/0016):** anyone signed in changes theirs on User Accounts (the `accounts` service's `changePassword`,
   which signs in again with the current one first). The sign-in screen's Forgot password? has Firebase email a link to
   choose a new one (`CloudSession.sendPasswordReset`), answering the same whether or not the email has an account.
