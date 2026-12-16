@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DRAFT_DOCUMENTS } from '@keystone/core';
-import { buildRegistry, documentLayout, findService, opensFor, registryFor, type ModuleDef } from '../src/registry';
+import { buildRegistry, closedTags, documentLayout, findService, opensFor, providersFor, registryFor, type ModuleDef } from '../src/registry';
 import { okConnector } from './fakes';
 
 // Made-up services for these tests, published the way a real one is.
@@ -82,6 +82,78 @@ describe('registry', () => {
     // What the CEO may give stays, whatever the member signed in opens: User Accounts offers it from the CEO's rail.
     expect(registryFor(r, ceo).grants.map((g) => g.field)).toEqual(['plans']);
     expect(opensFor(mod('home'), ana)).toBe(true);
+  });
+
+  // A role besides staff, which opens only its screens (docs/adr/0072).
+  const desk = { id: 'desk-intern', label: 'Desk Intern', opens: ['home', 'ledger', 'archive'] };
+  const helper = { id: 'it-intern', label: 'IT Intern', opens: 'all' as const };
+
+  it('keeps the roles a Keystone names, and refuses one that cannot be kept or a second of one id', () => {
+    const r = buildRegistry([mod('home')], [], [
+      desk, helper, { ...desk, label: 'Second Desk' }, { id: 'owner', label: 'Second CEO', opens: 'all' }, { id: 'Front Desk', label: '', opens: [] },
+    ]);
+
+    expect(r.roles).toEqual([desk, helper]);
+    expect(r.refused).toEqual([
+      { id: 'desk-intern', reason: 'The role "Second Desk" cannot be given: two roles use this id.' },
+      { id: 'owner', reason: 'The role "Second CEO" cannot be given: "owner" is Keystone\'s own.' },
+      { id: 'Front Desk', reason: 'The role "Front Desk" cannot be given: the id "Front Desk" must be lowercase letters and dashes.' },
+    ]);
+    expect(buildRegistry([mod('home')], []).roles).toEqual([]);
+  });
+
+  it('opens for a member with a role only the screens it opens, and every screen for the CEO, staff and nobody', () => {
+    const ledger = { 'ledger.totals': { total: () => 42 } };
+    const r = buildRegistry([mod('home'), mod('ledger', { order: 1, provides: ledger }), mod('payroll', { order: 2, provides: { 'payroll.runs': { runs: () => 3 } } })], [], [desk, helper]);
+    const bea = { uid: 'u1', name: 'Bea', role: 'desk-intern' };
+    const paolo = { uid: 'u2', name: 'Paolo', role: 'it-intern' };
+    const ana = { uid: 'u3', name: 'Ana', role: 'staff' };
+    const ceo = { uid: 'u4', name: 'Mark', role: 'owner' };
+
+    // "archive" is not installed: the role names it, and nothing comes of it.
+    expect(registryFor(r, bea).modules.map((m) => m.id)).toEqual(['home', 'ledger']);
+    expect(registryFor(r, paolo)).toBe(r);
+    expect(registryFor(r, ana)).toBe(r);
+    expect(registryFor(r, ceo)).toBe(r);
+    expect(registryFor(r, undefined)).toBe(r);
+    // A role read on a Keystone that does not name it opens what staff open.
+    expect(registryFor(r, { ...bea, role: 'sales-intern' })).toBe(r);
+    expect(registryFor(buildRegistry([mod('home'), mod('ledger')], []), bea).modules.map((m) => m.id)).toEqual(['home', 'ledger']);
+
+    // A role hides screens, not what the screens it opens can do: a screen it does not open still provides its services.
+    expect(providersFor(r, bea).map((m) => m.id)).toEqual(['home', 'ledger', 'payroll']);
+    expect(findService(providersFor(r, bea), 'payroll.runs')?.runs()).toBe(3);
+    expect(findService(providersFor(r, bea), 'ledger.totals')?.total()).toBe(42);
+    // The roles stay, whatever the member opens: the rail names theirs.
+    expect(registryFor(r, bea).roles).toEqual([desk, helper]);
+    expect(opensFor(mod('payroll'), bea, r.roles)).toBe(false);
+    expect(opensFor(mod('payroll'), bea)).toBe(true);
+  });
+
+  it('opens a given screen by the grant alone, whatever the member\'s role', () => {
+    const r = buildRegistry([mod('home'), mod('plans', { grant: given('plans') })], [], [desk, helper]);
+
+    // The role does not name Plans; the CEO gave it. And a role that opens every screen is still not given it.
+    expect(registryFor(r, { uid: 'u1', name: 'Bea', role: 'desk-intern', grants: ['plans'] }).modules.map((m) => m.id)).toEqual(['home', 'plans']);
+    expect(registryFor(r, { uid: 'u2', name: 'Paolo', role: 'it-intern' }).modules.map((m) => m.id)).toEqual(['home']);
+    // A given screen provides only to those given it, as before roles (docs/adr/0059).
+    expect(providersFor(r, { uid: 'u1', name: 'Bea', role: 'desk-intern', grants: ['plans'] }).map((m) => m.id)).toEqual(['home', 'plans']);
+    expect(providersFor(r, { uid: 'u2', name: 'Paolo', role: 'it-intern' }).map((m) => m.id)).toEqual(['home']);
+    expect(providersFor(r, undefined).map((m) => m.id)).toEqual(['home', 'plans']);
+  });
+
+  it('names the log tags of the screens a member\'s role does not open, and none for anyone else', () => {
+    const r = buildRegistry([
+      mod('home'), mod('ledger', { order: 1, logTags: { LG: 'Ledger' } }), mod('payroll', { order: 2, logTags: { PAY: 'Payroll', RUN: 'Runs' } }),
+      mod('plans', { order: 3, logTags: { PL: 'Plans' }, grant: given('plans') }),
+    ], [], [desk, helper]);
+
+    // Plans is given one by one: what is told of it is as it was (docs/adr/0059).
+    expect([...closedTags(r, { uid: 'u1', name: 'Bea', role: 'desk-intern' })]).toEqual(['PAY', 'RUN']);
+    expect([...closedTags(r, { uid: 'u2', name: 'Paolo', role: 'it-intern' })]).toEqual([]);
+    expect([...closedTags(r, { uid: 'u3', name: 'Ana', role: 'staff' })]).toEqual([]);
+    expect([...closedTags(r, { uid: 'u4', name: 'Mark', role: 'owner' })]).toEqual([]);
+    expect([...closedTags(r, undefined)]).toEqual([]);
   });
 
   it('refuses a module id that cannot be a route', () => {

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SERVICES, type Accounts, type Connector, type Member, type MemberAccount, type MemberGrant, type NewAccount } from '@keystone/core';
-import { App, buildRegistry, KeystoneStore } from '@keystone/kit';
+import { SERVICES, type Accounts, type Connector, type Member, type MemberAccount, type MemberGrant, type MemberRole, type NewAccount } from '@keystone/core';
+import { App, buildRegistry, KeystoneStore, type ModuleDef } from '@keystone/kit';
 import { UNDERSTOOD } from '@keystone/ui';
 import { memoryPlatform } from '@keystone/kit/testing';
 import { accountsModule } from '../src';
@@ -34,26 +34,47 @@ const admin: MemberGrant = {
 /** A connected system that contributes it, as the attendance tracker's connector does. */
 const tracker: Connector = { id: 'tracker', name: 'Tracker', logo: 'tracker.png', open: async () => {}, memberGrant: admin };
 
+/** Roles a Keystone names besides staff (docs/adr/0072), made up here: a module cannot import the app's own list. */
+const roles: MemberRole[] = [
+  { id: 'desk-intern', label: 'Desk Intern', opens: ['accounts', 'ledger'] },
+  { id: 'it-intern', label: 'IT Intern', opens: 'all' },
+];
+
+/** Another screen, for a role to open or not. */
+const ledger: ModuleDef = { id: 'ledger', title: 'Ledger', blurb: '', order: 1, Screen: () => null };
+const vault: ModuleDef = { id: 'vault', title: 'Vault', blurb: '', order: 2, Screen: () => null };
+
 /** The sign-in's members, with `create` recording what it was asked and answering as `made` says. */
-function signIn(made: (a: NewAccount) => Promise<MemberAccount> = async (a) => ({ uid: 'new-1', name: a.name, email: a.email, role: 'staff' })) {
+function signIn(made: (a: NewAccount) => Promise<MemberAccount> = async (a) => ({ uid: 'new-1', name: a.name, email: a.email, role: a.role ?? 'staff' })) {
   const members: MemberAccount[] = [{ ...owner, email: 'mark@alphapremiergroup.com' }, { ...hr, email: 'ana.cruz@alphapremiergroup.com' }];
 
   const accounts: Accounts = {
     list: vi.fn(async () => members), create: vi.fn(made), remove: vi.fn(async () => {}), changePassword: vi.fn(async () => {}),
-    rename: vi.fn(async () => {}), setGrant: vi.fn(async () => {}),
+    rename: vi.fn(async () => {}), setGrant: vi.fn(async () => {}), setRole: vi.fn(async () => {}),
   };
 
   return accounts;
 }
 
-async function open(who?: Member, accounts?: Accounts, connectors: Connector[] = [tracker]) {
+async function open(who?: Member, accounts?: Accounts, connectors: Connector[] = [tracker], named: MemberRole[] = []) {
   const store = await KeystoneStore.open({ ...base, ...(who && { who }), ...(accounts && { provides: { [SERVICES.accounts]: accounts } }) });
 
   window.location.hash = '#accounts';
-  render(<App store={store} registry={buildRegistry([accountsModule], connectors)} />);
+  render(<App store={store} registry={buildRegistry(named.length ? [accountsModule, ledger, vault] : [accountsModule], connectors, named)} />);
   await act(async () => {});
 
   return store;
+}
+
+/** Picks an item of the Role list in a form. A mouse click on an item starts with the pointer going down on it. */
+async function pickRole(form: HTMLElement, label: string) {
+  fireEvent.click(within(form).getByRole('combobox', { name: 'Role' }));
+  await act(async () => {});
+  const option = await screen.findByRole('option', { name: label });
+
+  fireEvent.pointerDown(option);
+  fireEvent.click(option);
+  await act(async () => {});
 }
 
 async function fill(dialog: HTMLElement, name: string, email: string, password: string) {
@@ -305,6 +326,110 @@ describe('User Accounts', () => {
 
   it('staff are offered none of it', async () => {
     await open(hr, signIn());
+    expect(screen.queryByRole('button', { name: /^Actions for/ })).toBeNull();
+  });
+
+  // A role besides staff (docs/adr/0072).
+
+  it('offers no role to pick where this Keystone names none', async () => {
+    await open(owner, signIn());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Make account' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Make account' });
+
+    expect(within(dialog).queryByRole('combobox', { name: 'Role' })).toBeNull();
+    expect(within(dialog).getByText('A staff account.')).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Ana Cruz' }));
+    expect((await screen.findAllByRole('menuitem')).map((i) => i.textContent)).toEqual(['Make attendance admin…', 'Remove…']);
+  });
+
+  it('lets the CEO make an account with a role, saying what the role opens, and lists and logs it by its name', async () => {
+    const accounts = signIn();
+    const store = await open(owner, accounts, [tracker], roles);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Make account' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Make account' });
+
+    // It starts as a staff account, which opens everything.
+    expect(within(dialog).getByRole('combobox', { name: 'Role' })).toHaveTextContent('Staff');
+    expect(within(dialog).getByText('Opens every screen.')).toBeInTheDocument();
+    await pickRole(dialog, 'Desk Intern');
+    expect(within(dialog).getByRole('combobox', { name: 'Role' })).toHaveTextContent('Desk Intern');
+    expect(within(dialog).getByText('Opens only Ledger and User Accounts.')).toBeInTheDocument();
+
+    await fill(dialog, 'Liza Bautista', 'liza.bautista@alphapremiergroup.com', 'correct horse');
+    expect(accounts.create).toHaveBeenCalledWith({ name: 'Liza Bautista', email: 'liza.bautista@alphapremiergroup.com', password: 'correct horse', role: 'desk-intern' });
+    expect(within(screen.getByRole('table', { name: 'User accounts' })).getByRole('row', { name: /^Liza Bautista liza.bautista@alphapremiergroup.com Desk Intern$/ })).toBeInTheDocument();
+    expect(store.state.log[0]).toMatchObject({ mod: 'ACCT', text: 'Account made for Liza Bautista (liza.bautista@alphapremiergroup.com), Desk Intern.' });
+  });
+
+  it('lets the CEO change a member\'s role, and logs it', async () => {
+    const accounts = signIn();
+    const store = await open(owner, accounts, [tracker], roles);
+    const table = screen.getByRole('table', { name: 'User accounts' });
+
+    // Never the CEO's own.
+    expect(screen.queryByRole('button', { name: 'Actions for Mark Reyes' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Ana Cruz' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Change role…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Change Ana Cruz\'s role' });
+
+    expect(within(dialog).getByRole('combobox', { name: 'Role' })).toHaveTextContent('Staff');
+    expect(within(dialog).getByText('Now: Staff.')).toBeInTheDocument();
+
+    // The role they have is no change: the list is marked, and nothing is asked of the sign-in.
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Change role' }));
+    await act(async () => {});
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Ana Cruz is staff already. Choose another role.');
+    expect(accounts.setRole).not.toHaveBeenCalled();
+
+    await pickRole(dialog, 'Desk Intern');
+    expect(within(dialog).getByText('Opens only Ledger and User Accounts.')).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Change role' }));
+    await act(async () => {});
+
+    expect(accounts.setRole).toHaveBeenCalledWith('hr-1', 'desk-intern');
+    expect(screen.queryByRole('dialog', { name: 'Change Ana Cruz\'s role' })).toBeNull();
+    expect(within(table).getByRole('row', { name: /^Ana Cruz ana\.cruz@alphapremiergroup\.com Desk Intern$/ })).toBeInTheDocument();
+    expect(store.state.log[0]).toMatchObject({ mod: 'ACCT', text: 'Role of Ana Cruz (ana.cruz@alphapremiergroup.com) changed from Staff to Desk Intern.' });
+  });
+
+  it('keeps the role form open with the sign-in\'s reason when it refuses, and changes nothing', async () => {
+    const accounts = signIn();
+
+    accounts.setRole = vi.fn(async () => { throw new Error('Only the CEO changes roles.'); });
+    const store = await open(owner, accounts, [tracker], roles);
+    const logged = store.state.log.length;
+
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Ana Cruz' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Change role…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Change Ana Cruz\'s role' });
+
+    await pickRole(dialog, 'IT Intern');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Change role' }));
+    await act(async () => {});
+
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Only the CEO changes roles.');
+    expect(within(dialog).getByRole('button', { name: 'Change role' })).toBeEnabled();
+    expect(store.state.log).toHaveLength(logged);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(within(await screen.findByRole('table', { name: 'User accounts' })).getByRole('row', { name: /^Ana Cruz ana\.cruz@alphapremiergroup\.com Staff$/ })).toBeInTheDocument();
+  });
+
+  it('shows a member with a role only the screens it opens, under the role\'s name', async () => {
+    const desk: Member = { uid: 'desk-1', name: 'Bea Lim', role: 'desk-intern' };
+    const accounts = signIn();
+
+    vi.mocked(accounts.list).mockResolvedValue([{ ...owner, email: 'mark@alphapremiergroup.com' }, { ...desk, email: 'bea.lim@alphapremiergroup.com' }]);
+    await open(desk, accounts, [tracker], roles);
+    const rail = screen.getByRole('navigation', { name: 'Keystone' });
+
+    expect(within(rail).getAllByRole('button').map((b) => b.textContent).filter((t) => t && /User Accounts|Ledger|Vault/.test(t))).toEqual(['0Ledger', '1User Accounts']);
+    expect(within(rail).getByText('Bea Lim · Desk Intern')).toBeInTheDocument();
+    expect(within(screen.getByRole('table', { name: 'User accounts' })).getByRole('row', { name: /^Bea Lim \(you\) bea\.lim@alphapremiergroup\.com Desk Intern$/ })).toBeInTheDocument();
+    // They make no account and change no role.
+    expect(screen.queryByRole('button', { name: 'Make account' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Actions for/ })).toBeNull();
   });
 });

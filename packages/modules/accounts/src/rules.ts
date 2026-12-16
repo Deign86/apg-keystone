@@ -1,10 +1,12 @@
 import {
-  count, isOwner, KeystoneError, logged, NOT_YOUR_OWN_ACCOUNT, ONLY_OWNER_MAKES, ONLY_OWNER_REMOVES, onlyOwnerGrants, roleLabel,
-  type Change, type Ctx, type Member, type MemberAccount, type MemberGrant, type NewAccount, type TerminalState,
+  ceoRoleStays, count, givenRole, isOwner, KeystoneError, logged, NO_SUCH_ROLE, NOT_YOUR_OWN_ACCOUNT, NOT_YOUR_OWN_ROLE, ONLY_OWNER_CHANGES_ROLES, ONLY_OWNER_MAKES, ONLY_OWNER_REMOVES,
+  onlyOwnerGrants, roleLabel, STAFF,
+  type Change, type Ctx, type Member, type MemberAccount, type MemberGrant, type MemberRole, type NewAccount, type TerminalState,
 } from '@keystone/core';
 
-// Who may open APG's records in the cloud, the CEO making an account for each staff member (docs/adr/0014) and
-// removing one (docs/adr/0015), and anyone signed in changing their own password (docs/adr/0016). The accounts
+// Who may open APG's records in the cloud, the CEO making an account for each staff member (docs/adr/0014), giving
+// it a role (docs/adr/0072) and removing it (docs/adr/0015), and anyone signed in changing their own password
+// (docs/adr/0016). The accounts
 // themselves live with the sign-in, behind core's `accounts` service; these rules check what is asked for, word what
 // the screen says, and log each account made or removed and each password changed. The refusals the platform repeats
 // when asked anyway are core's, so the two never drift.
@@ -40,9 +42,11 @@ export interface AccountDraft {
   name: string;
   email: string;
   password: string;
+  /** Staff, or a role this Keystone names (docs/adr/0072). */
+  role: string;
 }
 
-export const newAccountDraft = (): AccountDraft => ({ name: '', email: '', password: '' });
+export const newAccountDraft = (): AccountDraft => ({ name: '', email: '', password: '', role: STAFF });
 
 /** One line with single spaces. */
 const clean = (x: string) => x.trim().replace(/\s+/g, ' ');
@@ -50,8 +54,11 @@ const clean = (x: string) => x.trim().replace(/\s+/g, ' ');
 /** Something, an @, something with a dot: enough to catch a slip. The sign-in service checks the rest. */
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** The account to make from the CEO's form, or the sentence saying what to fix. The password is kept as typed. */
-export function checkAccount(d: AccountDraft, members: MemberAccount[], ctx: Ctx): NewAccount {
+/**
+ * The account to make from the CEO's form, or the sentence saying what to fix. The password is kept as typed. `roles`
+ * are the ones this Keystone names besides staff; a staff account names no role, as it never did.
+ */
+export function checkAccount(d: AccountDraft, members: MemberAccount[], ctx: Ctx, roles: readonly MemberRole[] = []): NewAccount {
   if (!makesAccounts(ctx)) throw new KeystoneError(ONLY_OWNER_MAKES);
   const name = clean(d.name);
   const email = d.email.trim().toLowerCase();
@@ -65,13 +72,19 @@ export function checkAccount(d: AccountDraft, members: MemberAccount[], ctx: Ctx
 
   if (d.password.length < MIN_PASSWORD) throw new KeystoneError(`The password needs at least ${MIN_PASSWORD} characters.`, 'password');
 
-  return { name, email, password: d.password };
+  if (!givenRole(roles, d.role)) throw new KeystoneError('Choose a role from the list.', 'role');
+
+  return { name, email, password: d.password, ...(d.role !== STAFF && { role: d.role }) };
 }
 
+/** A role in the middle of a sentence: "staff", or a named role as it is written, "HR Intern". */
+const roleInSentence = (m: Pick<Member, 'role'>, roles: readonly MemberRole[]) =>
+  (roles.some((r) => r.id === m.role) ? roleLabel(m, roles) : roleLabel(m).toLowerCase());
+
 /** Logs the account the CEO made. The log, which every member reads, names the person and their email, never the password. */
-export function accountMade(s: TerminalState, account: MemberAccount, ctx: Ctx): Change<MemberAccount> {
+export function accountMade(s: TerminalState, account: MemberAccount, ctx: Ctx, roles: readonly MemberRole[] = []): Change<MemberAccount> {
   return {
-    state: logged(s, TAG, `Account made for ${account.name} (${account.email}), ${roleLabel(account).toLowerCase()}.`, ctx),
+    state: logged(s, TAG, `Account made for ${account.name} (${account.email}), ${roleInSentence(account, roles)}.`, ctx),
     record: account,
     message: `${account.name} can now sign in as ${account.email}.`,
   };
@@ -119,9 +132,9 @@ export function accountRemoved(s: TerminalState, m: MemberAccount, ctx: Ctx): Ch
 /** Whether the member has what this grant gives. */
 export const hasGrant = (m: MemberAccount, g: MemberGrant) => m.grants?.includes(g.field) ?? false;
 
-/** What the role column says: the role and, for staff, the label of each thing the CEO has given them, joined with " · ". */
-export const roleLine = (m: MemberAccount, grants: readonly MemberGrant[] = []) =>
-  [roleLabel(m), ...(isOwner(m) ? [] : grants.flatMap((g) => (hasGrant(m, g) ? [g.label] : [])))].join(' · ');
+/** What the role column says: the role and, for anyone but the CEO, the label of each thing the CEO has given them, joined with " · ". */
+export const roleLine = (m: MemberAccount, grants: readonly MemberGrant[] = [], roles: readonly MemberRole[] = []) =>
+  [roleLabel(m, roles), ...(isOwner(m) ? [] : grants.flatMap((g) => (hasGrant(m, g) ? [g.label] : [])))].join(' · ');
 
 /**
  * Why the CEO may not change this here, or null when they may. A CEO opens everything a grant opens already, so there
@@ -170,6 +183,63 @@ export function grantSet(s: TerminalState, m: MemberAccount, g: MemberGrant, on:
     state: logged(s, TAG, on ? `${named(m)} made ${g.as}.` : `${named(m)} is no longer ${g.as}.`, ctx),
     record,
     message: on ? `${m.name} can now open ${g.opens}.` : `${m.name} no longer opens ${g.opens}.`,
+  };
+}
+
+// ---------- a member's role (docs/adr/0072) ----------
+
+/** The roles the CEO picks from: staff first, then the ones this Keystone names. */
+export const roleOptions = (roles: readonly MemberRole[]) => [{ value: STAFF, label: roleLabel({ role: STAFF }) }, ...roles.map((r) => ({ value: r.id, label: r.label }))];
+
+/** "Home", "Home and Profile", "Home, Directory and Profile". */
+const listed = (names: readonly string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+
+/**
+ * What a role opens, said under the list the CEO picks from, with the installed screens' titles in rail order: "Opens
+ * every screen." for staff, or "Opens only Home, Directory, Profile and User Accounts."
+ */
+export function roleOpens(role: string, roles: readonly MemberRole[], screens: readonly { id: string; title: string }[]): string {
+  const opens = roles.find((r) => r.id === role)?.opens ?? 'all';
+
+  if (opens === 'all') return 'Opens every screen.';
+  const titles = screens.flatMap((s) => (opens.includes(s.id) ? [s.title] : []));
+
+  return titles.length ? `Opens only ${listed(titles)}.` : 'Opens none of the screens installed here.';
+}
+
+/** Why the CEO may not change this member's role here, or null when they may: never their own, never a CEO's. */
+export function roleRefusal(m: MemberAccount, ctx: Ctx): string | null {
+  if (!makesAccounts(ctx)) return ONLY_OWNER_CHANGES_ROLES;
+
+  if (m.uid === ctx.who?.uid) return NOT_YOUR_OWN_ROLE;
+
+  if (isOwner(m)) return ceoRoleStays(m.name);
+
+  return null;
+}
+
+/** The role to give, or the sentence saying why not: one the CEO may change, to a role this Keystone names, and not the one they have. */
+export function checkRoleChange(m: MemberAccount, role: string, roles: readonly MemberRole[], ctx: Ctx): string {
+  const refusal = roleRefusal(m, ctx);
+
+  if (refusal) throw new KeystoneError(refusal);
+
+  if (!givenRole(roles, role)) throw new KeystoneError(NO_SUCH_ROLE, 'role');
+
+  if (role === m.role) throw new KeystoneError(`${m.name} is ${roleInSentence(m, roles)} already. Choose another role.`, 'role');
+
+  return role;
+}
+
+/** Logs the role the CEO gave a member. Their screens follow from their next start, when the role is read. */
+export function roleChanged(s: TerminalState, m: MemberAccount, role: string, roles: readonly MemberRole[], ctx: Ctx): Change<MemberAccount> {
+  const record: MemberAccount = { ...m, role: checkRoleChange(m, role, roles, ctx) };
+  const now = roleLabel(record, roles);
+
+  return {
+    state: logged(s, TAG, `Role of ${named(m)} changed from ${roleLabel(m, roles)} to ${now}.`, ctx),
+    record,
+    message: `${m.name}'s role is now ${now}. It takes effect the next time they open Keystone.`,
   };
 }
 

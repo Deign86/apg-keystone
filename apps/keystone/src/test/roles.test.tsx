@@ -1,0 +1,161 @@
+import { act, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NO_SUCH_ROLE, NOT_YOUR_OWN_ROLE, ONLY_OWNER_CHANGES_ROLES, SERVICES, type Member } from '@keystone/core';
+import { App, buildRegistry, findService, KeystoneStore, providersFor, registryFor, type Platform } from '@keystone/kit';
+import { connectors } from '../connectors';
+import { builtInModules } from '../modules';
+import { browserPlatform } from '../platform/browser';
+import { roleToStart, roleToWrite } from '../platform/grants';
+import { roles } from '../roles';
+
+// The roles as shipped (docs/adr/0072): the CEO gives an intern the role of their department, and they see only its
+// screens. Each role's screens are written out here a second time, on purpose: a slip in roles.ts shows as a difference.
+
+const platform: Platform = { ...browserPlatform, loadState: async () => null, saveState: async () => {} };
+const registry = buildRegistry(builtInModules, connectors, roles);
+
+/** What every role opens. */
+const everyone = ['home', 'directory', 'profile', 'accounts'];
+
+const opens = {
+  'accounting-intern': [...everyone, 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'banks', 'payroll'],
+  // ID Maker is not installed today; the role names it for the day it is.
+  'hr-intern': [...everyone, 'interns', 'daily-progress', 'timekeeping', 'id-maker'],
+  'marketing-intern': everyone,
+  'it-intern': 'all',
+} satisfies Record<string, readonly string[] | 'all'>;
+
+const member = (role: string): Member => ({ uid: `${role}-1`, name: 'Bea Lim', role });
+
+/** The installed screens anyone opens without being given them one by one, in rail order. */
+const open = registry.modules.filter((m) => !m.grant).map((m) => m.id);
+
+afterEach(() => {
+  window.location.hash = '';
+});
+
+describe('the roles as shipped', () => {
+  it('are the four intern roles, and the registry keeps every one', () => {
+    expect(registry.refused).toEqual([]);
+    expect(registry.roles.map((r) => [r.id, r.label])).toEqual([
+      ['accounting-intern', 'Accounting Intern'], ['hr-intern', 'HR Intern'], ['marketing-intern', 'Marketing Intern'], ['it-intern', 'IT Intern'],
+    ]);
+    expect(Object.keys(opens)).toEqual(registry.roles.map((r) => r.id));
+  });
+
+  it.each(Object.entries(opens))('%s opens its own screens and no other', (role, expected) => {
+    // Whatever is installed of what the role names, in rail order: taking a part out takes it from the role too.
+    const wanted = expected === 'all' ? open : open.filter((id) => expected.includes(id));
+
+    expect(registryFor(registry, member(role)).modules.map((m) => m.id)).toEqual(wanted);
+  });
+
+  it('leave the CEO and staff every screen, as before', () => {
+    expect(registryFor(registry, member('staff')).modules.map((m) => m.id)).toEqual(open);
+    expect(registryFor(registry, member('owner')).modules.map((m) => m.id)).toEqual(open);
+    expect(registryFor(registry, undefined)).toBe(registry);
+  });
+
+  it('never open a screen the CEO gives one by one, and open it once it is given', () => {
+    const given = registry.modules.filter((m) => m.grant);
+
+    // Budget Proposals ships as one (docs/adr/0059).
+    expect(given.length).toBeGreaterThan(0);
+
+    for (const r of registry.roles) {
+      const seen = registryFor(registry, member(r.id)).modules;
+
+      expect(seen.filter((m) => m.grant)).toEqual([]);
+      const withAll = registryFor(registry, { ...member(r.id), grants: given.flatMap((m) => (m.grant ? [m.grant.field] : [])) }).modules;
+
+      expect(withAll.filter((m) => m.grant).map((m) => m.id)).toEqual(given.map((m) => m.id));
+    }
+  });
+
+  it('let every role change its own password: Profile and User Accounts open for each', () => {
+    for (const r of registry.roles) {
+      const ids = registryFor(registry, member(r.id)).modules.map((m) => m.id);
+
+      expect(ids).toEqual(expect.arrayContaining(everyone.filter((id) => open.includes(id))));
+    }
+  });
+
+  it('hide screens, not what the screens a role opens can do: a hidden screen still provides its services', () => {
+    const accounting = member('accounting-intern');
+
+    // Accounting opens Payroll and not Timekeeping, and Payroll still reads the days Timekeeping keeps.
+    expect(registryFor(registry, accounting).modules.map((m) => m.id)).not.toContain('timekeeping');
+    expect(findService(providersFor(registry, accounting), SERVICES.employeeAttendance)).toBeDefined();
+    // And a voucher still prints its signatures at the size Company Details keeps.
+    expect(findService(providersFor(registry, accounting), SERVICES.signatureSizes)).toBeDefined();
+
+    for (const r of registry.roles) expect(providersFor(registry, member(r.id)).map((m) => m.id)).toEqual(open);
+  });
+});
+
+describe.each(roles.map((r) => r.id))('signed in as %s', (role) => {
+  it('renders every screen the role opens without errors, and lists no other', async () => {
+    const who = member(role);
+    const store = await KeystoneStore.open({ ...platform, who }, registry.modules.flatMap((m) => (m.onOpen ? [m.onOpen] : [])));
+    const seen = registryFor(registry, who).modules;
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    try {
+      for (const m of seen) {
+        window.location.hash = `#${m.id}`;
+        const view = render(<App store={store} registry={registry} />);
+        await act(async () => {});
+
+        expect(screen.queryByText('This screen hit a problem')).toBeNull();
+        const rail = within(screen.getByRole('navigation', { name: 'Keystone' }));
+
+        expect(rail.getByRole('button', { current: 'page' })).toHaveTextContent(m.title);
+        expect(rail.getAllByRole('button').filter((b) => b.title)).toHaveLength(seen.length);
+        expect(rail.getByText(`Bea Lim · ${roles.find((r) => r.id === role)?.label}`)).toBeInTheDocument();
+        view.unmount();
+      }
+
+      // A screen the role does not open is not a route for them: its address opens their first screen.
+      const closed = registry.modules.find((m) => !seen.includes(m));
+
+      if (closed) {
+        window.location.hash = `#${closed.id}`;
+        const view = render(<App store={store} registry={registry} />);
+        await act(async () => {});
+
+        expect(within(screen.getByRole('navigation', { name: 'Keystone' })).getByRole('button', { current: 'page' })).toHaveTextContent(seen[0].title);
+        expect(screen.queryByRole('heading', { level: 1, name: closed.title })).toBeNull();
+        view.unmount();
+      }
+
+      expect(errors).not.toHaveBeenCalled();
+    } finally {
+      errors.mockRestore();
+    }
+  }, 60000);
+});
+
+describe('the cloud platform keeping a role', () => {
+  const ceo: Member = { uid: 'owner-1', name: 'Mark Reyes', role: 'owner' };
+  const ana: Member = { uid: 'hr-1', name: 'Ana Cruz', role: 'staff' };
+
+  it('starts a new account as staff, or with a role this Keystone names, never as a CEO', () => {
+    expect(roleToStart(roles, undefined)).toBe('staff');
+    expect(roleToStart(roles, 'staff')).toBe('staff');
+    expect(roleToStart(roles, 'hr-intern')).toBe('hr-intern');
+    expect(() => roleToStart(roles, 'owner')).toThrow(NO_SUCH_ROLE);
+    expect(() => roleToStart(roles, 'sales-intern')).toThrow(NO_SUCH_ROLE);
+    expect(() => roleToStart([], 'hr-intern')).toThrow(NO_SUCH_ROLE);
+  });
+
+  it('writes another member\'s role only for the CEO, never their own, and never makes a CEO', () => {
+    expect(roleToWrite(roles, 'hr-intern', ana.uid, ceo)).toBe('hr-intern');
+    expect(roleToWrite(roles, 'staff', ana.uid, ceo)).toBe('staff');
+    expect(() => roleToWrite(roles, 'hr-intern', ceo.uid, ana)).toThrow(ONLY_OWNER_CHANGES_ROLES);
+    expect(() => roleToWrite(roles, 'it-intern', ana.uid, ana)).toThrow(ONLY_OWNER_CHANGES_ROLES);
+    expect(() => roleToWrite(roles, 'staff', ana.uid, { ...ana, role: 'it-intern' })).toThrow(ONLY_OWNER_CHANGES_ROLES);
+    expect(() => roleToWrite(roles, 'staff', ceo.uid, ceo)).toThrow(NOT_YOUR_OWN_ROLE);
+    expect(() => roleToWrite(roles, 'owner', ana.uid, ceo)).toThrow(NO_SUCH_ROLE);
+    expect(() => roleToWrite(roles, 'sales-intern', ana.uid, ceo)).toThrow(NO_SUCH_ROLE);
+  });
+});

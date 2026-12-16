@@ -190,10 +190,17 @@ export interface Accounts {
   /** Everyone who may open the records. */
   list(): Promise<MemberAccount[]>;
   /**
-   * Makes a sign-in with this email and password and makes it a staff member, leaving the CEO signed in. Only an
-   * owner may; when refused, no sign-in is left behind.
+   * Makes a sign-in with this email and password and makes it a member, leaving the CEO signed in: staff, or the role
+   * asked for (`NewAccount.role`, docs/adr/0072), never an owner. Only an owner may; when refused, no sign-in is left
+   * behind.
    */
   create(account: NewAccount): Promise<MemberAccount>;
+  /**
+   * Changes a member's role to staff or to one this Keystone names (`MemberRole.id`, docs/adr/0072). Only an owner
+   * may, never their own, and never a CEO's, to it or from it. The member opens their new screens from their next
+   * start. Absent where it cannot be kept.
+   */
+  setRole?(uid: string, role: string): Promise<void>;
   /**
    * Takes a member's access away: their member document goes, so they open nothing from then on (docs/adr/0015). Their
    * sign-in itself stays, since only a server can delete someone else's. Only an owner may, and never their own.

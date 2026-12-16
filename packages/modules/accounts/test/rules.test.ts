@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { refusalOf } from '@keystone/kit/testing';
-import { ONLY_OWNER_MAKES, ONLY_OWNER_REMOVES, type Ctx, type Member, type MemberAccount, type MemberGrant } from '@keystone/core';
+import { ONLY_OWNER_MAKES, ONLY_OWNER_REMOVES, type Ctx, type Member, type MemberAccount, type MemberGrant, type MemberRole } from '@keystone/core';
 import {
-  accountMade, accountRemoved, accountsLine, checkAccount, grantAction, grantQuestion, grantRefusal, grantSet, grantTitle, checkPasswordChange, checkRemoval, makesAccounts, membersInOrder,
-  newAccountDraft, newPasswordDraft, NO_SIGN_IN, passwordChanged, removalQuestion, removeRefusal, roleLine,
+  accountMade, accountRemoved, accountsLine, checkAccount, checkRoleChange, grantAction, grantQuestion, grantRefusal, grantSet, grantTitle, checkPasswordChange, checkRemoval, makesAccounts, membersInOrder,
+  newAccountDraft, newPasswordDraft, NO_SIGN_IN, passwordChanged, removalQuestion, removeRefusal, roleChanged, roleLine, roleOpens, roleOptions, roleRefusal,
 } from '../src/rules';
 import { sampleState } from '@keystone/core/sample';
 
@@ -38,7 +38,13 @@ const admin: MemberGrant = {
   },
 };
 
-const draft = { name: '  Liza   Bautista ', email: ' Liza.Bautista@AlphaPremierGroup.com ', password: 'correct horse' };
+const draft = { name: '  Liza   Bautista ', email: ' Liza.Bautista@AlphaPremierGroup.com ', password: 'correct horse', role: 'staff' };
+
+/** Roles a Keystone names besides staff (docs/adr/0072), made up here: a module cannot import the app's own list. */
+const roles: MemberRole[] = [
+  { id: 'desk-intern', label: 'Desk Intern', opens: ['home', 'accounts', 'ledger'] },
+  { id: 'it-intern', label: 'IT Intern', opens: 'all' },
+];
 
 describe('who makes accounts', () => {
   it('is the CEO signed in to the cloud, and nobody else', () => {
@@ -222,5 +228,82 @@ describe('who opens the attendance tracker\'s admin screens', () => {
     // The menu item, the question's title and its button, for giving it and for taking it back.
     expect([grantAction(ana, admin), grantTitle(ana, admin)]).toEqual(['Make attendance admin', 'Make Ana Cruz an attendance admin?']);
     expect([grantAction(made(), admin), grantTitle(made(), admin)]).toEqual(['Remove as attendance admin', 'Remove Ana Cruz as attendance admin?']);
+  });
+});
+
+describe('a member\'s role (docs/adr/0072)', () => {
+  const [ana, mark] = members;
+  const screens = [{ id: 'home', title: 'Home' }, { id: 'vouchers', title: 'Check Vouchers' }, { id: 'ledger', title: 'Ledger' }, { id: 'accounts', title: 'User Accounts' }];
+
+  it('offers staff first, then the roles this Keystone names', () => {
+    expect(roleOptions(roles)).toEqual([{ value: 'staff', label: 'Staff' }, { value: 'desk-intern', label: 'Desk Intern' }, { value: 'it-intern', label: 'IT Intern' }]);
+    expect(roleOptions([])).toEqual([{ value: 'staff', label: 'Staff' }]);
+  });
+
+  it('says what a role opens, by the installed screens\' titles in rail order', () => {
+    expect(roleOpens('staff', roles, screens)).toBe('Opens every screen.');
+    expect(roleOpens('it-intern', roles, screens)).toBe('Opens every screen.');
+    expect(roleOpens('desk-intern', roles, screens)).toBe('Opens only Home, Ledger and User Accounts.');
+    // A screen the role names that is not installed is not said.
+    expect(roleOpens('desk-intern', roles, screens.slice(0, 2))).toBe('Opens only Home.');
+    expect(roleOpens('desk-intern', roles, [])).toBe('Opens none of the screens installed here.');
+  });
+
+  it('makes an account with the role picked, and a staff account names none, as before', () => {
+    expect(checkAccount({ ...draft, role: 'desk-intern' }, members, asOwner, roles)).toEqual({
+      name: 'Liza Bautista', email: 'liza.bautista@alphapremiergroup.com', password: 'correct horse', role: 'desk-intern',
+    });
+    expect(checkAccount(draft, members, asOwner, roles)).toEqual({ name: 'Liza Bautista', email: 'liza.bautista@alphapremiergroup.com', password: 'correct horse' });
+  });
+
+  it('refuses a role this Keystone does not name, and never makes a CEO', () => {
+    for (const role of ['owner', 'desk-intern ', 'sales-intern', '']) {
+      expect(refusalOf(() => checkAccount({ ...draft, role }, members, asOwner, roles))).toEqual({ error: 'Choose a role from the list.', fields: ['role'] });
+    }
+
+    // Where no role is named, only staff accounts are made.
+    expect(refusalOf(() => checkAccount({ ...draft, role: 'desk-intern' }, members, asOwner))).toEqual({ error: 'Choose a role from the list.', fields: ['role'] });
+  });
+
+  it('logs an account made with a role by the role\'s name, and lists it under that name', () => {
+    const made: MemberAccount = { uid: 'new-1', name: 'Liza Bautista', email: 'liza.bautista@alphapremiergroup.com', role: 'desk-intern' };
+
+    expect(accountMade(sampleState(), made, asOwner, roles).state.log[0].text).toBe('Account made for Liza Bautista (liza.bautista@alphapremiergroup.com), Desk Intern.');
+    expect(roleLine(made, [admin], roles)).toBe('Desk Intern');
+    expect(roleLine({ ...made, grants: ['attendanceAdmin'] }, [admin], roles)).toBe('Desk Intern · Attendance admin');
+    // A Keystone that does not name the role shows what it opens there: staff.
+    expect(roleLine(made, [admin])).toBe('Staff');
+  });
+
+  it('is changed by the CEO only, never their own and never a CEO\'s', () => {
+    expect(roleRefusal(ana, asOwner)).toBeNull();
+    expect(roleRefusal(mark, asOwner)).toBe('You cannot change your own role.');
+    expect(roleRefusal({ ...mark, uid: 'owner-2', name: 'Jo Tan' }, asOwner)).toBe('Jo Tan is the CEO. A CEO\'s role is changed in the Firebase console (docs/FIREBASE.md).');
+    expect(roleRefusal(ana, asStaff)).toBe('Only the CEO changes roles.');
+    expect(roleRefusal(ana, local)).toBe('Only the CEO changes roles.');
+    expect(() => checkRoleChange(ana, 'desk-intern', roles, asStaff)).toThrow('Only the CEO changes roles.');
+  });
+
+  it('is changed to staff or a role this Keystone names, and not to the one they have', () => {
+    expect(checkRoleChange(ana, 'desk-intern', roles, asOwner)).toBe('desk-intern');
+    expect(checkRoleChange({ ...ana, role: 'desk-intern' }, 'staff', roles, asOwner)).toBe('staff');
+    expect(refusalOf(() => checkRoleChange(ana, 'owner', roles, asOwner))).toEqual({ error: 'This Keystone has no such role.', fields: ['role'] });
+    expect(refusalOf(() => checkRoleChange(ana, 'sales-intern', roles, asOwner))).toEqual({ error: 'This Keystone has no such role.', fields: ['role'] });
+    expect(refusalOf(() => checkRoleChange(ana, 'staff', roles, asOwner))).toEqual({ error: 'Ana Cruz is staff already. Choose another role.', fields: ['role'] });
+    expect(refusalOf(() => checkRoleChange({ ...ana, role: 'desk-intern' }, 'desk-intern', roles, asOwner)))
+      .toEqual({ error: 'Ana Cruz is Desk Intern already. Choose another role.', fields: ['role'] });
+  });
+
+  it('logs the change with both roles, and says when it takes effect', () => {
+    const s = sampleState();
+    const r = roleChanged(s, ana, 'desk-intern', roles, asOwner);
+
+    expect(r.record).toEqual({ ...ana, role: 'desk-intern' });
+    expect(r.message).toBe('Ana Cruz\'s role is now Desk Intern. It takes effect the next time they open Keystone.');
+    expect(r.state.log[0]).toEqual({ when: '2026-10-30 09:05', mod: 'ACCT', text: 'Role of Ana Cruz (ana.cruz@alphapremiergroup.com) changed from Staff to Desk Intern.', by: 'Mark Reyes' });
+    expect(r.state.log.slice(1)).toEqual(s.log);
+    // What the CEO gave them stays with them.
+    expect(roleChanged(s, { ...ana, grants: ['attendanceAdmin'] }, 'desk-intern', roles, asOwner).record.grants).toEqual(['attendanceAdmin']);
+    expect(() => roleChanged(s, ana, 'desk-intern', roles, asStaff)).toThrow('Only the CEO changes roles.');
   });
 });

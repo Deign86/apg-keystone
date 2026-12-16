@@ -21,6 +21,7 @@ packages/connectors/<id>   @keystone/connector-<id>   attendance · id-maker-app
                                                       website · intern-systems                         (parts)
 apps/keystone              @keystone/app    the composition root
   src/modules.ts, src/connectors.ts           the only files that list the parts
+  src/roles.ts                                the roles besides staff, and the screens each opens (docs/adr/0072)
   src/main.tsx                                builds the registry and starts the app
   src/platform/                               desktop (Tauri), browser and the cloud records behind one interface
   src-tauri/                                  native side: files, and finding, starting and installing other apps

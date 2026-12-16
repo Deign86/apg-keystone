@@ -36,8 +36,12 @@ function VoucherForm() {
 const home: ModuleDef = { id: 'home', title: 'Home', blurb: '', order: 0, Screen: () => <h1>Home</h1> };
 const vouchers: ModuleDef = { id: 'vouchers', title: 'Check Vouchers', blurb: '', order: 1, logTags: { CV: 'Vouchers' }, Screen: VoucherForm };
 
-/** Keystone open on Home, signed in as Mark, with records others save to: `push` is their save, `live` the listeners. */
-async function open() {
+/** A role that opens Home and nothing else (docs/adr/0072). */
+const desk = { id: 'desk-intern', label: 'Desk Intern', opens: ['home'] };
+const bea: Member = { uid: 'desk-1', name: 'Bea Lim', role: 'desk-intern' };
+
+/** Keystone open on Home, signed in as Mark (or `who`), with records others save to: `push` is their save, `live` the listeners. */
+async function open(who: Member = mark) {
   const { platform } = memoryPlatform(JSON.stringify(sampleState()));
   let push: (json: string) => void = () => {};
   let live: (on: boolean) => void = () => {};
@@ -49,11 +53,11 @@ async function open() {
     return () => {};
   };
 
-  const store = await KeystoneStore.open({ ...platform, who: mark });
+  const store = await KeystoneStore.open({ ...platform, who });
 
   render(
     <FeedbackProvider>
-      <KeystoneProvider store={store} registry={buildRegistry([home, vouchers], [])}><Shell /></KeystoneProvider>
+      <KeystoneProvider store={store} registry={buildRegistry([home, vouchers], [], [desk])}><Shell /></KeystoneProvider>
     </FeedbackProvider>,
   );
 
@@ -85,6 +89,21 @@ describe('what arrives from others', () => {
     expect(rail.contains(marked)).toBe(true);
     fireEvent.click(marked);
     expect(screen.queryByRole('button', { name: 'Check Vouchers, changed by someone else' })).toBeNull();
+  });
+
+  it('is not told to a member whose role does not open the screen it was saved on', async () => {
+    const { push, store } = await open(bea);
+    const heard: string[] = [];
+
+    store.onArrival((entries) => heard.push(...entries.map((e) => e.text)));
+    await push(anaChanged());
+    await act(async () => {});
+
+    // It arrived, and the records hold it; Bea, who opens only Home, is told nothing of it and has no rail entry to mark.
+    expect(heard).toEqual(['CV-2026-0141 check 0001190 entered.']);
+    expect(screen.queryByText(/^From Ana Cruz/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /Check Vouchers/ })).toBeNull();
+    expect(screen.getAllByText('Bea Lim · Desk Intern').length).toBeGreaterThan(0);
   });
 
   it('does not mark the screen that is open', async () => {

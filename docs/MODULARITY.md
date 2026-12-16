@@ -78,6 +78,11 @@ changes.
 | `documents` | | One list in its data kept in the cloud as a document per record, in a collection of its own that `firestore.rules` names, with the fields the rules check beside each body (docs/adr/0011). The registry refuses a collection that is taken. |
 | `grant` | | A screen of their own for the members the CEO gives it to in User Accounts: the yes-or-no field kept on the member and its words. Signed in, nobody else sees the screen or anything it contributes; its records' privacy is `firestore.rules`'. The registry refuses a field that is taken (docs/adr/0059). |
 
+**Roles (docs/adr/0072).** A module never says who opens it. The composition root lists the roles the CEO may give
+besides staff, each with the ids of the screens it opens (`apps/keystone/src/roles.ts`), and `buildRegistry` keeps
+them as `Registry.roles`. Signed in with one, a member sees only those screens and what they contribute. A screen
+their role hides still provides its services to the screens it opens. A screen with a `grant` follows the grant alone.
+
 A module reaches the rest of the app only through `useModuleApp()`: `go`, `has`, `setDraft`, `service`, `state`, `ctx`.
 Everything else it needs comes from `@keystone/core`, `@keystone/ui` and `@keystone/kit`.
 

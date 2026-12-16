@@ -81,6 +81,7 @@ Consequences**.
 | [0069](0069-the-interns-systems-are-a-connected-system.md) | The interns' systems (APG Onboard, APG Certify, APG Daily Progress) are a connected system, opened at an address the build names | Changed by 0070 |
 | [0070](0070-the-interns-systems-are-a-desktop-app-on-keystones-firebase.md) | The interns' systems are a desktop app on Keystone's Firebase, like the other connected apps | Accepted |
 | [0071](0071-onboard-and-certify-in-the-desktop-app-and-interns-links.md) | APG Onboard and APG Certify join the desktop app; an intern's link opens a page on Keystone's Firebase | Accepted |
+| [0072](0072-a-role-for-each-departments-interns.md) | A role for each department's interns, which opens only its screens; the CEO gives it in User Accounts, and the systems on the shared sign-in read it | Accepted |
 
 Template:
 

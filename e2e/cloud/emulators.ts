@@ -49,11 +49,14 @@ export interface Account {
   uid: string;
 }
 
+/** A member's role: the CEO, staff, or one Keystone names besides (apps/keystone/src/roles.ts, docs/adr/0072). */
+export type Role = 'owner' | 'staff' | 'accounting-intern' | 'hr-intern' | 'marketing-intern' | 'it-intern';
+
 /**
  * A throwaway account in the Auth emulator, with a made-up address and password. With a role, the CEO has also made
  * it a member (keystone/apg/members/<uid>, as docs/FIREBASE.md › Members describes) under `name`; without one, it is not.
  */
-export async function makeAccount(role?: 'owner' | 'staff', name = role === 'owner' ? 'Owner' : 'Staff'): Promise<Account> {
+export async function makeAccount(role?: Role, name = role === 'owner' ? 'Owner' : 'Staff'): Promise<Account> {
   const email = `${role ?? 'outsider'}-${randomUUID().slice(0, 8)}@keystone.test`;
   const password = randomUUID();
 
@@ -72,7 +75,7 @@ export async function makeAccount(role?: 'owner' | 'staff', name = role === 'own
 }
 
 /** Makes an account a member with this role and name, or changes them, as the CEO would in the Firebase console. */
-export async function setMember(uid: string, role: 'owner' | 'staff', name: string) {
+export async function setMember(uid: string, role: Role, name: string) {
   await call(`${DATABASE}/documents/keystone/apg/members/${uid}`, {
     method: 'PATCH',
     headers: { ...ADMIN, 'Content-Type': 'application/json' },

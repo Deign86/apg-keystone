@@ -76,7 +76,7 @@ function RailFoot() {
       <InstallNotice />
       <p className="m-0 flex items-center gap-1.5 font-semibold text-ink">
         <span aria-hidden="true" className={cn('size-[7px] rounded-full', live ? 'bg-good' : 'bg-warn')} />
-        {who ? `${who.name} · ${roleLabel(who)}` : 'Administrator access'}
+        {who ? `${who.name} · ${roleLabel(who, registry.roles)}` : 'Administrator access'}
       </p>
       <p className="m-0">{who ? 'Saved in APG\'s records in the cloud' : kind === 'desktop' ? 'Saved on this computer' : 'Browser preview · saved in this browser'}</p>
       {!live && <p role="status" className="m-0 text-pretty text-warn">{LIVE_PAUSED}</p>}
@@ -95,13 +95,16 @@ function RailFoot() {
  */
 function useArrivals(): ReadonlySet<string> {
   const { registry, route, notify } = useKeystone();
-  const { store } = useRuntime();
+  const { store, untold } = useRuntime();
   const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set());
   // The screen open when something arrives, read then: it is not marked, the person is looking at it.
   const open = useRef(route);
   open.current = route;
 
-  useEffect(() => store.onArrival((entries) => {
+  useEffect(() => store.onArrival((arrived) => {
+    // What was saved on a screen the member's role does not open is not told to them (docs/adr/0072).
+    const entries = untold.size ? arrived.filter((e) => !untold.has(e.mod)) : arrived;
+
     for (const sentence of arrivalNotices(entries, store.ctx.who)) notify(sentence, 'info');
 
     const touched = registry.modules
@@ -109,7 +112,7 @@ function useArrivals(): ReadonlySet<string> {
       .map((m) => m.id);
 
     if (touched.length) setFresh((f) => new Set([...f, ...touched]));
-  }), [store, registry, notify]);
+  }), [store, registry, untold, notify]);
 
   // Opening a marked screen is seeing what arrived on it.
   useEffect(() => {

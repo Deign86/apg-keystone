@@ -157,7 +157,7 @@ const LINE = 'How Keystone shows you to everyone: in the rail, on what you prepa
 
 /** Whoever is signed in changing the name Keystone shows for them. */
 function YourProfile({ accounts, who }: { accounts: Accounts; who: Member }) {
-  const { run, ctx } = useKeystone();
+  const { run, ctx, registry } = useKeystone();
   const app = useModuleApp();
   const [name, setName] = useState(who.name);
   const [error, setError] = useState<Refusal | null>(null);
@@ -193,7 +193,7 @@ function YourProfile({ accounts, who }: { accounts: Accounts; who: Member }) {
               <TextInput capitalize autoComplete="name" value={name} onChange={setName} />
             </Field>
           </FieldMarks>
-          <p className="m-0 text-[13px] text-ink-2">Role: <span className="font-semibold text-ink">{roleLabel(who)}</span>. Only the CEO changes roles.</p>
+          <p className="m-0 text-[13px] text-ink-2">Role: <span className="font-semibold text-ink">{roleLabel(who, registry.roles)}</span>. Only the CEO changes roles.</p>
           <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
             {error
               ? <p id={said} role="alert" className="m-0 mr-auto max-w-[36ch] text-xs text-pretty text-bad">{error.error}</p>

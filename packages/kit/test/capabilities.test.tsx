@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { emptyState, SERVICES, type Accounts, type Member } from '@keystone/core';
 import { KeystoneProvider, useDraft, useKeystone, useModuleApp } from '../src/context';
 import type { Platform } from '../src/platform';
-import type { ModuleApp } from '../src/registry';
+import type { ModuleApp, ModuleDef, Registry } from '../src/registry';
 import { buildRegistry } from '../src/registry';
 import { KeystoneStore } from '../src/store';
 import { memoryPlatform } from './fakes';
@@ -22,7 +22,7 @@ interface Seen {
 }
 
 /** A screen that keeps what `useKeystone` gave it and a draft, so a test can use both. */
-async function mount(platform: Platform) {
+async function mount(platform: Platform, registry: Registry = buildRegistry([], [])) {
   const store = await KeystoneStore.open(platform);
   const seen: Seen = {};
 
@@ -39,7 +39,7 @@ async function mount(platform: Platform) {
 
   const view = () => (
     <FeedbackProvider>
-      <KeystoneProvider store={store} registry={buildRegistry([], [])}><Probe /></KeystoneProvider>
+      <KeystoneProvider store={store} registry={registry}><Probe /></KeystoneProvider>
     </FeedbackProvider>
   );
 
@@ -121,5 +121,25 @@ describe('what a screen is given', () => {
     rename.mockRejectedValueOnce(new Error('Refused.'));
     await expect(service().rename('Nobody')).rejects.toThrow('Refused.');
     expect(signedIn.store.ctx.who?.name).toBe('Ana Reyes');
+  });
+
+  it('is given the services of a screen its member\'s role does not open, and not the screen (docs/adr/0072)', async () => {
+    const screenOf = (id: string, extra: Partial<ModuleDef> = {}): ModuleDef => ({ id, title: id, blurb: '', order: 0, Screen: () => null, ...extra });
+    const sizes = { canResize: () => false, resize: vi.fn(), move: vi.fn() };
+    const given = { field: 'plans', label: 'Plans', as: 'a planner', opens: 'Plans', asks: { give: () => '', take: () => '' } };
+
+    const registry = buildRegistry([
+      screenOf('home'), screenOf('company', { order: 1, provides: { [SERVICES.signatureSizes]: sizes } }),
+      screenOf('plans', { order: 2, grant: given, provides: { [SERVICES.accounts]: { list: async () => [], create: vi.fn(), remove: async () => {}, changePassword: async () => {}, rename: async () => {} } } }),
+    ], [], [{ id: 'desk-intern', label: 'Desk Intern', opens: ['home'] }]);
+
+    const bea = await mount({ ...memoryPlatform().platform, who: { uid: 'u1', name: 'Bea Lim', role: 'desk-intern' } }, registry);
+
+    // The role opens Home alone: Company Details is no screen of hers, and what it provides the others still reaches them.
+    expect(bea.seen.screen!.registry.modules.map((m) => m.id)).toEqual(['home']);
+    expect(bea.seen.app!.has('company')).toBe(false);
+    expect(bea.seen.app!.service(SERVICES.signatureSizes)).toBe(sizes);
+    // A screen the CEO gives one by one provides only to those given it, as before roles (docs/adr/0059).
+    expect(bea.seen.app!.service(SERVICES.accounts)).toBeUndefined();
   });
 });

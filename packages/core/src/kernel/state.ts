@@ -45,8 +45,11 @@ export interface PayoutAccount {
 export interface Member {
   uid: string;
   name: string;
-  /** An owner, shown as the CEO, adds members and decides requests for funds; staff do neither. */
-  role: 'owner' | 'staff';
+  /**
+   * `owner`, shown as the CEO, adds members and decides requests for funds; nobody else does either. `staff` opens
+   * every screen. Any other is a role this Keystone names (`MemberRole.id`, docs/adr/0072), which opens only its screens.
+   */
+  role: string;
   /**
    * The member's own bank account, kept on their member document, which only they and an owner change (docs/adr/0052).
    * Their requests for funds by transfer start with it. Absent until they save one on Profile.
@@ -71,10 +74,25 @@ export interface Member {
 export const signerOf = (ctx: Ctx): string | undefined => (ctx.who ? ctx.who.signatory || ctx.who.name : undefined);
 
 /**
- * What Keystone calls a member's role. The owner is the CEO; the role stays saved as `owner` in the cloud, where
- * firestore.rules and every member document read it.
+ * A role the CEO may give a member besides staff (docs/adr/0072): its name, and the screens it opens. The composition
+ * root lists them (`apps/keystone/src/roles.ts`), as it lists the screens; the kit shows a member with one only its
+ * screens. It hides screens; what an account may read in the cloud is still firestore.rules' to decide.
  */
-export const roleLabel = (m: Pick<Member, 'role'>) => (m.role === 'owner' ? 'CEO' : 'Staff');
+export interface MemberRole {
+  /** Saved as the member's `role`: lowercase letters and dashes, never `owner` or `staff`. Other APG systems read it. */
+  id: string;
+  /** As Keystone shows it: "HR Intern". */
+  label: string;
+  /** The screens it opens, by module id, or `all` for every screen. One that is not installed is skipped. */
+  opens: 'all' | readonly string[];
+}
+
+/**
+ * What Keystone calls a member's role. The owner is the CEO; the role stays saved as `owner` in the cloud, where
+ * firestore.rules and every member document read it. A role this Keystone names has its own label; any other is staff.
+ */
+export const roleLabel = (m: Pick<Member, 'role'>, roles: readonly MemberRole[] = []) =>
+  (m.role === 'owner' ? 'CEO' : roles.find((r) => r.id === m.role)?.label ?? 'Staff');
 
 /** What every rule needs from outside: the time, and who is signed in. Everything else is in the records. */
 export interface Ctx {
