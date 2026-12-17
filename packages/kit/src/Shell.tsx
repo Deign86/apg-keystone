@@ -47,7 +47,7 @@ function Brand({ onGo }: { onGo?: () => void }) {
 
   return (
     <button type="button" onClick={() => { if (registry.modules[0]) go(registry.modules[0].id); onGo?.(); }} className="flex min-w-0 items-center gap-2.5 rounded-control text-left">
-      <img src={keystoneMark} alt="" className="size-[38px] shrink-0 object-contain" />
+      <img src={keystoneMark} alt="" className="size-8 shrink-0 object-contain" />
       <span className="min-w-0">
         <span className="block font-display text-[11px] leading-tight font-bold text-ink">
           ALPHA PREMIER <span className="text-gold-bright">KEYSTONE</span>
