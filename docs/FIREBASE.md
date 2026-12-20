@@ -116,9 +116,11 @@ up Auth and Firestore, and deploy `firestore.rules`.
   here. Corrections are made on the kiosk: a document edited here by hand is overwritten when its row next changes.
 - **APG Intern Systems' records:** the interns' systems as a desktop app (Deign86/apg-onboarding-system) sign in with a
   member's own Keystone account and keep their records under `keystone/apg/isys_…`; APG Daily Progress's are
-  `isys_progress/head` and the parts of its text (docs/adr/0070), APG Onboard's and APG Certify's are `isys_onboard` and
-  `isys_certify` with their files under Storage `files/isys-…` (docs/adr/0071). Any member reads and saves them; Keystone
-  never does.
+  `isys_progress/head` and the parts of its text (docs/adr/0070), with each task also saved on its own under
+  `isys_progress_tasks` as it changes, stamped with the server's time and never deleted (docs/adr/0074); APG Onboard's
+  and APG Certify's are `isys_onboard` and `isys_certify` with their files under Storage `files/isys-…`
+  (docs/adr/0071). Any member reads and saves them; Keystone never does. Until the rule for `isys_progress_tasks` is
+  published, Daily Progress saves its records whole, as before.
 - **Interns' links:** the one thing anyone else reaches. An intern's link from the desktop app opens a page on the
   project's Firebase Hosting. The intern signs in there with the email address on their record, from a link Firebase
   emails them (Authentication › Sign-in method › Email/Password › **Email link** must be on). Then the page reads

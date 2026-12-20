@@ -79,10 +79,11 @@ Consequences**.
 | [0067](0067-the-school-report-and-the-turnover-keep-the-apps-words.md) | The weekly school report and the turnover document come in as tabs, their words the app's own, kept exactly | Accepted |
 | [0068](0068-a-paper-as-a-word-document.md) | A paper as a Word document: the kit writes .docx from blocks; the progress report, the school report and the turnover export Word | Accepted |
 | [0069](0069-the-interns-systems-are-a-connected-system.md) | The interns' systems (APG Onboard, APG Certify, APG Daily Progress) are a connected system, opened at an address the build names | Changed by 0070 |
-| [0070](0070-the-interns-systems-are-a-desktop-app-on-keystones-firebase.md) | The interns' systems are a desktop app on Keystone's Firebase, like the other connected apps | Accepted |
+| [0070](0070-the-interns-systems-are-a-desktop-app-on-keystones-firebase.md) | The interns' systems are a desktop app on Keystone's Firebase, like the other connected apps | Accepted; Daily Progress's saves changed by 0074 |
 | [0071](0071-onboard-and-certify-in-the-desktop-app-and-interns-links.md) | APG Onboard and APG Certify join the desktop app; an intern's link opens a page on Keystone's Firebase | Accepted |
 | [0072](0072-a-role-for-each-departments-interns.md) | A role for each department's interns, which opens only its screens; the CEO gives it in User Accounts, and the systems on the shared sign-in read it | Accepted |
 | [0073](0073-list-its-server-in-keystones-firebase-project.md) | List-It's server runs in Keystone's Firebase project, with its own database, bucket and service account, and takes each member's role from Keystone | Accepted |
+| [0074](0074-daily-progress-saves-each-task-on-its-own.md) | APG Intern Systems' Daily Progress saves each task on its own, stamped with the server's time and never deleted, so every computer shows the others' changes as they are made | Accepted |
 
 Template:
 

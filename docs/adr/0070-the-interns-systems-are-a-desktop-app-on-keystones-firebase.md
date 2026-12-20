@@ -1,6 +1,6 @@
 # 0070. The interns' systems are a desktop app on Keystone's Firebase, like the other connected apps
 
-Status: Accepted · Date: 2026-12-14 · Changes [0069](0069-the-interns-systems-are-a-connected-system.md)
+Status: Accepted · Date: 2026-12-14 · Changes [0069](0069-the-interns-systems-are-a-connected-system.md) · Changed by [0074](0074-daily-progress-saves-each-task-on-its-own.md): each Daily Progress task is also saved on its own, under `isys_progress_tasks`
 
 ## Context
 
