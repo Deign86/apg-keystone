@@ -1,6 +1,26 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { asMember, bytes, commitAs, deleteAsMember, emptyCloud, field, idToken, makeAccount, whole, words, type Account, type FirestoreValue } from './emulators';
+import {
+  asAnyone,
+  asMember,
+  bytes,
+  commitAs,
+  deleteAsMember,
+  emptyCloud,
+  field,
+  flag,
+  idToken,
+  list,
+  makeAccount,
+  savedAfterAs,
+  setAs,
+  time,
+  whole,
+  wholeField,
+  words,
+  type Account,
+  type FirestoreValue,
+} from './emulators';
 
 // APG Intern Systems (Deign86/apg-onboarding-system), the interns' systems as a desktop app (docs/adr/0070). Keystone
 // does not write its records: the app does, with the Firebase SDK, signed in as a Keystone member. Its Daily Progress
@@ -80,6 +100,108 @@ test('someone who is not a member reads and writes none of it', async () => {
   expect(await asMember(outsiderToken, '/isys_progress/v1p0')).toBe(403);
   expect(await commitAs(outsiderToken, [['/isys_progress/v2p0', part('{}')], ['/isys_progress/head', head(outsider, 2)]])).toBe(403);
   expect(await deleteAsMember(outsiderToken, '/isys_progress/v1p0')).toBe(403);
+});
+
+// Daily Progress also saves each task on its own, as it changes, under isys_progress_tasks (docs/adr/0074,
+// client/src/progress/services/liveFirestore.ts): every field of it, only the fields that changed merged into what is
+// there with the counts added, or that it was removed. Each save is stamped with the time the server took it, which
+// every computer orders saves by and listens from, and with the member who saved it. Nothing removes one.
+
+const TASK = '/isys_progress_tasks/task-1';
+
+/** A task as the app saves it whole, by `by`; its `at` is left to the server (setAs). */
+const task = (by: Account, name: string, over: Record<string, FirestoreValue> = {}) => ({
+  id: words('task-1'),
+  year: whole(2026),
+  month: whole(12),
+  day: whole(18),
+  date: words('2026-12-18'),
+  assignedPerson: words('Juan Dela Cruz'),
+  employeeNo: words('APG-2026-001'),
+  task: words('Listing checks'),
+  time: words('9:00 AM - 12:00 PM'),
+  inquiriesCount: whole(3),
+  listingsCount: whole(12),
+  status: words('In progress'),
+  details: list([words('Checked the new listings')]),
+  by: words(name),
+  uid: words(by.uid),
+  ...over,
+});
+
+test('a member saves a task with the server\'s time, another member changes one field of it, and each hears of the other\'s save', async () => {
+  const hr = await makeAccount('staff', 'Ana Cruz');
+  const other = await makeAccount('staff', 'Ben Santos');
+  const hrToken = await idToken(hr);
+  const otherToken = await idToken(other);
+  const before = new Date(Date.now() - 60_000);
+
+  expect(await setAs(hrToken, TASK, task(hr, 'Ana Cruz'))).toBe(200);
+  // The other computer, listening for the tasks saved after a time, hears of it.
+  expect(await savedAfterAs(otherToken, 'isys_progress_tasks', before)).toEqual({ status: 200, ids: ['task-1'] });
+  expect(await savedAfterAs(otherToken, 'isys_progress_tasks', new Date(Date.now() + 3_600_000))).toEqual({ status: 200, ids: [] });
+
+  // It changes the status and adds two listings, as itself; the fields it did not send stay.
+  const change = { id: words('task-1'), status: words('Completed'), by: words('Ben Santos'), uid: words(other.uid) };
+  expect(await setAs(otherToken, TASK, change, { merge: true, counts: { listingsCount: 2 } })).toBe(200);
+  expect(await field('isys_progress_tasks', 'task-1', 'status')).toBe('Completed');
+  expect(await field('isys_progress_tasks', 'task-1', 'task')).toBe('Listing checks');
+  expect(await wholeField('isys_progress_tasks', 'task-1', 'listingsCount')).toBe(14);
+  expect(await field('isys_progress_tasks', 'task-1', 'by')).toBe('Ben Santos');
+  expect(await field('isys_progress_tasks', 'task-1', 'uid')).toBe(other.uid);
+  expect(await savedAfterAs(hrToken, 'isys_progress_tasks', before)).toEqual({ status: 200, ids: ['task-1'] });
+
+  // A removed task is saved as removed, never deleted.
+  expect(await setAs(hrToken, TASK, { id: words('task-1'), removed: flag(true), by: words('Ana Cruz'), uid: words(hr.uid) })).toBe(200);
+  expect(await field('isys_progress_tasks', 'task-1', 'by')).toBe('Ana Cruz');
+});
+
+test('a task saved with the computer\'s time, another member\'s account, a field the app does not write or removed: false is refused, and none is deleted', async () => {
+  const hr = await makeAccount('staff', 'Ana Cruz');
+  const other = await makeAccount('staff', 'Ben Santos');
+  const owner = await makeAccount('owner', 'Mark Reyes');
+  const hrToken = await idToken(hr);
+  const ownerToken = await idToken(owner);
+
+  // A time the computer gives, even its own now, is not the time the server took the save.
+  expect(await setAs(hrToken, TASK, task(hr, 'Ana Cruz', { at: time(new Date()) }))).toBe(403);
+  expect(await setAs(hrToken, TASK, task(other, 'Ben Santos'))).toBe(403);
+  expect(await setAs(hrToken, TASK, task(hr, 'Ana Cruz', { note: words('x') }))).toBe(403);
+  expect(await setAs(hrToken, TASK, task(hr, 'Ana Cruz', { removed: flag(false) }))).toBe(403);
+  // A save that says neither which task nor who saved it.
+  expect(await setAs(hrToken, TASK, task(hr, 'Ana Cruz', { id: words('') }))).toBe(403);
+  expect(await setAs(hrToken, TASK, { id: words('task-1'), status: words('Completed'), uid: words(hr.uid) }, { merge: true })).toBe(403);
+  expect(await field('isys_progress_tasks', 'task-1', 'id')).toBeNull();
+
+  expect(await setAs(hrToken, TASK, task(hr, 'Ana Cruz'))).toBe(200);
+  // Changing one field of it in another member's name, or with the computer's time.
+  expect(await setAs(hrToken, TASK, { id: words('task-1'), status: words('Blocked'), by: words('Ben Santos'), uid: words(other.uid) }, { merge: true })).toBe(403);
+  expect(await setAs(hrToken, TASK, { id: words('task-1'), status: words('Blocked'), at: time(new Date()), by: words('Ana Cruz'), uid: words(hr.uid) }, { merge: true })).toBe(403);
+
+  expect(await deleteAsMember(hrToken, TASK)).toBe(403);
+  expect(await deleteAsMember(ownerToken, TASK)).toBe(403);
+  expect(await field('isys_progress_tasks', 'task-1', 'status')).toBe('In progress');
+});
+
+test('someone who is not a member, or not signed in, reads and saves no task', async () => {
+  const hr = await makeAccount('staff', 'Ana Cruz');
+  const outsider = await makeAccount();
+  const hrToken = await idToken(hr);
+  const outsiderToken = await idToken(outsider);
+  const before = new Date(Date.now() - 60_000);
+
+  expect(await setAs(hrToken, TASK, task(hr, 'Ana Cruz'))).toBe(200);
+
+  expect(await asAnyone(TASK, undefined, outsiderToken)).toBe(403);
+  expect(await asAnyone(TASK)).toBe(403);
+  expect((await savedAfterAs(outsiderToken, 'isys_progress_tasks', before)).status).toBe(403);
+  expect((await savedAfterAs(undefined, 'isys_progress_tasks', before)).status).toBe(403);
+
+  expect(await setAs(outsiderToken, TASK, task(outsider, 'Someone'))).toBe(403);
+  expect(await setAs(undefined, '/isys_progress_tasks/task-2', task(hr, 'Ana Cruz', { id: words('task-2') }))).toBe(403);
+  expect(await setAs(outsiderToken, TASK, { id: words('task-1'), status: words('Blocked'), by: words('Someone'), uid: words(outsider.uid) }, { merge: true })).toBe(403);
+  expect(await deleteAsMember(outsiderToken, TASK)).toBe(403);
+  expect(await field('isys_progress_tasks', 'task-1', 'status')).toBe('In progress');
 });
 
 // APG Onboard and APG Certify in the same app keep each one's SQLite file the same way, under isys_onboard and

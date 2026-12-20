@@ -95,7 +95,7 @@ export async function setDevice(uid: string, name: string) {
 /** A document as the Firestore REST API gives it: its full path, and its string fields. */
 interface FirestoreDocument {
   name: string;
-  fields?: Record<string, { stringValue?: string }>;
+  fields?: Record<string, { stringValue?: string; integerValue?: string; booleanValue?: boolean }>;
 }
 
 /** A document under keystone/apg, or null while it does not exist. */
@@ -134,6 +134,13 @@ export async function record(collection: string, id: string): Promise<JsonObject
 /** A string field beside a document's body (a request's `status` or `uid`, which firestore.rules check), or null. */
 export async function field(collection: string, id: string, name: string): Promise<string | null> {
   return (await readDocument(`/${collection}/${id}`))?.fields?.[name]?.stringValue ?? null;
+}
+
+/** A whole-number field of a document (a Daily Progress task's `listingsCount`), or null while it is not set. */
+export async function wholeField(collection: string, id: string, name: string): Promise<number | null> {
+  const value = (await readDocument(`/${collection}/${id}`))?.fields?.[name]?.integerValue;
+
+  return value === undefined ? null : Number(value);
 }
 
 /** A yes-or-no field beside a document's body (a member's `attendanceAdmin`), or null while it is not set. */
@@ -346,6 +353,55 @@ export async function asAnyone(path: string, fields?: Record<string, FirestoreVa
   };
 
   return (await fetch(`${DATABASE}/documents:commit`, { method: 'POST', headers, body: JSON.stringify({ writes: [write] }) })).status;
+}
+
+/**
+ * What firestore.rules answer the Firebase SDK's set() of one document under keystone/apg, as APG Intern Systems saves
+ * a Daily Progress task (docs/adr/0074), signed in with `token` or not at all (200 allowed, 403 refused). Its `at` field
+ * is the time the request arrives, as serverTimestamp() sets it, unless `fields` gives an `at` of its own. With `merge`,
+ * only the fields given (and the counts) change and the others stay, as set(…, { merge: true }) does; each of `counts`
+ * is added to its field, as increment() does.
+ */
+export async function setAs(
+  token: string | undefined,
+  path: string,
+  fields: Record<string, FirestoreValue>,
+  { merge = false, counts = {} }: { merge?: boolean; counts?: Record<string, number> } = {},
+): Promise<number> {
+  const root = `projects/${PROJECT}/databases/(default)/documents/keystone/apg`;
+  const headers = { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) };
+
+  const write = {
+    update: { name: `${root}${path}`, fields },
+    ...(merge && { updateMask: { fieldPaths: Object.keys(fields) } }),
+    updateTransforms: [
+      ...('at' in fields ? [] : [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }]),
+      ...Object.entries(counts).map(([fieldPath, by]) => ({ fieldPath, increment: whole(by) })),
+    ],
+  };
+
+  return (await fetch(`${DATABASE}/documents:commit`, { method: 'POST', headers, body: JSON.stringify({ writes: [write] }) })).status;
+}
+
+/**
+ * What firestore.rules answer a query for the documents of one collection under keystone/apg whose `at` is later than
+ * `after`, as APG Intern Systems listens for the Daily Progress tasks other computers save (docs/adr/0074), signed in
+ * with `token` or not at all: the HTTP status (200 allowed, 403 refused) and, when allowed, the ids it found, sorted.
+ */
+export async function savedAfterAs(token: string | undefined, collection: string, after: Date): Promise<{ status: number; ids: string[] }> {
+  const headers = { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) };
+
+  const structuredQuery = {
+    from: [{ collectionId: collection }],
+    where: { fieldFilter: { field: { fieldPath: 'at' }, op: 'GREATER_THAN', value: time(after) } },
+  };
+
+  const res = await fetch(`${DATABASE}/documents/keystone/apg:runQuery`, { method: 'POST', headers, body: JSON.stringify({ structuredQuery }) });
+
+  // SAFETY: a successful Firestore REST query answers with a list of rows of this shape; a refused one is not read.
+  const rows = res.ok ? ((await res.json()) as QueryRow[]) : [];
+
+  return { status: res.status, ids: rows.flatMap((row) => (row.document ? [row.document.name.slice(row.document.name.lastIndexOf('/') + 1)] : [])).sort() };
 }
 
 /** A request to the Auth emulator's REST API: its fields are text or yes/no. */

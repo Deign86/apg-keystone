@@ -19,10 +19,10 @@ Its shortcut on Home: APG Onboard's icon, named Intern Systems.
 
 ## Needs
 Nothing from Keystone at run time. The app signs in by itself, with a Keystone account; Keystone keeps no password for
-it. Its records are guarded by Keystone's `firestore.rules` (`isys_progress`, `isys_onboard`, `isys_certify`, and the
-interns' links under `isys_links`) and `storage.rules`, checked by `e2e/cloud/intern-systems.e2e.ts` and
-`e2e/cloud/intern-links.e2e.ts` (docs/adr/0070, 0071). Its repository and the installers of one real release are in
-`apps/keystone/src-tauri/src/connected-apps.json`.
+it. Its records are guarded by Keystone's `firestore.rules` (`isys_progress` and each Daily Progress task under
+`isys_progress_tasks`, `isys_onboard`, `isys_certify`, and the interns' links under `isys_links`) and `storage.rules`,
+checked by `e2e/cloud/intern-systems.e2e.ts` and `e2e/cloud/intern-links.e2e.ts` (docs/adr/0070, 0071, 0074). Its
+repository and the installers of one real release are in `apps/keystone/src-tauri/src/connected-apps.json`.
 
 ## Removing it
 Delete its line in `apps/keystone/src/connectors.ts`, its entry in `apps/keystone/package.json`, its entry in
