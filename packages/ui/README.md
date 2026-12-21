@@ -27,8 +27,10 @@ The APG design system: the look shared with the attendance tracker and the websi
   1px line, the shown one with a gold line under it, an optional muted note after each name; every panel stays
   mounted while hidden, so a register's page or a half-filled form is as it was on coming back; a change of tab made
   while the page is scrolled past them brings the tabs back into view; narrower than its tabs, the row scrolls sideways).
-- `src/overlays.tsx`: `FeedbackProvider`, `useNotify` (toasts), `useConfirm` (an alert dialog for anything
-  destructive), `AlertSheet` (an alert dialog its owner opens and closes, with its own buttons), `Sheet` (dialog).
+- `src/overlays.tsx`: `FeedbackProvider`, `useNotify` (toasts, at the bottom of the window, or at the top while the
+  bottom would cover the control a person is using or its form: `toastEdge`, docs/adr/0076, tested in
+  `test/toasts.test.tsx`), `useConfirm` (an alert dialog for anything destructive), `AlertSheet` (an alert dialog its
+  owner opens and closes, with its own buttons), `Sheet` (dialog).
 
 ## Rules
 

@@ -2,7 +2,7 @@ import { AlertDialog } from '@base-ui/react/alert-dialog';
 import { Dialog } from '@base-ui/react/dialog';
 import { Toast } from '@base-ui/react/toast';
 import { Search, X } from 'lucide-react';
-import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { Checkbox } from './fields';
 import { Button, cn } from './primitives';
 
@@ -298,21 +298,132 @@ export function useNotify() {
   );
 }
 
+/** The edge of the window the toasts show at. */
+export type ToastEdge = 'top' | 'bottom';
+
+/** A box on the screen, as `getBoundingClientRect` measures one. */
+export interface ScreenBox { top: number; right: number; bottom: number; left: number }
+
+/** Whether two boxes on the screen overlap. */
+const overlap = (a: ScreenBox, b: ScreenBox | null) => !!b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+/**
+ * Where the toasts go. They stay at their edge of the window (`edge`, where they take up `stack`) unless they would
+ * cover less of what a person is working on at the other edge, as far from it: the control in use (`control`) counts
+ * most, then the rest of what it is part of (`area`, its form or panel). A tie stays put. `height` is the window's.
+ */
+export function toastEdge(edge: ToastEdge, stack: ScreenBox, height: number, control: ScreenBox | null, area: ScreenBox | null): ToastEdge {
+  const gap = edge === 'bottom' ? height - stack.bottom : stack.top;
+  const size = stack.bottom - stack.top;
+  const other = edge === 'bottom' ? { ...stack, top: gap, bottom: gap + size } : { ...stack, top: height - gap - size, bottom: height - gap };
+  const covered = (at: ScreenBox) => (overlap(at, control) ? 2 : 0) + (overlap(at, area) ? 1 : 0);
+
+  return covered(other) < covered(stack) ? (edge === 'bottom' ? 'top' : 'bottom') : edge;
+}
+
+/** The control a press lands on. A press beside every control counts as being on what it landed on. */
+const CONTROL = 'a[href], button, input, select, textarea, summary, label, [contenteditable="true"], [tabindex], [role="button"], [role="checkbox"], [role="combobox"], [role="option"], [role="row"], [role="switch"], [role="tab"]';
+
+/** What a control is part of, whose other controls a person uses next: its form, or else the panel it is in. */
+const AREA = 'form, fieldset, section, [role="form"], [role="group"], [role="region"]';
+
+/** Dialogs, menus and lists open in front of the toasts (the z-index scale in styles.css): the toasts never cover them. */
+const IN_FRONT = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
+
+/** How a person moves to a control: a press (seen again as a click, once what it did is drawn), or the keyboard. */
+const MOVES = ['pointerdown', 'click', 'focusin'] as const;
+
+/**
+ * The edge the toasts show at (`toastEdge`), kept off what a person is working on: the control they last pressed or
+ * moved to, with its form or panel. Weighed again before a new toast is drawn, once what a press or a move to another
+ * control did is drawn, and as the page scrolls or the window changes size; back at the bottom once the toasts are gone.
+ */
+function useToastEdge(viewport: RefObject<HTMLDivElement | null>, count: number): ToastEdge {
+  const [edge, setEdge] = useState<ToastEdge>('bottom');
+  const using = useRef<Element | null>(null);
+
+  const place = useCallback(() => {
+    const stack = viewport.current;
+    const control = using.current;
+
+    if (!stack?.childElementCount || !control?.isConnected || control.closest(IN_FRONT)) return;
+    const at = stack.getBoundingClientRect();
+    // The edge the toasts are drawn at: a move not drawn yet has not changed what they cover.
+    const now = stack.dataset.edge === 'top' ? 'top' : 'bottom';
+    const next = toastEdge(now, at, window.innerHeight, control.getBoundingClientRect(), control.closest(AREA)?.getBoundingClientRect() ?? null);
+
+    if (next !== now) setEdge(next);
+  }, [viewport]);
+
+  useLayoutEffect(place, [count, place]);
+
+  useEffect(() => {
+    let frame = 0;
+
+    const soon = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(place);
+    };
+
+    const use = (e: Event) => {
+      if (!(e.target instanceof Element) || viewport.current?.contains(e.target)) return;
+      using.current = e.target.closest(CONTROL) ?? e.target;
+      soon();
+    };
+
+    const scroll = { capture: true, passive: true };
+
+    for (const type of MOVES) document.addEventListener(type, use, true);
+    document.addEventListener('scroll', soon, scroll);
+    window.addEventListener('resize', soon);
+
+    return () => {
+      cancelAnimationFrame(frame);
+
+      for (const type of MOVES) document.removeEventListener(type, use, true);
+      document.removeEventListener('scroll', soon, scroll);
+      window.removeEventListener('resize', soon);
+    };
+  }, [place, viewport]);
+
+  useEffect(() => {
+    if (!count) setEdge('bottom');
+  }, [count]);
+
+  return edge;
+}
+
 function Toasts() {
   const { toasts } = Toast.useToastManager();
+  const viewport = useRef<HTMLDivElement>(null);
+  const edge = useToastEdge(viewport, toasts.length);
+  const top = edge === 'top';
 
   return (
     <Toast.Portal>
-      {/* Centred under the screen: beside the rail from 768px, across the whole width on a phone, where it is a menu. */}
-      <Toast.Viewport className="fixed right-0 bottom-[max(20px,env(safe-area-inset-bottom))] left-0 z-50 mx-auto flex w-[min(520px,calc(100vw-32px))] flex-col items-center gap-2 outline-none md:left-[var(--size-rail)] md:w-[min(520px,calc(100vw-var(--size-rail)-32px))]">
-        {toasts.map((t) => (
+      {/*
+        Centred beside the rail from 768px, and across the whole width on a phone, where the rail is a menu. At the bottom
+        of the window, or at the top while the bottom would cover what a person is working on (useToastEdge). The newest
+        is the furthest from the edge, so the others stay where they are; one past the limit waits out of sight.
+      */}
+      <Toast.Viewport
+        ref={viewport}
+        data-edge={edge}
+        className={cn(
+          'fixed right-0 left-0 z-50 mx-auto flex w-[min(520px,calc(100vw-32px))] flex-col items-center gap-2 outline-none md:left-[var(--size-rail)] md:w-[min(520px,calc(100vw-var(--size-rail)-32px))]',
+          top ? 'top-[max(20px,env(safe-area-inset-top))]' : 'bottom-[max(20px,env(safe-area-inset-bottom))]',
+        )}
+      >
+        {(top ? [...toasts].reverse() : toasts).map((t) => (
           <Toast.Root
             key={t.id}
             toast={t}
+            swipeDirection={[top ? 'up' : 'down', 'right']}
             className={cn(
-              'flex w-full items-start gap-3 rounded-control px-4 py-2.5 text-[13px] font-semibold',
-              'shadow-[0_10px_30px_rgb(0_0_0/0.45)] transition-[opacity,transform] duration-200 ease-out', // taste-skill-ignore: toasts float
-              'data-[ending-style]:translate-y-2 data-[ending-style]:opacity-0 data-[starting-style]:translate-y-2 data-[starting-style]:opacity-0',
+              'flex w-full items-start gap-3 rounded-control px-4 py-2.5 text-[13px] font-semibold data-[limited]:hidden',
+              'shadow-[0_10px_30px_rgb(0_0_0/0.45)] transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none', // taste-skill-ignore: toasts float
+              'data-[ending-style]:opacity-0 data-[starting-style]:opacity-0',
+              top ? 'data-[ending-style]:-translate-y-2 data-[starting-style]:-translate-y-2' : 'data-[ending-style]:translate-y-2 data-[starting-style]:translate-y-2',
               t.type === 'error' ? 'border border-bad/60 bg-surface-2 text-bad' : t.type === 'info' ? 'border border-line-bright bg-surface-2 text-ink' : 'bg-gold-bright text-gold-ink',
             )}
           >

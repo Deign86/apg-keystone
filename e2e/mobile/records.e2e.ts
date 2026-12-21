@@ -1,6 +1,7 @@
 import { basename } from 'node:path';
 import { test, type Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { tappedOn } from '../support/messages';
 import { pickSignatory } from '../support/signatory';
 
 // Working the records on a phone and a tablet, as on the desktop: pickers and the options they open, dialogs that
@@ -76,6 +77,21 @@ test('times an employee in with a tap on today\'s board', async ({ app, screen }
   await screen.getByRole('button', 'Time in Juan Miguel P. Reyes').tap();
 
   await expect(screen.getByText(/^1 of 4 employees timed in today/)).toBeVisible();
+});
+
+test('keeps its messages off the form being filled in, so the next tap reaches its button', async ({ app, screen, browser }) => {
+  await app.open('/#timekeeping');
+  const holiday = screen.getByRole('form', 'Add a holiday');
+
+  // Each refusal is a message. Three would stack over Add holiday where a finger scrolls it to, at the foot of the screen.
+  await holiday.getByRole('button', 'Add holiday').tap();
+  await holiday.getByRole('button', 'Add holiday').tap();
+  await holiday.getByRole('button', 'Add holiday').tap();
+  await expect(holiday.getByRole('alert')).toHaveText('Enter the holiday\'s name.');
+  expect(await tappedOn(browser, 'Add holiday')).toBe('Add holiday');
+  await holiday.getByRole('textbox', 'Holiday').fill('Bonifacio Day');
+  await holiday.getByRole('button', 'Add holiday').tap();
+  await expect(screen.getByRole('table', 'Holidays').getByRole('row', /^Nov 2, 2026 Bonifacio Day Regular holiday/)).toBeVisible();
 });
 
 test('searches and filters the directory, and opens a record from its row in a dialog that fits the screen', async ({ app, screen, browser }) => {

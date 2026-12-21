@@ -58,6 +58,8 @@ And one more from screens that have little to show in a new Keystone:
   still named for screen readers. On a phone the same list and foot are in a drawer from the left.
 - **Surfaces:** the ground, then a card one tone up with a 1px `line` border and radius 8. Only real overlays (menus,
   dialogs, toasts) have a shadow.
+- **Toasts** never sit over what a person is working on. They show at the bottom of the window, centred beside the
+  rail, and move to the top while the bottom would cover the control in use or its form (docs/adr/0076).
 - **Type:** titles are Poppins 34 bold, body text 14. Anything read as a sentence or a label is 13: field labels,
   hints and errors, captions, notes, and small buttons. Only short sublines (a count, "Updates as you type") are 12,
   and the gold tracked capitals 11. That keeps under 45% of each screen's text below 13px, the inspector's line.
