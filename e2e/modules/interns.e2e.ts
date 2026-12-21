@@ -1,5 +1,6 @@
 import { test, type Browser, type WebApp } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { tappedOn } from '../support/messages';
 
 // Interns (packages/modules/interns, docs/adr/0056, 0057, 0064): HR's register of OJT interns. The sample records have none,
 // so a test that needs some puts these made-up ones where the browser keeps the records, beside the sample records,
@@ -182,15 +183,15 @@ test('opens a record: the physical copy of a paper, the hours and their pace, an
   await hours.getByRole('button', 'Update hours').tap();
   const form = hours.getByRole('form', 'Update hours');
 
-  // Saved with Enter, as from the keyboard: at 1280×720 the messages from the copies above stack over the form's
-  // buttons, and a tap there lands on one or the button by how long the steps before it took.
-  await expect(form.getByRole('button', 'Save hours')).toBeVisible();
+  // At 1280×720 the messages from the copies above would stack over the form's buttons at the bottom of the window:
+  // they move to the top, off the form being filled in, and a tap on Save hours reaches it.
+  expect(await tappedOn(browser, 'Save hours')).toBe('Save hours');
   await form.getByRole('textbox', 'Hours rendered').fill('1000');
-  await form.getByRole('textbox', 'Hours rendered').press('Enter');
+  await form.getByRole('button', 'Save hours').tap();
   await expect(form.getByRole('alert')).toBeVisible();
   await form.getByRole('textbox', 'Hours rendered').fill('40');
   await form.getByRole('textbox', 'Minutes').fill('30');
-  await form.getByRole('textbox', 'Minutes').press('Enter');
+  await form.getByRole('button', 'Save hours').tap();
   await expect(screen.getByRole('dialog', 'Gio Sy: 40h 30m as of Nov 2, 2026.')).toBeVisible();
   await expect(hours.getByRole('progressbar', 'Hours done')).toHaveAttribute('aria-valuenow', '8.3');
   await expect(record.getByRole('tab', /^OJT/)).toHaveText(/8.3%/);
