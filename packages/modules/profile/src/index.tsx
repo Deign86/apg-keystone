@@ -2,6 +2,7 @@ import { Button, Field, FieldMarks, FieldRow, Panel, ScreenHeader, SelectInput, 
 import { useId, useState, type FormEvent } from 'react';
 import { companyOf, fieldsOf, roleLabel, sentenceOf, SERVICES, signatureOf, signedNames, type Accounts, type Member, type PayoutAccount } from '@keystone/core';
 import { useKeystone, useModuleApp, type ModuleDef } from '@keystone/kit';
+import { UserRound } from 'lucide-react';
 import { bankChanged, checkBank, checkName, checkSignatory, MAX_NAME, nameChanged, NO_SIGN_IN, signatoryChanged, TAG, ID } from './rules';
 
 const NO_BANK: PayoutAccount = { bank: '', branch: '', name: '', number: '' };
@@ -185,7 +186,7 @@ function YourProfile({ accounts, who }: { accounts: Accounts; who: Member }) {
 
   return (
     <>
-      <ScreenHeader eyebrow="Settings" title="Profile" line={LINE} />
+      <ScreenHeader eyebrow="Your account" title="Profile" line={LINE} />
       <Panel className="max-w-xl">
         <form className="flex flex-col gap-3.5" aria-label="Your profile" onSubmit={(e) => void save(e)}>
           <FieldMarks refusal={error} describedBy={said}>
@@ -222,7 +223,7 @@ function Profile() {
 
   return (
     <>
-      <ScreenHeader eyebrow="Settings" title="Profile" line={LINE} />
+      <ScreenHeader eyebrow="Your account" title="Profile" line={LINE} />
       <Panel>
         <p className="m-0 max-w-[68ch] text-[13px] text-pretty text-ink-2">{NO_SIGN_IN}</p>
       </Panel>
@@ -234,8 +235,10 @@ export const profileModule: ModuleDef = {
   id: ID,
   title: 'Profile',
   blurb: 'Your name as Keystone shows it to everyone, the signature you sign with, and the bank account your requests for funds are paid into.',
-  // First under Settings, before User Accounts.
+  // Their own, so in the menu under their name at the foot of the rail, beside Sign out (docs/adr/0075).
   order: 88,
+  section: 'account',
+  icon: UserRound,
   logTags: { [TAG]: 'Profile' },
   Screen: Profile,
 };

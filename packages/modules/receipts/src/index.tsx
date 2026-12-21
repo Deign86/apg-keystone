@@ -2,6 +2,7 @@ import { Button, EarlierPicks, EmptyState, Field, FieldRow, Panel, Register, Scr
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { companyOf, count, peso, shortDate } from '@keystone/core';
 import { Fills, FormCard, LineEditor, printElement, SaveDraftButton, SavedDrafts, savePdf, SignatoryPicker, useDraft, useESigns, ESignChecks, useKeystone, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
+import { Receipt as ReceiptIcon } from 'lucide-react';
 import {
   earlierReceiptEntries, ID, newReceipt, PAY_MODES, receiptDraftBlank, receiptDraftFrom, receiptDraftOf, receiptDraftTitle, receiptOf, receiptsLine,
   receiptsNewestFirst, receiptsOf, receiptTotal, rememberedReceiptLines, removeReceipt, saveReceipt, TAG, withDate, withPayor, type Receipt, type ReceiptDraft,
@@ -185,6 +186,9 @@ export const receiptsModule: ModuleDef = {
   blurb: 'Acknowledge a payment received, by cash, bank transfer or check, on the company’s receipt form.',
   // After Statements of Account, with the other documents.
   order: 3.7,
+  section: 'finance',
+  icon: ReceiptIcon,
+  short: 'Receipts',
   onHome: true,
   stat: (s) => ['Issued', String(receiptsOf(s).length)],
   create: { label: 'New acknowledgement receipt', run: (app) => { app.setDraft(DRAFT, newReceipt(app.state, app.ctx)); app.go(ID); } },

@@ -3,7 +3,8 @@ import { LogOut } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRuntime } from './context';
 
-// Signing out of the records in the cloud (docs/adr/0012): a button in the rail, and on its own once Keystone has sat
+// Signing out of the records in the cloud (docs/adr/0012): in the rail's menu under the name of whoever is signed in
+// (docs/adr/0075), and on its own once Keystone has sat
 // unused for the session's idleMs, with a minute's warning first. Nothing shows without a sign-in.
 
 /** How long before signing out by itself Keystone says so, with a way to stay. */
@@ -33,7 +34,7 @@ function useSignOut() {
   }, [session, store]);
 }
 
-/** "Sign out" in the rail foot. */
+/** "Sign out" in the rail's menu under the name of whoever is signed in. */
 export function SignOutButton() {
   const { platform } = useRuntime();
   const signOut = useSignOut();
@@ -41,10 +42,10 @@ export function SignOutButton() {
   if (!platform.session) return null;
 
   return (
-    <Button size="sm" kind="quiet" className="mt-1.5 -ml-2.5" onClick={() => void signOut()}>
-      <LogOut size={13} aria-hidden="true" />
+    <button type="button" onClick={() => void signOut()} className="flex h-9 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-[13px] font-semibold text-ink hover:bg-surface-2">
+      <span aria-hidden="true" className="grid size-[22px] shrink-0 place-items-center"><LogOut size={16} strokeWidth={1.75} /></span>
       Sign out
-    </Button>
+    </button>
   );
 }
 

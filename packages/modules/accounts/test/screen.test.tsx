@@ -425,8 +425,9 @@ describe('User Accounts', () => {
     await open(desk, accounts, [tracker], roles);
     const rail = screen.getByRole('navigation', { name: 'Keystone' });
 
-    expect(within(rail).getAllByRole('button').map((b) => b.textContent).filter((t) => t && /User Accounts|Ledger|Vault/.test(t))).toEqual(['0Ledger', '1User Accounts']);
-    expect(within(rail).getByText('Bea Lim · Desk Intern')).toBeInTheDocument();
+    // In the rail's order, with the keys that open them.
+    expect(within(rail).getAllByRole('button').map((b) => b.title).filter((t) => /User Accounts|Ledger|Vault/.test(t))).toEqual(['Ledger (Ctrl+0)', 'User Accounts (Ctrl+1)']);
+    expect(within(rail).getByRole('button', { name: 'Bea Lim', description: /^Desk Intern · / })).toBeInTheDocument();
     expect(within(screen.getByRole('table', { name: 'User accounts' })).getByRole('row', { name: /^Bea Lim \(you\) bea\.lim@alphapremiergroup\.com Desk Intern$/ })).toBeInTheDocument();
     // They make no account and change no role.
     expect(screen.queryByRole('button', { name: 'Make account' })).toBeNull();

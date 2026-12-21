@@ -38,14 +38,13 @@ async function banksLog(screen: Screen) {
 
 test('is under Settings on the rail, after Data, and lists the accounts saved', async ({ app, screen }) => {
   await app.open('/');
-  const rail = screen.getByRole('navigation', 'Keystone').getByRole('list').getByRole('button');
-  const names = (await rail.allTextContents()).map((n) => n.replace(/^[\d\s]*/, ''));
+  const settings = screen.getByRole('navigation', 'Keystone').getByRole('group', 'Settings');
 
-  expect(names.slice(names.indexOf('Data'))).toEqual(['Data', 'Bank Accounts', 'Company Details']);
-  await rail.nth(names.indexOf('Bank Accounts')).tap();
+  await expect(settings.getByRole('listitem')).toHaveText(['User Accounts', 'Data', 'Bank Accounts', 'Company Details']);
+  await settings.getByRole('button', 'Bank Accounts').tap();
 
   await expect(screen.getByRole('heading', { name: 'Bank Accounts', level: 1 })).toBeVisible();
-  await expect(screen.getByText('Settings', { exact: true })).toBeVisible();
+  await expect(screen.getByRole('main').getByText('Settings', { exact: true })).toBeVisible();
   await expect(screen.getByText('1 account at BPI.')).toBeVisible();
   const accounts = screen.getByRole('table', 'Bank accounts');
 

@@ -8,6 +8,7 @@ import {
   type DirectoryRecord, type Period,
 } from '@keystone/core';
 import { ESignChecks, printElement, savePdf, SignatoryPicker, useDraft, useESigns, useKeystone, useModuleApp, type ModuleDef } from '@keystone/kit';
+import { Banknote } from 'lucide-react';
 import { setupSummary } from './pay';
 import { PAYROLL_ESIGNS, Payslip, PayrollSheet, type PayrollSigners } from './PayrollPapers';
 import {
@@ -304,6 +305,8 @@ export const payrollModule: ModuleDef = {
   title: 'Payroll',
   blurb: 'Each employee\'s own pay, the cut-off sheet and payslips, priced from Timekeeping.',
   order: 8,
+  section: 'people',
+  icon: Banknote,
   onHome: true,
   stat: payrollStat,
   figure: payrollFigure,

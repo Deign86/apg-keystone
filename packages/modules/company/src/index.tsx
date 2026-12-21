@@ -2,6 +2,7 @@ import { Button, Field, FieldRow, ScreenHeader, TextArea, TextInput, type Refusa
 import { useCallback, useState } from 'react';
 import { SERVICES } from '@keystone/core';
 import { FormCard, SignatoryPicker, useKeystone, type ModuleDef } from '@keystone/kit';
+import { Building } from 'lucide-react';
 import { SignaturesPanel } from './Signatures';
 import { canChange, COMPANY_LINE, companyDraftOf, saveCompany, signatureSizes, TAG, type CompanyDraft, ID } from './rules';
 
@@ -82,6 +83,8 @@ export const companyModule: ModuleDef = {
   blurb: 'What each new voucher, statement and ID starts from: signatories, payment instructions and terms.',
   // Last under Settings, after Bank Accounts.
   order: 92,
+  section: 'settings',
+  icon: Building,
   logTags: { [TAG]: 'Company Details' },
   provides: { [SERVICES.signatureSizes]: signatureSizes },
   Screen: CompanyDetailsScreen,

@@ -5,7 +5,7 @@ import { KeystoneProvider } from '../src/context';
 import type { AppUpdate, AppUpdater, Platform } from '../src/platform';
 import { buildRegistry } from '../src/registry';
 import { KeystoneStore } from '../src/store';
-import { CHECK_EVERY_MS, FIRST_CHECK_MS, UpdateNotice } from '../src/UpdateNotice';
+import { AppVersion, CHECK_EVERY_MS, FIRST_CHECK_MS, UpdateNotice } from '../src/UpdateNotice';
 import { memoryPlatform } from './fakes';
 
 /** Keystone running at 0.1.2, with whatever the release endpoint answers next. */
@@ -33,6 +33,7 @@ async function mount(answers: (AppUpdate | null | Error)[], platformOverrides: P
     <FeedbackProvider>
       <KeystoneProvider store={store} registry={registry}>
         <UpdateNotice />
+        <AppVersion />
       </KeystoneProvider>
     </FeedbackProvider>,
   );

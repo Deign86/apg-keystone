@@ -3,6 +3,7 @@ import { expect, type Screen } from 'e2e';
 import {
   asMember, deleteAsMember, documentIds, emptyCloud, expectHome, field, flagField, idToken, makeAccount, recordsInCloud, setMember, setMemberFieldAs, signIn,
 } from './emulators';
+import { expectSignedInAs, openAccountMenu } from '../support/rail';
 
 // The CEO making and removing accounts, and anyone changing their own password (docs/adr/0014–0016,
 // packages/modules/accounts) or, on Profile, their own name (docs/adr/0020, packages/modules/profile): from User Accounts, the CEO makes a staff account, and that person signs in with it on
@@ -67,7 +68,7 @@ test('the CEO makes a staff account, and that person signs in with it on another
   // Its log line reaches the cloud. Making it signed nobody else in here: reopened, Keystone is still the CEO's.
   await expect.poll(async () => (await documentIds('log')).length, { timeout: 10_000 }).toBe(logged + 1);
   await browser.reload();
-  await expect(screen.getByRole('navigation', 'Keystone').getByText('Mark Reyes · CEO')).toBeVisible({ timeout: 15_000 });
+  await expectSignedInAs(screen, 'Mark Reyes', 'CEO', { timeout: 15_000 });
 
   // The new member is in the cloud as staff.
   const uid = (await documentIds('members')).find((id) => id !== owner.uid && id !== hr.uid) ?? '';
@@ -91,7 +92,7 @@ test('the CEO makes a staff account, and that person signs in with it on another
   await expectHome(screen);
   const rail = screen.getByRole('navigation', 'Keystone');
 
-  await expect(rail.getByText('Liza Bautista · Staff')).toBeVisible();
+  await expectSignedInAs(screen, 'Liza Bautista', 'Staff');
 
   // Staff see who has an account, and make none.
   await rail.getByRole('button', /User Accounts$/).tap();
@@ -143,9 +144,9 @@ test('the CEO makes an HR Intern account, and that person opens only HR\'s scree
   await app.open('/');
   await signIn(screen, { ...liza, uid });
   await expectHome(screen);
-  const rail = screen.getByRole('navigation', 'Keystone');
-
-  await expect(rail.getByText('Liza Bautista · HR Intern')).toBeVisible();
+  await expectSignedInAs(screen, 'Liza Bautista', 'HR Intern');
+  // Profile, hers alone, is in the menu under her name.
+  await openAccountMenu(screen, 'Liza Bautista');
 
   for (const title of HR_OPENS) await expect(railEntry(screen, title)).toBeVisible();
 
@@ -209,7 +210,8 @@ test('the CEO changes a member\'s role, and their screens follow the next time t
   await app.open('/');
   await signIn(screen, ana);
   await expectHome(screen);
-  await expect(screen.getByRole('navigation', 'Keystone').getByText('Ana Cruz · Marketing Intern')).toBeVisible();
+  await expectSignedInAs(screen, 'Ana Cruz', 'Marketing Intern');
+  await openAccountMenu(screen, 'Ana Cruz');
 
   for (const title of ['Home', 'Directory', 'Profile', 'User Accounts']) await expect(railEntry(screen, title)).toBeVisible();
 
@@ -400,15 +402,16 @@ test('staff change their own password, checked against the current one, and sign
 
   await change(hr.password);
   await expect(screen.getByRole('dialog', 'Your password is changed. Sign in with the new one from now on.')).toBeVisible();
-  await expect(screen.getByRole('navigation', 'Keystone').getByText('Ana Cruz · Staff')).toBeVisible();
+  await expectSignedInAs(screen, 'Ana Cruz', 'Staff');
 
   // Signed out, the old password no longer opens Keystone and the new one does.
+  await openAccountMenu(screen, 'Ana Cruz');
   await screen.getByRole('navigation', 'Keystone').getByRole('button', 'Sign out').tap();
   await signIn(screen, hr);
   await expect(screen.getByRole('form', 'Sign in').getByText('That email and password do not match an account.')).toBeVisible();
   await signIn(screen, { ...hr, password: 'anas-new-password' });
   // Signing out kept the address, so Keystone reopens on User Accounts.
-  await expect(screen.getByRole('navigation', 'Keystone').getByText('Ana Cruz · Staff')).toBeVisible({ timeout: 15_000 });
+  await expectSignedInAs(screen, 'Ana Cruz', 'Staff', { timeout: 15_000 });
   await expect(screen.getByRole('heading', { name: 'User Accounts', level: 1 })).toBeVisible();
 });
 
@@ -440,7 +443,7 @@ test('staff change their own name on Profile, and every computer shows it', asyn
   await form.getByRole('button', 'Save name').tap();
 
   await expect(screen.getByRole('dialog', 'Keystone shows you as Ana Cruz-Reyes from now on.')).toBeVisible();
-  await expect(screen.getByRole('navigation', 'Keystone').getByText('Ana Cruz-Reyes · Staff')).toBeVisible();
+  await expectSignedInAs(screen, 'Ana Cruz-Reyes', 'Staff');
   expect(await field('members', hr.uid, 'name')).toBe('Ana Cruz-Reyes');
   expect(await field('members', hr.uid, 'role')).toBe('staff');
 

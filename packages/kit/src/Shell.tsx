@@ -1,13 +1,12 @@
-import { arrivalNotices, LIVE_PAUSED, roleLabel } from '@keystone/core';
-import { Button, KeyBadge, Sheet, cn } from '@keystone/ui';
+import { arrivalNotices } from '@keystone/core';
+import { Button, Drawer, Palette, Sheet, cn } from '@keystone/ui';
 import { Menu } from 'lucide-react';
-import keystoneMark from '@keystone/ui/keystone-mark.png';
-import { Component, useEffect, useRef, useState, useSyncExternalStore, type ErrorInfo, type ReactNode } from 'react';
+import { Component, useCallback, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
 import { useKeystone, useRuntime } from './context';
+import { RAIL_KEYS, railOf, readRailPrefs, writeRailPrefs, type RailLayout, type RailPrefs } from './rail-layout';
+import { Brand, COLUMN, GoToButton, LIST, modKey, Rail, RailFoot, RailList, shortcut, useHeldKeys } from './Rail';
 import type { ModuleDef } from './registry';
-import { InstallNotice } from './InstallNotice';
-import { IdleSignOut, SignOutButton } from './Session';
-import { UpdateNotice } from './UpdateNotice';
+import { IdleSignOut } from './Session';
 
 /** One module failing to render shows its own error; the rail and every other module keep working. */
 interface BoundaryState { error: Error | null }
@@ -37,56 +36,6 @@ class ModuleBoundary extends Component<{ module: ModuleDef; children: ReactNode 
       </div>
     );
   }
-}
-
-const shortcutKey = () => (navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+');
-
-/** The mark and the app's name, which go to the first screen. The company's address is on its papers, not here. */
-function Brand({ onGo }: { onGo?: () => void }) {
-  const { registry, go } = useKeystone();
-
-  return (
-    <button type="button" onClick={() => { if (registry.modules[0]) go(registry.modules[0].id); onGo?.(); }} className="flex min-w-0 items-center gap-2.5 rounded-control text-left">
-      <img src={keystoneMark} alt="" className="size-[38px] shrink-0 object-contain" />
-      <span className="min-w-0">
-        <span className="block font-display text-[11px] leading-tight font-bold text-ink">
-          ALPHA PREMIER <span className="text-gold-bright">KEYSTONE</span>
-        </span>
-      </span>
-    </button>
-  );
-}
-
-/** Who is using Keystone and where the records are kept, signing out, the save error if any, and the keys. */
-function RailFoot() {
-  const { registry, ctx, kind } = useKeystone();
-  const { store } = useRuntime();
-  // Read as the store changes them: a save fails, or the first save replaces damaged records, a moment after any render.
-  const saveError = useSyncExternalStore(store.subscribe, () => store.saveError);
-  const loadError = useSyncExternalStore(store.subscribe, () => store.loadError);
-  // Whether others' saves arrive as they are made, where the records are shared (docs/adr/0049).
-  const live = useSyncExternalStore(store.subscribe, () => store.live);
-  const mod = shortcutKey();
-  // As the rules see them: under a name changed since signing in, too.
-  const who = ctx.who;
-
-  return (
-    <div className="mt-auto text-[11.5px] leading-relaxed text-ink-2">
-      <UpdateNotice />
-      <InstallNotice />
-      <p className="m-0 flex items-center gap-1.5 font-semibold text-ink">
-        <span aria-hidden="true" className={cn('size-[7px] rounded-full', live ? 'bg-good' : 'bg-warn')} />
-        {who ? `${who.name} · ${roleLabel(who, registry.roles)}` : 'Administrator access'}
-      </p>
-      <p className="m-0">{who ? 'Saved in APG\'s records in the cloud' : kind === 'desktop' ? 'Saved on this computer' : 'Browser preview · saved in this browser'}</p>
-      {!live && <p role="status" className="m-0 text-pretty text-warn">{LIVE_PAUSED}</p>}
-      <SignOutButton />
-      {loadError && <p role="alert" className="m-0 text-pretty text-bad">{loadError}</p>}
-      {saveError && <p role="alert" className="m-0 text-bad">{saveError}</p>}
-      {/* A phone has no keyboard to press them on. */}
-      <p className="m-0 hidden text-[11px] text-ink-3 md:block">{mod}0 home · {mod}1–{mod}{Math.min(9, registry.modules.length - 1)} screens</p>
-    </div>
-  );
 }
 
 /**
@@ -129,60 +78,8 @@ function useArrivals(): ReadonlySet<string> {
   return fresh;
 }
 
-/**
- * The screens in rail order, with their shortcut badges, and a mark on those others changed since they were last open
- * (`fresh`). `onGo` runs after one is picked: the phone's menu closes.
- */
-function Screens({ fresh, onGo }: { fresh: ReadonlySet<string>; onGo?: () => void }) {
-  const { registry, route, go } = useKeystone();
-  const mod = shortcutKey();
-
-  return (
-    <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-      {registry.modules.map((m, i) => {
-        const active = route === m.id;
-        const changed = fresh.has(m.id);
-
-        return (
-          <li key={m.id}>
-            <button
-              type="button"
-              onClick={() => { go(m.id); onGo?.(); }}
-              aria-current={active ? 'page' : undefined}
-              aria-label={m.soon ? `${m.title}, coming soon` : changed ? `${m.title}, changed by someone else` : undefined}
-              title={i < 10 ? `${m.title} (${mod}${i})` : m.title}
-              className={cn(
-                'relative flex h-[38px] w-full items-center gap-2.5 rounded-control px-2.5 text-left text-[13px] font-semibold',
-                active ? 'text-gold-bright' : 'text-ink-2 hover:bg-surface hover:text-ink',
-              )}
-            >
-              <KeyBadge n={i} active={active} />
-              <span className="truncate">{m.title}</span>
-              {m.soon && <span aria-hidden="true" className="ml-auto shrink-0 rounded-pill border border-line px-1.5 text-[10px] leading-4 font-semibold text-ink-3">Soon</span>}
-              {changed && !m.soon && <span aria-hidden="true" className="ml-auto size-[7px] shrink-0 rounded-full bg-gold-bright" />}
-              {/* The one selection mark: a 1px gold line on the rail's edge. */}
-              <span aria-hidden="true" className={cn('absolute top-1.5 -right-3.5 bottom-1.5 w-px bg-gold transition-opacity duration-150', active ? 'opacity-100' : 'opacity-0')} />
-            </button>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-/** The rail, from 768px wide: the brand, the screens and the foot. */
-function Rail({ fresh }: { fresh: ReadonlySet<string> }) {
-  return (
-    <nav aria-label="Keystone" className="hidden h-dvh w-[var(--size-rail)] shrink-0 flex-col gap-6 border-r border-line bg-bg py-5 pr-3.5 pl-4 md:flex">
-      <Brand />
-      <Screens fresh={fresh} />
-      <RailFoot />
-    </nav>
-  );
-}
-
-/** Narrower than 768px (a phone): a bar with the brand, and the rail behind a menu button. */
-function TopBar({ fresh }: { fresh: ReadonlySet<string> }) {
+/** A phone, narrower than 768px: a bar with the brand, and the rail's list and foot in a drawer behind a menu button. */
+function TopBar({ layout, fresh, onGoTo }: { layout: RailLayout; fresh: ReadonlySet<string>; onGoTo: () => void }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
@@ -193,46 +90,156 @@ function TopBar({ fresh }: { fresh: ReadonlySet<string> }) {
         <Menu size={14} aria-hidden="true" />
         Menu
       </Button>
-      <Sheet open={open} onOpenChange={setOpen} title="Keystone">
-        <nav aria-label="Keystone" className="flex flex-col gap-5">
-          <Screens fresh={fresh} onGo={close} />
-          <RailFoot />
+      <Drawer open={open} onOpenChange={setOpen} title="Keystone" header={<Brand onGo={close} />}>
+        {/* Across the drawer's whole width, so a column that scrolls (on a phone on its side) cuts nothing off at its edge. */}
+        <nav aria-label="Keystone" className={cn('-mx-3 flex min-h-0 flex-1 flex-col gap-3 px-3', COLUMN)}>
+          <GoToButton onOpen={() => { close(); onGoTo(); }} />
+          {/* As in the rail: no scroll bar, and the list reaches the drawer's edge, where the selection mark is. */}
+          <div className={cn('-mr-3 -ml-1 pr-3.5 pl-1', LIST)}>
+            <RailList layout={layout} fresh={fresh} keys={false} onGo={close} />
+          </div>
+          <RailFoot layout={layout} keys={false} onGo={close} />
         </nav>
-      </Sheet>
+      </Drawer>
     </header>
   );
+}
+
+/** What the keys do, from the menu under the person's name or ⌘/Ctrl+/. */
+function ShortcutsSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const k = modKey();
+
+  const rows: [string, string][] = [
+    [`${k} K`, 'Go to a screen by typing part of its name'],
+    [`${k} 0–9`, 'Open the screen with that number in the rail'],
+    [`Hold ${k}`, 'Show each screen’s number in the rail'],
+    [`${k} B`, 'Narrow the rail to its icons, or open it again'],
+    [`${k} /`, 'These shortcuts'],
+  ];
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange} title="Keyboard shortcuts">
+      <table className="w-full border-collapse text-[13px]">
+        <caption className="sr-only">Keyboard shortcuts</caption>
+        <tbody>
+          {rows.map(([keys, does]) => (
+            <tr key={keys} className="border-t border-line first:border-t-0">
+              <th scope="row" className="w-24 py-2.5 pr-4 text-left align-top font-normal whitespace-nowrap">
+                <kbd className="rounded-pill border border-line bg-surface-2 px-1.5 font-body text-[12px] text-ink">{keys}</kbd>
+              </th>
+              <td className="py-2.5 text-ink-2">{does}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Sheet>
+  );
+}
+
+/** The rail as it was left on this computer: narrowed or not, which sections are folded. */
+function useRailPrefs() {
+  const [prefs, setPrefs] = useState<RailPrefs>(readRailPrefs);
+
+  const change = useCallback((next: (p: RailPrefs) => RailPrefs) => {
+    setPrefs((p) => {
+      const n = next(p);
+
+      writeRailPrefs(n);
+
+      return n;
+    });
+  }, []);
+
+  return {
+    ...prefs,
+    toggle: useCallback(() => change((p) => ({ ...p, collapsed: !p.collapsed })), [change]),
+    fold: useCallback((section: string) => change((p) => ({ ...p, folded: p.folded.includes(section) ? p.folded.filter((f) => f !== section) : [...p.folded, section] })), [change]),
+  };
 }
 
 export function Shell() {
   const { registry, route, go } = useKeystone();
   const active = registry.modules.find((m) => m.id === route) ?? registry.modules[0];
+  const layout = useMemo(() => railOf(registry.modules), [registry.modules]);
   const fresh = useArrivals();
+  const keys = useHeldKeys();
+  const prefs = useRailPrefs();
+  const { toggle } = prefs;
+  const [goingTo, setGoingTo] = useState(false);
+  const [shortcuts, setShortcuts] = useState(false);
 
-  // ⌘/Ctrl + number opens the module at that rail position.
+  // The keys: ⌘/Ctrl + a number opens the screen at that place in the rail, K goes to any screen by name, B narrows
+  // the rail, / lists them.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+      const key = e.key.toLowerCase();
       const n = Number(e.key);
 
-      if (!Number.isInteger(n) || !registry.modules[n]) return;
-      e.preventDefault();
-      go(registry.modules[n].id);
+      if (/^\d$/.test(e.key)) {
+        if (!layout.keyed[n]) return;
+        e.preventDefault();
+        go(layout.keyed[n].id);
+      } else if (key === 'k') {
+        e.preventDefault();
+        setGoingTo(true);
+      } else if (key === 'b') {
+        e.preventDefault();
+        toggle();
+      } else if (key === '/') {
+        e.preventDefault();
+        setShortcuts(true);
+      }
     };
 
     window.addEventListener('keydown', onKey);
 
     return () => window.removeEventListener('keydown', onKey);
-  }, [registry, go]);
+  }, [layout, go, toggle]);
 
   useEffect(() => {
     document.getElementById('main')?.scrollTo({ top: 0 });
   }, [route]);
 
+  // Narrowed, the rail is 72px wide, and whatever sits beside it (the toasts) follows.
+  useEffect(() => {
+    const root = document.documentElement;
+
+    if (prefs.collapsed) root.dataset.rail = 'narrow';
+    else delete root.dataset.rail;
+
+    return () => { delete root.dataset.rail; };
+  }, [prefs.collapsed]);
+
+  const choices = useMemo(() => [...layout.keyed, ...layout.account].map((m) => {
+    const n = layout.keyed.indexOf(m);
+    const Icon = m.icon;
+    const section = layout.groups.find((g) => g.modules.includes(m))?.title;
+
+    return {
+      id: m.id,
+      label: m.title,
+      also: [section, m.short, m.soon && 'coming soon'].filter(Boolean).join(' '),
+      hint: n >= 0 && n < RAIL_KEYS ? shortcut(String(n)) : undefined,
+      icon: Icon ? <Icon size={16} strokeWidth={1.75} aria-hidden="true" /> : undefined,
+    };
+  }), [layout]);
+
   return (
     // Installed on a phone or tablet, Keystone runs under the status bar and round the notch: it keeps clear of them.
     <div className="flex h-dvh flex-col overflow-hidden pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:flex-row">
-      <TopBar fresh={fresh} />
-      <Rail fresh={fresh} />
+      <TopBar layout={layout} fresh={fresh} onGoTo={() => setGoingTo(true)} />
+      <Rail
+        layout={layout}
+        fresh={fresh}
+        keys={keys}
+        collapsed={prefs.collapsed}
+        folded={prefs.folded}
+        onFold={prefs.fold}
+        onToggle={toggle}
+        onGoTo={() => setGoingTo(true)}
+        onShortcuts={() => setShortcuts(true)}
+      />
       <main id="main" className="min-w-0 flex-1 overflow-y-auto">
         {active ? (
           <div key={active.id} className="mx-auto max-w-[var(--size-content)] px-4 pt-5 pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:px-8 md:pt-7 motion-safe:animate-[fade-in_180ms_ease-out]">
@@ -244,6 +251,16 @@ export function Shell() {
           <p className="m-8 text-ink-2">No screens are installed. Add a module to apps/keystone/src/modules.ts.</p>
         )}
       </main>
+      <Palette
+        open={goingTo}
+        onOpenChange={setGoingTo}
+        title="Go to a screen"
+        placeholder="Type part of a screen’s name"
+        items={choices}
+        onPick={go}
+        empty="No screen has that name."
+      />
+      <ShortcutsSheet open={shortcuts} onOpenChange={setShortcuts} />
       <IdleSignOut />
     </div>
   );

@@ -1,6 +1,7 @@
 import { Button, EmptyState, Field, FieldRow, PAGE_SIZE, Panel, Register, ScreenHeader, StatusPill, Tabs, TextInput, useConfirm, type Column, type Refusal, type RowAction, type RowGroup } from '@keystone/ui';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { DASH, amountInWords, companyOf, count, peso, SERVICES, shortDate, sumCentavos, type Voucher } from '@keystone/core';
+import { FileCheck } from 'lucide-react';
 import {
   approvesOnSave, awaitingApproval, payeeFoldLabel, payeeKey, canMoveTo, caps, clearsOn, clearVoided, copyVoucher, deleteVoucher, deleteVouchers, draftNo, freesNumber, newVoucher, payeeOf, returnsForApproval, saveVoucher, setVoucherStatus, setVouchersStatus, voucherDraftBlank, voucherDraftFrom, voucherDraftOf, voucherDrafts, voucherDraftTitle,
   voucherFigure, voucherFinding, voucherLine, voucherLock, voucherOf, voucherRegister, VOID_KEPT_DAYS, VOUCHER_STATUSES, voucherTone, voucherTotal, voucherWaiting, type VoucherStatus, ID, TAG, refersTo, knownPayees, rememberedParticulars, withPayee,
@@ -294,6 +295,8 @@ export const vouchersModule: ModuleDef = {
   title: 'Check Vouchers',
   blurb: 'Prepare check vouchers, print each twice on one A4 sheet to cut in half, and route them for signatures.',
   order: 2,
+  section: 'finance',
+  icon: FileCheck,
   onHome: true,
   stat: (s) => ['Awaiting approval', String(awaitingApproval(s).length)],
   figure: voucherFigure,

@@ -2,7 +2,8 @@ import { KeyBadge, SectionLabel } from '@keystone/ui';
 import logo from '@keystone/ui/logo.png';
 import { useEffect, useState } from 'react';
 import { clockTime, greeting, weekdayLong } from '@keystone/core';
-import { ConnectorShortcut, useKeystone, type ModuleDef } from '@keystone/kit';
+import { ConnectorShortcut, RAIL_KEYS, railOf, useKeystone, type ModuleDef } from '@keystone/kit';
+import { House } from 'lucide-react';
 
 function useNow() {
   const [now, setNow] = useState(() => new Date());
@@ -19,8 +20,10 @@ function useNow() {
 function Home() {
   const { state, ctx, registry, go } = useKeystone();
   const now = useNow();
-  const tiles = registry.modules.filter((m) => m.onHome);
-  const index = (id: string) => registry.modules.findIndex((m) => m.id === id);
+  // In the rail's order, each with the number ⌘/Ctrl opens it by, as the rail shows them while it is held.
+  const { keyed, account } = railOf(registry.modules);
+  const tiles = [...keyed, ...account].filter((m) => m.onHome);
+  const keyOf = (m: ModuleDef) => keyed.indexOf(m);
 
   return (
     <div className="mx-auto max-w-[1120px]">
@@ -57,7 +60,7 @@ function Home() {
                       {m.title}
                       {m.soon && <span className="sr-only"> Coming soon</span>}
                     </span>
-                    <KeyBadge n={index(m.id)} />
+                    {keyOf(m) >= 0 && keyOf(m) < RAIL_KEYS && <KeyBadge n={keyOf(m)} />}
                   </span>
                   <span className="flex-1 text-[13px] text-ink-2">{m.blurb}</span>
                   {label && (
@@ -96,5 +99,6 @@ export const homeModule: ModuleDef = {
   title: 'Home',
   blurb: '',
   order: 0,
+  icon: House,
   Screen: Home,
 };

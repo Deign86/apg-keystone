@@ -110,6 +110,14 @@
 }
 
 /*
+  The rail narrowed to its icons (docs/adr/0075): the kit marks the page `data-rail="narrow"`, and the rail and whatever
+  sits beside it (the toasts) take its width.
+*/
+html[data-rail="narrow"] {
+  --size-rail: 72px;
+}
+
+/*
   A finger, not a mouse: the kit marks the page `data-touch` where the main pointer is coarse (a phone, a tablet). Every
   control is then at least 44px each way (WCAG 2.5.5), and a text field's text is 16px, the size below which iOS zooms
   into the page as the field is tapped. A min- size overrides a control's own height, so nothing else changes. A box to

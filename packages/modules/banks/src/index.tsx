@@ -2,6 +2,7 @@ import { Button, EmptyState, Field, FieldMarks, FieldRow, Panel, Register, Scree
 import { useId, useState } from 'react';
 import { changeEach, count, DASH, SERVICES, type BankAccount } from '@keystone/core';
 import { useKeystone, type ModuleDef } from '@keystone/kit';
+import { Landmark } from 'lucide-react';
 import {
   accountDraftOf, accountLabel, accountsOf, bankAccounts, banksLine, newAccountDraft, nextAccountId, removeAccount, saveAccount, TAG,
   type AccountDraft, ID,
@@ -113,6 +114,8 @@ export const banksModule: ModuleDef = {
   title: 'Bank Accounts',
   blurb: 'The company’s bank accounts, for checks and for where clients pay.',
   order: 91,
+  section: 'settings',
+  icon: Landmark,
   logTags: { [TAG]: 'Bank Accounts' },
   provides: { [SERVICES.bankAccounts]: bankAccounts },
   Screen: Banks,

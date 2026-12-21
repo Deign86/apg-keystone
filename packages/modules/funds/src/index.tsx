@@ -2,6 +2,7 @@ import { Button, EarlierPicks, EmptyState, Field, FieldRow, Panel, Register, Scr
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { changeEach, companyOf, count, peso, SERVICES, shortDate, signerOf, toCentavos, type TerminalState } from '@keystone/core';
 import { ESignChecks, Fills, FormCard, SignatoryPicker, useESigns, LineEditor, printElement, SaveDraftButton, SavedDrafts, savePdf, useDraft, useKeystone, useModuleApp, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
+import { HandCoins } from 'lucide-react';
 import {
   accountLabel, ASAP, decideRefusal, decideRequest, decides, deleteRefusal, earlierPurposes, rememberedExpenses, deleteRequest, deleteRequests, decisionLine, expensesOf, fileRequest, fundsFigure, fundsFinding,
   fundRequests, fundsLine, fundsWaiting, newRequest, paperReady, payeeName, payeeSuggestions, printRefusal, requestDocuments, requestDraftBlank, requestDraftFrom, requestDraftOf, requestDraftTitle, requestLock, requestOf, requestPreview, requestsNewestFirst,
@@ -388,6 +389,8 @@ export const fundsModule: ModuleDef = {
   blurb: 'List the expenses you need money for. The CEO decides; an approval drafts the fund transfer or check voucher.',
   // Right after Check Vouchers, which its approvals feed.
   order: 2.5,
+  section: 'finance',
+  icon: HandCoins,
   onHome: true,
   stat: (s) => ['Waiting for a decision', String(waitingRequests(s).length)],
   figure: fundsFigure,

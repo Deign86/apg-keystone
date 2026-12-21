@@ -2,6 +2,7 @@ import { EarlierPicks, Button, CellInput, Checkbox, EmptyState, Field, FieldRow,
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { companyOf, count, peso, shortDate } from '@keystone/core';
 import { Fills, FormCard, printElement, SaveDraftButton, SavedDrafts, savePdf, useDraft, useKeystone, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
+import { Building2 } from 'lucide-react';
 import {
   dueOnSigning, EWT_RATE, ID, monthlyRent, monthName, newSoa, pdcStart, pdcTotal, removeSoa, saveSoa, soaDraftBlank, soaDraftFrom, soaDraftOf, soaDraftTitle, soaLine, soaOf,
   statementsNewestFirst, statementsOf, TAG, VAT_RATE, withCheckNumber, type Soa, type SoaDetail, type SoaDraft, earlierSoaEntries, withSoaClient,
@@ -203,6 +204,8 @@ export const soaModule: ModuleDef = {
   title: 'Statements of Account',
   blurb: 'Work out a lease’s rent from the floor area and rate, the deposit, escalation and postdated checks.',
   order: 3.5,
+  section: 'finance',
+  icon: Building2,
   onHome: true,
   stat: (s) => ['Saved', String(statementsOf(s).length)],
   create: { label: 'New statement of account', run: (app) => { app.setDraft(DRAFT, newSoa(app.state, app.ctx)); app.go(ID); } },

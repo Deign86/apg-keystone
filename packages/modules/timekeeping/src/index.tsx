@@ -7,6 +7,7 @@ import {
   changeEach, DASH, count, halfMonthOf, halfMonthsTo, periodLabel, recordsOf, SERVICES, shortDate, today, weekdayLong, weekdayOf,
 } from '@keystone/core';
 import { useKeystone, useModuleApp, type ModuleDef } from '@keystone/kit';
+import { Clock } from 'lucide-react';
 import {
   clock12, dataOf, dayDraftOf, daysOf, duration, employeeAttendance, HOLIDAY_KINDS, inToday, missingTimeOuts, newHoliday,
   removeHoliday, saveDay, saveHoliday, TAG, tally, timeIn, timekeepingFigure, timekeepingFinding, timekeepingStat,
@@ -244,6 +245,8 @@ export const timekeepingModule: ModuleDef = {
   title: 'Timekeeping',
   blurb: 'Employees time in and out here; late, half days, holidays and the weekly grace are counted for payroll.',
   order: 7,
+  section: 'people',
+  icon: Clock,
   onHome: true,
   stat: timekeepingStat,
   figure: timekeepingFigure,

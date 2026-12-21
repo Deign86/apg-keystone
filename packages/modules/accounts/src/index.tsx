@@ -2,6 +2,7 @@ import { Button, EmptyState, Field, FieldMarks, Panel, Register, ScreenHeader, S
 import { CANNOT_KEEP_GRANT, DASH, fieldsOf, NO_SUCH_ROLE, roleLabel, sentenceOf, SERVICES, type Accounts, type MemberAccount, type MemberGrant } from '@keystone/core';
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { useKeystone, useModuleApp, type ModuleDef } from '@keystone/kit';
+import { Users } from 'lucide-react';
 import {
   accountMade, accountRemoved, accountsLine, checkAccount, checkRoleChange, grantAction, grantQuestion, grantRefusal, grantSet, grantTitle, hasGrant, checkPasswordChange, checkRemoval, CLOUD_ONLY, makesAccounts,
   membersInOrder, MIN_PASSWORD, newAccountDraft, newPasswordDraft, NO_SIGN_IN, passwordChanged, removalQuestion, removeRefusal, roleChanged, roleLine, roleOpens, roleOptions, roleRefusal, TAG, ID,
@@ -329,6 +330,8 @@ export const accountsModule: ModuleDef = {
   blurb: 'Who can open APG’s records, and the CEO making an account for each staff member.',
   // Under Settings after Profile, before Data and Bank Accounts.
   order: 89,
+  section: 'settings',
+  icon: Users,
   logTags: { [TAG]: 'User Accounts' },
   Screen: Accounts,
 };

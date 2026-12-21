@@ -84,6 +84,7 @@ Consequences**.
 | [0072](0072-a-role-for-each-departments-interns.md) | A role for each department's interns, which opens only its screens; the CEO gives it in User Accounts, and the systems on the shared sign-in read it | Accepted |
 | [0073](0073-list-its-server-in-keystones-firebase-project.md) | List-It's server runs in Keystone's Firebase project, with its own database, bucket and service account, and takes each member's role from Keystone | Accepted |
 | [0074](0074-daily-progress-saves-each-task-on-its-own.md) | APG Intern Systems' Daily Progress saves each task on its own, stamped with the server's time and never deleted, so every computer shows the others' changes as they are made | Accepted |
+| [0075](0075-the-rail-in-sections.md) | The rail in sections, each screen saying where it sits on its `ModuleDef`, with keys shown while Ctrl is held, Go to a screen, and the person's menu at its foot | Accepted |
 
 Template:
 

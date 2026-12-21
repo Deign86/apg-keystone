@@ -1,6 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { layoutProblems } from '../support/mobile';
+import { openAccountMenu } from '../support/rail';
 import { touchScreen } from '../support/touch';
 import { chooseNewPassword, emptyCloud, expectHome, makeAccount, recordsInCloud, resetCode, signIn } from './emulators';
 
@@ -38,8 +39,9 @@ test('on a phone: signs in, resets a forgotten password and signs out by touch, 
   await expectHome(screen);
   expect(await layoutProblems(browser)).toEqual([]);
 
-  // Signing out is in the Menu on a phone.
+  // Signing out is in the Menu on a phone, under their name.
   await screen.getByRole('button', 'Menu').tap();
+  await openAccountMenu(screen, 'Mark Reyes');
   await screen.getByRole('navigation', 'Keystone').getByRole('button', 'Sign out').tap();
   await expect(screen.getByRole('heading', { name: 'Sign in to Keystone', level: 1 })).toBeVisible({ timeout: 15_000 });
 });

@@ -2,6 +2,7 @@ import { Button, EmptyState, Field, Panel, ScreenHeader, TextInput, cn } from '@
 import { useState } from 'react';
 import { count, lastEntryDate } from '@keystone/core';
 import { useKeystone, Feed, type ModuleDef } from '@keystone/kit';
+import { History } from 'lucide-react';
 
 function Activity() {
   const { state, registry } = useKeystone();
@@ -54,6 +55,7 @@ export const activityModule: ModuleDef = {
   title: 'Activity Log',
   blurb: 'Every save, approval, and issuance across the terminal, kept as the audit trail.',
   order: 6,
+  icon: History,
   onHome: true,
   stat: (s) => ['Last entry', lastEntryDate(s)],
   Screen: Activity,
