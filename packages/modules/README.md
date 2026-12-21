@@ -5,23 +5,27 @@ modules is `apps/keystone/src/modules.ts`, the only place modules are named toge
 
 | Package | Rail | Owns | Contributes | Provides |
 |---|---|---|---|---|
-| `home/` | 0 | The kiosk-style front door | Nothing; it collects tiles, the finding and the connected systems' shortcuts | |
-| `overview/` | 1 | Summary for the CEO | stat (Waiting on you: the others' waiting items); it collects figures, waiting items, the finding and "New …" buttons | |
-| `vouchers/` | 2 | Check vouchers, their rules and the voucher document | figure, finding, waiting, create, stat, log tag `CV` | `vouchers.drafts` |
-| `funds/` | 3 | Requests for funds: filing, the CEO's decision, and the voucher an approval drafts | figure, finding, waiting, create, stat, log tag `RF`, its requests as cloud documents of their own | |
-| `billing/` | 4 | Billing statements, their rules (VAT, EWT, payments) and the statement document | figure (lead), finding, waiting, create, stat, log tag `BS`, overdue on open | `billing.statement-payments` |
-| `soa/` | 4, after Billing | Statements of account for leases: rent from area and rate, VAT, EWT, deposit, escalation, postdated checks | create, stat, log tag `SOA` | |
-| `id-maker/` | Not installed | Employee ID cards, their rules and the verification pattern | figure, finding, waiting, create, stat, log tag `ID`, expiry on open | |
-| `directory/` | 6 | The directory screen (the records themselves are shared kernel, in core) | figure, stat, log tag `DIR` | |
-| `activity/` | 7 | The audit trail | Nothing; its filters come from every module's `logTags` | |
-| `timekeeping/` | 8 | Employees' time-ins and time-outs, the weekly grace, holidays | figure, finding, stat, log tag `DTR` | `timekeeping.employee-attendance` |
-| `payroll/` | 9 | Each employee's pay setup, the cut-off, the payroll sheet and payslips | figure, finding, stat, log tag `PAY` | |
-| `interns/` | 10, after Payroll | HR's OJT interns by batch, their requirements and certificates, and the cleaning schedule | figure, finding, create, stat, log tag `INT` | |
-| `profile/` | Settings, first | The name of whoever is signed in, as Keystone shows it | log tag `PROF` | |
-| `accounts/` | Settings, after Profile | Who can open the records in the cloud, the CEO making and removing staff accounts, and what an installed connected system lets the CEO give a member | log tag `ACCT` | |
+| `home/` | Top, first | The kiosk-style front door | Nothing; it collects tiles, the finding and the connected systems' shortcuts | |
+| `overview/` | Top, after Home | Summary for the CEO | stat (Waiting on you: the others' waiting items); it collects figures, waiting items, the finding and "New …" buttons | |
+| `vouchers/` | Finance, first | Check vouchers, their rules and the voucher document | figure, finding, waiting, create, stat, log tag `CV` | `vouchers.drafts` |
+| `funds/` | Finance, after Check Vouchers | Requests for funds: filing, the CEO's decision, and the voucher an approval drafts | figure, finding, waiting, create, stat, log tag `RF`, its requests as cloud documents of their own | |
+| `billing/` | Finance, after Budget Proposals | Billing statements, their rules (VAT, EWT, payments) and the statement document | figure (lead), finding, waiting, create, stat, log tag `BS`, overdue on open | `billing.statement-payments` |
+| `soa/` | Finance, after Billing | Statements of account for leases: rent from area and rate, VAT, EWT, deposit, escalation, postdated checks | create, stat, log tag `SOA` | |
+| `id-maker/` | Not installed (People, once put back) | Employee ID cards, their rules and the verification pattern | figure, finding, waiting, create, stat, log tag `ID`, expiry on open | |
+| `directory/` | People, first | The directory screen (the records themselves are shared kernel, in core) | figure, stat, log tag `DIR` | |
+| `activity/` | Top, after Overview | The audit trail | Nothing; its filters come from every module's `logTags` | |
+| `timekeeping/` | People, after Directory | Employees' time-ins and time-outs, the weekly grace, holidays | figure, finding, stat, log tag `DTR` | `timekeeping.employee-attendance` |
+| `payroll/` | People, after Timekeeping | Each employee's pay setup, the cut-off, the payroll sheet and payslips | figure, finding, stat, log tag `PAY` | |
+| `interns/` | People, after Payroll | HR's OJT interns by batch, their requirements and certificates, and the cleaning schedule | figure, finding, create, stat, log tag `INT` | |
+| `profile/` | The menu under the name, beside Sign out | The name of whoever is signed in, as Keystone shows it | log tag `PROF` | |
+| `accounts/` | Settings, first | Who can open the records in the cloud, the CEO making and removing staff accounts, and what an installed connected system lets the CEO give a member | log tag `ACCT` | |
 | `data/` | Settings, after User Accounts | Backup and restore, and the parts left out | Nothing | |
 | `banks/` | Settings, after Data | The company's bank accounts | log tag `BANK` | `banks.bank-accounts` |
-| `company/` | last | Changing the company's details (the details themselves are kernel, in core: `state.company`) | finding, log tag `CO` | `company.signature-sizes` |
+| `company/` | Settings, last | Changing the company's details (the details themselves are kernel, in core: `state.company`) | finding, log tag `CO` | `company.signature-sizes` |
+
+A module says where it sits in the rail on its `ModuleDef` (docs/adr/0075): `section` (`finance`, `people`, `settings`,
+or `account` for the menu under the name of whoever uses Keystone; none puts it at the top), `order` within that, `icon`
+(a Lucide icon) and, where the title does not fit the rail, `short`. ⌘/Ctrl+0–9 open the first ten in the rail's order.
 
 `id-maker/` is not installed (docs/adr/0046): the Alpha Premier ID Maker desktop app, the `id-maker-app` connector on
 Home, makes the IDs. The folder stays, tests and all, so the screen can be put back by adding its line to
@@ -79,7 +83,7 @@ e2e/modules/payroll.e2e.ts   at the repo root: what a person does on the screen,
   "main": "src/index.tsx",
   "types": "src/index.tsx",
   "scripts": { "typecheck": "tsc --noEmit", "test": "vitest run" },
-  "dependencies": { "@keystone/core": "*", "@keystone/kit": "*", "@keystone/ui": "*", "react": "^18.3.1" }
+  "dependencies": { "@keystone/core": "*", "@keystone/kit": "*", "@keystone/ui": "*", "lucide-react": "^1.65.0", "react": "^18.3.1" }
 }
 ```
 
@@ -99,6 +103,7 @@ export default defineConfig({ test: partTest });
 // src/index.tsx
 import { Panel, ScreenHeader } from '@keystone/ui';
 import { useKeystone, type ModuleDef } from '@keystone/kit';
+import { Banknote } from 'lucide-react';
 
 function Payroll() {
   const { state } = useKeystone();
@@ -117,7 +122,10 @@ export const payrollModule: ModuleDef = {
   id: ID,
   title: 'Payroll',
   blurb: 'Cut-offs, payslips and the intern DTR.',
+  // Its place in the rail (docs/adr/0075): under People, by its order there, with its icon.
+  section: 'people',
   order: 7,
+  icon: Banknote,
   onHome: true,
   // stat, figure, finding, waiting, openWaiting, create, logTags: { PAY: 'Payroll' }, onOpen
   // provides: { [SERVICES.payrollRuns]: payrollRuns }

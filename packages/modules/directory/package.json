@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Directory: the screen for vendors, clients and employees (the data itself is the core\u2019s shared kernel).",
+  "description": "Directory: the screen for vendors, clients and employees (the data itself is the core’s shared kernel).",
   "main": "src/index.tsx",
   "types": "src/index.tsx",
   "scripts": {
@@ -14,6 +14,7 @@
     "@keystone/core": "*",
     "@keystone/kit": "*",
     "@keystone/ui": "*",
+    "lucide-react": "^1.65.0",
     "react": "^18.3.1"
   }
 }

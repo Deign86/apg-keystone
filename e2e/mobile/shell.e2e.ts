@@ -1,6 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { isPhone, openFromRail } from '../support/mobile';
+import { openAccountMenu } from '../support/rail';
 
 // The shell on a phone and a tablet (packages/kit): every screen from the rail, or from the Menu on a phone, the
 // install hint, and the shortcuts to the other APG apps, which run on a computer.
@@ -31,11 +32,13 @@ test('says how to put Keystone on the home screen: from the Share menu on an iPh
   if (await isPhone(browser)) await screen.getByRole('button', 'Menu').tap();
   const rail = screen.getByRole('navigation', 'Keystone');
 
-  await expect(rail.getByText('Browser preview · saved in this browser')).toBeVisible();
   // An Android tablet's Chrome offers its own dialog once the built app's worker is running; the dev server has none.
   await expect(rail.getByText('To open Keystone like an app, tap Share, then Add to Home Screen.')).toBeVisible({ visible: iphone });
-  // No keyboard to press the screens' shortcuts on: they are not shown on a phone.
-  await expect(rail.getByText('Ctrl+0 home · Ctrl+1–Ctrl+9 screens')).toBeVisible({ visible: !(await isPhone(browser)) });
+  // No keyboard to hold on a phone: the keys are not mentioned there, or in the menu under the name.
+  await expect(rail.getByText('Hold to show screen keys')).toBeVisible({ visible: !(await isPhone(browser)) });
+  await openAccountMenu(screen);
+  await expect(rail.getByText('Browser preview · saved in this browser')).toBeVisible();
+  await expect(rail.getByRole('button', 'Shortcuts')).toBeVisible({ visible: !(await isPhone(browser)) });
 });
 
 test('a connected desktop app opens its download page, to install it on a computer', async ({ app, screen, browser }) => {

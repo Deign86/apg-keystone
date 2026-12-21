@@ -1,7 +1,8 @@
 # Profile
 
 Whoever is signed in changing the name Keystone shows for them (docs/adr/0020): in the rail, as who prepared a voucher
-or asked for funds, and in the activity log. First under Settings on the rail, before User Accounts.
+or asked for funds, and in the activity log. In the menu under that name at the foot of the rail, beside Sign out
+(docs/adr/0075).
 
 ## Owns
 - `src/index.tsx`: the screen.

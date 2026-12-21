@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NO_SUCH_ROLE, NOT_YOUR_OWN_ROLE, ONLY_OWNER_CHANGES_ROLES, SERVICES, type Member } from '@keystone/core';
 import { App, buildRegistry, findService, KeystoneStore, providersFor, registryFor, type Platform } from '@keystone/kit';
@@ -110,8 +110,11 @@ describe.each(roles.map((r) => r.id))('signed in as %s', (role) => {
         const rail = within(screen.getByRole('navigation', { name: 'Keystone' }));
 
         expect(rail.getByRole('button', { current: 'page' })).toHaveTextContent(m.title);
+        // The menu under their name holds the screens of their own (Profile): open, the rail shows every screen.
+        const account = rail.getByRole('button', { name: 'Bea Lim', description: (d) => d.startsWith(`${roles.find((r) => r.id === role)?.label} · `) });
+
+        if (account.getAttribute('aria-expanded') === 'false') fireEvent.click(account);
         expect(rail.getAllByRole('button').filter((b) => b.title)).toHaveLength(seen.length);
-        expect(rail.getByText(`Bea Lim · ${roles.find((r) => r.id === role)?.label}`)).toBeInTheDocument();
         view.unmount();
       }
 

@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { openAccountMenu } from '../support/rail';
 
 // A release that is not a beta (e2e.stable.config.ts, docs/adr/0017): Home, with the connected systems, Check Vouchers,
 // Requests for Funds (docs/adr/0021), Billing Statements and the Directory its clients come from, Statements of
@@ -45,12 +46,18 @@ test('opens Requests for Funds, Billing Statements, Statements of Account, Ackno
   await app.open('/');
   const rail = screen.getByRole('navigation', 'Keystone');
 
-  for (const title of ['Requests for Funds', 'Billing Statements', 'Statements of Account', 'Acknowledgement Receipts', 'Directory', 'Interns', 'Daily Progress Report', 'Profile', 'User Accounts', 'Bank Accounts', 'Company Details']) {
+  for (const title of ['Requests for Funds', 'Billing Statements', 'Statements of Account', 'Acknowledgement Receipts', 'Directory', 'Interns', 'Daily Progress Report', 'User Accounts', 'Bank Accounts', 'Company Details']) {
     await rail.getByRole('button', new RegExp(`${title}$`)).tap();
 
     await expect(screen.getByRole('heading', { name: title, level: 1 })).toBeVisible();
     await expect(screen.getByRole('heading', { name: 'Coming soon', level: 2 })).toBeHidden();
   }
+
+  // Profile is in the menu under the name at the foot of the rail.
+  await openAccountMenu(screen);
+  await rail.getByRole('button', 'Profile').tap();
+  await expect(screen.getByRole('heading', { name: 'Profile', level: 1 })).toBeVisible();
+  await expect(screen.getByRole('heading', { name: 'Coming soon', level: 2 })).toBeHidden();
 });
 
 test('asks for funds, listing the expenses to be paid back by transfer', async ({ app, screen }) => {

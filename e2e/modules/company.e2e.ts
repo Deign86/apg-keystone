@@ -11,10 +11,10 @@ const ADDRESS = 'Suites 3104, Philippine Stock Exchange Centre, Tektite East Tow
 
 test('is last under Settings, and shows what documents start from', async ({ app, screen }) => {
   await app.open('/');
-  const rail = screen.getByRole('navigation', 'Keystone').getByRole('list').getByRole('button');
+  const settings = screen.getByRole('navigation', 'Keystone').getByRole('group', 'Settings').getByRole('button');
 
-  await expect(rail.last()).toHaveAccessibleName(/Company Details$/);
-  await rail.last().tap();
+  await expect(settings.last()).toHaveAccessibleName('Company Details');
+  await settings.last().tap();
 
   await expect(screen.getByRole('heading', { name: 'Company Details', level: 1 })).toBeVisible();
   await expect(screen.getByText('What each new voucher, statement and ID starts from. The company\'s name, address and contacts are built in.')).toBeVisible();

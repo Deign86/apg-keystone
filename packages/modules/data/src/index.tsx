@@ -1,6 +1,7 @@
 import { Button, Panel, ScreenHeader, SectionLabel, useConfirm } from '@keystone/ui';
 import { count, localDate, parseBackup } from '@keystone/core';
 import { useKeystone, type ModuleDef } from '@keystone/kit';
+import { Database } from 'lucide-react';
 
 function DataPanel() {
   const { state, files, backup, kind, notify } = useKeystone();
@@ -77,5 +78,7 @@ export const dataModule: ModuleDef = {
   title: 'Data',
   blurb: 'Back up or restore the data, and see any part that was left out.',
   order: 90,
+  section: 'settings',
+  icon: Database,
   Screen: Data,
 };

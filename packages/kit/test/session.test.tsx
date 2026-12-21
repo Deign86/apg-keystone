@@ -57,16 +57,19 @@ describe('signing out', () => {
     const { told } = await mount(false);
 
     await wait(60 * MINUTE);
+    fireEvent.click(screen.getByRole('button', { name: 'Administrator', expanded: false }));
     expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
     expect(warning()).toBeNull();
     expect(told.signOuts).toBe(0);
   });
 
-  it('signs out from the rail, writing the last save first', async () => {
+  it('signs out from the menu under the name in the rail, writing the last save first', async () => {
     vi.useFakeTimers();
     const { store, told } = await mount();
 
     act(() => store.commit({ ...store.state, ext: { ...store.state.ext, pending: { saved: false } } }));
+    expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Administrator', expanded: false }));
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
     await wait(0);
 

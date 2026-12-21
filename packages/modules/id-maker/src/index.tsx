@@ -1,6 +1,7 @@
 import { Button, EmptyState, Field, FieldRow, Panel, Register, ScreenHeader, SectionLabel, SelectInput, StatusPill, TextInput, type Column, type Refusal, type RowAction } from '@keystone/ui';
 import { useCallback, useRef, useState } from 'react';
 import { changeEach, companyOf, count, recordsOf, sentenceOf, shortDate, type IDRecord } from '@keystone/core';
+import { IdCard } from 'lucide-react';
 import { BLOOD_TYPES, ID_STATUSES, idDraftBlank, idDraftFrom, idDraftOf, idDraftTitle, idTone, idFigure, idFinding, idOf, idsNewestFirst, idWaiting, issueID, markExpired, newID, queuedForPrinting, setIDStatus, withEmployee, ID, TAG, refersTo } from './rules';
 import { Fills, SaveDraftButton, SavedDrafts, SignatoryPicker, useDraft, useKeystone, usePhoto, useSavedDrafts, type ModuleDef, printElement, savePdf, FormCard, Workspace } from '@keystone/kit';
 import { IDCardSheet } from './IDCard';
@@ -165,6 +166,8 @@ export const idMakerModule: ModuleDef = {
   title: 'ID Maker',
   blurb: 'Pick a person, add a photo, and print the card front and back.',
   order: 4,
+  section: 'people',
+  icon: IdCard,
   onHome: true,
   stat: (s) => ['Queued for printing', String(queuedForPrinting(s).length)],
   figure: idFigure,

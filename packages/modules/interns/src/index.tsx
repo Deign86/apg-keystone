@@ -5,6 +5,7 @@ import {
 import { useId, useMemo, useState } from 'react';
 import { count, DASH, isISODate, SERVICES } from '@keystone/core';
 import { useDraft, useKeystone, type ModuleDef } from '@keystone/kit';
+import { GraduationCap } from 'lucide-react';
 import { hoursMinutes, MAX_REVIEW_PLACES } from './onboard';
 import { InternRecord } from './record';
 import {
@@ -498,6 +499,8 @@ export const internsModule: ModuleDef = {
   blurb: 'Each batch of OJT interns: their requirements and scanned copies, hours, Google reviews, certificates, and the cleaning schedule.',
   // After Payroll, with the other people screens.
   order: 8.5,
+  section: 'people',
+  icon: GraduationCap,
   onHome: true,
   stat: (s) => ['On OJT', String(internsOf(s).filter(isActive).length)],
   figure: internsFigure,

@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import type { RailIcon, RailSection } from './rail-layout';
 import {
   CLOUD_LAYOUT, COLLECTIONS, DRAFT_DOCUMENTS, grantProblem, roleProblem, validateConnector, type Connector, type Ctx, type DocumentLayout, type Figure, type Finding, type Member, type MemberGrant, type MemberRole, type RecordDocuments, type Reference,
   type RecordType, type ServiceContracts, type ServiceName, type ServiceProviders, type TerminalState, type WaitingItem,
@@ -31,11 +32,21 @@ export interface ModuleDef {
   title: string;
   /** The line on its home-screen tile. */
   blurb: string;
-  /** Rail position; the rail numbers modules 0, 1, 2… in this order for ⌘/Ctrl+number. */
+  /** Its place within its section of the rail (`section`); the rail numbers screens 0–9 for ⌘/Ctrl+number in rail order. */
   order: number;
   Screen: ComponentType;
   /** Not open to everyone yet: marked "Soon" in the rail, its screen says so (`comingSoon`, docs/adr/0017). */
   soon?: boolean;
+  /**
+   * The rail's section it sits under (docs/adr/0075): `finance`, `people` or `settings`, each under its heading, in that
+   * order; with none, at the top, without a heading. `account` puts it in the menu under the name of whoever uses
+   * Keystone, beside Sign out, instead of the rail's list (Profile).
+   */
+  section?: RailSection;
+  /** Its picture in the rail, a Lucide icon: the rail draws it 16px, in the rail's colour. A plain square without one. */
+  icon?: RailIcon;
+  /** A shorter title for the rail where `title` does not fit its width ("Receipts"). Read aloud, the rail says `title`. */
+  short?: string;
 
   /** Show as a tile on Home. */
   onHome?: boolean;

@@ -5,6 +5,7 @@ import {
   type DirectoryDraft, type DirectoryRecord, type RecordType, type Figure, type TerminalState,
 } from '@keystone/core';
 import { useKeystone, type ModuleDef } from '@keystone/kit';
+import { BookUser } from 'lucide-react';
 
 function RecordForm({ draft, onDone }: { draft: DirectoryDraft; onDone: () => void }) {
   const { state, run, registry } = useKeystone();
@@ -207,6 +208,8 @@ export const directoryModule: ModuleDef = {
   title: 'Directory',
   blurb: 'One master list of vendors, clients, and employees shared by every system.',
   order: 5,
+  section: 'people',
+  icon: BookUser,
   onHome: true,
   stat: (s) => ['Records', String(s.dir.length)],
   figure: directoryFigure,

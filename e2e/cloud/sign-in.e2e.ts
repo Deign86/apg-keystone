@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { expectSignedInAs, openAccountMenu } from '../support/rail';
 import { chooseNewPassword, documentIds, emptyCloud, expectHome, keepRecordsHere, makeAccount, marker, recordsInCloud, resetCode, signIn } from './emulators';
 
 // Signing in to a cloud build (apps/keystone/src/Gate.tsx, platform/firestore.ts), and why Keystone may refuse to
@@ -72,10 +73,10 @@ test('signs out from the rail, and asks for the account again, also after a relo
   await signIn(screen, owner);
   await expectHome(screen);
 
-  const rail = screen.getByRole('navigation', 'Keystone');
-
-  await expect(rail.getByText('Owner · CEO')).toBeVisible();
-  await rail.getByRole('button', 'Sign out').tap();
+  // Sign out is in the menu under their name.
+  await expectSignedInAs(screen, 'Owner', 'CEO');
+  await openAccountMenu(screen, 'Owner');
+  await screen.getByRole('navigation', 'Keystone').getByRole('button', 'Sign out').tap();
 
   await expect(screen.getByRole('heading', { name: 'Sign in to Keystone', level: 1 })).toBeVisible();
   await expect(screen.getByRole('navigation', 'Keystone')).toBeHidden();

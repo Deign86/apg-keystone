@@ -1,6 +1,7 @@
 import { EarlierPicks, Button, Checkbox, EmptyState, Field, FieldRow, Panel, Register, ScreenHeader, SelectInput, StatusPill, Tabs, TextArea, TextInput, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { companyOf, count, nameOf, peso, shortDate, type Statement, SERVICES } from '@keystone/core';
+import { FileText } from 'lucide-react';
 import { billingFigure, billingFinding, billingWaiting, EWT_RATES, markOverdue, newStatement, outstanding, outstandingTotal, overdue, statementDraftBlank, statementDraftFrom, statementDraftTitle, paidInto, payInto, earlierStatementEntries, rememberedCharges, saveStatement, setStatementStatus, setStatementsStatus, STATEMENT_STATUSES, statementDraftOf, statementTone, statementOf, statementsNewestFirst, statementTotals, withClient, withStatementDate, statementPayments, type StatementDraft, type StatementStatus, ID, TAG, refersTo } from './rules';
 import { BankAccountPicker, ESignChecks, Fills, SaveDraftButton, SavedDrafts, SignatoryPicker, useDraft, useESigns, useSavedDrafts, useKeystone, useModuleApp, type ModuleApp, type ModuleDef, printElement, savePdf, FormCard, LineEditor, Workspace } from '@keystone/kit';
 import { STATEMENT_ESIGNS, StatementPaper } from './StatementPaper';
@@ -242,6 +243,8 @@ export const billingModule: ModuleDef = {
   title: 'Billing Statements',
   blurb: 'Issue statements of account, with VAT and withholding from each client’s setup.',
   order: 3,
+  section: 'finance',
+  icon: FileText,
   onHome: true,
   stat: (s) => ['Outstanding', peso(outstandingTotal(s))],
   figure: billingFigure,

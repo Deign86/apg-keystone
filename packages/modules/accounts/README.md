@@ -2,8 +2,8 @@
 
 Who can open APG's records in the cloud, the CEO making an account for each staff member (docs/adr/0014), giving it
 a role (docs/adr/0072) and removing it (docs/adr/0015), and anyone signed in changing their own password
-(docs/adr/0016). Under Settings on the
-rail, after Profile (where anyone signed in changes their own name) and before Data.
+(docs/adr/0016). First under Settings on the
+rail, before Data (docs/adr/0075). Anyone signed in changes their own name in Profile, in the menu under that name.
 
 ## Owns
 - `src/index.tsx`: the screen.

@@ -1,6 +1,7 @@
 import { Button, EmptyState, FigureStrip, Panel, ScreenHeader, SectionLabel, StatusPill } from '@keystone/ui';
 import { peso, topFinding, type Ctx, type TerminalState } from '@keystone/core';
 import { useKeystone, useModuleApp, Feed, type ModuleDef } from '@keystone/kit';
+import { LayoutDashboard } from 'lucide-react';
 
 /** Everything the installed modules say waits on someone, the most urgent first, each with the module that owns it. */
 const waitingOf = (mods: readonly ModuleDef[], state: TerminalState, ctx: Ctx) => mods
@@ -77,6 +78,7 @@ export const overviewModule: ModuleDef = {
   title: 'Overview',
   blurb: 'Summary figures for the CEO: what waits for approval, what is owed, what is due.',
   order: 1,
+  icon: LayoutDashboard,
   onHome: true,
   // Its tile counts what its own card lists: everything waiting on you, from whichever modules are installed.
   stat: (state, ctx, installed) => ['Waiting on you', String(waitingOf(installed, state, ctx).length)],

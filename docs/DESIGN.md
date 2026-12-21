@@ -49,6 +49,13 @@ And one more from screens that have little to show in a new Keystone:
 
 - **Colour:** gold goes on the one primary button of a screen, on document numbers, on the selected rail item and
   in status. Everything else is ink, grey or line.
+- **The rail** (docs/adr/0075): the brand, Go to a screen (⌘/Ctrl+K), then the screens in sections under gold-free
+  tracked capitals (Finance, People, Settings), each with a 16px Lucide icon at stroke 1.75 in a 22px slot and its
+  title in 13 semibold. A count of what waits on a screen is a small gold-tint capsule at the row's end. Holding ⌘/Ctrl
+  swaps the first ten icons for their key badges; nothing else shows the keys. A section folds under its heading. The
+  foot holds a notice when there is one, then the name of whoever uses Keystone with their role, which opens their
+  menu (Profile, the keys, where the records are kept, Sign out). ⌘/Ctrl+B narrows the rail to its icons (72px), each
+  still named for screen readers. On a phone the same list and foot are in a drawer from the left.
 - **Surfaces:** the ground, then a card one tone up with a 1px `line` border and radius 8. Only real overlays (menus,
   dialogs, toasts) have a shadow.
 - **Type:** titles are Poppins 34 bold, body text 14. Anything read as a sentence or a label is 13: field labels,

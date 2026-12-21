@@ -103,7 +103,7 @@ describe('what arrives from others', () => {
     expect(heard).toEqual(['CV-2026-0141 check 0001190 entered.']);
     expect(screen.queryByText(/^From Ana Cruz/)).toBeNull();
     expect(screen.queryByRole('button', { name: /Check Vouchers/ })).toBeNull();
-    expect(screen.getAllByText('Bea Lim · Desk Intern').length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Bea Lim', description: /^Desk Intern · / })).toBeInTheDocument();
   });
 
   it('does not mark the screen that is open', async () => {

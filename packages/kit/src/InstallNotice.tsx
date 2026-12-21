@@ -23,7 +23,7 @@ export function InstallNotice() {
   if (!installer || !way) return null;
 
   return (
-    <div className="mb-3 rounded-control border border-line p-2.5">
+    <div className="rounded-card border border-line p-2.5 text-[13px]">
       {way === 'prompt' ? (
         <>
           <p className="m-0 text-ink">Keystone can open like an app on this device.</p>

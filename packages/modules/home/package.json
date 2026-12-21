@@ -13,6 +13,7 @@
     "@keystone/core": "*",
     "@keystone/kit": "*",
     "@keystone/ui": "*",
+    "lucide-react": "^1.65.0",
     "react": "^18.3.1"
   }
 }

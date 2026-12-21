@@ -2,6 +2,7 @@ import { Button, EmptyState, Field, FieldRow, Panel, Register, ScreenHeader, Sel
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { companyOf, peso, SERVICES, shortDate, signerOf } from '@keystone/core';
 import { ESignChecks, Fills, FormCard, LineEditor, printElement, SaveDraftButton, SavedDrafts, savePdf, useDraft, useESigns, useKeystone, useModuleApp, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
+import { ChartPie } from 'lucide-react';
 import {
   askForFunds, askRefusal, deleteProposal, ID, newProposal, proposalDocuments, proposalDraftBlank, proposalDraftFrom, proposalDraftOf, proposalLock, proposalOf,
   proposalPreview, proposalsLine, proposalsOf, proposalStanding, proposalTotal, PROPOSER, rememberedBudget, saveProposal, TAG, type Proposal,
@@ -222,6 +223,8 @@ export const proposalsModule: ModuleDef = {
   blurb: 'Your own proposals for the CEO: the purpose, the plan and the budget, printed, and asked for through Requests for Funds.',
   // After Requests for Funds, which its budgets are asked through.
   order: 2.6,
+  section: 'finance',
+  icon: ChartPie,
   onHome: true,
   stat: (s, ctx) => ['Your proposals', String(proposalsOf(s, ctx).length)],
   create: { label: 'New budget proposal', run: (app) => { app.setDraft(DRAFT, newProposal(app.ctx)); app.setDraft<View>(VIEW, 'entry'); app.go(ID); } },

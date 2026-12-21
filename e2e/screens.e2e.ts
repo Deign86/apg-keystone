@@ -1,13 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { test, type Browser, type WebApp } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { openAccountMenu } from './support/rail';
 
 // The shell (packages/kit): the rail, keyboard shortcuts, the saved state, and a screen per installed part. Each
 // screen's own behaviour is tested in e2e/modules/ and e2e/connectors/.
 
-// Every screen on the rail opens in a real browser, shows its title and does not hit the
-// error panel. The rail button's name also carries its shortcut badge, hence the pattern.
+// Every screen on the rail opens in a real browser, shows its title and does not hit the error panel.
 const SCREENS = ['Overview', 'Check Vouchers', 'Requests for Funds', 'Budget Proposals', 'Billing Statements', 'Statements of Account', 'Acknowledgement Receipts', 'Directory', 'Activity Log', 'Timekeeping', 'Payroll', 'Interns', 'Data'];
+
+// The screens after Home in the rail's order (docs/adr/0075): Overview and the Activity Log at the top, then Finance,
+// then People. Ctrl and its place opens each of the first nine; the ones after them open from the rail.
+const KEYED = ['Overview', 'Activity Log', 'Check Vouchers', 'Requests for Funds', 'Budget Proposals', 'Billing Statements', 'Statements of Account', 'Acknowledgement Receipts', 'Directory'];
 
 test('opens on Home with the rail', async ({ app, screen }) => {
   await app.open('/');
@@ -21,7 +25,7 @@ test('every screen on the rail opens', async ({ app, screen }) => {
   const rail = screen.getByRole('navigation', 'Keystone');
 
   for (const title of SCREENS) {
-    await rail.getByRole('button', new RegExp(`${title}$`)).tap();
+    await rail.getByRole('button', title).tap();
 
     await expect(screen.getByRole('heading', { name: title, level: 1 })).toBeVisible();
     await expect(screen.getByText('This screen hit a problem')).toBeHidden();
@@ -57,14 +61,22 @@ test('the rail marks the screen that is open, and its brand goes home', async ({
   await expect(rail.getByRole('button', /Payroll$/)).not.toHaveAttribute('aria-current');
 });
 
-// The keys read Ctrl+ on Windows and Linux, where the suite runs; a Mac shows ⌘ instead.
-test('the foot of the rail says where the data is kept and which keys open the screens', async ({ app, screen }) => {
+// The keys read Ctrl on Windows and Linux, where the suite runs; a Mac shows ⌘ instead.
+test('the foot of the rail says who uses Keystone, and its menu where the data is kept and which keys do what', async ({ app, screen }) => {
   await app.open('/');
   const rail = screen.getByRole('navigation', 'Keystone');
 
-  await expect(rail.getByText('Administrator access')).toBeVisible();
+  await expect(rail.getByRole('button', 'Administrator')).toHaveAttribute('aria-expanded', 'false');
+  await expect(rail.getByText('In this browser')).toBeVisible();
+  await expect(rail.getByText('Hold to show screen keys')).toBeVisible();
+  await expect(rail.getByText('Browser preview · saved in this browser')).toBeHidden();
+
+  await openAccountMenu(screen);
   await expect(rail.getByText('Browser preview · saved in this browser')).toBeVisible();
-  await expect(rail.getByText('Ctrl+0 home · Ctrl+1–Ctrl+9 screens')).toBeVisible();
+  await rail.getByRole('button', 'Shortcuts').tap();
+  const keys = screen.getByRole('dialog', 'Keyboard shortcuts');
+
+  await expect(keys.getByRole('rowheader')).toHaveText(['Ctrl K', 'Ctrl 0–9', 'Hold Ctrl', 'Ctrl B', 'Ctrl /']);
 });
 
 // The screen lives in the address (#payroll), so a link or a bookmark opens it (packages/kit/src/context.tsx).
@@ -142,12 +154,10 @@ test('Try again brings a screen back once what broke it is gone', async ({ app, 
   await expect(screen.getByRole('region', 'Entries').getByRole('listitem')).toHaveCount(7);
 });
 
-// Only the first nine screens after Home have a key; the ones after them (Payroll, Data, Bank Accounts) open from the
-// rail. With Acknowledgement Receipts after Statements of Account (docs/adr/0054), Timekeeping is the ninth.
 test('Ctrl+1 to Ctrl+9 open the screens in rail order, and Ctrl+0 goes home', async ({ app, screen, browser }) => {
   await app.open('/');
 
-  for (const [index, title] of SCREENS.slice(0, 9).entries()) {
+  for (const [index, title] of KEYED.entries()) {
     await browser.keyboard.press(`Control+${index + 1}`);
 
     await expect(screen.getByRole('heading', { name: title, level: 1 })).toBeVisible();
@@ -155,6 +165,85 @@ test('Ctrl+1 to Ctrl+9 open the screens in rail order, and Ctrl+0 goes home', as
 
   await browser.keyboard.press('Control+0');
   await expect(screen.getByRole('heading', { name: 'Good morning', level: 1 })).toBeVisible();
+});
+
+test('holding Ctrl shows each screen\'s number in the rail, and letting go hides them', async ({ app, screen, browser }) => {
+  await app.open('/');
+  const rail = screen.getByRole('navigation', 'Keystone');
+  const vouchers = rail.getByRole('button', 'Check Vouchers');
+
+  // Its text, after the number while Ctrl is held, and before what waits on it.
+  await expect(vouchers).toHaveText(/^Check Vouchers/);
+  await browser.keyboard.down('Control');
+  await expect(vouchers).toHaveText(/^3 Check Vouchers/);
+  await expect(rail.getByRole('button', 'Home')).toHaveText(/^0 Home/);
+  await expect(rail.getByText('+ a number to open')).toBeVisible();
+
+  // A number with it opens the screen, and the numbers stay while it is held.
+  await browser.keyboard.press('4');
+  await expect(screen.getByRole('heading', { name: 'Requests for Funds', level: 1 })).toBeVisible();
+  await expect(vouchers).toHaveText(/^3 Check Vouchers/);
+
+  await browser.keyboard.up('Control');
+  await expect(vouchers).toHaveText(/^Check Vouchers/);
+  await expect(rail.getByText('Hold to show screen keys')).toBeVisible();
+});
+
+test('Ctrl+K goes to a screen by typing part of its name, or what it sits under', async ({ app, screen, browser }) => {
+  await app.open('/');
+
+  await browser.keyboard.press('Control+k');
+  const search = screen.getByRole('combobox', 'Go to a screen');
+
+  await expect(search).toBeFocused();
+  await search.fill('pay');
+  await expect(screen.getByRole('listbox', 'Go to a screen').getByRole('option')).toHaveText(['Payroll']);
+  await browser.keyboard.press('Enter');
+  await expect(screen.getByRole('heading', { name: 'Payroll', level: 1 })).toBeVisible();
+  await expect(search).toBeHidden();
+
+  // From the rail too, and by its section: Settings lists its four screens; Profile, in the menu, is found as well.
+  await screen.getByRole('navigation', 'Keystone').getByRole('button', /^Go to a screen/).tap();
+  await search.fill('settings');
+  await expect(screen.getByRole('option')).toHaveText(['User Accounts', 'Data', 'Bank Accounts', 'Company Details']);
+  await search.fill('profile');
+  await screen.getByRole('option', 'Profile').tap();
+  await expect(screen.getByRole('heading', { name: 'Profile', level: 1 })).toBeVisible();
+
+  await browser.keyboard.press('Control+k');
+  await search.fill('nothing like it');
+  await expect(screen.getByRole('status').filter({ hasText: 'No screen has that name.' })).toBeVisible();
+  await browser.keyboard.press('Escape');
+  await expect(search).toBeHidden();
+});
+
+test('the rail narrows to its icons and back, folds a section, and stays as it was left after a reload', async ({ app, screen, browser }) => {
+  await app.open('/#payroll');
+  const rail = screen.getByRole('navigation', 'Keystone');
+
+  const width = () => browser.evaluate(() => Math.round(document.querySelector('nav[aria-label="Keystone"]')?.getBoundingClientRect().width ?? 0));
+
+  // Folding People keeps the open screen in view. Folded, its heading counts what waits under it.
+  await rail.getByRole('button', 'People').tap();
+  await expect(rail.getByRole('button', /^People/)).toHaveAttribute('aria-expanded', 'false');
+  await expect(rail.getByRole('button', 'Directory')).toBeHidden();
+  await expect(rail.getByRole('button', 'Payroll')).toBeVisible();
+
+  await rail.getByRole('button', 'Narrow the rail to its icons').tap();
+  await expect(rail.getByRole('button', 'Open the rail')).toBeVisible();
+  await expect.poll(width).toBe(72);
+  // Each entry keeps its name, and opens its screen.
+  await rail.getByRole('button', 'Check Vouchers').tap();
+  await expect(screen.getByRole('heading', { name: 'Check Vouchers', level: 1 })).toBeVisible();
+
+  await browser.reload();
+  await expect(rail.getByRole('button', 'Open the rail')).toBeVisible();
+  await browser.keyboard.press('Control+b');
+  await expect(rail.getByRole('button', 'Narrow the rail to its icons')).toBeVisible();
+  await expect.poll(width).toBe(236);
+  await expect(rail.getByRole('button', /^People/)).toHaveAttribute('aria-expanded', 'false');
+  await rail.getByRole('button', /^People/).tap();
+  await expect(rail.getByRole('button', 'Directory')).toBeVisible();
 });
 
 // On a phone (narrower than 768px) the rail gives way to a bar with a menu (docs/adr/0011): Sir Mark decides requests
@@ -169,7 +258,7 @@ test('on a phone, a menu takes the rail\'s place and opens the screens', async (
   await screen.getByRole('button', 'Menu').tap();
   const menu = screen.getByRole('dialog', 'Keystone');
 
-  await expect(menu.getByText('Browser preview · saved in this browser')).toBeVisible();
+  await expect(menu.getByRole('button', 'Administrator')).toBeVisible();
   await menu.getByRole('navigation', 'Keystone').getByRole('button', /Requests for Funds$/).tap();
 
   await expect(menu).toBeHidden();

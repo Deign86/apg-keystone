@@ -5,6 +5,7 @@ import {
 import { useId, useMemo, useRef, useState } from 'react';
 import { addDays, companyOf, count, isISODate, SERVICES, today, type ISODate } from '@keystone/core';
 import { FormCard, printElement, savePdf, saveWord, useDraft, useKeystone, useModuleApp, Workspace, type ModuleDef } from '@keystone/kit';
+import { ClipboardList } from 'lucide-react';
 import { asWord, progressWord } from './documents';
 import { ProgressPaper } from './ProgressPaper';
 import { SchoolView, TurnoverView } from './reports';
@@ -313,6 +314,8 @@ export const dailyProgressModule: ModuleDef = {
   blurb: 'What each intern did each day: their tasks, listings and inquiries, the progress report, school reports and turnovers.',
   // After Interns, whose interns it logs.
   order: 8.6,
+  section: 'people',
+  icon: ClipboardList,
   onHome: true,
   stat: progressStat,
   figure: progressFigure,

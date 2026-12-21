@@ -1,8 +1,8 @@
 import { AlertDialog } from '@base-ui/react/alert-dialog';
 import { Dialog } from '@base-ui/react/dialog';
 import { Toast } from '@base-ui/react/toast';
-import { X } from 'lucide-react';
-import { createContext, useCallback, useContext, useState, type ReactNode, type RefObject } from 'react';
+import { Search, X } from 'lucide-react';
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { Checkbox } from './fields';
 import { Button, cn } from './primitives';
 
@@ -112,6 +112,171 @@ export function Sheet({ open, onOpenChange, title, description, children }: { op
           </div>
           {description && <Dialog.Description className="mt-1.5 mb-0 text-[13px] text-ink-2">{description}</Dialog.Description>}
           <div className="mt-5">{children}</div>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+/**
+ * A panel the height of the window, from its left edge: a phone's menu. `title` names it for screen readers; `header`
+ * sits across its top, beside the button that closes it.
+ */
+export function Drawer({ open, onOpenChange, title, header, children }: { open: boolean; onOpenChange: (o: boolean) => void; title: string; header?: ReactNode; children: ReactNode }) {
+  return (
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Portal>
+        <Dialog.Backdrop className={BACKDROP} />
+        <Dialog.Popup
+          className={cn(
+            'fixed inset-y-0 left-0 z-60 flex w-[min(320px,calc(100vw-48px))] flex-col border-r border-line-bright bg-bg outline-none',
+            'pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]',
+            'shadow-[16px_0_48px_rgb(0_0_0/0.55)] transition-transform duration-200 ease-out motion-reduce:transition-none', // taste-skill-ignore: a drawer floats
+            'data-[ending-style]:-translate-x-full data-[starting-style]:-translate-x-full',
+          )}
+        >
+          <Dialog.Title className="sr-only">{title}</Dialog.Title>
+          <div className="flex shrink-0 items-center justify-between gap-3 py-2.5 pr-2 pl-4">
+            {header}
+            <Dialog.Close aria-label="Close" className="grid size-10 place-items-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink">
+              <X size={18} aria-hidden="true" />
+            </Dialog.Close>
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col px-3 pb-3">{children}</div>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+/** One choice in a `Palette`: its words, a short hint after them (a key), and what is drawn before them. */
+export interface PaletteItem {
+  id: string;
+  label: string;
+  /** What else it is found by: its section, a longer name. */
+  also?: string;
+  hint?: string;
+  icon?: ReactNode;
+}
+
+/** The choices whose words hold every word typed, in the order given. */
+export function paletteMatches<T extends PaletteItem>(items: readonly T[], query: string): T[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+
+  return items.filter((item) => {
+    const text = `${item.label} ${item.also ?? ''}`.toLowerCase();
+
+    return words.every((w) => text.includes(w));
+  });
+}
+
+/**
+ * Pick one of a list by typing part of its name: the list narrows as you type, the arrow keys move through it, Enter
+ * picks, Escape closes. `empty` is said when nothing matches.
+ */
+export function Palette({ open, onOpenChange, title, placeholder, items, onPick, empty }: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  title: string;
+  placeholder: string;
+  items: readonly PaletteItem[];
+  onPick: (id: string) => void;
+  empty: string;
+}) {
+  const [query, setQuery] = useState('');
+  const [active, setActive] = useState(0);
+  const list = useId();
+  const shown = useMemo(() => paletteMatches(items, query), [items, query]);
+  const current = shown[Math.min(active, shown.length - 1)];
+  const optionId = (item: PaletteItem) => `${list}-${item.id}`;
+
+  // Opened afresh every time, with the whole list.
+  useEffect(() => {
+    if (open) {
+      setQuery('');
+      setActive(0);
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (current) document.getElementById(optionId(current))?.scrollIntoView({ block: 'nearest' });
+  });
+
+  const pick = (item: PaletteItem | undefined) => {
+    if (!item) return;
+    onOpenChange(false);
+    onPick(item.id);
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    const last = shown.length - 1;
+    const next = new Map([['ArrowDown', Math.min(active + 1, last)], ['ArrowUp', Math.max(active - 1, 0)], ['Home', 0], ['End', last]]).get(e.key);
+
+    if (next !== undefined && shown.length) {
+      e.preventDefault();
+      setActive(next);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      pick(current);
+    }
+  };
+
+  return (
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Portal>
+        <Dialog.Backdrop className={BACKDROP} />
+        <Dialog.Popup
+          className={cn(
+            'fixed top-[max(16px,12dvh)] left-1/2 z-60 flex max-h-[min(520px,calc(100dvh-32px))] w-[min(520px,calc(100vw-32px))] -translate-x-1/2 flex-col overflow-hidden rounded-tile border border-line-bright bg-surface outline-none',
+            'shadow-[0_16px_48px_rgb(0_0_0/0.55)] transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none', // taste-skill-ignore: a dialog floats
+            'data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0',
+          )}
+        >
+          <Dialog.Title className="sr-only">{title}</Dialog.Title>
+          <div className="flex shrink-0 items-center gap-2.5 border-b border-line px-4">
+            <Search size={16} aria-hidden="true" className="shrink-0 text-ink-3" />
+            <input
+              role="combobox"
+              aria-label={title}
+              aria-expanded="true"
+              aria-controls={shown.length ? list : undefined}
+              aria-autocomplete="list"
+              aria-activedescendant={current ? optionId(current) : undefined}
+              autoComplete="off"
+              spellCheck={false}
+              placeholder={placeholder}
+              value={query}
+              onChange={(e) => { setQuery(e.target.value); setActive(0); }}
+              onKeyDown={onKeyDown}
+              className="h-12 min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-ink-3"
+            />
+          </div>
+          {shown.length ? (
+            <ul id={list} role="listbox" aria-label={title} className="m-0 min-h-0 flex-1 list-none overflow-y-auto p-1.5">
+              {shown.map((item) => (
+                // The input keeps the focus and moves through the list (aria-activedescendant); a click picks too.
+                // oxlint-disable-next-line jsx-a11y/click-events-have-key-events
+                <li
+                  key={item.id}
+                  id={optionId(item)}
+                  role="option"
+                  aria-selected={item === current}
+                  onPointerMove={() => setActive(shown.indexOf(item))}
+                  onClick={() => pick(item)}
+                  className={cn(
+                    'flex h-10 cursor-pointer items-center gap-2.5 rounded-control px-2.5 text-[13px] font-semibold',
+                    item === current ? 'bg-surface-2 text-ink' : 'text-ink-2',
+                  )}
+                >
+                  {item.icon && <span aria-hidden="true" className="grid size-[22px] shrink-0 place-items-center">{item.icon}</span>}
+                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                  {item.hint && <span className="shrink-0 text-[12px] font-normal text-ink-3">{item.hint}</span>}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p role="status" className="m-0 px-4 py-6 text-center text-[13px] text-ink-2">{empty}</p>
+          )}
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
