@@ -1,4 +1,43 @@
-# Keystone
+<p align="center">
+  <img src="shared/brand/icon-app.png" width="112" alt="Keystone icon" />
+</p>
+
+<h1 align="center">Keystone</h1>
+
+<p align="center">
+  <strong>Alpha Premier Group's admin app.</strong><br />
+  Vouchers, funds, billing, people and payroll in one place, on a PC, a Mac or a phone.
+</p>
+
+<p align="center">
+  <a href="https://github.com/Deign86/apg-keystone/releases/latest"><img src="https://img.shields.io/github/v/release/Deign86/apg-keystone?style=flat-square&color=C6A254&labelColor=151613&label=version" alt="Latest release" /></a>
+  <img src="https://img.shields.io/badge/platform-Windows%20%C2%B7%20macOS%20%C2%B7%20web-C6A254?style=flat-square&labelColor=151613" alt="platform Windows · macOS · web" />
+  <img src="https://img.shields.io/badge/Tauri-v2-C6A254?style=flat-square&labelColor=151613" alt="Tauri v2" />
+  <img src="https://img.shields.io/badge/React-18-C6A254?style=flat-square&labelColor=151613" alt="React 18" />
+  <img src="https://img.shields.io/badge/TypeScript-5-C6A254?style=flat-square&labelColor=151613" alt="TypeScript 5" />
+  <img src="https://img.shields.io/badge/cloud-Firebase-C6A254?style=flat-square&labelColor=151613" alt="cloud Firebase" />
+</p>
+
+<p align="center">
+  <a href="#overview">Overview</a> ·
+  <a href="#download">Download</a> ·
+  <a href="#development">Development</a> ·
+  <a href="#data">Data</a> ·
+  <a href="#agent-skills">Agent skills</a> ·
+  <a href="#the-apg-systems">APG systems</a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/home.png" width="800" alt="Keystone home screen with a card for each system" />
+</p>
+
+<p align="center">
+  <em>The home screen, with a card for each system.</em>
+</p>
+
+---
+
+## Overview
 
 Alpha Premier Group's admin app. It covers Check Vouchers, Requests for Funds (staff list the expenses, the CEO
 approves or declines from a PC or a phone, and an approval makes the fund transfer request or drafts the check voucher), Billing Statements, a shared
@@ -32,7 +71,7 @@ docs/            MODULARITY.md (the contracts), ARCHITECTURE.md (how it fits), D
 AGENTS.md        the rules for anyone changing Keystone (CLAUDE.md points here)
 ```
 
-## Get the app
+## Download
 
 Download the installers from the repository's **Releases** page:
 
@@ -102,8 +141,7 @@ Details. The others are in the rail marked "Soon", on Home marked "Coming soon",
 - **Keep a copy of the private key somewhere safe.** Copies that trust this key cannot update from releases signed
   with another one.
 
-
-## Develop
+## Development
 
 Needs Node 22 and Rust (stable). On Linux it also needs the WebKitGTK libraries listed in the workflow.
 
@@ -155,3 +193,19 @@ The skills live in the repo, so every clone has them. `.claude/skills` vendors
 On Windows, Git checks the links out as plain files unless symlinks are on. Turn on Developer Mode, then clone with
 `git clone -c core.symlinks=true …`, or in an existing clone run `git config core.symlinks true` and
 `git checkout -- .claude/skills`.
+
+## The APG systems
+
+| System | What it is for |
+| --- | --- |
+| **Keystone** | The admin app: vouchers, funds, billing, directory and payroll |
+| [Alpha Premier Attendance](https://github.com/Deign86/alpha-premier-attendance) | The front desk RFID kiosk, live attendance and intern payroll |
+| [Alpha Premier Branding Studio](https://github.com/Deign86/Alpha_Branding) | Puts the Alpha Premier frame on property photos and videos |
+| [APG Onboard, Certify and Daily Progress](https://github.com/Deign86/apg-onboarding-system) | Intern records, certificates and the daily work log |
+
+---
+
+<p align="center">
+  <strong>Alpha Premier Group of Companies</strong><br />
+  <a href="https://github.com/Deign86/apg-keystone">Deign86/apg-keystone</a>
+</p>
