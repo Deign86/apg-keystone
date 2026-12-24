@@ -15,6 +15,7 @@
     "@keystone/connector-branding-studio": "*",
     "@keystone/connector-id-maker-app": "*",
     "@keystone/connector-intern-systems": "*",
+    "@keystone/connector-list-it": "*",
     "@keystone/connector-website": "*",
     "@keystone/core": "*",
     "@keystone/kit": "*",

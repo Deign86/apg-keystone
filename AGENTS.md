@@ -21,8 +21,8 @@ Modularity comes from design, not from tools. The checks only stop it from slipp
 Alpha Premier Group's admin app: check vouchers, requests for funds, billing statements, a shared directory, an
 activity log, employee timekeeping and payroll, HR's interns and their daily progress report (docs/adr/0066). It connects to the other APG systems: the attendance tracker (`Deign86/alpha-premier-attendance`),
 the Alpha Premier ID Maker (`Deign86/apg-id-creator`), which makes the employee IDs (docs/adr/0046), Alpha Branding
-Studio (`Deign86/Alpha_Branding`), the website (`Deign86/apg-website`) and the interns' systems, APG Intern Systems
-(`Deign86/apg-onboarding-system`, docs/adr/0070). It is one Tauri 2 + React 18
+Studio (`Deign86/Alpha_Branding`), the website (`Deign86/apg-website`), the interns' systems, APG Intern Systems
+(`Deign86/apg-onboarding-system`, docs/adr/0070), and the listings app, APG List-It (`imainzed5/apg-list-it`, docs/adr/0077). It is one Tauri 2 + React 18
 + TypeScript codebase for macOS and Windows, which is also a web app for phones, tablets and browsers, served from
 Vercel (docs/adr/0047, docs/WEB.md).
 
@@ -89,7 +89,8 @@ COMPOSITION (the only place that knows the full list)
    an app's latest release, fetch and open its installer. Never import `@tauri-apps/*` outside
    `apps/keystone/src/platform/`. Opening is time-limited and caught; a failure is a message on screen and nothing
    else. Every desktop app's connector is `desktopAppShortcut`, so its newer version shows on Home whether or not it
-   also updates itself (docs/adr/0035); a failed check rejects and changes nothing on screen. The native side, not
+   also updates itself (docs/adr/0035); a failed check rejects and changes nothing on screen. The one exception is
+   List-It, whose releases are not in a repository the native side allows (docs/adr/0077). The native side, not
    the page, decides which repositories and files are allowed.
 9. **The saved state keeps the prototype's schema.**
    - `state.json` keeps the keys `dir`, `cv`, `bs`, `ids`, `log`.
