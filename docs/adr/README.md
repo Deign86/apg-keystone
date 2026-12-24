@@ -97,3 +97,4 @@ Status: Proposed · Date: YYYY-MM-DD
 ## Decision
 ## Consequences
 ```
+| [0078](0078-an-issued-id-can-be-edited.md) | An issued ID can be edited and removed | Accepted |
