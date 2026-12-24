@@ -20,7 +20,7 @@ const everyone = ['home', 'directory', 'profile', 'accounts'];
 const opens = {
   'accounting-intern': [...everyone, 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'banks', 'payroll'],
   // ID Maker is not installed today; the role names it for the day it is.
-  'hr-intern': [...everyone, 'interns', 'daily-progress', 'timekeeping', 'id-maker'],
+  'hr-intern': [...everyone, 'interns', 'daily-progress', 'timekeeping'],
   'marketing-intern': everyone,
   'it-intern': 'all',
 } satisfies Record<string, readonly string[] | 'all'>;

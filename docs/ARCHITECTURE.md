@@ -12,11 +12,10 @@ packages/ui                @keystone/ui     APG design system on Base UI; theme 
 packages/kit               @keystone/kit    registries, services, store, connector shortcuts, shell,
                                             screen and document building blocks, Platform interface    (kernel)
 packages/modules/<id>      @keystone/module-<id>      home · overview · vouchers · funds · billing ·
-                                                      id-maker · directory · activity · timekeeping ·
+                                                      directory · activity · timekeeping ·
                                                       payroll · daily-progress · profile · accounts ·
                                                       data · banks ·
-                                                      company; id-maker is kept but not installed
-                                                      (docs/adr/0046)                                  (parts)
+                                                      company                                          (parts)
 packages/connectors/<id>   @keystone/connector-<id>   attendance · id-maker-app · branding-studio ·
                                                       website · intern-systems · list-it               (parts)
 apps/keystone              @keystone/app    the composition root

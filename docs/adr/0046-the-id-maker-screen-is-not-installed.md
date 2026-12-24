@@ -1,6 +1,6 @@
 # 0046. The ID Maker screen is not installed; the ID Maker desktop app makes the IDs
 
-Status: Accepted · Date: 2026-11-24
+Status: Accepted; the package it kept is removed by 0079 · Date: 2026-11-24
 
 ## Context
 

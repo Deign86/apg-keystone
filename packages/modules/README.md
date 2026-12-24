@@ -11,7 +11,6 @@ modules is `apps/keystone/src/modules.ts`, the only place modules are named toge
 | `funds/` | Finance, after Check Vouchers | Requests for funds: filing, the CEO's decision, and the voucher an approval drafts | figure, finding, waiting, create, stat, log tag `RF`, its requests as cloud documents of their own | |
 | `billing/` | Finance, after Budget Proposals | Billing statements, their rules (VAT, EWT, payments) and the statement document | figure (lead), finding, waiting, create, stat, log tag `BS`, overdue on open | `billing.statement-payments` |
 | `soa/` | Finance, after Billing | Statements of account for leases: rent from area and rate, VAT, EWT, deposit, escalation, postdated checks | create, stat, log tag `SOA` | |
-| `id-maker/` | Not installed (People, once put back) | Employee ID cards, their rules and the verification pattern | figure, finding, waiting, create, stat, log tag `ID`, expiry on open | |
 | `directory/` | People, first | The directory screen (the records themselves are shared kernel, in core) | figure, stat, log tag `DIR` | |
 | `activity/` | Top, after Overview | The audit trail | Nothing; its filters come from every module's `logTags` | |
 | `timekeeping/` | People, after Directory | Employees' time-ins and time-outs, the weekly grace, holidays | figure, finding, stat, log tag `DTR` | `timekeeping.employee-attendance` |
@@ -27,10 +26,8 @@ A module says where it sits in the rail on its `ModuleDef` (docs/adr/0075): `sec
 or `account` for the menu under the name of whoever uses Keystone; none puts it at the top), `order` within that, `icon`
 (a Lucide icon) and, where the title does not fit the rail, `short`. ⌘/Ctrl+0–9 open the first ten in the rail's order.
 
-`id-maker/` is not installed (docs/adr/0046): the Alpha Premier ID Maker desktop app, the `id-maker-app` connector on
-Home, makes the IDs. The folder stays, tests and all, so the screen can be put back by adding its line to
-`apps/keystone/src/modules.ts`, its entry to `apps/keystone/package.json` and its `e2e/modules/id-maker.e2e.ts` again.
-The IDs it saved stay in the records (`state.ids`).
+Employee IDs have no module: the Alpha Premier ID Maker desktop app, the `id-maker-app` connector on Home, makes them
+(docs/adr/0079). The IDs the old screen saved stay in the records (`state.ids`).
 
 No shipped part asks for `billing.statement-payments` yet: docs/adr/0007 keeps it for a part that settles statements
 from outside billing (the website connector is a shortcut and has no screen). Profile and User Accounts ask for
