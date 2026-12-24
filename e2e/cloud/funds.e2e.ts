@@ -295,7 +295,7 @@ test('HR lists the fund\'s expenses, the CEO approves the transfer from a phone,
   expect((await readFile(saved.absolutePath)).subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));
 });
 
-test('a staff member keeps their bank account on Profile, and their next request by transfer starts with it', async ({ app, screen }) => {
+test('a staff member keeps their bank account on My Profile, and their next request by transfer starts with it', async ({ app, screen }) => {
   const owner = await makeAccount('owner', 'Mark Reyes');
   const hr = await makeAccount('staff', 'Ana Cruz');
 
@@ -304,7 +304,7 @@ test('a staff member keeps their bank account on Profile, and their next request
   await signIn(screen, owner);
   await expectHome(screen);
 
-  // HR saves the account its fund is kept in, once, on Profile (docs/adr/0052).
+  // HR saves the account its fund is kept in, once, on My Profile (docs/adr/0052).
   await signInElsewhere(app, screen, hr);
   await app.open('/#profile');
   const bank = screen.getByRole('form', 'Your bank account');
@@ -329,7 +329,7 @@ test('a staff member keeps their bank account on Profile, and their next request
   await expect(form.getByRole('textbox', 'Bank')).toHaveValue('BDO');
   await expect(form.getByRole('textbox', 'Account name')).toHaveValue('Liza Ramos');
   await expect(form.getByRole('textbox', 'Account number')).toHaveValue('0012 3456 7890');
-  await expect(form).toContainText('Filled in from your bank account on Profile.');
+  await expect(form).toContainText('Filled in from your bank account on My Profile.');
 
   // On another computer, it is still hers: it is kept with her sign-in, not on this computer.
   await signInElsewhere(app, screen, hr);

@@ -50,17 +50,16 @@ function Banks() {
   const add = () => setEditing(newAccountDraft());
 
   const columns: Column<BankAccount>[] = [
-    { key: 'id', header: 'No.', width: 72, cell: (a) => <span className="font-semibold text-gold-bright tabular-nums">{a.id}</span> },
-    { key: 'bank', header: 'Bank', width: 140, stack: 'lead', cell: (a) => <span title={a.bank}>{a.bank}</span> },
-    { key: 'branch', header: 'Branch', width: 160, detail: true, stack: 'more', cell: (a) => (a.branch ? <span className="text-ink-2" title={a.branch}>{a.branch}</span> : <span className="text-ink-3">{DASH}</span>) },
+    { key: 'id', header: 'No.', width: 64, cell: (a) => <span className="font-semibold text-gold-bright tabular-nums">{a.id}</span> },
+    { key: 'bank', header: 'Bank', width: 120, stack: 'lead', cell: (a) => <span title={a.bank}>{a.bank}</span> },
+    { key: 'branch', header: 'Branch', width: 120, detail: true, stack: 'more', cell: (a) => (a.branch ? <span className="text-ink-2" title={a.branch}>{a.branch}</span> : <span className="text-ink-3">{DASH}</span>) },
     { key: 'name', header: 'Account name', cell: (a) => <span title={a.name}>{a.name}</span> },
-    { key: 'number', header: 'Account number', width: 170, stack: 'figure', cell: (a) => <span className="tabular-nums">{a.number}</span> },
+    { key: 'number', header: 'Account number', width: 144, stack: 'figure', cell: (a) => <span className="tabular-nums">{a.number}</span> },
   ];
 
   return (
     <>
       <ScreenHeader
-        eyebrow="Settings"
         title="Bank Accounts"
         line={banksLine(accounts)}
         actions={<Button kind={accounts.length ? 'primary' : 'secondary'} onClick={add}>Add account</Button>}
@@ -86,6 +85,7 @@ function Banks() {
               }),
             },
           ]}
+          selectFirst
           bulk={(picked, clear): RowAction[] => [{
             label: `Remove (${picked.length})…`, danger: true,
             onSelect: () => confirm({
@@ -113,9 +113,9 @@ function Banks() {
 export const banksModule: ModuleDef = {
   id: ID,
   title: 'Bank Accounts',
-  blurb: 'The company’s bank accounts, for checks and for where clients pay.',
-  order: 91,
-  section: 'settings',
+  blurb: 'Where checks are paid from and clients pay into.',
+  order: 92,
+  settings: 'company',
   icon: Landmark,
   logTags: { [TAG]: 'Bank Accounts' },
   provides: { [SERVICES.bankAccounts]: bankAccounts },

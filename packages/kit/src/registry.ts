@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import type { RailIcon, RailSection } from './rail-layout';
+import type { SettingsGroupId } from './settings-layout';
 import {
   CLOUD_LAYOUT, COLLECTIONS, DRAFT_DOCUMENTS, grantProblem, roleProblem, validateConnector, type Connector, type Ctx, type DocumentLayout, type Figure, type Finding, type Member, type MemberGrant, type MemberRole, type RecordDocuments, type Reference,
   type RecordType, type ServiceContracts, type ServiceName, type ServiceProviders, type TerminalState, type WaitingItem,
@@ -38,11 +39,21 @@ export interface ModuleDef {
   /** Not open to everyone yet: marked "Soon" in the rail, its screen says so (`comingSoon`, docs/adr/0017). */
   soon?: boolean;
   /**
-   * The rail's section it sits under (docs/adr/0075): `finance`, `people` or `settings`, each under its heading, in that
-   * order; with none, at the top, without a heading. `account` puts it in the menu under the name of whoever uses
-   * Keystone, beside Sign out, instead of the rail's list (Profile).
+   * The rail's section it sits under (docs/adr/0075): `finance` or `people`, each under its heading, in that order; with
+   * none, at the top, without a heading. `foot` pins it under the list. `account` puts it in the menu under the name of
+   * whoever uses Keystone, beside Sign out, instead of the rail's list.
    */
   section?: RailSection;
+  /**
+   * It is a page of Settings (docs/adr/0079), in this group: `you`, `company` or `admin`, by its `order` there. It keeps
+   * its own address and its place in Go to a screen, and is not in the rail's list.
+   */
+  settings?: SettingsGroupId;
+  /**
+   * It is the screen that shows the pages of Settings (`settingsOf` in kit): the shell draws it whenever one of them is
+   * open, and it draws that page (`ModuleScreen`). One module only; the registry refuses a second.
+   */
+  collectsSettings?: true;
   /** Its picture in the rail, a Lucide icon: the rail draws it 16px, in the rail's colour. A plain square without one. */
   icon?: RailIcon;
   /** A shorter title for the rail where `title` does not fit its width ("Receipts"). Read aloud, the rail says `title`. */
@@ -107,7 +118,7 @@ export interface Registry {
    * composition root listed them. Kept whatever screens the member signed in opens, as `grants` is.
    */
   roles: MemberRole[];
-  /** Definitions that were left out, with the reason, shown on the Data screen. */
+  /** Definitions that were left out, with the reason, shown on Backup and Data. */
   refused: { id: string; reason: string }[];
 }
 
@@ -170,6 +181,16 @@ export function buildRegistry(builtIn: ModuleDef[], installed: Connector[], name
     seen.add(m.id);
 
     return true;
+  });
+
+  // One screen for the pages of Settings: a second would show whichever happened to load first.
+  modules = modules.filter((m) => {
+    const first = modules.find((x) => x.collectsSettings);
+
+    if (!m.collectsSettings || m === first) return true;
+    refused.push({ id: m.id, reason: `${m.title} shows the pages of Settings, which ${first?.title} already does.` });
+
+    return false;
   });
 
   // One provider per service: a second module offering the same one is left out, so a

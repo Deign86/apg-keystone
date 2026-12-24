@@ -12,7 +12,7 @@ Keystone's design system as React components: APG's gold, black and fonts, in a 
   tick takes a tap across 44px (docs/adr/0047).
 - `src/touch.ts`: `watchTouch` marks the page `data-touch` while its main pointer is coarse (a phone, a tablet). Tested
   in `test/touch.test.ts`.
-- `src/primitives.tsx`: `Button`, `Panel`, `ScreenHeader`, `Eyebrow`, `SectionLabel`, `KeyBadge`, `StatusPill`, `Tag`,
+- `src/primitives.tsx`: `Button`, `Panel`, `ScreenHeader`, `SettingRow`, `Eyebrow`, `SectionLabel`, `KeyBadge`, `StatusPill`, `Tag`,
   `EmptyState`, `KeystoneMark` (the logo's keystone, only for the selected screen in the rail and empty screens),
   `FigureStrip`, `cn`.
 - `src/fields.tsx`: `Field`, `TextInput`, `CellInput`, `TextArea`, `SelectInput`, `Checkbox`, `FieldRow`, all built

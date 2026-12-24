@@ -1,10 +1,10 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { openAccountMenu } from '../support/rail';
+import { openSettings, settingsList } from '../support/rail';
 
 // A release that is not a beta (e2e.stable.config.ts, docs/adr/0017): Home, with the connected systems, Check Vouchers,
 // Requests for Funds (docs/adr/0021), Billing Statements and the Directory its clients come from, Statements of
-// Account (docs/adr/0040), Interns (docs/adr/0056), the Daily Progress Report (docs/adr/0066), Budget Proposals (docs/adr/0059), Profile, User Accounts, and Bank Accounts and Company Details, which vouchers print from
+// Account (docs/adr/0040), Interns (docs/adr/0056), the Daily Progress Report (docs/adr/0066), Budget Proposals (docs/adr/0059), Settings (docs/adr/0079) with My Profile, This Device, User Accounts, and Bank Accounts and Company Details, which vouchers print from
 // (docs/adr/0018), open; every other screen keeps its place in the rail and its tile on Home, marked, and shows
 // behind "Coming soon" (docs/adr/0019).
 
@@ -44,22 +44,25 @@ test('marks every other screen in the rail and opens it on "Coming soon"', async
   await expect(screen.getByRole('heading', { name: 'Coming soon', level: 2 })).toBeVisible();
 });
 
-test('opens Requests for Funds, Billing Statements, Statements of Account, Acknowledgement Receipts, the Directory, Interns, the Daily Progress Report, Profile, User Accounts, Bank Accounts and Company Details, unmarked', async ({ app, screen }) => {
+test('opens Requests for Funds, Billing Statements, Statements of Account, Acknowledgement Receipts, the Directory, Interns, the Daily Progress Report and the pages of Settings but Backup and Data, unmarked', async ({ app, screen }) => {
   await app.open('/');
   const rail = screen.getByRole('navigation', 'Keystone');
 
-  for (const title of ['Requests for Funds', 'Billing Statements', 'Statements of Account', 'Acknowledgement Receipts', 'Directory', 'Interns', 'Daily Progress Report', 'User Accounts', 'Bank Accounts', 'Company Details']) {
+  for (const title of ['Requests for Funds', 'Billing Statements', 'Statements of Account', 'Acknowledgement Receipts', 'Directory', 'Interns', 'Daily Progress Report']) {
     await rail.getByRole('button', new RegExp(`${title}$`)).tap();
 
     await expect(screen.getByRole('heading', { name: title, level: 1 })).toBeVisible();
     await expect(screen.getByRole('heading', { name: 'Coming soon', level: 2 })).toBeHidden();
   }
 
-  // Profile is in the menu under the name at the foot of the rail.
-  await openAccountMenu(screen);
-  await rail.getByRole('button', 'Profile').tap();
-  await expect(screen.getByRole('heading', { name: 'Profile', level: 1 })).toBeVisible();
-  await expect(screen.getByRole('heading', { name: 'Coming soon', level: 2 })).toBeHidden();
+  for (const title of ['My Profile', 'This Device', 'Company Details', 'Bank Accounts', 'User Accounts']) {
+    await openSettings(screen, title);
+
+    await expect(screen.getByRole('heading', { name: title, level: 1 })).toBeVisible();
+    await expect(screen.getByRole('heading', { name: 'Coming soon', level: 2 })).toBeHidden();
+  }
+
+  await expect(settingsList(screen).last()).toHaveAccessibleName('Backup and Data, coming soon');
 });
 
 test('asks for funds, listing the expenses to be paid back by transfer', async ({ app, screen }) => {

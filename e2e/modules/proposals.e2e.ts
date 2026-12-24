@@ -56,7 +56,7 @@ test('writes a proposal, refused until it says what the CEO needs, and prints it
 });
 
 test('asks for its budget in Requests for Funds, and follows the request there', async ({ app, screen }) => {
-  // A first request is paid by transfer, and nobody signs in here to keep a bank account on Profile: one request by
+  // A first request is paid by transfer, and nobody signs in here to keep a bank account on My Profile: one request by
   // transfer gives the account the next one goes to.
   await app.open('/#funds');
   await screen.getByRole('tab', /^Request entry/).tap();

@@ -38,6 +38,14 @@ describe('registry', () => {
     expect(r.refused.map((x) => x.id)).toEqual(['payroll', 'Bad Id', 'ghost', 'home']);
   });
 
+  it('refuses a second screen for the pages of Settings, whichever loads after the first (docs/adr/0079)', () => {
+    const r = buildRegistry([mod('settings', { title: 'Settings', collectsSettings: true }), mod('copy', { title: 'Copy', order: 2, collectsSettings: true }), mod('home')], []);
+
+    expect(r.modules.map((m) => m.id)).toEqual(expect.arrayContaining(['settings', 'home']));
+    expect(r.modules).toHaveLength(2);
+    expect(r.refused).toEqual([{ id: 'copy', reason: 'Copy shows the pages of Settings, which Settings already does.' }]);
+  });
+
   it('refuses a second connector that keeps the same field on a member, and one whose field cannot be kept', () => {
     const grant = (field: string) => ({ memberGrant: { field, label: 'Site admin', as: 'a site admin', opens: 'the site\'s admin screens', asks: { give: () => 'Give?', take: () => 'Take?' } } });
     const r = buildRegistry([], [okConnector('site', grant('siteAdmin')), okConnector('copy', grant('siteAdmin')), okConnector('rogue', grant('role')), okConnector('odd', grant('site admin'))]);

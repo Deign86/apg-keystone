@@ -34,11 +34,16 @@ CI fails if the two drift apart.
   and on empty screens (`EmptyState`).
 - **Screen header:** the title (a noun) with what it belongs to beside it in small grey, then the finding, the one fact
   that matters on that screen. The finding never describes the interface, and does not repeat a total shown just under it.
-- **The rail** (docs/adr/0075): the brand, Go to a screen (⌘/Ctrl+K), then the screens in sections (Finance, People,
-  Settings), each with a 16px Lucide icon at stroke 1.75 and its title in 13 semibold. A count of what waits on a screen is
+- **The rail** (docs/adr/0075): the brand, Go to a screen (⌘/Ctrl+K), then the screens in sections (Finance, People),
+  and Settings pinned under them, each with a 16px Lucide icon at stroke 1.75 and its title in 13 semibold. A count of what waits on a screen is
   a small capsule at the row's end. Holding ⌘/Ctrl swaps the first ten icons for their key badges. A section folds under
   its heading. The foot holds a notice when there is one, then the name of whoever uses Keystone, which opens their menu.
   ⌘/Ctrl+B narrows the rail to its icons. On a phone the same list and foot are in a drawer from the left.
+- **Settings** (docs/adr/0079): its list on the left under its name, a thin line, and the page on the right, every page as
+  wide as the others. A page is cards of rows (`SettingRow`): what a thing is and one plain sentence on the left, its
+  fields or its button on the right. A field is as wide as what it holds. What cannot be taken back is marked in red. On a
+  phone the list comes first.
+- **Width:** a screen is at most 1400px wide (`size.content`), in the middle of a larger window.
 - **Home** is the hub: the greeting, what waits, Overview and the Activity Log as small links, the screens as tiles under
   Finance and People, then the connected systems in one row. Those are shortcuts, so nothing about their data shows; an app
   with an update has a small mark.
@@ -49,7 +54,8 @@ CI fails if the two drift apart.
   - Where a window is too narrow for every column, the register leaves out the `detail` ones; on a phone each row stacks.
   - One `⋯` menu at the far right. Click a row, or press Enter on it, to load the record into the form. The row open in the
     form is tinted (and `aria-current`).
-  - Rows that can be acted on together have a box to tick. On a phone the boxes stay hidden until **Select** is pressed;
+  - Rows that can be acted on together have a box to tick. On a phone, and in a short list such as Bank Accounts
+    (`selectFirst`), the boxes stay hidden until **Select** is pressed;
     then a press on a row ticks it, and **Done** puts the boxes away.
   - A register that grows with use shows ten rows a page (`PAGE_SIZE`). One about money opens on its totals
     (`FigureStrip`): Check Vouchers and Billing Statements do.
@@ -89,7 +95,7 @@ Some things go against a rule of the inspector on purpose, and are allowed by na
 | Check Vouchers | `heavy-borders` | The printed voucher is ruled in black, as the company's cash voucher is |
 | ID Maker (not installed: docs/adr/0046) | `tiny-text` | The card is drawn at its true size, 54 mm wide |
 | Overview, Directory, Activity Log, Bank Accounts | `hero-void` | A new Keystone has little to show there (docs/adr/0018) |
-| Data, Profile, User Accounts | `hero-void`, `unused-canvas` | One sentence and a button or two |
+| Backup and Data, This Device, My Profile, User Accounts | `hero-void`, `unused-canvas` | One sentence and a button or two |
 
 Look at each screen you changed empty and full, at 1440 px, in a narrow window and on a phone. `e2e/mobile/layout.e2e.ts`
 checks that nothing scrolls sideways and that every control takes a finger, at every phone and tablet size.

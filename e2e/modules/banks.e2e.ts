@@ -1,6 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { expect, type Screen } from 'e2e';
 import { startEmpty } from '../support/sample-records';
+import { openSettings, SETTINGS, settingsList } from '../support/rail';
 
 // Bank Accounts (packages/modules/banks). The tests' sample records keep one account, B-001 BPI · 4011 0258 68, the one
 // their payment instructions name; a computer that saved none has none (docs/adr/0018). Billing Statements lists the
@@ -36,15 +37,12 @@ async function banksLog(screen: Screen) {
   return screen.getByRole('region', 'Entries').getByRole('listitem');
 }
 
-test('is under Settings on the rail, after Data, and lists the accounts saved', async ({ app, screen }) => {
+test('is a page of Settings, after Company Details, and lists the accounts saved', async ({ app, screen }) => {
   await app.open('/');
-  const settings = screen.getByRole('navigation', 'Keystone').getByRole('group', 'Settings');
-
-  await expect(settings.getByRole('listitem')).toHaveText(['User Accounts', 'Data', 'Bank Accounts', 'Company Details']);
-  await settings.getByRole('button', 'Bank Accounts').tap();
+  await openSettings(screen, 'Bank Accounts');
+  await expect(settingsList(screen)).toHaveText(SETTINGS);
 
   await expect(screen.getByRole('heading', { name: 'Bank Accounts', level: 1 })).toBeVisible();
-  await expect(screen.getByRole('main').getByText('Settings', { exact: true })).toBeVisible();
   await expect(screen.getByText('1 account at BPI.')).toBeVisible();
   const accounts = screen.getByRole('table', 'Bank accounts');
 
@@ -184,6 +182,25 @@ test('removes an account after asking, and offers to add one when none is left',
   await app.open('/#banks');
   await screen.getByRole('button', 'Add one').tap();
   await expect(screen.getByRole('dialog', 'Add account').getByText('Gets B-001.')).toBeVisible();
+});
+
+test('keeps the boxes to tick out of the way until Select, then removes the accounts ticked', async ({ app, screen }) => {
+  await app.open('/#banks');
+  await addBdo(screen);
+  const accounts = screen.getByRole('table', 'Bank accounts');
+
+  await expect(accounts.getByRole('checkbox')).toHaveCount(0);
+  await screen.getByRole('button', 'Select in Bank accounts').tap();
+  // While selecting, a press anywhere on a row ticks it and opens nothing.
+  await accounts.getByRole('row', /^B-002 /).tap();
+  await expect(accounts.getByRole('checkbox', 'Select B-002')).toBeChecked();
+  await expect(screen.getByRole('dialog', 'Edit B-002')).toBeHidden();
+
+  await screen.getByRole('button', 'Remove (1)…').tap();
+  await screen.getByRole('alertdialog', 'Remove 1 account?').getByRole('button', 'Remove accounts').tap();
+  await expect(accounts.getByRole('row', /^B-002 /)).toBeHidden();
+  await expect(accounts.getByRole('row', /^B-001 /)).toBeVisible();
+  await expect(accounts.getByRole('checkbox')).toHaveCount(0);
 });
 
 test('logs each account added, edited and removed under the Bank Accounts filter', async ({ app, screen }) => {

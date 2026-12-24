@@ -1,7 +1,7 @@
 import { sentenceOf } from '@keystone/core';
 import { Button } from '@keystone/ui';
 import { RotateCw } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useRuntime } from './context';
 import type { AppUpdate } from './platform';
 
@@ -15,8 +15,8 @@ type UpdateState =
   | { step: 'installing'; update: AppUpdate; done: number | null }
   | { step: 'failed'; update: AppUpdate; error: string };
 
-/** "Keystone 0.1.2", the version running, in the menu under the name of whoever uses it. Nothing where it cannot be read. */
-export function AppVersion() {
+/** The version running ("0.1.2"), or null until it is read, and where it cannot be. */
+export function useAppVersion(): string | null {
   const { platform } = useRuntime();
   const updater = platform.updater;
   const [current, setCurrent] = useState<string | null>(null);
@@ -30,16 +30,26 @@ export function AppVersion() {
     return () => { live = false; };
   }, [updater]);
 
-  return current ? <p className="m-0">Keystone {current}</p> : null;
+  return current;
 }
 
+/** A newer Keystone, as it stands: none found, ready, being installed, or not installed and why. */
+export interface AppUpdateNews {
+  state: UpdateState;
+  install(update: AppUpdate): Promise<void>;
+}
+
+const UpdateContext = createContext<AppUpdateNews | null>(null);
+
+/** What is known of a newer Keystone, wherever it shows: one check for all. Null where Keystone cannot update itself. */
+export const useAppUpdate = () => useContext(UpdateContext);
+
 /**
- * A newer Keystone, when it is out, in the rail's foot. Checks quietly in the background (being offline never
- * interrupts work); installing writes the last save first, then the app restarts into the new version. Shows nothing
- * where the platform cannot update (the browser preview). In the rail narrowed to its icons (`narrow`), it is a mark
- * that opens the rail (`onOpen`), and its sentence is read aloud.
+ * Looks for a newer Keystone while the app is open, once for every place that shows it (the rail, the device's page).
+ * Checks quietly in the background (being offline never interrupts work); installing writes the last save first, then
+ * the app restarts into the new version.
  */
-export function UpdateNotice({ narrow = false, onOpen }: { narrow?: boolean; onOpen?: () => void } = {}) {
+export function UpdateCheck({ children }: { children: ReactNode }) {
   const { platform, store } = useRuntime();
   const updater = platform.updater;
   const [state, setState] = useState<UpdateState>({ step: 'idle' });
@@ -71,25 +81,66 @@ export function UpdateNotice({ narrow = false, onOpen }: { narrow?: boolean; onO
     };
   }, [updater]);
 
-  if (!updater) return null;
+  const news = useMemo<AppUpdateNews | null>(() => updater ? {
+    state,
+    install: async (update) => {
+      installing.current = true;
+      setState({ step: 'installing', update, done: null });
 
-  const install = async (update: AppUpdate) => {
-    installing.current = true;
-    setState({ step: 'installing', update, done: null });
+      try {
+        await store.flush();
+        await update.install((done) => setState({ step: 'installing', update, done }));
+      } catch (e) {
+        installing.current = false;
+        setState({ step: 'failed', update, error: sentenceOf(e) });
+      }
+    },
+  } : null, [updater, store, state]);
 
-    try {
-      await store.flush();
-      await update.install((done) => setState({ step: 'installing', update, done }));
-    } catch (e) {
-      installing.current = false;
-      setState({ step: 'failed', update, error: sentenceOf(e) });
-    }
-  };
+  return <UpdateContext.Provider value={news}>{children}</UpdateContext.Provider>;
+}
 
-  const update = state.step === 'idle' ? null : state.update;
-  const notesUrl = update?.notesUrl;
+/**
+ * That a newer Keystone is ready, its button and how far it has come. Nothing until there is one. For a card of the
+ * place that shows it, which says it aloud or not.
+ */
+export function UpdateOffer() {
+  const { platform } = useRuntime();
+  const news = useAppUpdate();
 
-  if (!update) return null;
+  if (!news || news.state.step === 'idle') return null;
+  const { state, install } = news;
+  const { update } = state;
+  const { notesUrl } = update;
+
+  return (
+    <>
+      <p className="m-0 text-[13px] font-semibold text-ink">Keystone {update.version} is ready.</p>
+      {state.step === 'installing' && (
+        <p className="m-0 mt-1 text-ink-2">
+          {state.done === 1 ? 'Installing. Keystone restarts by itself.' : `Downloading${state.done === null ? '…' : ` ${Math.round(state.done * 100)}%`}`}
+        </p>
+      )}
+      {state.step === 'failed' && <p role="alert" className="m-0 mt-1 text-bad">The update did not install: {state.error}</p>}
+      {state.step !== 'installing' && (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          <Button size="sm" onClick={() => void install(update)}>{state.step === 'failed' ? 'Try again' : 'Update and restart'}</Button>
+          {notesUrl && <Button size="sm" kind="quiet" onClick={() => void platform.openUrl(notesUrl)}>What’s new</Button>}
+        </div>
+      )}
+    </>
+  );
+}
+
+/**
+ * A newer Keystone, when it is out, in the rail's foot. In the rail narrowed to its icons (`narrow`), it is a mark that
+ * opens the rail (`onOpen`), and its sentence is read aloud.
+ */
+export function UpdateNotice({ narrow = false, onOpen }: { narrow?: boolean; onOpen?: () => void } = {}) {
+  const news = useAppUpdate();
+
+  if (!news || news.state.step === 'idle') return null;
+  const { update } = news.state;
 
   if (narrow) {
     return (
@@ -105,19 +156,7 @@ export function UpdateNotice({ narrow = false, onOpen }: { narrow?: boolean; onO
 
   return (
     <div role="status" className="rounded-card bg-surface-2 p-2.5 text-ink">
-      <p className="m-0 text-[13px] font-semibold">Keystone {update.version} is ready.</p>
-      {state.step === 'installing' && (
-        <p className="m-0 mt-1 text-ink-2">
-          {state.done === 1 ? 'Installing. Keystone restarts by itself.' : `Downloading${state.done === null ? '…' : ` ${Math.round(state.done * 100)}%`}`}
-        </p>
-      )}
-      {state.step === 'failed' && <p role="alert" className="m-0 mt-1 text-bad">The update did not install: {state.error}</p>}
-      {state.step !== 'installing' && (
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          <Button size="sm" onClick={() => void install(update)}>{state.step === 'failed' ? 'Try again' : 'Update and restart'}</Button>
-          {notesUrl && <Button size="sm" kind="quiet" onClick={() => void platform.openUrl(notesUrl)}>What’s new</Button>}
-        </div>
-      )}
+      <UpdateOffer />
     </div>
   );
 }

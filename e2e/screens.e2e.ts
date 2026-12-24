@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { test, type Browser, type WebApp } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { openAccountMenu } from './support/rail';
+import { openAccountMenu, SETTINGS } from './support/rail';
 
 // The shell (packages/kit): the rail, keyboard shortcuts, the saved state, and a screen per installed part. Each
 // screen's own behaviour is tested in e2e/modules/ and e2e/connectors/.
 
 // Every screen on the rail opens in a real browser, shows its title and does not hit the error panel.
-const SCREENS = ['Overview', 'Check Vouchers', 'Requests for Funds', 'Budget Proposals', 'Billing Statements', 'Statements of Account', 'Acknowledgement Receipts', 'Directory', 'Activity Log', 'Timekeeping', 'Payroll', 'Interns', 'Data'];
+const SCREENS = ['Overview', 'Check Vouchers', 'Requests for Funds', 'Budget Proposals', 'Billing Statements', 'Statements of Account', 'Acknowledgement Receipts', 'Directory', 'Activity Log', 'Timekeeping', 'Payroll', 'Interns'];
 
 // The screens after Home in the rail's order (docs/adr/0075): Overview and the Activity Log at the top, then Finance,
 // then People. Ctrl and its place opens each of the first nine; the ones after them open from the rail.
@@ -202,13 +202,13 @@ test('Ctrl+K goes to a screen by typing part of its name, or what it sits under'
   await expect(screen.getByRole('heading', { name: 'Payroll', level: 1 })).toBeVisible();
   await expect(search).toBeHidden();
 
-  // From the rail too, and by its section: Settings lists its four screens; Profile, in the menu, is found as well.
+  // From the rail too, and by what it sits under: Settings, then its pages (docs/adr/0079), each found by its own name.
   await screen.getByRole('navigation', 'Keystone').getByRole('button', /^Go to a screen/).tap();
   await search.fill('settings');
-  await expect(screen.getByRole('option')).toHaveText(['User Accounts', 'Data', 'Bank Accounts', 'Company Details']);
+  await expect(screen.getByRole('option')).toHaveText(['Settings', ...SETTINGS]);
   await search.fill('profile');
-  await screen.getByRole('option', 'Profile').tap();
-  await expect(screen.getByRole('heading', { name: 'Profile', level: 1 })).toBeVisible();
+  await screen.getByRole('option', 'My Profile').tap();
+  await expect(screen.getByRole('heading', { name: 'My Profile', level: 1 })).toBeVisible();
 
   await browser.keyboard.press('Control+k');
   await search.fill('nothing like it');

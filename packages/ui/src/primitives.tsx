@@ -1,6 +1,7 @@
 import { clsx, type ClassValue } from 'clsx';
+import { TriangleAlert } from 'lucide-react';
 import { twMerge } from 'tailwind-merge';
-import { forwardRef, type ButtonHTMLAttributes, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, useId, type ButtonHTMLAttributes, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 
 export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
 
@@ -63,13 +64,13 @@ export function FormSection({ children }: { children: ReactNode }) {
 }
 
 /** The screen's title with what it belongs to beside it, the one line that says what matters, actions on the right. */
-export function ScreenHeader({ eyebrow, title, line, actions }: { eyebrow: string; title: string; line: ReactNode; actions?: ReactNode }) {
+export function ScreenHeader({ eyebrow, title, line, actions }: { eyebrow?: string; title: string; line: ReactNode; actions?: ReactNode }) {
   return (
     <header className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
       <div className="min-w-0 max-w-[110ch]">
         <div className="flex flex-wrap items-baseline gap-x-3">
           <h1 className="m-0 font-body text-[26px] leading-[1.25] font-semibold break-words hyphens-auto text-ink">{title}</h1>
-          <Eyebrow>{eyebrow}</Eyebrow>
+          {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
         </div>
         <p className="mt-0.5 mb-0 text-sm text-ink-2" aria-live="polite">{line}</p>
       </div>
@@ -84,6 +85,30 @@ export function Panel({ children, className, as: As = 'section', ...rest }: { ch
     <As className={cn('plane rounded-card p-3.5 sm:p-[18px]', className)} {...rest}>
       {children}
     </As>
+  );
+}
+
+/**
+ * One thing on a page of settings: what it is and one sentence on it, and at the right its button or its fields (under
+ * them on a narrow page). Rows share a card, a thin line between them. `grave` is one that cannot be taken back: marked before it is read.
+ */
+export function SettingRow({ title, line, grave, ...more }: { title: string; line?: ReactNode; grave?: boolean } & ({ action?: ReactNode; children?: undefined } | { action?: undefined; children: ReactNode })) {
+  const { action, children } = more;
+  const id = useId();
+
+  return (
+    <section aria-labelledby={id} className="@container border-t border-line py-5 first:border-t-0 first:pt-0 last:pb-0">
+      <div className={cn('gap-x-10 gap-y-3', children ? 'grid @min-[680px]:grid-cols-[260px_minmax(0,1fr)]' : 'flex flex-wrap items-center justify-between')}>
+        <div className={cn('flex min-w-0 items-start gap-3', !children && 'flex-1 basis-64')}>
+          {grave && <span aria-hidden="true" className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-control bg-bad-soft text-bad"><TriangleAlert size={18} strokeWidth={1.75} /></span>}
+          <div className="min-w-0">
+            <SectionLabel id={id} className={cn(grave && 'text-bad')}>{title}</SectionLabel>
+            {line && <p className="m-0 mt-0.5 max-w-[64ch] text-[13px] text-pretty text-ink-2">{line}</p>}
+          </div>
+        </div>
+        {children ? <div className="min-w-0">{children}</div> : action}
+      </div>
+    </section>
   );
 }
 

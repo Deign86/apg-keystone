@@ -345,7 +345,7 @@ const NO_ACCOUNT: TransferAccount = { bank: '', branch: '', name: '', number: ''
 
 /**
  * A blank request. It is paid as this person's last request was, by a transfer when they have filed none. A transfer
- * starts with the bank account they keep on Profile (docs/adr/0052), or, without one, the account their last transfer
+ * starts with the bank account they keep on My Profile (docs/adr/0052), or, without one, the account their last transfer
  * went to: the fund they keep is topped up into the same account each time, and nothing about it is built in
  * (docs/adr/0018).
  */
@@ -523,13 +523,13 @@ export function withdrawRequest(s: TerminalState, no: string, ctx: Ctx): Change<
 
 // ---------- asked for from another screen (SERVICES.fundRequests) ----------
 
-const NO_ACCOUNT_YET = 'Save your bank account on Profile, or file one request by bank transfer in Requests for Funds, so the money has an account to go to.';
+const NO_ACCOUNT_YET = 'Save your bank account on My Profile, or file one request by bank transfer in Requests for Funds, so the money has an account to go to.';
 const NO_PAYEE_YET = 'Your requests are paid by check, and your last one names no payee. File this one in Requests for Funds.';
 
 /**
  * Files money asked for elsewhere (a budget proposal) as a request For Approval: its purpose, its expenses and its
  * deadline, paid the way a new request of this person's starts in the form (`newRequest`): to the bank account they
- * keep on Profile, or as their last request was. Refused, with the form's sentences, as the form would refuse it.
+ * keep on My Profile, or as their last request was. Refused, with the form's sentences, as the form would refuse it.
  */
 export function fileAsk(s: TerminalState, ask: FundsAsk, ctx: Ctx): Change<FundsRequest> {
   const fresh = newRequest(s, ctx);
@@ -608,7 +608,7 @@ export function decideRequest(s: TerminalState, no: string, verdict: Verdict, no
 
   if (r.status !== 'For Approval') throw new KeystoneError(`${no} is already ${r.status.toLowerCase()}.`);
 
-  // Decided as the CEO signs, with the signature they linked on Profile (docs/adr/0058).
+  // Decided as the CEO signs, with the signature they linked on My Profile (docs/adr/0058).
   const decision: Decision = { by: signerOf(ctx) ?? who.name, uid: who.uid, at: stamp(ctx.now()) };
 
   if (note.trim()) decision.note = note.trim();

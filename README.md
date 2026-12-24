@@ -123,8 +123,8 @@ sign-in.
 
 **Beta and stable** (docs/adr/0017). A release opens only the screens listed in `apps/keystone/src/modules.ts` ›
 `RELEASED`: Home with the connected systems, Check Vouchers, Requests for Funds, Billing Statements, the Directory
-(where a statement's clients are kept), Statements of Account, Profile, User Accounts, Bank Accounts and Company
-Details. The others are in the rail marked "Soon", on Home marked "Coming soon", and show as they will look behind a
+(where a statement's clients are kept), Statements of Account, and Settings with My Profile, This Device, Company Details, Bank Accounts and
+User Accounts. The others are in the rail marked "Soon", on Home marked "Coming soon", and show as they will look behind a
 "Coming soon" notice (docs/adr/0019). A **beta** opens every screen:
 - **A beta release:** a version with a pre-release part, like `0.11.0-beta.1`, by any of the three ways above. It is
   published as a GitHub pre-release, so installed stable copies never update to it.
@@ -165,13 +165,12 @@ Adding or removing one is one package plus one line in `apps/keystone/src/module
 - Saved on each computer:
   - macOS: `~/Library/Application Support/com.alphapremier.keystone/`
   - Windows: `%APPDATA%\com.alphapremier.keystone\`
-- **Data**, under Settings, has back up, restore and reset to the sample set. A backup is one JSON file in the
-  prototype's own format.
-- **Bank Accounts**, under Settings after Data, keeps the company's bank accounts. A billing statement's **Pay into**
+- **Settings › Backup and Data** has back up and restore. A backup is one JSON file in the prototype's own format.
+- **Settings › Bank Accounts** keeps the company's bank accounts. A billing statement's **Pay into**
   picks the one its client pays into.
 - **In the cloud** (docs/FIREBASE.md), every signed-in computer opens the same records, and the web build can be
-  hosted for phones, where a menu takes the rail's place. **User Accounts**, first under Settings, lists who can open
-  them; there the CEO makes and removes staff accounts, and anyone changes their password. A forgotten one is
+  hosted for phones, where a menu takes the rail's place. **Settings › User Accounts** lists who can open them;
+  there the CEO makes and removes staff accounts. Anyone changes their password on **My Profile**. A forgotten one is
   reset from the sign-in screen.
 - Sample records are made up; company details are APG's real ones.
 

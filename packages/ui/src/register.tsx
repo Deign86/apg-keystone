@@ -205,7 +205,7 @@ export function Pager({ label, at, total, onPage }: { label: string; at: ReturnT
 }
 
 export function Register<T>({
-  label, columns, rows, rowKey, rowLabel = rowKey, onOpen, opens = () => true, actions, bulk, empty, caption, current, pageSize, group,
+  label, columns, rows, rowKey, rowLabel = rowKey, onOpen, opens = () => true, actions, bulk, selectFirst, empty, caption, current, pageSize, group,
 }: {
   label: string;
   columns: Column<T>[];
@@ -223,6 +223,8 @@ export function Register<T>({
    * unticks them all: call it once an action is done (not when it is cancelled), so the rows stay ticked to try again.
    */
   bulk?: (selected: T[], clear: () => void) => RowAction[];
+  /** The boxes stay out of the way until Select is pressed, on a wide screen too: for a short list seldom acted on in bulk. */
+  selectFirst?: boolean;
   empty: ReactNode;
   caption?: string;
   /** The key of the row open elsewhere on the screen, such as in the form beside the register: marked, and announced as current. */
@@ -245,11 +247,12 @@ export function Register<T>({
   // On a phone the boxes stay out of the way until someone chooses to select; then a press on a row ticks it. Rows ticked
   // before the register was stacked (a tablet turned on its side) keep theirs.
   const [chose, setChose] = useState(false);
+  const asked = stacked || !!selectFirst;
 
   // With no rows left there is nothing to choose, and no Done to end it with.
   if (chose && rows.length === 0) setChose(false);
   const choosing = chose || selected.length > 0;
-  const ticking = !!bulk && (!stacked || choosing);
+  const ticking = !!bulk && (!asked || choosing);
   const clear = () => { setTicked(new Set()); setChose(false); };
 
   const entries = entriesOf(rows, rowKey, group);
@@ -359,7 +362,7 @@ export function Register<T>({
   const row = (r: T, inFold: boolean) => {
     const key = rowKey(r);
     const open = key === current;
-    const openRow = stacked && ticking ? () => { setChose(true); tick([key], !ticked.has(key)); } : onOpen && opens(r) ? onOpen : undefined;
+    const openRow = asked && ticking ? () => { setChose(true); tick([key], !ticked.has(key)); } : onOpen && opens(r) ? onOpen : undefined;
     const mark = open && <span aria-hidden="true" className="absolute top-1.5 bottom-1.5 left-0 w-0.5 rounded-full bg-gold" />;
 
     return (
@@ -415,7 +418,7 @@ export function Register<T>({
 
   return (
     <div className="min-w-0">
-    {stacked && bulk && rows.length > 0 && (
+    {asked && bulk && rows.length > 0 && (
       <div className="flex justify-end">
         <Button size="sm" kind="quiet" aria-label={`${choosing ? 'Done selecting' : 'Select'} in ${label}`} onClick={() => (choosing ? clear() : setChose(true))}>{choosing ? 'Done' : 'Select'}</Button>
       </div>

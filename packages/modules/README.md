@@ -17,14 +17,17 @@ modules is `apps/keystone/src/modules.ts`, the only place modules are named toge
 | `timekeeping/` | People, after Directory | Employees' time-ins and time-outs, the weekly grace, holidays | figure, finding, stat, log tag `DTR` | `timekeeping.employee-attendance` |
 | `payroll/` | People, after Timekeeping | Each employee's pay setup, the cut-off, the payroll sheet and payslips | figure, finding, stat, log tag `PAY` | |
 | `interns/` | People, after Payroll | HR's OJT interns by batch, their requirements and certificates, and the cleaning schedule | figure, finding, create, stat, log tag `INT` | |
-| `profile/` | The menu under the name, beside Sign out | The name of whoever is signed in, as Keystone shows it | log tag `PROF` | |
-| `accounts/` | Settings, first | Who can open the records in the cloud, the CEO making and removing staff accounts, and what an installed connected system lets the CEO give a member | log tag `ACCT` | |
-| `data/` | Settings, after User Accounts | Backup and restore, and the parts left out | Nothing | |
-| `banks/` | Settings, after Data | The company's bank accounts | log tag `BANK` | `banks.bank-accounts` |
-| `company/` | Settings, last | Changing the company's details (the details themselves are kernel, in core: `state.company`) | finding, log tag `CO` | `company.signature-sizes` |
+| `settings/` | The foot | The Settings screen: its list, and the page open beside it | Nothing; it shows the pages the others declare (`settings` on `ModuleDef`) | |
+| `device/` | Settings › You | Installing Keystone on this device, its version and updates | Nothing | |
+| `profile/` | Settings › You, and the menu under the name | The name, password, signature and bank account of whoever is signed in | log tag `PROF` | |
+| `accounts/` | Settings › Admin | Who can open the records in the cloud, the CEO making and removing staff accounts, and what an installed connected system lets the CEO give a member | log tag `ACCT` | |
+| `data/` | Settings › Admin | Backup and restore, and the parts left out | Nothing | |
+| `banks/` | Settings › Company | The company's bank accounts | log tag `BANK` | `banks.bank-accounts` |
+| `company/` | Settings › Company | Changing the company's details (the details themselves are kernel, in core: `state.company`) | finding, log tag `CO` | `company.signature-sizes` |
 
-A module says where it sits in the rail on its `ModuleDef` (docs/adr/0075): `section` (`finance`, `people`, `settings`,
-or `account` for the menu under the name of whoever uses Keystone; none puts it at the top), `order` within that, `icon`
+A module says where it sits in the rail on its `ModuleDef` (docs/adr/0075): `section` (`finance`, `people`,
+`foot` for pinned under the list, or `account` for the menu under the name of whoever uses Keystone; none puts it at the
+top), or `settings` (`you`, `company`, `admin`) for a page of Settings (docs/adr/0079); `order` within that, `icon`
 (a Lucide icon) and, where the title does not fit the rail, `short`. ⌘/Ctrl+0–9 open the first ten in the rail's order.
 
 `id-maker/` is not installed (docs/adr/0046): the Alpha Premier ID Maker desktop app, the `id-maker-app` connector on
@@ -33,7 +36,7 @@ Home, makes the IDs. The folder stays, tests and all, so the screen can be put b
 The IDs it saved stay in the records (`state.ids`).
 
 No shipped part asks for `billing.statement-payments` yet: docs/adr/0007 keeps it for a part that settles statements
-from outside billing (the website connector is a shortcut and has no screen). Profile and User Accounts ask for
+from outside billing (the website connector is a shortcut and has no screen). My Profile and User Accounts ask for
 `platform.accounts`, which the platform of a build that signs in provides, and say there is no sign-in without it.
 Billing asks for `banks.bank-accounts` to offer
 "Pay into" on a statement, and without it the payment instructions are typed as before. Requests for Funds asks for

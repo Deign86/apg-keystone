@@ -1,7 +1,9 @@
-# Data
+# Backup and Data
+
+A page of Settings, under Admin (docs/adr/0079).
 
 ## Owns
-- Back up and restore (restore asks first). There is nothing to reset to: Keystone has no sample data, only what was
+- Back up and restore. Restore replaces every record, so it is marked in red and asks first. There is nothing to reset to: Keystone has no sample data, only what was
   saved (docs/adr/0018). Restoring is how records kept elsewhere come in on purpose.
 - The list of parts the registry left out, with their reasons.
 

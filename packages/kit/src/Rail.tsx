@@ -4,11 +4,10 @@ import { AlertTriangle, ChevronDown, ChevronsUpDown, Keyboard, PanelLeftClose, P
 import keystoneMark from '@keystone/ui/keystone-mark.png';
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useKeystone, useRuntime } from './context';
-import { InstallNotice } from './InstallNotice';
-import { RAIL_KEYS, type RailLayout } from './rail-layout';
+import { RAIL_KEYS, railEntryOf, type RailLayout } from './rail-layout';
 import type { ModuleDef } from './registry';
 import { SignOutButton } from './Session';
-import { AppVersion, UpdateNotice } from './UpdateNotice';
+import { UpdateNotice } from './UpdateNotice';
 
 // The rail (docs/adr/0075): the brand, Go to a screen, the screens in their sections, and its foot, which holds what
 // Keystone has to say (an update, a save that failed) and the menu under the name of whoever uses it. From 768px it is
@@ -215,6 +214,56 @@ function Entry({ m, n, active, changed, waiting, keys, narrow, onGo }: {
   );
 }
 
+/** Some of the rail's screens, each with its key, its marks and what waits on it. */
+function Entries({ modules, layout, fresh, waiting, keys, narrow, onGo }: {
+  modules: readonly ModuleDef[];
+  layout: RailLayout;
+  fresh: ReadonlySet<string>;
+  waiting: ReadonlyMap<string, number>;
+  keys: boolean;
+  narrow: boolean;
+  onGo?: () => void;
+}) {
+  const { route, go } = useKeystone();
+  const open = railEntryOf(layout, route);
+
+  return (
+    <ul className="m-0 flex list-none flex-col gap-px p-0">
+      {modules.map((m) => {
+        const n = layout.keyed.indexOf(m);
+
+        return (
+          <Entry
+            key={m.id}
+            m={m}
+            n={n < RAIL_KEYS ? n : undefined}
+            active={open === m.id}
+            // Settings is marked for its pages: which one changed shows in its own list.
+            changed={fresh.has(m.id) || (m === layout.settings && layout.pages.some((p) => fresh.has(p.id)))}
+            waiting={waiting.get(m.id) ?? 0}
+            keys={keys}
+            narrow={narrow}
+            onGo={() => { go(m.id); onGo?.(); }}
+          />
+        );
+      })}
+    </ul>
+  );
+}
+
+/** The screens pinned under the list (Settings): in reach however far the list is scrolled. */
+export function RailPinned({ layout, fresh, keys, narrow = false, onGo }: {
+  layout: RailLayout;
+  fresh: ReadonlySet<string>;
+  keys: boolean;
+  narrow?: boolean;
+  onGo?: () => void;
+}) {
+  const waiting = useWaiting(layout.foot);
+
+  return layout.foot.length > 0 && <Entries modules={layout.foot} layout={layout} fresh={fresh} waiting={waiting} keys={keys} narrow={narrow} onGo={onGo} />;
+}
+
 /**
  * The screens in their sections. A section folds under its heading, keeping the screen that is open in view, and its
  * heading counts what waits in it meanwhile. Narrowed to icons, a line divides the sections instead.
@@ -228,7 +277,7 @@ export function RailList({ layout, fresh, keys, narrow = false, folded = [], onF
   onFold?: (section: string) => void;
   onGo?: () => void;
 }) {
-  const { route, go } = useKeystone();
+  const { route } = useKeystone();
   const waiting = useWaiting(layout.keyed);
   const ids = useId();
 
@@ -258,27 +307,7 @@ export function RailList({ layout, fresh, keys, narrow = false, folded = [], onF
               </button>
             ))}
             {g.title !== null && narrow && <span id={heading} className="sr-only">{g.title}</span>}
-            {shown.length > 0 && (
-              <ul className="m-0 flex list-none flex-col gap-px p-0">
-                {shown.map((m) => {
-                  const n = layout.keyed.indexOf(m);
-
-                  return (
-                    <Entry
-                      key={m.id}
-                      m={m}
-                      n={n < RAIL_KEYS ? n : undefined}
-                      active={route === m.id}
-                      changed={fresh.has(m.id)}
-                      waiting={waiting.get(m.id) ?? 0}
-                      keys={keys}
-                      narrow={narrow}
-                      onGo={() => { go(m.id); onGo?.(); }}
-                    />
-                  );
-                })}
-              </ul>
-            )}
+            {shown.length > 0 && <Entries modules={shown} layout={layout} fresh={fresh} waiting={waiting} keys={keys} narrow={narrow} onGo={onGo} />}
           </div>
         );
       })}
@@ -314,8 +343,8 @@ function Avatar({ initials, live, size = 32 }: { initials: string; live: boolean
 }
 
 /**
- * The foot of the rail: what Keystone has to say (a newer version, installing it on this device, a save that failed),
- * and the menu under the name of whoever uses it, which holds the screens of their own (Profile), the keys and Sign out.
+ * The foot of the rail: what Keystone has to say (a newer version, a save that failed), and the menu under the name of
+ * whoever uses it, which holds the screens of their own (their profile), the keys and Sign out.
  * Narrowed, the rail keeps its sentences for screen readers, shows a mark where one needs reading, and opens to show it.
  */
 export function RailFoot({ layout, narrow = false, keys, onExpand, onShortcuts, onGo }: {
@@ -333,9 +362,23 @@ export function RailFoot({ layout, narrow = false, keys, onExpand, onShortcuts, 
   const loadError = useSyncExternalStore(store.subscribe, () => store.loadError);
   const who = useWho();
   const panel = useId();
-  const onOwn = layout.account.some((m) => m.id === route);
+  // A page of Settings is marked there, not here too.
+  const current = railEntryOf(layout, route);
+  const onOwn = layout.account.some((m) => m.id === current);
   const [open, setOpen] = useState(onOwn);
   const foot = useRef<HTMLDivElement>(null);
+  const account = useRef<HTMLButtonElement>(null);
+
+  /** Opens a screen of one's own. Where the menu closes with it, the focus stays on the button the menu is under. */
+  const openOwn = (id: string) => {
+    const closes = railEntryOf(layout, id) !== id;
+
+    go(id);
+    setOpen(!closes);
+
+    if (closes) account.current?.focus();
+    onGo?.();
+  };
 
   // A screen of one's own that is open shows in the menu; opening any other screen closes it.
   useEffect(() => setOpen(onOwn), [onOwn, route]);
@@ -383,7 +426,6 @@ export function RailFoot({ layout, narrow = false, keys, onExpand, onShortcuts, 
   return (
     <div ref={foot} className="mt-auto flex flex-col gap-2.5 text-[12px] leading-relaxed text-ink-2">
       <UpdateNotice />
-      <InstallNotice />
       {said}
       {open && (
         <div id={panel} className="rounded-card bg-surface-2 p-1.5">
@@ -391,13 +433,13 @@ export function RailFoot({ layout, narrow = false, keys, onExpand, onShortcuts, 
             <ul className="m-0 list-none p-0">
               {layout.account.map((m) => {
                 const Icon = m.icon ?? UserRound;
-                const active = route === m.id;
+                const active = current === m.id;
 
                 return (
                   <li key={m.id}>
                     <button
                       type="button"
-                      onClick={() => { go(m.id); onGo?.(); }}
+                      onClick={() => openOwn(m.id)}
                       aria-current={active ? 'page' : undefined}
                       title={m.title}
                       className={cn('flex h-9 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-[13px] font-semibold', active ? 'text-gold-bright' : 'text-ink hover:bg-ink/6')}
@@ -420,11 +462,11 @@ export function RailFoot({ layout, narrow = false, keys, onExpand, onShortcuts, 
           <SignOutButton />
           <div className="mx-2.5 mt-1 mb-1 border-t border-line pt-1.5 text-ink-3">
             <p className="m-0">{who.where}</p>
-            <AppVersion />
           </div>
         </div>
       )}
       <button
+        ref={account}
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
@@ -551,6 +593,7 @@ export function Rail({ layout, fresh, keys, collapsed, folded, onFold, onToggle,
       <RailScroll className="-mr-3.5 -ml-1.5" inner="pr-3.5 pl-1.5">
         <RailList layout={layout} fresh={fresh} keys={keys} narrow={collapsed} folded={folded} onFold={onFold} />
       </RailScroll>
+      <RailPinned layout={layout} fresh={fresh} keys={keys} narrow={collapsed} />
       <RailFoot layout={layout} narrow={collapsed} keys={keys} onExpand={onToggle} onShortcuts={onShortcuts} />
     </nav>
   );

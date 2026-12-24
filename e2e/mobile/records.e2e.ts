@@ -76,10 +76,10 @@ test('uploads a signature picked on the device, and saves a backup to the device
   await expect(panel.getByRole('list', 'Signatures kept').getByRole('img', 'Signature of D. LAZARO')).toBeVisible();
 
   await app.open('/#data');
-  const backup = await browser.waitForDownload(() => screen.getByRole('region', 'Data').getByRole('button', 'Back up data…').tap());
+  const backup = await browser.waitForDownload(() => screen.getByRole('region', 'Back up').getByRole('button', 'Back up data…').tap());
 
   expect(backup.suggestedFilename).toBe('keystone-backup-2026-11-02.json');
-  await screen.getByRole('region', 'Data').getByRole('button', 'Restore from backup…').setInputFiles(backup.absolutePath);
+  await screen.getByRole('region', 'Restore').getByRole('button', 'Restore from backup…').setInputFiles(backup.absolutePath);
   const ask = screen.getByRole('alertdialog', `Restore ${basename(backup.absolutePath)}?`);
 
   await expect(ask).toBeVisible();

@@ -215,9 +215,11 @@ function nextOnEnter(e: KeyEvent<HTMLElement>) {
  * focus (FieldMarks).
  */
 export function FormCard({
-  id, eyebrow, title, children, actions, onSubmit, error, holds, last,
+  id, eyebrow, title, panels, children, actions, onSubmit, error, holds, last,
 }: {
-  id?: string; eyebrow: string; title: string; children: ReactNode; actions: ReactNode; onSubmit: () => void; error?: Refusal | null;
+  id?: string; eyebrow?: string; title: string;
+  /** Its fields come in cards of their own (`Panel`), under the screen's title: `title` then only names the form. */
+  panels?: boolean; children: ReactNode; actions: ReactNode; onSubmit: () => void; error?: Refusal | null;
   /** The saved record the form holds, if any: the form says so when someone else changes it meanwhile (docs/adr/0049). */
   holds?: HeldRecord;
   /** The record just saved, now that the form is blank for the next one: its number, and the way back to it to print. */
@@ -237,17 +239,27 @@ export function FormCard({
     return () => window.removeEventListener('keydown', onKey);
   }, [onSubmit]);
 
-  return (
-    <Panel as="form" id={id} aria-label={title} className="flex flex-col gap-3.5" onKeyDown={nextOnEnter} onSubmit={(e: FormEvent) => { e.preventDefault(); onSubmit(); }}>
-      <div>
-        <h2 className="m-0 text-base font-semibold">{title}</h2>
-        <p className="eyebrow m-0">{eyebrow}</p>
-      </div>
+  const form = { id, 'aria-label': title, onKeyDown: nextOnEnter, onSubmit: (e: FormEvent) => { e.preventDefault(); onSubmit(); } };
+
+  const inside = (
+    <>
+      {!panels && (
+        <div>
+          <h2 className="m-0 text-base font-semibold">{title}</h2>
+          <p className="eyebrow m-0">{eyebrow}</p>
+        </div>
+      )}
       <FieldMarks refusal={error} describedBy={said}>{children}</FieldMarks>
       {/* By the save button, where it is read before saving over their change. */}
       {elsewhere && <p role="status" className="m-0 rounded-control bg-warn-soft px-3 py-2 text-[13px] text-pretty text-warn">{elsewhere}</p>}
       {/* Pinned from a tablet up; on a phone it would take too much of the screen, and the keyboard is over it. */}
-      <div data-pinned-bar="" className="-mx-3.5 mt-0.5 -mb-3.5 flex flex-wrap items-center justify-end gap-2 rounded-b-card border-t border-line bg-surface px-3.5 py-3 sm:-mx-[18px] sm:-mb-[18px] sm:px-[18px] md:sticky md:bottom-0 md:z-10">
+      <div
+        data-pinned-bar=""
+        className={cn(
+          'flex flex-wrap items-center justify-end gap-2 px-3.5 py-3 sm:px-[18px] md:sticky md:bottom-0 md:z-10',
+          panels ? 'plane rounded-card' : '-mx-3.5 mt-0.5 -mb-3.5 rounded-b-card border-t border-line bg-surface sm:-mx-[18px] sm:-mb-[18px]',
+        )}
+      >
         {last && !sentence && (
           <p className="m-0 flex basis-full flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13px] text-ink-2">
             <span><b className="font-semibold text-ink tabular-nums">{last.no}</b> is saved. The form is ready for the next one.</span>
@@ -257,8 +269,10 @@ export function FormCard({
         {sentence && <p id={said} role="alert" className="m-0 basis-full text-[13px] text-pretty text-bad">{sentence}</p>}
         {actions}
       </div>
-    </Panel>
+    </>
   );
+
+  return panels ? <form {...form} className="flex flex-col gap-4">{inside}</form> : <Panel as="form" {...form} className="flex flex-col gap-3.5">{inside}</Panel>;
 }
 
 /**

@@ -175,7 +175,7 @@ export interface FundsStanding {
 export interface FundRequests {
   /**
    * Files a request For Approval, paid the way a new request of this person's starts in Requests for Funds (to the bank
-   * account they keep on Profile, or as their last one was). Refuses, with the sentence to show, what the form would.
+   * account they keep on My Profile, or as their last one was). Refuses, with the sentence to show, what the form would.
    */
   file(state: TerminalState, ask: FundsAsk, ctx: Ctx): Change<{ no: string }>;
   /** Where the request numbered `no` stands, or undefined when there is none (deleted). */

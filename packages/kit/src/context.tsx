@@ -220,6 +220,12 @@ export function useModuleApp(): ModuleApp {
   }), [go, registry, providers, offered, store, state]);
 }
 
+/** The screens someone else changed since they were last opened here (docs/adr/0049): the shell keeps them. */
+export const ChangedScreens = createContext<ReadonlySet<string>>(new Set());
+
+/** The ids of the screens someone else changed and nobody here has opened since, for a screen that lists others. */
+export const useChangedScreens = () => useContext(ChangedScreens);
+
 const noSubscribe = () => () => {};
 const noState = () => null;
 

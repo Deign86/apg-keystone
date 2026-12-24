@@ -88,6 +88,7 @@ Consequences**.
 | [0076](0076-toasts-keep-off-what-a-person-is-working-on.md) | Toasts show at the bottom of the window and move to the top while the bottom would cover the control a person is using, or its form or panel | Accepted |
 | [0077](0077-list-it-is-a-connected-system.md) | APG List-It is a connected system: its shortcut on Home starts the app or opens its download page, and Keystone neither installs nor updates it |
 | [0078](0078-keystones-own-look.md) | Keystone's own look: layered surfaces, amounts that line up, gold only for the main action, what is selected and document numbers; Home as the hub, and Overview with two questions | Proposed |
+| [0079](0079-settings-is-one-screen.md) | Settings is one screen at the foot of the rail; each page says on its `ModuleDef` that it is one, and Settings reads them from the registry | Proposed |
 
 Template:
 

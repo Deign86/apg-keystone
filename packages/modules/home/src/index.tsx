@@ -140,7 +140,7 @@ function Home() {
   const sections = groups.filter((g) => g.title !== null).map((g) => ({ ...g, modules: onHome(g.modules) })).filter((g) => g.modules.length > 0);
 
   return (
-    <div className="mx-auto max-w-[1120px]">
+    <div className="mx-auto max-w-[1240px]">
       <Greeting />
       <Waiting />
 

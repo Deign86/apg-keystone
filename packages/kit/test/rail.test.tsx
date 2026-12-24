@@ -3,7 +3,7 @@ import { FeedbackProvider } from '@keystone/ui';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KeystoneProvider } from '../src/context';
-import { RAIL_KEYS, railOf, readRailPrefs, writeRailPrefs } from '../src/rail-layout';
+import { RAIL_KEYS, railEntryOf, railOf, readRailPrefs, writeRailPrefs } from '../src/rail-layout';
 import { buildRegistry, type ModuleDef } from '../src/registry';
 import { Shell } from '../src/Shell';
 import { KeystoneStore } from '../src/store';
@@ -24,10 +24,11 @@ const ledger = screenOf('ledger', 'Ledger', 1, { section: 'finance', waiting: wa
 const receipts = screenOf('receipts', 'Acknowledgement Receipts', 3, { section: 'finance', short: 'Receipts' });
 const staff = screenOf('staff', 'Staff', 4, { section: 'people' });
 
-// Lower than any finance screen, and still under Settings, after them.
-const company = screenOf('company', 'Company Details', 0.5, { section: 'settings' });
-const profile = screenOf('profile', 'Profile', 9, { section: 'account' });
-const ALL = [profile, company, staff, receipts, ledger, log, home];
+// Pages of Settings (docs/adr/0079): in no section of the rail, whatever their order. The profile is in the menu too.
+const company = screenOf('company', 'Company Details', 0.5, { settings: 'company', logTags: { CO: 'Company Details' } });
+const profile = screenOf('profile', 'Profile', 9, { section: 'account', settings: 'you' });
+const settings = screenOf('settings', 'Settings', 0.2, { section: 'foot', collectsSettings: true });
+const ALL = [profile, settings, company, staff, receipts, ledger, log, home];
 
 async function mount(modules: ModuleDef[] = ALL) {
   const store = await KeystoneStore.open(memoryPlatform().platform);
@@ -64,17 +65,37 @@ describe('railOf', () => {
       [null, ['home', 'log']],
       ['Finance', ['ledger', 'receipts']],
       ['People', ['staff']],
-      ['Settings', ['company']],
     ]);
-    expect(rail.keyed.map((m) => m.id)).toEqual(['home', 'log', 'ledger', 'receipts', 'staff', 'company']);
+    // Settings is pinned at the foot, and keyed last.
+    expect(rail.foot.map((m) => m.id)).toEqual(['settings']);
+    expect(rail.keyed.map((m) => m.id)).toEqual(['home', 'log', 'ledger', 'receipts', 'staff', 'settings']);
     // A screen of one's own sits in the menu under the name, and has no key.
     expect(rail.account.map((m) => m.id)).toEqual(['profile']);
+  });
+
+  it('leaves the pages of Settings to the screen that shows them, in their groups, and marks it while one is open', () => {
+    const rail = railOf(ALL);
+
+    expect(rail.settings?.id).toBe('settings');
+    expect(rail.pages.map((m) => m.id)).toEqual(['profile', 'company']);
+    expect(railEntryOf(rail, 'company')).toBe('settings');
+    expect(railEntryOf(rail, 'profile')).toBe('settings');
+    expect(railEntryOf(rail, 'ledger')).toBe('ledger');
+  });
+
+  it('lists the pages itself, last, when no screen shows them', () => {
+    const rail = railOf(ALL.filter((m) => m !== settings));
+
+    expect(rail.groups.at(-1)).toEqual({ id: 'settings', title: 'Settings', modules: [company] });
+    expect(rail.keyed.at(-1)).toBe(company);
+    expect(rail.pages).toEqual([]);
+    expect(railEntryOf(rail, 'company')).toBe('company');
   });
 
   it('leaves out a section with no screen, and needs none at all', () => {
     expect(railOf([ledger, home]).groups.map((g) => g.id)).toEqual(['top', 'finance']);
     expect(railOf([ledger]).groups.map((g) => g.id)).toEqual(['finance']);
-    expect(railOf([])).toEqual({ groups: [], keyed: [], account: [] });
+    expect(railOf([])).toEqual({ groups: [], foot: [], keyed: [], account: [], settings: undefined, pages: [] });
   });
 });
 
@@ -102,14 +123,26 @@ describe('the rail', () => {
     const rail = await mount();
 
     expect(rail.getByRole('group', { name: 'Main screens' })).toBeInTheDocument();
-    expect(rail.getAllByRole('button', { expanded: true }).map((b) => b.textContent)).toEqual(['Finance', 'People', 'Settings']);
+    expect(rail.getAllByRole('button', { expanded: true }).map((b) => b.textContent)).toEqual(['Finance', 'People']);
     expect(within(rail.getByRole('group', { name: 'Finance' })).getAllByRole('button').map((b) => b.title).filter(Boolean)).toEqual(['Ledger (Ctrl+2)', 'Acknowledgement Receipts (Ctrl+3)']);
     expect(rail.queryByRole('button', { name: 'Profile' })).toBeNull();
 
     fireEvent.click(rail.getByRole('button', { name: 'Administrator', expanded: false }));
     fireEvent.click(rail.getByRole('button', { name: 'Profile' }));
+    // A page of Settings: the screen that shows it draws it, is the one marked, and the menu closes.
+    expect(heading()).toBe('Settings');
+    expect(window.location.hash).toBe('#profile');
+    expect(rail.getByRole('button', { current: 'page' })).toHaveAccessibleName('Settings');
+    expect(rail.getByRole('button', { name: 'Administrator' })).toHaveAttribute('aria-expanded', 'false');
+    expect(rail.getByRole('button', { name: 'Administrator' })).toHaveFocus();
+  });
+
+  it('without a screen for the pages of Settings, a screen of one\'s own keeps its menu open and is the one marked', async () => {
+    const rail = await mount(ALL.filter((m) => m !== settings));
+
+    fireEvent.click(rail.getByRole('button', { name: 'Administrator', expanded: false }));
+    fireEvent.click(rail.getByRole('button', { name: 'Profile' }));
     expect(heading()).toBe('Profile');
-    // Open, a screen of one's own keeps its menu open, and is the screen marked as current.
     expect(rail.getByRole('button', { current: 'page' })).toHaveAccessibleName('Profile');
     expect(rail.getByRole('button', { name: 'Administrator' })).toHaveAttribute('aria-expanded', 'true');
   });
@@ -170,7 +203,7 @@ describe('the keys', () => {
     await mount();
 
     press('5');
-    expect(heading()).toBe('Company Details');
+    expect(heading()).toBe('Settings');
     press('0');
     expect(heading()).toBe('Home');
     // Without ⌘/Ctrl a number is typed, and past the rail's end it opens nothing.
@@ -196,15 +229,16 @@ describe('the keys', () => {
 
     await waitFor(() => expect(box).toHaveFocus());
     fireEvent.change(box, { target: { value: 'settings' } });
-    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Company DetailsCtrl+5']);
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['SettingsCtrl+5', 'Profile', 'Company Details']);
 
     fireEvent.change(box, { target: { value: 'rec' } });
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Acknowledgement ReceiptsCtrl+3']);
 
-    // Profile has no key, and is found all the same.
+    // Profile has no key, and is found all the same, once.
     fireEvent.change(box, { target: { value: 'pro' } });
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Profile']);
     fireEvent.keyDown(box, { key: 'Enter' });
-    expect(heading()).toBe('Profile');
+    expect(window.location.hash).toBe('#profile');
     expect(screen.queryByRole('combobox', { name: 'Go to a screen' })).toBeNull();
 
     press('k');

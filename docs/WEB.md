@@ -71,8 +71,8 @@ authorized domains (step 3).
 
 ## Installing it
 
-- **iPhone and iPad (Safari):** open the address, tap **Share**, then **Add to Home Screen**. The rail says so too.
-- **Android (Chrome) and computers (Chrome, Edge):** the rail shows **Install Keystone**; or the browser's menu ›
+- **iPhone and iPad (Safari):** open the address, tap **Share**, then **Add to Home Screen**. **Settings › This Device** says so too.
+- **Android (Chrome) and computers (Chrome, Edge):** **Settings › This Device** has **Install Keystone**; or the browser's menu ›
   **Install app** / **Add to Home screen**.
 
 Installed, Keystone opens full screen with its own icon, and from what it keeps when there is no signal (it still needs

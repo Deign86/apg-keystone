@@ -41,7 +41,7 @@ test('the CEO gives one member Budget Proposals; she writes one and asks for its
   await expect(screen.getByRole('table', 'User accounts').getByRole('row', /^Jean Ramos .* Staff · Budget Proposals Actions for Jean Ramos$/)).toBeVisible();
   await expect.poll(() => flagField('members', jean.uid, 'proposals'), { timeout: 10_000 }).toBe(true);
 
-  // She keeps a bank account on Profile, which her requests for funds are paid to.
+  // She keeps a bank account on My Profile, which her requests for funds are paid to.
   expect(await setMemberBankAs(await idToken(jean), jean.uid, { bank: 'BDO', name: 'Jean Ramos', number: '0012 3456 7890' })).toBe(200);
 
   await signInElsewhere(app, screen, jean);

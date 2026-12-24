@@ -1,10 +1,10 @@
-import { Button, Panel, ScreenHeader, SectionLabel, useConfirm } from '@keystone/ui';
+import { Button, Panel, ScreenHeader, SectionLabel, SettingRow, useConfirm } from '@keystone/ui';
 import { count, localDate, parseBackup } from '@keystone/core';
 import { useKeystone, type ModuleDef } from '@keystone/kit';
 import { Database } from 'lucide-react';
 
 function DataPanel() {
-  const { state, ctx, files, backup, kind, notify } = useKeystone();
+  const { state, ctx, files, backup, notify } = useKeystone();
   const confirm = useConfirm();
 
   const backUp = async () => {
@@ -33,16 +33,18 @@ function DataPanel() {
   };
 
   return (
-    <Panel aria-labelledby="data" className="flex flex-col gap-3">
-      <SectionLabel id="data">Data</SectionLabel>
-      <p className="m-0 text-[13px] text-ink-2">
-        {ctx.who ? 'Saved in APG’s records in the cloud, the same for everyone who signs in.' : kind === 'desktop' ? 'Saved on this computer in Keystone’s data folder, with card photos beside it.' : 'This browser preview keeps data in this browser only.'}
-        {' '}A backup is one JSON file in the same format as the prototype, so it opens in any Keystone.
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <Button onClick={backUp}>Back up data…</Button>
-        <Button onClick={restore}>Restore from backup…</Button>
-      </div>
+    <Panel>
+      <SettingRow
+        title="Back up"
+        line="Save a copy of Keystone’s records as a file on this device."
+        action={<Button onClick={backUp}>Back up data…</Button>}
+      />
+      <SettingRow
+        grave
+        title="Restore"
+        line={`Replace every record Keystone holds now with the ones in a backup${ctx.who ? ', for everyone who signs in' : ''}.`}
+        action={<Button kind="danger" onClick={restore}>Restore from backup…</Button>}
+      />
     </Panel>
   );
 }
@@ -54,11 +56,10 @@ function Data() {
   return (
     <>
       <ScreenHeader
-        eyebrow="Settings"
-        title="Data"
-        line="Back up what Keystone holds, or restore it from a backup."
+        title="Backup and Data"
+        line="A copy of Keystone’s records to keep, and the way back to one."
       />
-      <div className="grid items-start gap-4 min-[1000px]:grid-cols-2">
+      <div className="flex flex-col gap-4">
         <DataPanel />
         {registry.refused.length > 0 && (
           <Panel aria-labelledby="refused">
@@ -75,10 +76,10 @@ function Data() {
 
 export const dataModule: ModuleDef = {
   id: 'data',
-  title: 'Data',
-  blurb: 'Back up or restore the data, and see any part that was left out.',
-  order: 90,
-  section: 'settings',
+  title: 'Backup and Data',
+  blurb: 'Back up what Keystone holds, or restore it.',
+  order: 94,
+  settings: 'admin',
   icon: Database,
   Screen: Data,
 };

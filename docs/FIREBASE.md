@@ -52,7 +52,7 @@ up Auth and Firestore, and deploy `firestore.rules`.
 7. **Members:** in Firestore, create `keystone/apg/members/<uid>` for the first CEO, with the uid from
    Authentication › Users, and the fields `role` (`owner`, which Keystone shows as CEO; docs/adr/0022), `name` and
    `email`. `name` is how Keystone shows the
-   person (who asked for funds, who decided); each member changes their own afterwards on **Settings › Profile**
+   person (who asked for funds, who decided); each member changes their own afterwards on **Settings › My Profile**
    (docs/adr/0020). After that, the CEO makes each staff member's account in Keystone:
    **Settings › User Accounts › Make account**, with their name, email and the password they first sign in with,
    which the CEO hands over (docs/adr/0014). It makes the sign-in and the member document together. The CEO picks
@@ -65,7 +65,7 @@ up Auth and Firestore, and deploy `firestore.rules`.
    the cloud, empty: the cloud is their only source, and nothing a computer holds is ever copied in (docs/adr/0018).
    Staff who sign in before then are told the CEO signs in first. Then fill in **Settings › Company Details** (the
    letterhead, signatories, payment instructions) and **Settings › Bank Accounts**; every document prints from them.
-   Records kept on a computer by an older build come in only on purpose: back them up there (**Settings › Data ›
+   Records kept on a computer by an older build come in only on purpose: back them up there (**Settings › Backup and Data ›
    Back up data…**, in a build without the variables) and restore that file here as a CEO.
 9. **Release builds:** add the same four values as repository variables (Settings › Secrets and variables › Actions
    › Variables): `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` and
@@ -86,7 +86,7 @@ up Auth and Firestore, and deploy `firestore.rules`.
   Authentication › Users if you like. To let them back in, add their document again here with their uid, `role` and
   `name`: making an account with the same email in Keystone is refused while the sign-in exists. A CEO is removed
   here, by deleting their document.
-- **Passwords:** anyone signed in changes their own on **Settings › User Accounts › Change password**, after typing
+- **Passwords:** anyone signed in changes their own on **Settings › My Profile › Change password**, after typing
   the current one. A forgotten one is reset from the sign-in screen with **Forgot password?**: Firebase emails a link
   to choose a new one, from `noreply@<project id>.firebaseapp.com`, so tell people to look in spam (docs/adr/0016).
 - **Signing out:** "Sign out" is in the rail. Keystone also signs out by itself after 10 minutes unused, with a

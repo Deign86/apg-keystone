@@ -39,7 +39,7 @@
   - the person's own earlier purposes and expenses, offered on the form, an expense typed again bringing its amount
     (docs/adr/0053);
   - a blank request, paid as the person's last one was (a transfer when they have filed none), and a transfer starting
-    with the bank account they keep on Profile (`ctx.who.bank`, docs/adr/0052), or else the account their last
+    with the bank account they keep on My Profile (`ctx.who.bank`, docs/adr/0052), or else the account their last
     transfer went to;
   - deciding, by the CEO signed in to the cloud only (`ctx.who.role === 'owner'`); a decision is final. Approving a
     transfer makes its fund transfer request; approving a check drafts its voucher;
@@ -78,7 +78,7 @@
   `RF`; a new vendor is said to be selectable in Requests for Funds (`selects`), where the Payee field offers it. Every member's Keystone knows every request.
 - **Service `funds.requests`** (`SERVICES.fundRequests`, docs/adr/0059): files money asked for on another screen (a
   budget proposal) as a request For Approval, with its purpose, expenses and deadline, paid the way a new request of
-  that person's starts (the bank account on Profile, or as their last request was), refused as the form would refuse
+  that person's starts (the bank account on My Profile, or as their last request was), refused as the form would refuse
   it; and says where a request stands (Pending, Approved, Paid, Declined, Withdrawn, with the CEO's note).
 
 ## Needs

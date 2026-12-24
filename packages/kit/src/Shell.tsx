@@ -2,11 +2,12 @@ import { arrivalNotices } from '@keystone/core';
 import { Button, Drawer, Palette, Sheet, cn } from '@keystone/ui';
 import { Menu } from 'lucide-react';
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
-import { useKeystone, useRuntime } from './context';
-import { RAIL_KEYS, railOf, readRailPrefs, writeRailPrefs, type RailLayout, type RailPrefs } from './rail-layout';
-import { Brand, COLUMN, GoToButton, modKey, Rail, RailFoot, RailList, RailScroll, shortcut, useHeldKeys } from './Rail';
+import { ChangedScreens, useKeystone, useRuntime } from './context';
+import { RAIL_KEYS, railEntryOf, railOf, readRailPrefs, writeRailPrefs, type RailLayout, type RailPrefs } from './rail-layout';
+import { Brand, COLUMN, GoToButton, modKey, Rail, RailFoot, RailList, RailPinned, RailScroll, shortcut, useHeldKeys } from './Rail';
 import type { ModuleDef } from './registry';
 import { IdleSignOut } from './Session';
+import { UpdateCheck } from './UpdateNotice';
 
 /** One module failing to render shows its own error; the rail and every other module keep working. */
 interface BoundaryState { error: Error | null }
@@ -38,6 +39,11 @@ class ModuleBoundary extends Component<{ module: ModuleDef; children: ReactNode 
   }
 }
 
+/** A module's screen, its failures its own: for a screen that shows others', as Settings shows its pages (docs/adr/0079). */
+export function ModuleScreen({ module: m }: { module: ModuleDef }) {
+  return <ModuleBoundary module={m}><m.Screen /></ModuleBoundary>;
+}
+
 /**
  * What arrives from others' saves (docs/adr/0049): each change told quietly as it arrives, in its Activity Log line, and
  * the screens it changed (by their log tags) marked in the rail until they are opened. Returns those screens' ids.
@@ -56,8 +62,9 @@ function useArrivals(): ReadonlySet<string> {
 
     for (const sentence of arrivalNotices(entries, store.ctx.who)) notify(sentence, 'info');
 
+    // A screen of one's own shows only them, so what someone else changed on theirs is not a change to it.
     const touched = registry.modules
-      .filter((m) => m.id !== open.current && entries.some((e) => m.logTags && Object.hasOwn(m.logTags, e.mod)))
+      .filter((m) => m.section !== 'account' && m.id !== open.current && entries.some((e) => m.logTags && Object.hasOwn(m.logTags, e.mod)))
       .map((m) => m.id);
 
     if (touched.length) setFresh((f) => new Set([...f, ...touched]));
@@ -98,6 +105,7 @@ function TopBar({ layout, fresh, onGoTo }: { layout: RailLayout; fresh: Readonly
           <RailScroll className="-mr-3 -ml-1" inner="pr-3.5 pl-1">
             <RailList layout={layout} fresh={fresh} keys={false} onGo={close} />
           </RailScroll>
+          <RailPinned layout={layout} fresh={fresh} keys={false} onGo={close} />
           <RailFoot layout={layout} keys={false} onGo={close} />
         </nav>
       </Drawer>
@@ -161,6 +169,8 @@ export function Shell() {
   const { registry, route, go } = useKeystone();
   const active = registry.modules.find((m) => m.id === route) ?? registry.modules[0];
   const layout = useMemo(() => railOf(registry.modules), [registry.modules]);
+  // A page of Settings is drawn by Settings, which stays as it is from one page to the next.
+  const shown = active && (registry.modules.find((m) => m.id === railEntryOf(layout, active.id)) ?? active);
   const fresh = useArrivals();
   const keys = useHeldKeys();
   const prefs = useRailPrefs();
@@ -216,10 +226,10 @@ export function Shell() {
     return () => { delete root.dataset.rail; };
   }, [prefs.collapsed]);
 
-  const choices = useMemo(() => [...layout.keyed, ...layout.account].map((m) => {
+  const choices = useMemo(() => [...new Set([...layout.keyed, ...layout.pages, ...layout.account])].map((m) => {
     const n = layout.keyed.indexOf(m);
     const Icon = m.icon;
-    const section = layout.groups.find((g) => g.modules.includes(m))?.title;
+    const section = layout.pages.includes(m) ? layout.settings?.title : layout.groups.find((g) => g.modules.includes(m))?.title;
 
     return {
       id: m.id,
@@ -232,7 +242,9 @@ export function Shell() {
   }), [layout]);
 
   return (
-    // Installed on a phone or tablet, Keystone runs under the status bar and round the notch: it keeps clear of them.
+    <UpdateCheck>
+    <ChangedScreens.Provider value={fresh}>
+    {/* Installed on a phone or tablet, Keystone runs under the status bar and round the notch: it keeps clear of them. */}
     <div className="flex h-dvh flex-col overflow-hidden pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:flex-row">
       <TopBar layout={layout} fresh={fresh} onGoTo={() => setGoingTo(true)} />
       <Rail
@@ -248,11 +260,9 @@ export function Shell() {
       />
       {/* Relative, so what is positioned in a screen (words for screen readers) scrolls with it, not with the window. */}
       <main id="main" tabIndex={-1} className="relative min-w-0 flex-1 overflow-y-auto outline-none md:scroll-pb-24">
-        {active ? (
-          <div key={active.id} className="mx-auto max-w-[var(--size-content)] px-4 pt-4 pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:px-8 md:pt-6 motion-safe:animate-[fade-in_180ms_ease-out]">
-            <ModuleBoundary module={active}>
-              <active.Screen />
-            </ModuleBoundary>
+        {shown ? (
+          <div key={shown.id} className="mx-auto max-w-[var(--size-content)] px-4 pt-4 pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:px-8 md:pt-6 motion-safe:animate-[fade-in_180ms_ease-out]">
+            <ModuleScreen module={shown} />
           </div>
         ) : (
           <p className="m-8 text-ink-2">No screens are installed. Add a module to apps/keystone/src/modules.ts.</p>
@@ -271,5 +281,7 @@ export function Shell() {
       <ShortcutsSheet open={shortcuts} onOpenChange={setShortcuts} />
       <IdleSignOut />
     </div>
+    </ChangedScreens.Provider>
+    </UpdateCheck>
   );
 }

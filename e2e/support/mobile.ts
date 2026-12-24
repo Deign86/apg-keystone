@@ -1,26 +1,23 @@
 import type { Browser } from '@e2e-dev/web';
 import type { Screen } from 'e2e';
-import { openAccountMenu } from './rail';
+import { openSettings, SETTINGS } from './rail';
 
 // What a phone or tablet needs of every screen (the mobile suite, e2e.mobile.config.ts).
 
-/** Every screen the rail lists, by its address, in rail order, then Profile, in the menu under the name at its foot. */
+/** Every screen the rail lists, by its address, in rail order, then the pages of Settings (docs/adr/0079). */
 export const SCREENS = [
   'home', 'overview', 'activity', 'vouchers', 'funds', 'proposals', 'billing', 'soa', 'receipts', 'directory', 'timekeeping', 'payroll', 'interns', 'daily-progress',
-  'accounts', 'data', 'banks', 'company', 'profile',
+  'settings', 'profile', 'device', 'company', 'banks', 'accounts', 'data',
 ] as const;
-
-/** The screens in the menu under the name at the foot of the rail, rather than in its list (docs/adr/0075). */
-const OWN = ['Profile'];
 
 /** Whether the page is narrower than 768px, where the rail is behind the Menu button. */
 export const isPhone = (browser: Browser) => browser.evaluate(() => innerWidth < 768);
 
-/** Opens a screen from the rail, or from the Menu where the rail is behind it (a phone), as a person does. */
+/** Opens a screen from the rail, a page of Settings from its list there, or from the Menu where the rail is behind it (a phone), as a person does. */
 export async function openFromRail(screen: Screen, browser: Browser, title: string) {
   if (await isPhone(browser)) await screen.getByRole('button', 'Menu').tap();
 
-  if (OWN.includes(title)) await openAccountMenu(screen);
+  if (SETTINGS.includes(title)) return openSettings(screen, title);
   await screen.getByRole('navigation', 'Keystone').getByRole('button', new RegExp(`${title}$`)).tap();
 }
 

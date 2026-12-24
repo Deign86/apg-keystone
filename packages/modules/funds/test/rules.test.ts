@@ -153,7 +153,7 @@ describe('a request paid by transfer', () => {
     expect(newRequest(thenCheck, at(hr))).toMatchObject({ pay: 'check', payee: 'Manila Water Company', account: fund });
   });
 
-  it('starts a transfer with the bank account the person keeps on Profile, before any request of theirs (docs/adr/0052)', () => {
+  it('starts a transfer with the bank account the person keeps on My Profile, before any request of theirs (docs/adr/0052)', () => {
     const own = { bank: 'BPI', branch: '', name: 'Paolo Santos', number: '4011 0258 68' };
     const s = fileRequest(state(), topUp(), at(hr)).state;
     expect(newRequest(s, at({ ...it2, bank: own }))).toMatchObject({ pay: 'transfer', account: own });
@@ -445,7 +445,7 @@ describe('a saved draft of a request (docs/adr/0041)', () => {
 describe('budgets asked for from another screen (the fund-requests service)', () => {
   const party = { purpose: 'Team building (budget proposal BP-2026-0001)', lines: [{ desc: 'Venue', amt: 15000 }, { desc: 'Food', amt: 7500.5 }], requester: 'Ana Cruz' };
 
-  it('files a request For Approval, paid to the account kept on Profile, by the date asked', () => {
+  it('files a request For Approval, paid to the account kept on My Profile, by the date asked', () => {
     const out = fileAsk(state(), { ...party, by: '2026-11-20' }, at({ ...hr, bank: fund }));
 
     expect(out.record).toMatchObject({
@@ -455,14 +455,14 @@ describe('budgets asked for from another screen (the fund-requests service)', ()
     expect(requestStanding(out.state, 'RF-2026-0001')).toEqual({ status: 'Pending', tone: 'warn' });
   });
 
-  it('pays it as the last request was, when no account is kept on Profile', () => {
+  it('pays it as the last request was, when no account is kept on My Profile', () => {
     const s = fileRequest(state(), ask(), at(hr)).state;
 
     expect(fileAsk(s, party, at(hr)).record).toMatchObject({ pay: 'check', payee: 'V-002', settle: 'ASAP' });
   });
 
   it('refuses it with nowhere to send the money, and as the form would refuse it', () => {
-    expect(refusalOf(() => fileAsk(state(), party, at(hr)))?.error).toBe('Save your bank account on Profile, or file one request by bank transfer in Requests for Funds, so the money has an account to go to.');
+    expect(refusalOf(() => fileAsk(state(), party, at(hr)))?.error).toBe('Save your bank account on My Profile, or file one request by bank transfer in Requests for Funds, so the money has an account to go to.');
     expect(refusalOf(() => fileAsk(state(), { ...party, by: '2026-10-01' }, at({ ...hr, bank: fund })))?.error).toBe('Oct 1, 2026 has passed. Choose a later date, or ASAP.');
   });
 

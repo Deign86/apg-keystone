@@ -109,7 +109,7 @@ Keystone reads nothing from these systems and keeps no password for any of them.
   in the same Firebase project, deployed from List-It's repository. One of its functions is called when a member
   document changes and gives the account List-It's role from the member's `role`; it reads nothing else here, and
   Keystone reads nothing of List-It's. Not deployed yet.
-- **Passwords (docs/adr/0016):** anyone signed in changes theirs on User Accounts (the `accounts` service's `changePassword`,
+- **Passwords (docs/adr/0016):** anyone signed in changes theirs on My Profile (the `accounts` service's `changePassword`,
   which signs in again with the current one first). The sign-in screen's Forgot password? has Firebase email a link to
   choose a new one (`CloudSession.sendPasswordReset`), answering the same whether or not the email has an account.
 - **On a phone:** the same web build, served from Vercel only, deployed by itself on every merge to `main`

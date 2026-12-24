@@ -99,7 +99,7 @@ describe('the fund-requests service, as shipped', () => {
     expect(requests).toBeDefined();
     // Nobody signs in here and nothing was filed before, so a request starts paid by transfer, to no account yet.
     expect(() => requests!.file(store.state, { purpose: 'Team building (budget proposal BP-2026-0001)', lines: [{ desc: 'Venue', amt: 15000 }], requester: 'Ana Cruz' }, store.ctx))
-      .toThrow('Save your bank account on Profile, or file one request by bank transfer in Requests for Funds, so the money has an account to go to.');
+      .toThrow('Save your bank account on My Profile, or file one request by bank transfer in Requests for Funds, so the money has an account to go to.');
     expect(requests!.standing(store.state, 'RF-2026-0001')).toBeUndefined();
   });
 

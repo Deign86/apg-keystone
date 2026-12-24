@@ -252,11 +252,11 @@ function Funds() {
               <Fills part="accountName"><Field name="account.name" label="Account name" hint="As the bank holds it."><TextInput capitalize value={shown.account.name} onChange={(name) => setAccount({ name })} /></Field></Fills>
               <Fills part="accountNo"><Field name="account.number" label="Account number"><TextInput placeholder="0012 3456 7890" value={shown.account.number} onChange={(number) => setAccount({ number })} /></Field></Fills>
             </FieldRow>
-            {/* Where a new request's account comes from: the requester's own, kept on Profile (docs/adr/0052). */}
+            {/* Where a new request's account comes from: the requester's own, kept on My Profile (docs/adr/0052). */}
             {ctx.who && !editing && (
               <p className="m-0 flex flex-wrap items-center gap-2 text-xs text-pretty text-ink-2">
-                {ctx.who.bank ? 'Filled in from your bank account on Profile.' : 'Save your bank account on Profile and new requests start with it.'}
-                {app.has('profile') && <Button size="sm" kind="quiet" onClick={() => app.go('profile')}>Open Profile</Button>}
+                {ctx.who.bank ? 'Filled in from your bank account on My Profile.' : 'Save your bank account on My Profile and new requests start with it.'}
+                {app.has('profile') && <Button size="sm" kind="quiet" onClick={() => app.go('profile')}>Open My Profile</Button>}
               </p>
             )}
           </>
@@ -275,12 +275,12 @@ function Funds() {
         </FieldRow>
         <FormSection>Signatories</FormSection>
         <Fills part="requester">
-          <Field name="requester" label="Requested by" hint={ctx.who ? (ctx.who.signatory ? 'Your signature on Company Details, linked to your sign-in on Profile.' : 'The name on your Keystone account. Link your signature on Profile to sign with it.') : 'Nobody signs in on this computer, so type your name.'}>
+          <Field name="requester" label="Requested by" hint={ctx.who ? (ctx.who.signatory ? 'Your signature on Company Details, linked to your sign-in on My Profile.' : 'The name on your Keystone account. Link your signature on My Profile to sign with it.') : 'Nobody signs in on this computer, so type your name.'}>
             <TextInput capitalize readOnly={!!ctx.who} value={ctx.who && !editing ? signerOf(ctx) ?? '' : shown.requester} onChange={(requester) => setDraft({ ...draft, requester })} />
           </Field>
-          {/* Where the name comes from: the signature linked on Profile, or the account's own name (docs/adr/0058). */}
+          {/* Where the name comes from: the signature linked on My Profile, or the account's own name (docs/adr/0058). */}
           {ctx.who && !ctx.who.signatory && !editing && app.has('profile') && (
-            <Button size="sm" kind="quiet" onClick={() => app.go('profile')}>Link your signature on Profile</Button>
+            <Button size="sm" kind="quiet" onClick={() => app.go('profile')}>Link your signature on My Profile</Button>
           )}
         </Fills>
         {/* The fund transfer request is signed by three: who asked, who checked, and the CEO who approves. */}

@@ -2,6 +2,7 @@ import { basename } from 'node:path';
 import { test } from '@e2e-dev/web';
 import { expect, type Screen } from 'e2e';
 import { startEmpty } from '../support/sample-records';
+import { openSettings, settingsList } from '../support/rail';
 
 // Data (packages/modules/data): back up and restore. The tests' sample records have 3 vouchers, 3 statements, 3 IDs and
 // 11 directory records. A backup is downloaded, and restoring picks a file in the browser's file chooser, so a test can
@@ -21,27 +22,27 @@ async function saveVoucher(screen: Screen) {
   await expect(screen.getByRole('dialog', '888001 saved and routed for approval.')).toBeVisible();
 }
 
-test('is under Settings on the rail, and has nothing made up to reset to', async ({ app, screen }) => {
+test('is the last page of Settings, and has nothing made up to reset to', async ({ app, screen }) => {
   await app.open('/');
-  await screen.getByRole('navigation', 'Keystone').getByRole('button', /Data$/).tap();
+  await openSettings(screen, 'Backup and Data');
 
-  await expect(screen.getByRole('heading', { name: 'Data', level: 1 })).toBeVisible();
-  await expect(screen.getByText('Back up what Keystone holds, or restore it from a backup.')).toBeVisible();
-  await expect(screen.getByText('This browser preview keeps data in this browser only. A backup is one JSON file in the same format as the prototype, so it opens in any Keystone.')).toBeVisible();
-  await expect(screen.getByRole('region', 'Data').getByRole('button')).toHaveCount(2);
+  await expect(screen.getByRole('heading', { name: 'Backup and Data', level: 1 })).toBeVisible();
+  await expect(settingsList(screen).last()).toHaveAttribute('aria-current', 'page');
+  await expect(screen.getByRole('region', 'Back up').getByText('Save a copy of Keystone’s records as a file on this device.')).toBeVisible();
+  await expect(screen.getByRole('region', 'Restore').getByText('Replace every record Keystone holds now with the ones in a backup.')).toBeVisible();
   await expect(screen.getByRole('button', /Reset/)).toBeHidden();
 });
 
 test('backs up the data to a dated file', async ({ app, screen }) => {
   await app.open('/#data');
-  await screen.getByRole('region', 'Data').getByRole('button', 'Back up data…').tap();
+  await screen.getByRole('region', 'Back up').getByRole('button', 'Back up data…').tap();
 
   await expect(screen.getByRole('dialog', 'Saved keystone-backup-2026-11-02.json.')).toBeVisible();
 });
 
 test('restores a backup only after asking, and drops what was saved since', async ({ app, screen, browser }) => {
   await app.open('/#data');
-  const backup = await browser.waitForDownload(() => screen.getByRole('region', 'Data').getByRole('button', 'Back up data…').tap());
+  const backup = await browser.waitForDownload(() => screen.getByRole('region', 'Back up').getByRole('button', 'Back up data…').tap());
   const file = basename(backup.absolutePath);
 
   expect(backup.suggestedFilename).toBe('keystone-backup-2026-11-02.json');
@@ -51,7 +52,7 @@ test('restores a backup only after asking, and drops what was saved since', asyn
 
   // Restoring says what the backup holds; cancelling keeps the voucher saved after it.
   await app.open('/#data');
-  await screen.getByRole('region', 'Data').getByRole('button', 'Restore from backup…').setInputFiles(backup.absolutePath);
+  await screen.getByRole('region', 'Restore').getByRole('button', 'Restore from backup…').setInputFiles(backup.absolutePath);
   const confirm = screen.getByRole('alertdialog', `Restore ${file}?`);
 
   await expect(confirm.getByText('It holds 3 vouchers, 3 statements, 3 IDs and 11 directory records. Everything Keystone holds now is replaced.')).toBeVisible();
@@ -61,7 +62,7 @@ test('restores a backup only after asking, and drops what was saved since', asyn
   await expect(screen.getByRole('table', 'Voucher register').getByRole('row', /^888001 /)).toBeVisible();
 
   await app.open('/#data');
-  await screen.getByRole('region', 'Data').getByRole('button', 'Restore from backup…').setInputFiles(backup.absolutePath);
+  await screen.getByRole('region', 'Restore').getByRole('button', 'Restore from backup…').setInputFiles(backup.absolutePath);
   await screen.getByRole('alertdialog', `Restore ${file}?`).getByRole('checkbox', 'I understand this can’t be undone').tap();
   await screen.getByRole('alertdialog', `Restore ${file}?`).getByRole('button', 'Replace with backup').tap();
   await expect(screen.getByRole('dialog', `Restored ${file}.`)).toBeVisible();
@@ -84,7 +85,7 @@ test('brings the work in a backup into a Keystone that starts with no records', 
   await saveVoucher(screen);
 
   await app.open('/#data');
-  const backup = await browser.waitForDownload(() => screen.getByRole('region', 'Data').getByRole('button', 'Back up data…').tap());
+  const backup = await browser.waitForDownload(() => screen.getByRole('region', 'Back up').getByRole('button', 'Back up data…').tap());
   const file = basename(backup.absolutePath);
 
   // Another computer: nothing saved there, so nothing at all, until the backup is restored.
@@ -92,7 +93,7 @@ test('brings the work in a backup into a Keystone that starts with no records', 
   await screen.getByRole('tab', /^Voucher register/).tap();
   await expect(screen.getByRole('table', 'Voucher register').getByRole('row', /^888001 /)).toBeHidden();
   await app.open('/#data');
-  const data = screen.getByRole('region', 'Data');
+  const data = screen.getByRole('region', 'Restore');
 
   await data.getByRole('button', 'Restore from backup…').setInputFiles(backup.absolutePath);
   const confirm = screen.getByRole('alertdialog', `Restore ${file}?`);
@@ -122,7 +123,7 @@ test('refuses a file that is not a Keystone backup, and changes nothing', async 
   await saveVoucher(screen);
 
   await app.open('/#data');
-  await screen.getByRole('region', 'Data').getByRole('button', 'Restore from backup…').setInputFiles('e2e/support/fixtures/not-a-keystone-backup.json');
+  await screen.getByRole('region', 'Restore').getByRole('button', 'Restore from backup…').setInputFiles('e2e/support/fixtures/not-a-keystone-backup.json');
 
   await expect(screen.getByRole('dialog', 'That file is not a Keystone backup.')).toBeVisible();
   await expect(screen.getByRole('alertdialog')).toBeHidden();
@@ -134,7 +135,7 @@ test('refuses a file that is not a Keystone backup, and changes nothing', async 
 
 test('refuses a backup that was cut off, in the same words', async ({ app, screen }) => {
   await app.open('/#data');
-  await screen.getByRole('region', 'Data').getByRole('button', 'Restore from backup…').setInputFiles('e2e/support/fixtures/cut-off-backup.json');
+  await screen.getByRole('region', 'Restore').getByRole('button', 'Restore from backup…').setInputFiles('e2e/support/fixtures/cut-off-backup.json');
 
   await expect(screen.getByRole('dialog', 'That file is not a Keystone backup.')).toBeVisible();
   await expect(screen.getByRole('alertdialog')).toBeHidden();
@@ -147,7 +148,7 @@ test('refuses a backup with a record a screen cannot show, naming the record, an
   await saveVoucher(screen);
 
   await app.open('/#data');
-  await screen.getByRole('region', 'Data').getByRole('button', 'Restore from backup…').setInputFiles('e2e/support/fixtures/shell-damaged-records.json');
+  await screen.getByRole('region', 'Restore').getByRole('button', 'Restore from backup…').setInputFiles('e2e/support/fixtures/shell-damaged-records.json');
 
   await expect(screen.getByRole('dialog', 'That backup has a voucher Keystone cannot read (CV-2026-0138), so nothing was restored.')).toBeVisible();
   await expect(screen.getByRole('alertdialog')).toBeHidden();
