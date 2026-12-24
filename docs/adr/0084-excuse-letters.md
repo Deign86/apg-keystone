@@ -53,5 +53,5 @@ Status: Accepted · Date: 2026-12-25 · Extends [0011](0011-requests-for-funds.m
   - An approver not named under "Noted by", as an HR intern is not, approves without a signature on the letter. HR signs
     the printed copy, or is named there and approves it.
   - The original's comments on highlighted words were left out; an answer has a note.
-- **Not released:** it says "Coming soon" outside a beta build (0017) until its author agrees to the reuse, since the original
-  has no licence, and it is settled whether numbers go on from the original's.
+- **Released** (0017): the original has no licence, and its author agreed to the reuse (2026-12-25). Numbers start at
+  `EL-2026-0001`; they do not go on from the original's.

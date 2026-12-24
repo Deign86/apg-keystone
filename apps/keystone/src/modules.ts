@@ -39,12 +39,11 @@ export const builtInModules: ModuleDef[] = [
  * (docs/adr/0040), Settings (docs/adr/0081) with My Profile, where whoever is signed in changes their name (docs/adr/0020)
  * and password, This Device, User Accounts, where the
  * CEO makes the staff's sign-ins, and Bank Accounts and Company Details, which vouchers print from now that nothing is
- * built in (docs/adr/0018), Interns (docs/adr/0056), the Daily Progress Report of the interns' work (docs/adr/0066), and Budget Proposals, which opens only for a member the CEO gives
- * it to (docs/adr/0059). Excuse Letters (docs/adr/0084) waits for its
- * original author's word. The others show behind "Coming soon" except in a beta build (docs/adr/0017, 0019). To release
+ * built in (docs/adr/0018), Interns (docs/adr/0056), the Daily Progress Report of the interns' work (docs/adr/0066), Budget Proposals, which opens only for a member the CEO gives
+ * it to (docs/adr/0059), and Excuse Letters (docs/adr/0084). The others show behind "Coming soon" except in a beta build (docs/adr/0017, 0019). To release
  * one, add its id here.
  */
-export const RELEASED = ['home', 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'directory', 'settings', 'profile', 'device', 'accounts', 'banks', 'company', 'interns', 'daily-progress', 'proposals'];
+export const RELEASED = ['home', 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'directory', 'settings', 'profile', 'device', 'accounts', 'banks', 'company', 'interns', 'daily-progress', 'proposals', 'excuses'];
 
 /**
  * The installed screens nobody opens, in any build (docs/adr/0082): APG Intern Systems, on Home, does the work of
