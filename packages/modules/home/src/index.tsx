@@ -161,13 +161,14 @@ function Home() {
       </div>
 
       {registry.connectors.length > 0 && (
-        <section aria-labelledby="home-connected" className="mt-6">
+        <section aria-labelledby="home-connected" className="@container mt-6">
           <div className="mb-2 flex flex-wrap items-baseline gap-x-3">
             <h2 id="home-connected" className={HEADING}>Connected systems</h2>
             <p className="m-0 text-[13px] text-ink-2">Shortcuts to the other APG apps.</p>
           </div>
-          <ul className="plane m-0 grid list-none grid-cols-1 gap-1 rounded-card p-1.5 min-[400px]:grid-cols-2 min-[760px]:grid-cols-3 min-[1240px]:grid-cols-[repeat(auto-fit,minmax(0,1fr))]">
-            {registry.connectors.map((c) => <li key={c.id}><ConnectorShortcut connector={c} /></li>)}
+          {/* One row from a laptop up. Where all their names fit, each is as wide as its own; else all are alike. */}
+          <ul className="plane m-0 grid list-none grid-cols-1 gap-1 rounded-card p-1.5 min-[400px]:grid-cols-2 min-[900px]:grid-cols-3 min-[1240px]:grid-cols-[repeat(auto-fit,minmax(0,1fr))] @min-[1116px]:flex">
+            {registry.connectors.map((c) => <li key={c.id} className="min-w-0 @min-[1116px]:flex-auto"><ConnectorShortcut connector={c} /></li>)}
           </ul>
         </section>
       )}
