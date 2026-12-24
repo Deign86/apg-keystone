@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NO_SUCH_ROLE, NOT_YOUR_OWN_ROLE, ONLY_OWNER_CHANGES_ROLES, SERVICES, type Member } from '@keystone/core';
-import { App, buildRegistry, findService, KeystoneStore, providersFor, registryFor, type Platform } from '@keystone/kit';
+import { App, buildRegistry, findService, KeystoneStore, providersFor, railOf, registryFor, settingsOf, type ModuleDef, type Platform } from '@keystone/kit';
 import { connectors } from '../connectors';
 import { builtInModules } from '../modules';
 import { browserPlatform } from '../platform/browser';
@@ -15,17 +15,23 @@ const platform: Platform = { ...browserPlatform, loadState: async () => null, sa
 const registry = buildRegistry(builtInModules, connectors, roles);
 
 /** What every role opens. */
-const everyone = ['home', 'directory', 'profile', 'accounts'];
+const everyone = ['home', 'directory', 'settings', 'profile', 'device', 'accounts'];
 
 const opens = {
   'accounting-intern': [...everyone, 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'banks', 'payroll'],
-  // ID Maker is not installed today; the role names it for the day it is.
   'hr-intern': [...everyone, 'interns', 'daily-progress', 'timekeeping'],
   'marketing-intern': everyone,
   'it-intern': 'all',
 } satisfies Record<string, readonly string[] | 'all'>;
 
 const member = (role: string): Member => ({ uid: `${role}-1`, name: 'Bea Lim', role });
+
+/** What the rail names, its menu open: its list, what is pinned under it, and one's own. */
+const railTitles = (seen: ModuleDef[]) => {
+  const { keyed, account } = railOf(seen);
+
+  return [...keyed, ...account].map((m) => m.title);
+};
 
 /** The installed screens anyone opens without being given them one by one, in rail order. */
 const open = registry.modules.filter((m) => !m.grant).map((m) => m.id);
@@ -72,7 +78,7 @@ describe('the roles as shipped', () => {
     }
   });
 
-  it('let every role change its own password: Profile and User Accounts open for each', () => {
+  it('let every role change its own password and read who has an account: Settings, My Profile, This Device and User Accounts open for each', () => {
     for (const r of registry.roles) {
       const ids = registryFor(registry, member(r.id)).modules.map((m) => m.id);
 
@@ -109,12 +115,23 @@ describe.each(roles.map((r) => r.id))('signed in as %s', (role) => {
         expect(screen.queryByText('This screen hit a problem')).toBeNull();
         const rail = within(screen.getByRole('navigation', { name: 'Keystone' }));
 
-        expect(rail.getByRole('button', { current: 'page' })).toHaveTextContent(m.title);
-        // The menu under their name holds the screens of their own (Profile): open, the rail shows every screen.
+        // A page of Settings is listed there, and Settings is the rail's entry for it (docs/adr/0081).
+        expect(rail.getByRole('button', { current: 'page' })).toHaveTextContent(m.settings ? 'Settings' : m.title);
+
+        if (m.settings || m.collectsSettings) {
+          const list = within(screen.getByRole('navigation', { name: 'Settings' }));
+
+          expect(list.getAllByRole('button').map((b) => b.textContent)).toEqual(settingsOf(seen).flatMap((g) => g.pages.map((p) => p.title)));
+
+          if (m.settings) expect(list.getByRole('button', { current: 'page' })).toHaveTextContent(m.title);
+        }
+
+        // The menu under their name holds the screens of their own (My Profile): open, the rail shows every screen but the
+        // pages only Settings lists.
         const account = rail.getByRole('button', { name: 'Bea Lim', description: (d) => d.startsWith(`${roles.find((r) => r.id === role)?.label} · `) });
 
         if (account.getAttribute('aria-expanded') === 'false') fireEvent.click(account);
-        expect(rail.getAllByRole('button').filter((b) => b.title)).toHaveLength(seen.length);
+        expect(rail.getAllByRole('button').filter((b) => b.title).map((b) => b.title.replace(/ \(.*/, ''))).toEqual(railTitles(seen));
         view.unmount();
       }
 

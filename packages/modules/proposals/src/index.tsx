@@ -1,7 +1,7 @@
-import { Button, EmptyState, Field, FieldRow, Panel, Register, ScreenHeader, SelectInput, StatusPill, Tabs, TextArea, TextInput, useConfirm, type Column, type Refusal } from '@keystone/ui';
+import { Button, EmptyState, Field, FieldRow, PAGE_SIZE, Panel, Register, ScreenHeader, SelectInput, StatusPill, Tabs, TextArea, TextInput, useConfirm, type Column, type Refusal } from '@keystone/ui';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { companyOf, peso, SERVICES, shortDate, signerOf } from '@keystone/core';
-import { ESignChecks, Fills, FormCard, LineEditor, printElement, SaveDraftButton, SavedDrafts, savePdf, useDraft, useESigns, useKeystone, useModuleApp, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
+import { ESignChecks, Fills, FormCard, LineEditor, PaperActions, SaveDraftButton, SavedDrafts, useDraft, useESigns, useKeystone, useModuleApp, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
 import { ChartPie } from 'lucide-react';
 import {
   askForFunds, askRefusal, deleteProposal, ID, newProposal, proposalDocuments, proposalDraftBlank, proposalDraftFrom, proposalDraftOf, proposalLock, proposalOf,
@@ -22,7 +22,7 @@ const WHEN = [{ value: 'asap', label: 'As soon as possible' }, { value: 'date', 
 const pdfName = (p: Proposal) => `${p.no} budget proposal.pdf`;
 
 function Proposals() {
-  const { state, ctx, run, notify, files } = useKeystone();
+  const { state, ctx, run } = useKeystone();
   const app = useModuleApp();
   const confirm = useConfirm();
   // Requests for Funds, which files and follows the request a proposal asks for its budget with. Without it, a proposal
@@ -87,14 +87,14 @@ function Proposals() {
   const columns: Column<Proposal>[] = [
     { key: 'no', header: 'BP No.', width: 120, cell: (p) => <span className="font-semibold text-gold-bright tabular-nums">{p.no}</span> },
     { key: 'date', header: 'Written', width: 104, cell: (p) => <span className="text-ink-2 tabular-nums">{shortDate(p.date)}</span> },
-    { key: 'title', header: 'Proposal', cell: (p) => <>{p.title}<span className="block text-xs text-pretty text-ink-2">{p.purpose}</span></> },
-    { key: 'amount', header: 'Budget', width: 128, align: 'right', cell: (p) => <span className="font-semibold">{peso(proposalTotal(p))}</span> },
-    { key: 'by', header: 'Needed by', width: 120, detail: true, cell: (p) => <span className="tabular-nums">{p.by ? shortDate(p.by) : 'ASAP'}</span> },
+    { key: 'title', header: 'Proposal', cell: (p) => <><span className="block truncate">{p.title}</span> <span className="block truncate text-xs text-ink-2" title={p.purpose}>{p.purpose}</span></> },
+    { key: 'amount', header: 'Budget', width: 128, align: 'right', cell: (p) => <span className="text-sm font-semibold">{peso(proposalTotal(p))}</span> },
+    { key: 'by', header: 'Needed by', width: 120, detail: true, stack: 'more', cell: (p) => <span className="tabular-nums">{p.by ? shortDate(p.by) : 'ASAP'}</span> },
     {
-      key: 'funds', header: 'Funds', width: 150, align: 'right', cell: (p) => {
+      key: 'funds', header: 'Funds', width: 140, stack: 'status', cell: (p) => {
         const st = standingOf(p);
 
-        return <span className="flex flex-col items-end gap-0.5"><StatusPill status={st.status} tone={st.tone} />{p.request && <span className="text-xs text-ink-2 tabular-nums">{p.request}</span>}</span>;
+        return <span className="flex flex-col items-start"><StatusPill status={st.status} tone={st.tone} />{p.request && <span className="pl-4 text-xs text-ink-2 tabular-nums">{p.request}</span>}</span>;
       },
     },
   ];
@@ -111,8 +111,7 @@ function Proposals() {
       onSubmit={save}
       error={error}
       actions={<>
-        {editing && <Button onClick={() => paper.current && printElement(paper.current)}>Print</Button>}
-        {editing && <Button onClick={() => paper.current && savePdf(paper.current, pdfName(editing), files).then((n) => n && notify(`Saved ${n}.`), (e) => notify(String(e), 'error'))}>Export PDF</Button>}
+        {editing && <PaperActions paper={paper} file={pdfName(editing)} />}
         {editing?.request && app.has('funds') && <Button onClick={() => app.go('funds')}>Open Requests for Funds</Button>}
         {!locked && <SaveDraftButton drafts={drafts} />}
         {editing && !asking && <Button onClick={() => ask(editing)}>Ask for funds…</Button>}
@@ -146,7 +145,7 @@ function Proposals() {
           </Field>
         </Fills>
         <Fills part="lines"><LineEditor title="Budget" lines={shown.lines} remembered={remembered} onChange={(lines) => setDraft({ ...draft, lines })} /></Fills>
-        <p className="m-0 text-right font-display text-lg font-semibold text-gold-bright tabular-nums" aria-live="polite">
+        <p className="m-0 text-right text-xl font-semibold text-ink tabular-nums" aria-live="polite">
           <span className="sr-only">Total </span>{peso(proposalTotal(live))}
         </p>
         <FieldRow>
@@ -172,7 +171,7 @@ function Proposals() {
         eyebrow="Your own"
         title="Budget Proposals"
         line={proposalsLine(state, ctx, funds)}
-        actions={<Button onClick={() => { fresh(); setView('entry'); }}>New proposal</Button>}
+        actions={<Button kind={view === 'register' && mine.length ? 'primary' : 'secondary'} onClick={() => { fresh(); setView('entry'); }}>New proposal</Button>}
       />
       <Tabs<View>
         label="Budget proposals"
@@ -186,7 +185,7 @@ function Proposals() {
             panel: (
               <>
                 <SavedDrafts drafts={drafts} noun="proposal" onOpen={() => { setError(null); setView('entry'); }} />
-                <Panel>
+                <Panel className="px-2.5 sm:px-3">
                   <Register
                     label="Budget proposals"
                     columns={columns}
@@ -194,6 +193,8 @@ function Proposals() {
                     rowKey={(p) => p.no}
                     rowLabel={(p) => `${p.no}, ${p.title}`}
                     onOpen={open}
+                    current={draft.editing}
+                    pageSize={PAGE_SIZE}
                     actions={(p) => [
                       { label: proposalLock(state, p, ctx, funds) ? 'View' : 'Edit', onSelect: () => open(p) },
                       { label: 'Ask for funds…', disabled: !!askRefusal(state, p, ctx, funds), onSelect: () => ask(p) },

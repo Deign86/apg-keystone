@@ -33,9 +33,9 @@ describe('which build is a beta', () => {
 describe('a build that is not a beta', () => {
   const stable = buildRegistry(shippedModules(false), connectors);
 
-  it('opens Home, with the connected systems, Check Vouchers, Requests for Funds, Budget Proposals, Billing Statements, Statements of Account, Acknowledgement Receipts, the Directory, Interns, the Daily Progress Report, Profile, User Accounts, Bank Accounts and Company Details, and nothing else', () => {
+  it('opens Home, with the connected systems, Check Vouchers, Requests for Funds, Budget Proposals, Billing Statements, Statements of Account, Acknowledgement Receipts, the Directory, Interns, the Daily Progress Report, Settings with My Profile, This Device, Company Details, Bank Accounts and User Accounts, and nothing else', () => {
     expect(stable.refused).toEqual([]);
-    expect(stable.modules.filter((m) => !m.soon).map((m) => m.id)).toEqual(['home', 'vouchers', 'funds', 'proposals', 'billing', 'soa', 'receipts', 'directory', 'interns', 'daily-progress', 'profile', 'accounts', 'banks', 'company']);
+    expect(stable.modules.filter((m) => !m.soon).map((m) => m.id)).toEqual(['home', 'vouchers', 'funds', 'proposals', 'billing', 'soa', 'receipts', 'directory', 'interns', 'daily-progress', 'settings', 'profile', 'device', 'company', 'banks', 'accounts']);
     expect(stable.modules.map((m) => m.id)).toEqual(buildRegistry(builtInModules, connectors).modules.map((m) => m.id));
     expect(stable.connectors.length).toBe(connectors.length);
     expect(RELEASED.every((id) => builtInModules.some((m) => m.id === id))).toBe(true);
@@ -59,8 +59,9 @@ describe('a build that is not a beta', () => {
       const view = render(<App store={store} registry={stable} />);
       await act(async () => {});
 
-      const rail = within(screen.getByRole('navigation', { name: 'Keystone' }));
-      expect(rail.getByRole('button', { current: 'page' })).toHaveAccessibleName(`${m.title}, coming soon`);
+      // Marked in the rail, or in the list of Settings for a page of it.
+      const list = within(screen.getByRole('navigation', { name: m.settings ? 'Settings' : 'Keystone' }));
+      expect(list.getByRole('button', { current: 'page' })).toHaveAccessibleName(`${m.title}, coming soon`);
       expect(screen.getByRole('heading', { name: m.title, level: 1 })).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: 'Coming soon', level: 2 })).toBeInTheDocument();
       // Its screen, out of reach behind the notice, never fails in its place.

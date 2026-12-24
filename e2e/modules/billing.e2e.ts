@@ -149,6 +149,8 @@ test('refuses a statement with no charges', async ({ app, screen }) => {
 test('marks a statement paid, and the outstanding total drops', async ({ app, screen }) => {
   await app.open('/#billing');
   await expect(screen.getByText('₱677,627.50 outstanding on 2 statements, 1 overdue.')).toBeVisible();
+  // The register opens on what is late, what is due within a week and what was billed this month.
+  await expect(screen.getByRole('definition')).toHaveText(['₱91,000.00', '1 statement', '₱586,627.50', '1 statement', '₱0.00', '0 statements']);
   const row = screen.getByRole('table', 'Statements issued').getByRole('row', /^010099-2026 /);
 
   await row.getByRole('button', 'Actions for 010099-2026').tap();
@@ -408,9 +410,9 @@ test('will not change an overdue statement, and saves the edit as a new statemen
 
   await form.getByRole('textbox', 'Invoice date').fill('2026-11-02');
   await form.getByRole('textbox', 'Due date').fill('2026-11-17');
-  await form.getByRole('button', 'Save changes').tap();
-
-  await expect(form.getByRole('alert')).toHaveText('010098-2026 is overdue and can no longer be changed. Save it as a new statement instead.');
+  // It says so before anything is typed, and offers no Save changes.
+  await expect(form.getByText('010098-2026 is overdue and can no longer be changed. Save it as a new statement instead.')).toBeVisible();
+  await expect(form.getByRole('button', 'Save changes')).toBeHidden();
 
   await form.getByRole('button', 'Save as new').tap();
 
@@ -548,13 +550,13 @@ test('paying the overdue statement moves Home and Overview on to the voucher wai
   await app.open('/#overview');
   await expect(screen.getByText('1 voucher worth ₱35,000.00 waits for approval.')).toBeVisible();
   await app.open('/');
-  await expect(screen.getByRole('button', /^Billing Statements .* Outstanding ₱586,627\.50$/)).toBeVisible();
+  await expect(screen.getByRole('button', /^Billing Statements Outstanding ₱586,627\.50$/)).toBeVisible();
 
   await app.open('/#overview');
   const waiting = screen.getByRole('region', 'Waiting on you');
 
   await expect(screen.getByText('1 voucher worth ₱35,000.00 waits for approval.')).toBeVisible();
-  await expect(screen.getByRole('definition').filter({ hasText: '1 statement open · 0 overdue' })).toBeVisible();
+  await expect(screen.getByRole('region', 'Receivables outstanding').getByText('1 statement open · 0 overdue')).toBeVisible();
   // The sample's three waiting items (a voucher and two statements; the ID card waited in the ID Maker, which is no
   // longer installed, docs/adr/0046) less the one paid.
   await expect(waiting.getByRole('listitem')).toHaveCount(2);

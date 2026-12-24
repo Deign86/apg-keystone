@@ -3,7 +3,7 @@ import { refusalOf } from '@keystone/kit/testing';
 import { companyOf, lineDraft, SERVICES, toCentavos, type BankAccount, type Ctx } from '@keystone/core';
 import {
   billingFigure, billingFinding, billingWaiting, EWT_RATE, EWT_RATES, ewtRateOf, markOverdue, newStatement, nextStatementNo, paidInto, withStatementDate, payInto,
-  recordPayment, saveStatement, STATEMENT_STATUSES, statementDraftFrom, statementDraftOf, statementDraftTitle, statementPayments, statementTone, statementTotals, withClient, earlierStatementEntries, lastStatementTo, rememberedCharges,
+  recordPayment, saveStatement, STATEMENT_STATUSES, statementDraftFrom, statementDraftOf, statementDraftTitle, statementPayments, statementStages, statementTone, late, statementTotals, withClient, earlierStatementEntries, lastStatementTo, rememberedCharges,
 } from '../src/rules';
 import { billingModule } from '../src';
 import { sampleState } from '@keystone/core/sample';
@@ -14,6 +14,30 @@ const state = () => sampleState();
 
 /** A new statement billed to Novatek (C-001), typed as its directory name: a VAT client that withholds EWT. */
 const billed = (s: ReturnType<typeof state>) => withClient(s, newStatement(s, ctx), 'Novatek BPO Solutions Inc.');
+
+describe('the totals the register opens on', () => {
+  const at = (now: string): Ctx => ({ now: () => new Date(`${now}T09:05`) });
+  const [one] = sampleState().bs;
+  /** Statements alike but for what each case says, so every amount is a multiple of one. */
+  const saved = (...bs: Partial<typeof one>[]) => ({ ...sampleState(), bs: bs.map((b, i) => ({ ...one, no: `T-${i}`, status: 'Sent' as const, date: '2026-10-01', invoiceDate: '2026-10-01', due: '2026-12-31', ...b })) });
+  const counts = (s: ReturnType<typeof saved>, now = '2026-10-30') => statementStages(s, at(now)).map((f) => f.caption);
+
+  it('counts as overdue what is marked so and what is past its due date, as the sentence and Overview do', () => {
+    const s = saved({ status: 'Overdue', due: '2026-10-10' }, { due: '2026-10-29' }, { due: '2026-10-30' }, { status: 'Paid', due: '2026-10-01' });
+
+    expect(counts(s)[0]).toBe('2 statements');
+    expect(late(s, at('2026-10-30')).map((b) => b.no)).toEqual(['T-0', 'T-1']);
+    expect(billingFigure(s, at('2026-10-30')).caption).toContain('2 overdue');
+  });
+
+  it('counts as due soon what is due today up to a week from now', () => {
+    expect(counts(saved({ due: '2026-10-30' }, { due: '2026-11-06' }, { due: '2026-11-07' }))[1]).toBe('2 statements');
+  });
+
+  it('counts what was billed this month by its invoice date, or its own where that is blank, paid or not but never void', () => {
+    expect(counts(saved({}, { status: 'Paid' }, { status: 'Void' }, { invoiceDate: '2026-09-30' }, { invoiceDate: '' }, { invoiceDate: undefined }))[2]).toBe('4 statements');
+  });
+});
 
 describe('billing statements', () => {
   it('keeps the statuses and tones a statement has always had, and reads one it does not know as neutral', () => {
@@ -247,7 +271,15 @@ describe('billing statements', () => {
 
   it('contributes its figure, finding and waiting items', () => {
     const s = state();
-    expect(billingFigure(s)).toMatchObject({ value: '₱677,627.50', caption: '2 statements open · 1 overdue', lead: true });
+    expect(billingFigure(s, ctx)).toEqual({
+      label: 'Receivables outstanding', value: '₱677,627.50', caption: '2 statements open · 1 overdue', lead: true,
+      parts: [
+        { label: 'Overdue', amount: 9100000, caption: '1 statement', tone: 'bad' },
+        { label: 'Not yet due', amount: 58662750, caption: '1 statement', tone: 'neutral' },
+      ],
+    });
+    // A day after its due date, a statement still marked Sent is no longer said to be not yet due.
+    expect(billingFigure(s, { now: () => new Date(2026, 10, 6, 9) }).parts?.map((p) => p.amount)).toEqual([67762750, 0]);
     expect(billingFinding(s)).toEqual({ priority: 30, text: '₱91,000.00 from Dela Cruz, Maria Teresa has been overdue since Oct 10, 2026.' });
     expect(billingWaiting(s).map((w) => w.no)).toEqual(['010098-2026', '010099-2026']);
   });

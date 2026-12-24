@@ -1,9 +1,9 @@
-import { KeyBadge, SectionLabel } from '@keystone/ui';
+import { cn, KeystoneMark, StatusPill } from '@keystone/ui';
 import logo from '@keystone/ui/logo.png';
 import { useEffect, useState } from 'react';
-import { clockTime, greeting, weekdayLong } from '@keystone/core';
-import { ConnectorShortcut, RAIL_KEYS, railOf, useKeystone, type ModuleDef } from '@keystone/kit';
-import { House } from 'lucide-react';
+import { clockTime, greeting, peso, weekdayLong } from '@keystone/core';
+import { ConnectorShortcut, railOf, useKeystone, useModuleApp, waitingOf, type ModuleDef } from '@keystone/kit';
+import { ChevronRight, House, Square } from 'lucide-react';
 
 function useNow() {
   const [now, setNow] = useState(() => new Date());
@@ -16,80 +16,162 @@ function useNow() {
   return now;
 }
 
-/** The kiosk-style front door shared with the attendance tracker. */
-function Home() {
-  const { state, ctx, registry, go } = useKeystone();
+/** How many of the records waiting show here; the rest are on Overview. */
+const FIRST = 3;
+
+/** The heading over a part of the page. */
+const HEADING = 'm-0 text-[15px] leading-6 font-semibold text-ink';
+
+/** The phoenix, the greeting, and the day and time, on one line. */
+function Greeting() {
   const now = useNow();
-  // In the rail's order, each with the number ⌘/Ctrl opens it by, as the rail shows them while it is held.
-  const { keyed, account } = railOf(registry.modules);
-  const tiles = [...keyed, ...account].filter((m) => m.onHome);
-  const keyOf = (m: ModuleDef) => keyed.indexOf(m);
 
   return (
-    <div className="mx-auto max-w-[1120px]">
-      <div className="flex justify-end border-b border-line pb-4">
-        <div className="text-right">
-          <p className="m-0 text-xs text-ink-2">{weekdayLong(now)}</p>
-          <p className="m-0 font-display text-xl font-semibold text-gold-bright tabular-nums" aria-live="off">{clockTime(now)}</p>
-        </div>
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+      <div className="flex items-center gap-3.5">
+        <span className="plane grid size-12 shrink-0 place-items-center rounded-full">
+          <img src={logo} alt="Alpha Premier phoenix" className="size-10 object-contain" />
+        </span>
+        <h1 className="m-0 font-display text-[clamp(22px,2.6vw,30px)] leading-tight font-semibold">{greeting(now)}</h1>
       </div>
+      <p className="m-0 flex items-baseline gap-3 text-[13px] text-ink-2">
+        <span>{weekdayLong(now)}</span>
+        <span className="font-display text-lg font-semibold text-ink" aria-live="off">{clockTime(now)}</span>
+      </p>
+    </div>
+  );
+}
 
-      <div className="py-9 text-center">
-        <div className="mx-auto mb-[18px] grid size-[92px] place-items-center rounded-full border border-gold-soft bg-surface-2">
-          <img src={logo} alt="Alpha Premier phoenix" className="size-16 object-contain" />
-        </div>
-        <h1 className="m-0 font-display text-[clamp(34px,5vw,58px)] leading-tight font-semibold">{greeting(now)}</h1>
+/** What waits on whoever uses Keystone, from every screen, the most urgent first: each opens in its own screen. */
+function Waiting() {
+  const { state, ctx, registry } = useKeystone();
+  const app = useModuleApp();
+  const waiting = waitingOf(registry.modules, state, ctx);
+  // Overview lists them all; where it is not installed or still to come, they show here.
+  const overview = registry.modules.some((m) => m.id === 'overview' && !m.soon);
+  const [all, setAll] = useState(false);
+
+  return (
+    <section aria-labelledby="home-waiting" className="@container mt-6">
+      <div className="mb-2 flex min-h-7 items-center justify-between gap-3">
+        <h2 className={HEADING}><span id="home-waiting">Waiting on you</span>{waiting.length > 0 && <span className="ml-1 font-medium text-ink-2"> {waiting.length}</span>}</h2>
+        {waiting.length > FIRST && (
+          <button type="button" aria-expanded={overview ? undefined : all} onClick={() => (overview ? app.go('overview') : setAll(!all))} className="flex h-7 items-center gap-1 rounded-control px-2 text-[13px] font-semibold text-ink-2 hover:bg-ink/8 hover:text-ink">
+            {overview ? <>See all on Overview <ChevronRight size={14} aria-hidden="true" /></> : all ? `Show the first ${FIRST}` : 'See all'}
+          </button>
+        )}
       </div>
-
-      <h2 className="sr-only">Systems</h2>
-      <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 min-[700px]:grid-cols-2 min-[1000px]:grid-cols-3">
-        {tiles.map((m) => {
-          const [label, value] = m.stat?.(state, ctx, registry.modules) ?? ['', ''];
-
-          return (
-            <li key={m.id}>
+      {waiting.length === 0 ? (
+        <div className="plane flex items-center gap-3.5 rounded-card px-4 py-3 text-[13px] text-ink-2">
+          <KeystoneMark className="h-7 w-[22px] text-surface-3" />
+          <p className="m-0">Nothing is waiting on you.</p>
+        </div>
+      ) : (
+        <ul className="m-0 grid list-none gap-2.5 p-0 @3xl:grid-cols-3 @3xl:gap-3">
+          {(all ? waiting : waiting.slice(0, FIRST)).map((w) => (
+            <li key={`${w.owner.id}-${w.no}`}>
               <button
                 type="button"
-                onClick={() => go(m.id)}
-                className="group relative flex h-full w-full flex-col rounded-tile border border-line bg-surface p-[22px] text-left transition-[border-color,background-color,transform] duration-200 ease-out hover:border-gold hover:bg-surface-2 motion-safe:hover:-translate-y-0.5"
+                disabled={!w.owner.openWaiting}
+                onClick={() => w.owner.openWaiting?.(w.no, app)}
+                className="plane grid h-full w-full grid-cols-[minmax(0,1fr)_auto] content-start items-start gap-x-3 rounded-card px-4 py-3 text-left transition-colors duration-150 enabled:hover:bg-surface-2"
               >
-                {/* A screen coming soon shows its tile as it will look, faded under a notice across the whole tile. */}
-                <span className={`flex flex-1 flex-col gap-3 ${m.soon ? 'opacity-30 blur-[2px]' : ''}`}>
-                  <span className="flex items-start justify-between gap-3">
-                    <span className="font-display text-sm font-semibold text-ink">
-                      {m.title}
-                      {m.soon && <span className="sr-only"> Coming soon</span>}
-                    </span>
-                    {keyOf(m) >= 0 && keyOf(m) < RAIL_KEYS && <KeyBadge n={keyOf(m)} />}
-                  </span>
-                  <span className="flex-1 text-[13px] text-ink-2">{m.blurb}</span>
-                  {label && (
-                    <span className="flex items-center justify-between gap-2 border-t border-line pt-3 text-xs text-ink-2">
-                      {label}
-                      <b className="font-display text-[12.5px] font-semibold text-gold-bright tabular-nums">{value}</b>
-                    </span>
-                  )}
-                </span>
-                {m.soon && (
-                  <span aria-hidden="true" className="absolute inset-0 grid place-items-center rounded-tile px-6 text-center">
-                    <span className="font-display text-lg font-semibold text-gold-bright">Coming soon</span>
-                  </span>
-                )}
+                <span className="text-[13px] font-semibold whitespace-nowrap text-gold-bright tabular-nums">{w.no}</span>
+                <StatusPill status={w.status} tone={w.tone} />
+                <span className="col-span-2 mt-1 text-[22px] leading-7 font-semibold tabular-nums">{w.amount === null ? '' : peso(w.amount)}</span>
+                <span className="col-span-2 text-[13px] text-ink-2">{w.who}</span>
               </button>
             </li>
-          );
-        })}
-      </ul>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
 
-      {registry.connectors.length > 0 && <>
-      <div className="mt-8 mb-3 flex flex-wrap items-baseline justify-between gap-3 border-t border-line pt-5">
-        <SectionLabel>Connected systems</SectionLabel>
-        <p className="m-0 text-[12.5px] text-ink-2">Shortcuts to the other APG apps.</p>
+/** A screen in no section of the rail (Overview, the Activity Log), as a small link: its figure is a tile's to show. */
+function SmallLink({ m }: { m: ModuleDef }) {
+  const { go } = useKeystone();
+  const Icon = m.icon ?? Square;
+
+  return (
+    <button type="button" onClick={() => go(m.id)} title={m.blurb} className="flex h-8 items-center gap-2 rounded-control px-2.5 text-[13px] font-semibold text-ink-2 transition-colors duration-150 hover:bg-ink/8 hover:text-ink">
+      <Icon size={15} strokeWidth={1.75} aria-hidden="true" /> {m.title}
+      {m.soon && <span className="text-xs font-normal text-ink-3">Coming soon</span>}
+    </button>
+  );
+}
+
+/** One screen: its picture, its name and its live figure. */
+function Tile({ m }: { m: ModuleDef }) {
+  const { state, ctx, registry, go } = useKeystone();
+  const [label, value] = m.stat?.(state, ctx, registry.modules) ?? ['', ''];
+  const Icon = m.icon ?? Square;
+
+  return (
+    <button
+      type="button"
+      onClick={() => go(m.id)}
+      title={m.blurb}
+      className="plane flex h-full w-full items-center gap-3 rounded-tile py-2.5 pr-3.5 pl-2.5 text-left transition-colors duration-150 hover:bg-surface-2"
+    >
+      <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-control bg-ink/6 text-ink-2"><Icon size={19} strokeWidth={1.6} aria-hidden="true" /></span>
+      <span className="min-w-0 flex-1">
+        <span className={cn('block text-[13.5px] leading-5 font-semibold', m.soon ? 'text-ink-2' : 'text-ink')}>{m.title}</span>
+        {m.soon ? <span className="block text-xs text-ink-3"> Coming soon</span> : label && (
+          <span className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs leading-5 text-ink-2"> {label} <b className="text-[13px] font-semibold text-ink">{value}</b></span>
+        )}
+      </span>
+    </button>
+  );
+}
+
+/**
+ * The hub of APG's systems: what waits on you, Keystone's own screens in the rail's groups, and at the foot the other
+ * APG apps, which Keystone only opens (docs/adr/0007): it says when one has a newer version, and nothing else of them.
+ */
+function Home() {
+  const { registry } = useKeystone();
+  const { groups, account } = railOf(registry.modules);
+
+  // The screens in no section of the rail are small links under what waits; those of one's own go with them.
+  const onHome = (mods: ModuleDef[]) => mods.filter((m) => m.onHome);
+  const top = onHome([...groups.filter((g) => g.title === null).flatMap((g) => g.modules), ...account]);
+  const sections = groups.filter((g) => g.title !== null).map((g) => ({ ...g, modules: onHome(g.modules) })).filter((g) => g.modules.length > 0);
+
+  return (
+    <div className="mx-auto max-w-[1240px]">
+      <Greeting />
+      <Waiting />
+
+      {top.length > 0 && (
+        <ul aria-label="Main screens" className="m-0 mt-3 -ml-2.5 flex list-none flex-wrap gap-x-1 p-0">
+          {top.map((m) => <li key={m.id}><SmallLink m={m} /></li>)}
+        </ul>
+      )}
+      <div className="mt-5 grid items-start gap-6 min-[1280px]:grid-cols-2">
+        {sections.map((g) => (
+          <section key={g.id} aria-labelledby={`home-${g.id}`}>
+            <h2 id={`home-${g.id}`} className={cn(HEADING, 'mb-2')}>{g.title}</h2>
+            <ul className="m-0 grid list-none gap-2.5 p-0 min-[560px]:grid-cols-2 min-[1000px]:grid-cols-3 min-[1280px]:grid-cols-2">
+              {g.modules.map((m) => <li key={m.id}><Tile m={m} /></li>)}
+            </ul>
+          </section>
+        ))}
       </div>
-      <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 min-[700px]:grid-cols-2 min-[1000px]:grid-cols-3">
-        {registry.connectors.map((c) => <li key={c.id}><ConnectorShortcut connector={c} /></li>)}
-      </ul>
-      </>}
+
+      {registry.connectors.length > 0 && (
+        <section aria-labelledby="home-connected" className="@container mt-6">
+          <div className="mb-2 flex flex-wrap items-baseline gap-x-3">
+            <h2 id="home-connected" className={HEADING}>Connected systems</h2>
+            <p className="m-0 text-[13px] text-ink-2">Shortcuts to the other APG apps.</p>
+          </div>
+          {/* One row from a laptop up. Where all their names fit, each is as wide as its own; else all are alike. */}
+          <ul className="plane m-0 grid list-none grid-cols-1 gap-1 rounded-card p-1.5 min-[400px]:grid-cols-2 min-[900px]:grid-cols-3 min-[1240px]:grid-cols-[repeat(auto-fit,minmax(0,1fr))] @min-[1116px]:flex">
+            {registry.connectors.map((c) => <li key={c.id} className="min-w-0 @min-[1116px]:flex-auto"><ConnectorShortcut connector={c} /></li>)}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

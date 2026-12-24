@@ -35,7 +35,7 @@ test('picks from a list that opens on the screen, each option big enough for a f
   await holiday.getByRole('textbox', 'Date').fill('2026-11-30');
   await holiday.getByRole('textbox', 'Holiday').fill('Bonifacio Day');
   await holiday.getByRole('button', 'Add holiday').tap();
-  await expect(screen.getByRole('table', 'Holidays').getByRole('row', /^Nov 30, 2026 Bonifacio Day Regular holiday/)).toBeVisible();
+  await expect(screen.getByRole('table', 'Holidays').getByRole('row', /^Nov 30, 2026 Bonifacio Day Kind Regular holiday/)).toBeVisible();
 });
 
 test('asks before voiding a voucher, in a dialog that fits the screen', async ({ app, screen, browser }) => {
@@ -51,6 +51,22 @@ test('asks before voiding a voucher, in a dialog that fits the screen', async ({
   await expect(screen.getByRole('table', 'Voucher register').getByRole('row', /^CV-2026-0141 .*For Approval/)).toBeVisible();
 });
 
+test('keeps the boxes to tick out of the way until Select, then a tap on a row ticks it', async ({ app, screen }) => {
+  await app.open('/#billing');
+  const register = screen.getByRole('table', 'Statements issued');
+
+  await expect(register.getByRole('row', /^010099-2026 /)).toBeVisible();
+  await expect(register.getByRole('checkbox')).toHaveCount(0);
+  await screen.getByRole('button', 'Select in Statements issued').tap();
+  await register.getByText('Harbor Point Logistics Corp.').first().tap();
+  // Ticked, not opened in the form.
+  await expect(register.getByRole('checkbox', 'Select 010099-2026')).toBeChecked();
+  await expect(screen.getByRole('toolbar', 'Statements issued: selected')).toContainText('1 selected');
+  await screen.getByRole('button', 'Done selecting in Statements issued').tap();
+  await expect(register.getByRole('checkbox')).toHaveCount(0);
+  await expect(screen.getByRole('toolbar', 'Statements issued: selected')).toBeHidden();
+});
+
 test('uploads a signature picked on the device, and saves a backup to the device and restores it from there', async ({ app, screen, browser }) => {
   await app.open('/#company');
   const panel = screen.getByRole('region', 'Signatures');
@@ -60,10 +76,10 @@ test('uploads a signature picked on the device, and saves a backup to the device
   await expect(panel.getByRole('list', 'Signatures kept').getByRole('img', 'Signature of D. LAZARO')).toBeVisible();
 
   await app.open('/#data');
-  const backup = await browser.waitForDownload(() => screen.getByRole('region', 'Data').getByRole('button', 'Back up data…').tap());
+  const backup = await browser.waitForDownload(() => screen.getByRole('region', 'Back up').getByRole('button', 'Back up data…').tap());
 
   expect(backup.suggestedFilename).toBe('keystone-backup-2026-11-02.json');
-  await screen.getByRole('region', 'Data').getByRole('button', 'Restore from backup…').setInputFiles(backup.absolutePath);
+  await screen.getByRole('region', 'Restore').getByRole('button', 'Restore from backup…').setInputFiles(backup.absolutePath);
   const ask = screen.getByRole('alertdialog', `Restore ${basename(backup.absolutePath)}?`);
 
   await expect(ask).toBeVisible();
@@ -91,7 +107,7 @@ test('keeps its messages off the form being filled in, so the next tap reaches i
   expect(await tappedOn(browser, 'Add holiday')).toBe('Add holiday');
   await holiday.getByRole('textbox', 'Holiday').fill('Bonifacio Day');
   await holiday.getByRole('button', 'Add holiday').tap();
-  await expect(screen.getByRole('table', 'Holidays').getByRole('row', /^Nov 2, 2026 Bonifacio Day Regular holiday/)).toBeVisible();
+  await expect(screen.getByRole('table', 'Holidays').getByRole('row', /^Nov 2, 2026 Bonifacio Day Kind Regular holiday/)).toBeVisible();
 });
 
 test('searches and filters the directory, and opens a record from its row in a dialog that fits the screen', async ({ app, screen, browser }) => {

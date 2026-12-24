@@ -1,4 +1,4 @@
-import { Button, EmptyState, Field, FieldMarks, FieldRow, Panel, Register, ScreenHeader, Sheet, TextInput, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
+import { Button, EmptyState, Field, FieldMarks, FieldRow, Panel, Register, ScreenHeader, Sheet, SheetActions, TextInput, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
 import { useId, useState } from 'react';
 import { changeEach, count, DASH, SERVICES, type BankAccount } from '@keystone/core';
 import { useKeystone, type ModuleDef } from '@keystone/kit';
@@ -28,15 +28,15 @@ function AccountForm({ draft, onDone }: { draft: AccountDraft; onDone: () => voi
           <Field name="branch" label="Branch"><TextInput placeholder="Optional" value={d.branch} onChange={(branch) => setD({ ...d, branch })} /></Field>
         </FieldRow>
         <Field name="name" label="Account name" hint="As the bank holds it. Statements print it for the client."><TextInput capitalize value={d.name} onChange={(name) => setD({ ...d, name })} /></Field>
-        <Field name="number" label="Account number"><TextInput figures value={d.number} onChange={(number) => setD({ ...d, number })} /></Field>
+        <Field name="number" label="Account number"><TextInput value={d.number} onChange={(number) => setD({ ...d, number })} /></Field>
       </FieldMarks>
-      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
+      <SheetActions>
         {error
           ? <p id={said} role="alert" className="m-0 mr-auto max-w-[36ch] text-xs text-pretty text-bad">{error.error}</p>
           : <span className="mr-auto text-xs text-ink-2">{d.editing ? `Keeps ${d.editing}.` : `Gets ${nextAccountId(state)}.`}</span>}
         <Button onClick={onDone}>Cancel</Button>
         <Button kind="primary" type="submit">{d.editing ? 'Save changes' : 'Add account'}</Button>
-      </div>
+      </SheetActions>
     </form>
   );
 }
@@ -50,22 +50,21 @@ function Banks() {
   const add = () => setEditing(newAccountDraft());
 
   const columns: Column<BankAccount>[] = [
-    { key: 'id', header: 'No.', width: 72, cell: (a) => <span className="font-semibold text-gold-bright tabular-nums">{a.id}</span> },
-    { key: 'bank', header: 'Bank', width: 140, cell: (a) => <span title={a.bank}>{a.bank}</span> },
-    { key: 'branch', header: 'Branch', width: 160, cell: (a) => (a.branch ? <span className="text-ink-2" title={a.branch}>{a.branch}</span> : <span className="text-ink-3">{DASH}</span>) },
+    { key: 'id', header: 'No.', width: 64, cell: (a) => <span className="font-semibold text-gold-bright tabular-nums">{a.id}</span> },
+    { key: 'bank', header: 'Bank', width: 120, stack: 'lead', cell: (a) => <span title={a.bank}>{a.bank}</span> },
+    { key: 'branch', header: 'Branch', width: 120, detail: true, stack: 'more', cell: (a) => (a.branch ? <span className="text-ink-2" title={a.branch}>{a.branch}</span> : <span className="text-ink-3">{DASH}</span>) },
     { key: 'name', header: 'Account name', cell: (a) => <span title={a.name}>{a.name}</span> },
-    { key: 'number', header: 'Account number', width: 170, cell: (a) => <span className="tabular-nums">{a.number}</span> },
+    { key: 'number', header: 'Account number', width: 144, stack: 'figure', cell: (a) => <span className="tabular-nums">{a.number}</span> },
   ];
 
   return (
     <>
       <ScreenHeader
-        eyebrow="Settings"
         title="Bank Accounts"
         line={banksLine(accounts)}
-        actions={<Button kind="primary" onClick={add}>Add account</Button>}
+        actions={<Button kind={accounts.length ? 'primary' : 'secondary'} onClick={add}>Add account</Button>}
       />
-      <Panel>
+      <Panel className="px-2.5 sm:px-3">
         <Register
           label="Bank accounts"
           columns={columns}
@@ -81,16 +80,18 @@ function Banks() {
                 body: `${accountLabel(a)}, in the name of ${a.name}, is removed from Bank Accounts. Statements already issued keep the payment instructions written on them.`,
                 confirm: 'Remove account',
                 danger: true,
+                undoable: true,
                 onConfirm: () => run((s, c) => removeAccount(s, a.id, c)),
               }),
             },
           ]}
+          selectFirst
           bulk={(picked, clear): RowAction[] => [{
             label: `Remove (${picked.length})…`, danger: true,
             onSelect: () => confirm({
               title: `Remove ${count(picked.length, 'account')}?`,
               body: `${picked.map(accountLabel).join(', ')} ${picked.length === 1 ? 'is' : 'are'} removed from Bank Accounts. Statements already issued keep the payment instructions written on them.`,
-              confirm: 'Remove accounts', danger: true,
+              confirm: 'Remove accounts', danger: true, undoable: true,
               onConfirm: () => { if (run((s, c) => changeEach(s, picked.map((a) => a.id), (x, id) => removeAccount(x, id, c), (r) => `${count(r.length, 'account')} removed.`)).ok) clear(); },
             }),
           }]}
@@ -112,9 +113,9 @@ function Banks() {
 export const banksModule: ModuleDef = {
   id: ID,
   title: 'Bank Accounts',
-  blurb: 'The company’s bank accounts, for checks and for where clients pay.',
-  order: 91,
-  section: 'settings',
+  blurb: 'Where checks are paid from and clients pay into.',
+  order: 92,
+  settings: 'company',
   icon: Landmark,
   logTags: { [TAG]: 'Bank Accounts' },
   provides: { [SERVICES.bankAccounts]: bankAccounts },

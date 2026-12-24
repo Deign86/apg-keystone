@@ -3,10 +3,10 @@ import { expect, type Screen } from 'e2e';
 import {
   asMember, deleteAsMember, documentIds, emptyCloud, expectHome, field, flagField, idToken, makeAccount, recordsInCloud, setMember, setMemberFieldAs, signIn,
 } from './emulators';
-import { expectSignedInAs, openAccountMenu } from '../support/rail';
+import { expectSignedInAs, openAccountMenu, openSettings, settingsList } from '../support/rail';
 
 // The CEO making and removing accounts, and anyone changing their own password (docs/adr/0014–0016,
-// packages/modules/accounts) or, on Profile, their own name (docs/adr/0020, packages/modules/profile): from User Accounts, the CEO makes a staff account, and that person signs in with it on
+// packages/modules/accounts) or, on My Profile, their own name and password (docs/adr/0020, packages/modules/profile): from User Accounts, the CEO makes a staff account, and that person signs in with it on
 // another computer and opens the records; once the CEO removes it, they open nothing. Staff see who has an account and
 // make or remove none, and firestore.rules hold the same line for a member who goes past Keystone.
 // app.clearState() is another computer, signed out and empty.
@@ -95,7 +95,7 @@ test('the CEO makes a staff account, and that person signs in with it on another
   await expectSignedInAs(screen, 'Liza Bautista', 'Staff');
 
   // Staff see who has an account, and make none.
-  await rail.getByRole('button', /User Accounts$/).tap();
+  await openSettings(screen, 'User Accounts');
   await expect(screen.getByText('3 people can open APG\'s records. Only the CEO makes accounts.')).toBeVisible();
   await expect(screen.getByRole('table', 'User accounts').getByRole('row', /^Liza Bautista \(you\) liza\.bautista@keystone\.test Staff$/)).toBeVisible();
   await expect(screen.getByRole('button', 'Make account')).toBeHidden();
@@ -105,8 +105,11 @@ test('the CEO makes a staff account, and that person signs in with it on another
 const railEntry = (screen: Screen, title: string) => screen.getByRole('navigation', 'Keystone').getByRole('button', new RegExp(`${title}$`));
 
 /** The screens an HR Intern opens (apps/keystone/src/roles.ts), and some of those they do not. */
-const HR_OPENS = ['Home', 'Directory', 'Timekeeping', 'Interns', 'Daily Progress Report', 'Profile', 'User Accounts'];
-const HR_CLOSED = ['Overview', 'Check Vouchers', 'Requests for Funds', 'Billing Statements', 'Statements of Account', 'Acknowledgement Receipts', 'Activity Log', 'Payroll', 'Data', 'Bank Accounts', 'Company Details'];
+const HR_OPENS = ['Home', 'Directory', 'Timekeeping', 'Interns', 'Daily Progress Report', 'Settings'];
+const HR_CLOSED = ['Overview', 'Check Vouchers', 'Requests for Funds', 'Billing Statements', 'Statements of Account', 'Acknowledgement Receipts', 'Activity Log', 'Payroll'];
+
+/** The pages of Settings a role of one department opens (docs/adr/0081): their own, and who has an account. */
+const OWN_SETTINGS = ['My Profile', 'This Device', 'User Accounts'];
 
 test('the CEO makes an HR Intern account, and that person opens only HR\'s screens (docs/adr/0072)', async ({ app, screen, browser }) => {
   const owner = await makeAccount('owner', 'Mark Reyes');
@@ -125,7 +128,7 @@ test('the CEO makes an HR Intern account, and that person opens only HR\'s scree
   await expect(dialog.getByText('Opens every screen.')).toBeVisible();
   await dialog.getByRole('combobox', 'Role').tap();
   await screen.getByRole('option', 'HR Intern').tap();
-  await expect(dialog.getByText('Opens only Home, Directory, Timekeeping, Interns, Daily Progress Report, Profile and User Accounts.')).toBeVisible();
+  await expect(dialog.getByText('Opens only Home, Directory, Timekeeping, Interns, Daily Progress Report, My Profile, This Device and User Accounts.')).toBeVisible();
   await dialog.getByRole('textbox', 'Name').fill(liza.name);
   await dialog.getByRole('textbox', 'Email').fill(liza.email);
   await dialog.getByLabel('Password').fill(liza.password);
@@ -145,8 +148,6 @@ test('the CEO makes an HR Intern account, and that person opens only HR\'s scree
   await signIn(screen, { ...liza, uid });
   await expectHome(screen);
   await expectSignedInAs(screen, 'Liza Bautista', 'HR Intern');
-  // Profile, hers alone, is in the menu under her name.
-  await openAccountMenu(screen, 'Liza Bautista');
 
   for (const title of HR_OPENS) await expect(railEntry(screen, title)).toBeVisible();
 
@@ -164,7 +165,8 @@ test('the CEO makes an HR Intern account, and that person opens only HR\'s scree
   await expect(screen.getByRole('heading', { name: 'Check Vouchers', level: 1 })).toBeHidden();
 
   // She sees who has an account, under her role's name, and makes none and changes no role.
-  await railEntry(screen, 'User Accounts').tap();
+  await openSettings(screen, 'User Accounts');
+  await expect(settingsList(screen)).toHaveText(OWN_SETTINGS);
   await expect(screen.getByRole('table', 'User accounts').getByRole('row', /^Liza Bautista \(you\) liza\.bautista@keystone\.test HR Intern$/)).toBeVisible();
   await expect(screen.getByRole('button', 'Make account')).toBeHidden();
   await expect(screen.getByRole('button', /^Actions for/)).toBeHidden();
@@ -191,7 +193,7 @@ test('the CEO changes a member\'s role, and their screens follow the next time t
   await expect(dialog.getByText('Now: Staff.')).toBeVisible();
   await dialog.getByRole('combobox', 'Role').tap();
   await screen.getByRole('option', 'Marketing Intern').tap();
-  await expect(dialog.getByText('Opens only Home, Directory, Profile and User Accounts.')).toBeVisible();
+  await expect(dialog.getByText('Opens only Home, Directory, My Profile, This Device and User Accounts.')).toBeVisible();
   await dialog.getByRole('button', 'Change role').tap();
 
   await expect(screen.getByRole('dialog', 'Ana Cruz\'s role is now Marketing Intern. It takes effect the next time they open Keystone.')).toBeVisible();
@@ -211,11 +213,13 @@ test('the CEO changes a member\'s role, and their screens follow the next time t
   await signIn(screen, ana);
   await expectHome(screen);
   await expectSignedInAs(screen, 'Ana Cruz', 'Marketing Intern');
-  await openAccountMenu(screen, 'Ana Cruz');
 
-  for (const title of ['Home', 'Directory', 'Profile', 'User Accounts']) await expect(railEntry(screen, title)).toBeVisible();
+  for (const title of ['Home', 'Directory', 'Settings']) await expect(railEntry(screen, title)).toBeVisible();
 
   for (const title of ['Check Vouchers', 'Requests for Funds', 'Interns', 'Timekeeping', 'Payroll', 'Activity Log']) await expect(railEntry(screen, title)).toBeHidden();
+
+  await railEntry(screen, 'Settings').tap();
+  await expect(settingsList(screen)).toHaveText(OWN_SETTINGS);
 });
 
 test('firestore.rules let only the CEO change a role, whatever the role', async () => {
@@ -370,8 +374,8 @@ test('staff change their own password, checked against the current one, and sign
   await app.open('/');
   await signIn(screen, hr);
   await expectHome(screen);
-  await app.open('/#accounts');
-  await expect(screen.getByRole('button', 'Make account')).toBeHidden();
+  // On My Profile (docs/adr/0081), beside their name.
+  await app.open('/#profile');
   await screen.getByRole('button', 'Change password').tap();
   const dialog = screen.getByRole('dialog', 'Change password');
 
@@ -410,12 +414,12 @@ test('staff change their own password, checked against the current one, and sign
   await signIn(screen, hr);
   await expect(screen.getByRole('form', 'Sign in').getByText('That email and password do not match an account.')).toBeVisible();
   await signIn(screen, { ...hr, password: 'anas-new-password' });
-  // Signing out kept the address, so Keystone reopens on User Accounts.
+  // Signing out kept the address, so Keystone reopens on My Profile.
   await expectSignedInAs(screen, 'Ana Cruz', 'Staff', { timeout: 15_000 });
-  await expect(screen.getByRole('heading', { name: 'User Accounts', level: 1 })).toBeVisible();
+  await expect(screen.getByRole('heading', { name: 'My Profile', level: 1 })).toBeVisible();
 });
 
-test('staff change their own name on Profile, and every computer shows it', async ({ app, screen }) => {
+test('staff change their own name on My Profile, and every computer shows it', async ({ app, screen }) => {
   const owner = await makeAccount('owner', 'Mark Reyes');
   const hr = await makeAccount('staff', 'Ana Cruz');
 

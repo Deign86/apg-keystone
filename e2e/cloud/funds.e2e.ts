@@ -25,7 +25,7 @@ async function signInElsewhere(app: { clearState(): Promise<void>; open(path: st
 
 /** Home's Requests for Funds tile, with the number of requests the member signed in sees waiting. */
 const fundsTile = (screen: Screen, waiting: number) =>
-  screen.getByRole('main').getByRole('list').first().getByRole('button', new RegExp(`^Requests for Funds .* Waiting for a decision ${waiting}$`));
+  screen.getByRole('main').getByRole('button', new RegExp(`^Requests for Funds Waiting for a decision ${waiting}$`));
 
 test('staff ask for funds, the CEO decides from a phone, and the approved one becomes a voucher', async ({ app, screen, browser }) => {
   const owner = await makeAccount('owner', 'Mark Reyes');
@@ -63,7 +63,7 @@ test('staff ask for funds, the CEO decides from a phone, and the approved one be
   await signInElsewhere(app, screen, it);
   await app.open('/#funds');
   await screen.getByRole('tab', /^Requests/).tap();
-  await screen.getByRole('table', 'Requests for funds').getByRole('cell', 'RF-2026-0001').tap();
+  await screen.getByRole('table', 'Requests for funds').getByRole('cell', /^RF-2026-0001 /).tap();
   const others = screen.getByRole('form', 'Viewing RF-2026-0001');
 
   await expect(others).toContainText('Only Ana Cruz can change RF-2026-0001.');
@@ -138,7 +138,7 @@ test('staff ask for funds, the CEO decides from a phone, and the approved one be
   // HR prints the approved request's paper, a request for funds to its payee (docs/adr/0065).
   await app.open('/#funds');
   await screen.getByRole('tab', /^Requests/).tap();
-  await screen.getByRole('table', 'Requests for funds').getByRole('cell', 'RF-2026-0001').tap();
+  await screen.getByRole('table', 'Requests for funds').getByRole('cell', /^RF-2026-0001 /).tap();
   await expect(screen.getByRole('form', 'Viewing RF-2026-0001').getByRole('button', 'Export PDF')).toBeVisible();
   await expect(screen.getByRole('article', 'Request for funds RF-2026-0001')).toContainText(/Manila Water Company/i);
 
@@ -149,7 +149,7 @@ test('staff ask for funds, the CEO decides from a phone, and the approved one be
   // IT reads HR's approved request, but only HR and the CEO print it or save it as a PDF.
   await app.open('/#funds');
   await screen.getByRole('tab', /^Requests/).tap();
-  await screen.getByRole('table', 'Requests for funds').getByRole('cell', 'RF-2026-0001').tap();
+  await screen.getByRole('table', 'Requests for funds').getByRole('cell', /^RF-2026-0001 /).tap();
   const notMine = screen.getByRole('form', 'Viewing RF-2026-0001');
 
   await expect(notMine).toContainText('Only Ana Cruz and the CEO print RF-2026-0001.');
@@ -256,7 +256,7 @@ test('HR lists the fund\'s expenses, the CEO approves the transfer from a phone,
   await app.open('/#overview');
   await expect(screen.getByText('RF-2026-0001 was approved; open it to print or save its fund transfer request, and upload its receipts once the money is spent.')).toBeVisible();
   await app.open('/#funds');
-  await screen.getByRole('table', 'Requests for funds').getByRole('cell', 'RF-2026-0001').tap();
+  await screen.getByRole('table', 'Requests for funds').getByRole('cell', /^RF-2026-0001 /).tap();
   await expect(screen.getByRole('form', 'Viewing RF-2026-0001').getByRole('button', 'Export PDF')).toBeVisible();
   await expect(screen.getByRole('article', 'Fund transfer request RF-2026-0001')).toContainText('ACCOUNT NO. 0012 3456 7890');
 
@@ -282,7 +282,7 @@ test('HR lists the fund\'s expenses, the CEO approves the transfer from a phone,
   // The CEO sees it paid, and saves the receipt.
   await signInElsewhere(app, screen, owner);
   await app.open('/#funds');
-  await screen.getByRole('table', 'Requests for funds').getByRole('cell', 'RF-2026-0001').tap();
+  await screen.getByRole('table', 'Requests for funds').getByRole('cell', /^RF-2026-0001 /).tap();
   const kept = screen.getByRole('region', 'Receipts');
 
   await expect(kept).toContainText('Paid on Nov 2, 2026, with 1 receipt from Ana Cruz.');
@@ -295,7 +295,7 @@ test('HR lists the fund\'s expenses, the CEO approves the transfer from a phone,
   expect((await readFile(saved.absolutePath)).subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));
 });
 
-test('a staff member keeps their bank account on Profile, and their next request by transfer starts with it', async ({ app, screen }) => {
+test('a staff member keeps their bank account on My Profile, and their next request by transfer starts with it', async ({ app, screen }) => {
   const owner = await makeAccount('owner', 'Mark Reyes');
   const hr = await makeAccount('staff', 'Ana Cruz');
 
@@ -304,7 +304,7 @@ test('a staff member keeps their bank account on Profile, and their next request
   await signIn(screen, owner);
   await expectHome(screen);
 
-  // HR saves the account its fund is kept in, once, on Profile (docs/adr/0052).
+  // HR saves the account its fund is kept in, once, on My Profile (docs/adr/0052).
   await signInElsewhere(app, screen, hr);
   await app.open('/#profile');
   const bank = screen.getByRole('form', 'Your bank account');
@@ -329,7 +329,7 @@ test('a staff member keeps their bank account on Profile, and their next request
   await expect(form.getByRole('textbox', 'Bank')).toHaveValue('BDO');
   await expect(form.getByRole('textbox', 'Account name')).toHaveValue('Liza Ramos');
   await expect(form.getByRole('textbox', 'Account number')).toHaveValue('0012 3456 7890');
-  await expect(form).toContainText('Filled in from your bank account on Profile.');
+  await expect(form).toContainText('Filled in from your bank account on My Profile.');
 
   // On another computer, it is still hers: it is kept with her sign-in, not on this computer.
   await signInElsewhere(app, screen, hr);

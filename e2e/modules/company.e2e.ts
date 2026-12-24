@@ -2,6 +2,7 @@ import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { startEmpty } from '../support/sample-records';
 import { pickSignatory, typeSignatory } from '../support/signatory';
+import { openSettings } from '../support/rail';
 
 // Company Details (packages/modules/company): what each new voucher, statement and ID starts from, kept with the
 // records (docs/adr/0018). The company itself, its name, address and contacts, is built in (docs/adr/0023), so it is
@@ -9,16 +10,15 @@ import { pickSignatory, typeSignatory } from '../support/signatory';
 
 const ADDRESS = 'Suites 3104, Philippine Stock Exchange Centre, Tektite East Tower, Exchange Road, Ortigas Center, Pasig City 1605';
 
-test('is last under Settings, and shows what documents start from', async ({ app, screen }) => {
+test('is a page of Settings, and shows what documents start from, a card for each kind', async ({ app, screen }) => {
   await app.open('/');
-  const settings = screen.getByRole('navigation', 'Keystone').getByRole('group', 'Settings').getByRole('button');
-
-  await expect(settings.last()).toHaveAccessibleName('Company Details');
-  await settings.last().tap();
+  await openSettings(screen, 'Company Details');
 
   await expect(screen.getByRole('heading', { name: 'Company Details', level: 1 })).toBeVisible();
   await expect(screen.getByText('What each new voucher, statement and ID starts from. The company\'s name, address and contacts are built in.')).toBeVisible();
   const form = screen.getByRole('form', 'Company details');
+
+  for (const kind of ['Check vouchers', 'Billing statements', 'Employee IDs']) await expect(form.getByRole('region', kind)).toBeVisible();
 
   // Nothing to type for the company itself.
   await expect(form.getByRole('textbox', 'Name')).toBeHidden();

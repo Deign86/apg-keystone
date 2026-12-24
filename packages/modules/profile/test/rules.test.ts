@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { refusalOf } from '@keystone/kit/testing';
-import { companyOf, emptyState, signerOf, type Ctx } from '@keystone/core';
-import { bankChanged, checkBank, checkName, checkSignatory, MAX_NAME, nameChanged, NO_SIGN_IN, signatoryChanged } from '../src/rules';
+import { companyOf, emptyState, signerOf, type Ctx, type Member } from '@keystone/core';
+import {
+  bankChanged, checkBank, checkName, checkPasswordChange, checkSignatory, MAX_NAME, nameChanged, newPasswordDraft, NO_SIGN_IN, passwordChanged, signatoryChanged,
+} from '../src/rules';
 
 /** 12 Nov 2026, 10:46 in Manila, signed in as the CEO. */
 const ctx: Ctx = { now: () => new Date(2026, 10, 12, 10, 46), who: { uid: 'owner-1', name: 'Deign Lazaro', role: 'owner' } };
@@ -75,5 +77,37 @@ describe('your profile', () => {
     expect(r.state.log[0]).toEqual({ when: '2026-11-12 10:46', mod: 'PROF', text: 'Deign Lazaro changed their name to Mark Anthony Santos.', by: 'Deign Lazaro' });
     expect(r.record).toEqual({ uid: 'owner-1', name: 'Mark Anthony Santos', role: 'owner' });
     expect(r.message).toBe('Keystone shows you as Mark Anthony Santos from now on.');
+  });
+});
+
+describe('changing your own password', () => {
+  const hr: Member = { uid: 'hr-1', name: 'Ana Cruz', role: 'staff' };
+  const asStaff: Ctx = { now: ctx.now, who: hr };
+  const local: Ctx = { now: ctx.now };
+  const good = { current: 'old password', next: ' new password ', again: ' new password ' };
+
+  it('takes both passwords exactly as typed, for anyone signed in', () => {
+    expect(checkPasswordChange(good, asStaff)).toEqual({ current: 'old password', next: ' new password ' });
+    expect(checkPasswordChange(good, ctx)).toEqual({ current: 'old password', next: ' new password ' });
+  });
+
+  it('needs a sign-in, the current password, 8 characters, the same new password twice, and a new one', () => {
+    expect(() => checkPasswordChange(good, local)).toThrow(NO_SIGN_IN);
+    expect(refusalOf(() => checkPasswordChange(newPasswordDraft(), asStaff))).toEqual({ error: 'Enter your current password.', fields: ['current'] });
+    expect(refusalOf(() => checkPasswordChange({ ...good, next: '1234567', again: '1234567' }, asStaff))).toEqual({ error: 'The new password needs at least 8 characters.', fields: ['next'] });
+    expect(refusalOf(() => checkPasswordChange({ ...good, again: 'new password' }, asStaff))).toEqual({ error: 'The new password and its repeat do not match.', fields: ['again'] });
+    expect(refusalOf(() => checkPasswordChange({ current: 'same password', next: 'same password', again: 'same password' }, asStaff)))
+      .toEqual({ error: 'Choose a new password, not the one you have now.', fields: ['next'] });
+  });
+
+  it('logs who changed their password, never the password', () => {
+    const s = emptyState();
+    const r = passwordChanged(s, asStaff);
+
+    expect(r.record).toBe(hr);
+    expect(r.message).toBe('Your password is changed. Sign in with the new one from now on.');
+    expect(r.state.log[0]).toEqual({ when: '2026-11-12 10:46', mod: 'PROF', text: 'Ana Cruz changed their password.', by: 'Ana Cruz' });
+    expect(r.state.log.slice(1)).toEqual(s.log);
+    expect(() => passwordChanged(s, local)).toThrow(NO_SIGN_IN);
   });
 });

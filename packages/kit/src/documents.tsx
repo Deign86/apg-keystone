@@ -163,7 +163,7 @@ export function Letterhead({ company, title, no, date }: { company: Company; tit
   );
 }
 
-// The papers' smallest text is 11px, the house minimum (docs/DESIGN.md), like every screen's but the ID card's.
+// The papers' smallest text is 11px, the house minimum (docs/DESIGN.md), like every screen's.
 
 /** A heading on a paper's tinted band (a table's columns, a total): the paper's gold, in tracked capitals. */
 export const paperHeading = 'text-[11px] font-semibold tracking-[0.14em] text-paper-gold uppercase';

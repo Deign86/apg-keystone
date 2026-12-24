@@ -1,6 +1,6 @@
 # 0075. The rail in sections, each screen saying where it sits, with keys shown while Ctrl is held
 
-Status: Accepted · Date: 2026-12-21 · Changes the rail that 0046 renumbered
+Status: Accepted · Date: 2026-12-21 · Changes the rail that 0046 renumbered · Settings changed by 0081
 
 ## Context
 

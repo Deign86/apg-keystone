@@ -1,8 +1,9 @@
-import { Button, CellInput, Checkbox, EmptyState, Field, FieldMarks, FieldRow, Panel, SectionLabel, SelectInput, Tag, TextInput, cn, useConfirm, type Refusal } from '@keystone/ui';
+import { Button, CellInput, Checkbox, EmptyState, Field, FieldMarks, FieldRow, MarkNote, Panel, SectionLabel, SelectInput, Tag, TextInput, cn, useConfirm, type Refusal } from '@keystone/ui';
 import { Pin, X } from 'lucide-react';
-import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type FormEvent, type KeyboardEvent as KeyEvent, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type FormEvent, type KeyboardEvent as KeyEvent, type ReactNode, type RefObject } from 'react';
 import { companyOf, lineDraft, SERVICES, shortDate, signatoryNames, signatureOf, signedNames, signerOf, withLineDesc, type BankAccount, type Connector, type LineDraft, type LinePricing, type LogEntry, type RememberedLine } from '@keystone/core';
 import { useChangedElsewhere, useConnectorUpdate, useDraft, useKeystone, useModuleApp, useOpenConnector, type HeldRecord } from './context';
+import { printElement, savePdf } from './output';
 import { MARKS } from './paper';
 import { ActivePart, FILLS } from './parts';
 
@@ -57,14 +58,14 @@ export function LineEditor({ title, lines, onChange, pricing = 'amount', name = 
 
   return (
     // Narrow (a phone), a line's description takes a row of its own, its figures and its remove button the next.
-    <fieldset ref={box} className="@container m-0 flex flex-col gap-1.5 border-0 p-0">
+    <fieldset ref={box} className="@container m-0 mt-1.5 flex flex-col gap-1.5 border-0 border-t border-line p-0 pt-3">
       <div className="flex items-center justify-between">
-        <legend className="text-[12.5px] font-medium">{title}</legend>
+        <legend className="p-0 text-sm font-semibold text-ink">{title}</legend>
         <Button size="sm" onClick={() => onChange([...lines, lineDraft()])}>Add line</Button>
       </div>
       {lines.map((l, i) => (
+        <div key={l.id} className="flex flex-col gap-1">
         <div
-          key={l.id}
           role="group"
           aria-label={`Line ${i + 1}`}
           onKeyDown={(e) => enter(e, i)}
@@ -72,7 +73,7 @@ export function LineEditor({ title, lines, onChange, pricing = 'amount', name = 
             'grid items-center gap-1.5',
             unit
               ? 'grid-cols-[minmax(0,1fr)_64px_112px_auto] @max-md:grid-cols-[64px_minmax(0,1fr)_auto] @max-md:[&>:first-child]:col-span-full'
-              : 'grid-cols-[minmax(0,1fr)_112px_auto] @max-sm:grid-cols-[minmax(0,1fr)_auto] @max-sm:[&>:first-child]:col-span-full',
+              : 'grid-cols-[minmax(0,1fr)_144px_auto] @max-sm:grid-cols-[minmax(0,1fr)_auto] @max-sm:[&>:first-child]:col-span-full',
           )}
         >
           <CellInput name={`${name}.${i}.desc`} label={`Line ${i + 1} description`} placeholder="Description" value={l.desc} suggestions={offered} onChange={(v) => described(l, v)} />
@@ -87,6 +88,9 @@ export function LineEditor({ title, lines, onChange, pricing = 'amount', name = 
           >
             <X size={14} aria-hidden="true" />
           </button>
+        </div>
+        {/* A cell is too small to say why it was refused: its line does, under it (docs/adr/0044). */}
+        <MarkNote names={['desc', 'qty', 'amount'].map((cell) => `${name}.${i}.${cell}`)} />
         </div>
       ))}
     </fieldset>
@@ -147,7 +151,7 @@ export function Workspace({ form, preview, previewTitle, previewNote = 'Updates 
         // A box that scrolls on its own takes focus, so the arrow keys scroll it.
         tabIndex={pinned ? 0 : undefined}
         // The scrollbar's room is kept even when the paper fits, so its coming and going never rescales the paper.
-        className={cn('rounded-control', pinned && 'min-[1100px]:sticky min-[1100px]:top-4 min-[1100px]:max-h-[calc(100dvh-2rem)] min-[1100px]:overflow-y-auto min-[1100px]:[scrollbar-gutter:stable]')}
+        className={cn(pinned && 'min-[1100px]:sticky min-[1100px]:top-4 min-[1100px]:max-h-[calc(100dvh-2rem)] min-[1100px]:overflow-y-auto min-[1100px]:[scrollbar-gutter:stable]')}
       >
         <div className="mb-2 flex items-center justify-between gap-3">
           <SectionLabel>{previewTitle}</SectionLabel>
@@ -159,7 +163,7 @@ export function Workspace({ form, preview, previewTitle, previewNote = 'Updates 
             aria-pressed={pinned}
             title={pinned ? 'Pinned: stays in view while the form scrolls' : 'Not pinned: scrolls with the page'}
             onClick={() => setPinned(!pinned)}
-            className={cn('hidden min-[1100px]:inline-flex', pinned ? 'border-line-bright bg-surface-2' : 'text-ink-2')}
+            className={cn('hidden min-[1100px]:inline-flex', pinned ? 'bg-ink/8 text-ink' : 'text-ink-2')}
           >
             <Pin size={14} aria-hidden="true" />
             Pin preview
@@ -172,16 +176,54 @@ export function Workspace({ form, preview, previewTitle, previewNote = 'Updates 
 }
 
 /**
- * A form card: its heading, the fields, and the save row. ⌘/Ctrl+S saves. The refusal, when there is one, is written
- * next to the save button as well as in a toast. A refusal that names fields (a refused run's outcome) also marks them
- * until each is edited, and the first takes the focus (FieldMarks).
+ * Print and Export PDF for the paper beside a form, at the left of its save row. `file` is the PDF's name. The same
+ * element is the preview, the print and the PDF.
+ */
+export function PaperActions({ paper, file }: { paper: RefObject<HTMLElement | null>; file: string }) {
+  const { files, notify } = useKeystone();
+  const pdf = () => paper.current && savePdf(paper.current, file, files).then((n) => n && notify(`Saved ${n}.`), (e) => notify(String(e), 'error'));
+
+  return (
+    <div className="mr-auto -ml-2.5 flex">
+      <Button kind="quiet" className="px-2.5" onClick={() => paper.current && printElement(paper.current)}>Print</Button>
+      <Button kind="quiet" className="px-2.5" onClick={pdf}>Export PDF</Button>
+    </div>
+  );
+}
+
+/** What Enter moves through in a form: the boxes and lists a person fills in, not its buttons. */
+const ENTERED = 'input:not([type="hidden"], [aria-hidden="true"], :disabled, [readonly]), textarea:not(:disabled), [role="combobox"]:not(input, :disabled)';
+
+/**
+ * Enter in a one-line box moves to the next one. A form here issues a numbered paper, so only its Save button and
+ * ⌘/Ctrl+S save it; a long text box and a line of charges keep what Enter does in them.
+ */
+function nextOnEnter(e: KeyEvent<HTMLElement>) {
+  if (e.key !== 'Enter' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.nativeEvent.isComposing) return;
+
+  if (!(e.target instanceof HTMLInputElement) || ['checkbox', 'radio', 'submit', 'button', 'file'].includes(e.target.type)) return;
+  e.preventDefault();
+  const boxes = [...e.currentTarget.querySelectorAll<HTMLElement>(ENTERED)];
+
+  boxes[boxes.indexOf(e.target) + 1]?.focus();
+}
+
+/**
+ * A form card: its heading, the fields, and the save row, which stays at the foot of the window while a long form
+ * scrolls. ⌘/Ctrl+S saves. The refusal, when there is one, is written next to the save button as well as in a toast. A
+ * refusal that names fields (a refused run's outcome) also marks them until each is edited, and the first takes the
+ * focus (FieldMarks).
  */
 export function FormCard({
-  id, eyebrow, title, children, actions, onSubmit, error, holds,
+  id, eyebrow, title, panels, children, actions, onSubmit, error, holds, last,
 }: {
-  id?: string; eyebrow: string; title: string; children: ReactNode; actions: ReactNode; onSubmit: () => void; error?: Refusal | null;
+  id?: string; eyebrow?: string; title: string;
+  /** Its fields come in cards of their own (`Panel`), under the screen's title: `title` then only names the form. */
+  panels?: boolean; children: ReactNode; actions: ReactNode; onSubmit: () => void; error?: Refusal | null;
   /** The saved record the form holds, if any: the form says so when someone else changes it meanwhile (docs/adr/0049). */
   holds?: HeldRecord;
+  /** The record just saved, now that the form is blank for the next one: its number, and the way back to it to print. */
+  last?: { no: string; open: () => void } | null;
 }) {
   const said = useId();
   const sentence = error?.error;
@@ -197,21 +239,40 @@ export function FormCard({
     return () => window.removeEventListener('keydown', onKey);
   }, [onSubmit]);
 
-  return (
-    <Panel as="form" id={id} aria-label={title} className="flex flex-col gap-3.5" onSubmit={(e: FormEvent) => { e.preventDefault(); onSubmit(); }}>
-      <div>
-        <p className="eyebrow m-0">{eyebrow}</p>{/* taste-skill-ignore: the APG brand eyebrow (docs/DESIGN.md) */}
-        <h2 className="mt-1 mb-0 font-display text-[15px] font-semibold">{title}</h2>
-      </div>
+  const form = { id, 'aria-label': title, onKeyDown: nextOnEnter, onSubmit: (e: FormEvent) => { e.preventDefault(); onSubmit(); } };
+
+  const inside = (
+    <>
+      {!panels && (
+        <div>
+          <h2 className="m-0 text-base font-semibold">{title}</h2>
+          <p className="eyebrow m-0">{eyebrow}</p>
+        </div>
+      )}
       <FieldMarks refusal={error} describedBy={said}>{children}</FieldMarks>
       {/* By the save button, where it is read before saving over their change. */}
       {elsewhere && <p role="status" className="m-0 rounded-control bg-warn-soft px-3 py-2 text-[13px] text-pretty text-warn">{elsewhere}</p>}
-      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
-        {sentence && <p id={said} role="alert" className="m-0 mr-auto max-w-[44ch] text-[13px] text-bad">{sentence}</p>}
+      {/* Pinned from a tablet up; on a phone it would take too much of the screen, and the keyboard is over it. */}
+      <div
+        data-pinned-bar=""
+        className={cn(
+          'flex flex-wrap items-center justify-end gap-2 px-3.5 py-3 sm:px-[18px] md:sticky md:bottom-0 md:z-10',
+          panels ? 'plane rounded-card' : '-mx-3.5 mt-0.5 -mb-3.5 rounded-b-card border-t border-line bg-surface sm:-mx-[18px] sm:-mb-[18px]',
+        )}
+      >
+        {last && !sentence && (
+          <p className="m-0 flex basis-full flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13px] text-ink-2">
+            <span><b className="font-semibold text-ink tabular-nums">{last.no}</b> is saved. The form is ready for the next one.</span>
+            <Button size="sm" onClick={last.open}>Open it to print</Button>
+          </p>
+        )}
+        {sentence && <p id={said} role="alert" className="m-0 basis-full text-[13px] text-pretty text-bad">{sentence}</p>}
         {actions}
       </div>
-    </Panel>
+    </>
   );
+
+  return panels ? <form {...form} className="flex flex-col gap-4">{inside}</form> : <Panel as="form" {...form} className="flex flex-col gap-3.5">{inside}</Panel>;
 }
 
 /**
@@ -228,34 +289,43 @@ export function ConnectorShortcut({ connector }: { connector: Connector }) {
   const run = (work: (say: (what: string) => void) => Promise<void>) => { setDoing(''); void work(setDoing).finally(() => setDoing(null)); };
 
   return (
-    <div role="group" aria-label={connector.name} className="flex flex-col gap-1.5">
+    <div role="group" aria-label={connector.name} className="flex h-full flex-col">
       <button
         type="button"
         aria-label={`Open ${connector.name}`}
         aria-busy={busy}
         disabled={busy}
         onClick={() => run((say) => open(connector, say))}
-        className="group flex aspect-[16/9] w-full flex-col items-center gap-2.5 overflow-hidden rounded-tile border border-line bg-surface px-4 pt-5 pb-3.5 transition-[border-color,background-color,transform] duration-200 ease-out hover:border-gold hover:bg-surface-2 disabled:cursor-progress motion-safe:hover:-translate-y-0.5"
+        className="flex w-full flex-1 items-center gap-3 rounded-control p-2 text-left transition-colors duration-150 ease-out hover:bg-ink/6 disabled:cursor-progress"
       >
         <img
           src={connector.logo}
           alt=""
           draggable={false}
-          className="pointer-events-none min-h-0 w-full flex-1 object-contain transition-transform duration-300 ease-out select-none motion-safe:group-hover:scale-[1.04]"
+          className="pointer-events-none size-9 shrink-0 object-contain select-none"
         />
-        <span className="font-display text-[13px] font-semibold text-ink" role={doing ? 'status' : undefined}>{doing || connector.name}</span>
+        <span className="min-w-0 text-[13px] leading-snug font-medium text-ink" role={doing ? 'status' : undefined}>{doing || connector.name}</span>
       </button>
       {update && !busy && (
         <button
           type="button"
           onClick={() => run((say) => update.install(say))}
-          className="self-center rounded-full border border-line bg-surface px-3 py-1 text-[12px] font-medium text-ink-2 transition-colors duration-200 hover:border-gold hover:text-ink"
+          className="mb-1 ml-[48px] flex items-center gap-1.5 self-start rounded-control px-2 py-0.5 text-xs font-medium text-ink-2 transition-colors duration-150 hover:bg-ink/8 hover:text-ink"
         >
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-good-mark" />
           Update to {update.version}
         </button>
       )}
     </div>
   );
+}
+
+/** When an entry was saved, as people write it: "2026-10-30 15:20" is "Oct 30, 2026 · 3:20 PM". */
+function savedAt(when: string): string {
+  const [date, time = ''] = when.split(' ');
+  const [h, m] = time.split(':').map(Number);
+
+  return Number.isFinite(h) && Number.isFinite(m) ? `${shortDate(date)} · ${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}` : shortDate(date);
 }
 
 /** Time, tag and what happened, one entry per line. */
@@ -266,12 +336,12 @@ export function Feed({ entries, compact = false }: { entries: LogEntry[]; compac
     <ol className="m-0 list-none p-0">
       {entries.map((e, i) => (
         // On a phone the time goes on a line of its own, over the tag and what happened.
-        <li key={`${e.when}-${i}`} className={cn('grid items-baseline gap-x-3 border-t border-line py-2.5 text-[13px]', compact ? 'grid-cols-[46px_minmax(0,1fr)]' : 'grid-cols-[46px_minmax(0,1fr)] sm:grid-cols-[140px_46px_minmax(0,1fr)]', i === 0 && !compact && 'border-t-0')}>
-          {!compact && <time className="text-xs text-ink-3 tabular-nums max-sm:col-span-2 max-sm:mb-1">{e.when}</time>}
+        <li key={`${e.when}-${i}`} className={cn('grid items-baseline gap-x-3 border-t border-line py-2.5 text-[13px]', compact ? 'grid-cols-[46px_minmax(0,1fr)]' : 'grid-cols-[46px_minmax(0,1fr)] sm:grid-cols-[164px_46px_minmax(0,1fr)]', i === 0 && !compact && 'border-t-0')}>
+          {!compact && <time className="text-xs text-ink-3 tabular-nums max-sm:col-span-2 max-sm:mb-1">{savedAt(e.when)}</time>}
           <Tag>{e.mod}</Tag>
           <span className="text-pretty [overflow-wrap:anywhere]">
             {e.text}
-            {compact && <time className="ml-2 text-xs text-ink-3 tabular-nums">{shortDate(e.when.slice(0, 10))}</time>}
+            {compact && <time className="ml-2 text-xs whitespace-nowrap text-ink-3 tabular-nums">{shortDate(e.when.slice(0, 10))}</time>}
           </span>
         </li>
       ))}
@@ -324,20 +394,18 @@ export function SignatoryPicker({ label, value, onChange, names = [], hint, anyo
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <Field label={label} hint={hint} name={name}>
-        <SelectInput
-          value={typing ? OTHER_NAME : match ?? value}
-          onChange={pick}
-          options={[...options, OTHER_NAME].map((n) => ({ value: n, label: n }))}
-        />
-      </Field>
+    <Field label={label} hint={hint} name={name}>
+      <SelectInput
+        value={typing ? OTHER_NAME : match ?? value}
+        onChange={pick}
+        options={[...options, OTHER_NAME].map((n) => ({ value: n, label: n }))}
+      />
       {typing && (
         <div onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
           <CellInput capitalize name={name} label={`${label}, name`} placeholder="Type the name" autoFocus value={value} onChange={type} />
         </div>
       )}
-    </div>
+    </Field>
   );
 }
 
@@ -382,6 +450,7 @@ export function ESignChecks({ lines, eSigns, onChange }: {
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0">
       <legend className="mb-1.5 p-0 text-[13px] font-medium text-ink">E-signatures</legend>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,190px),1fr))] gap-x-4 gap-y-1.5">
       {lines.map(([part, role, who]) => {
         const name = who.trim();
         const missing = !!eSigns[part] && !!name && !signatureOf(company, name);
@@ -392,11 +461,12 @@ export function ESignChecks({ lines, eSigns, onChange }: {
               <Checkbox checked={!!eSigns[part]} onChange={(on) => onChange(part, on)}><span className="sr-only">E-signature for </span>{role}</Checkbox>
               {name && <span className="text-xs text-ink-2">{name}</span>}
             </div>
-            {missing && <p className="m-0 ml-6 text-xs text-ink-2">No signature is kept for this name on Company Details, so it is signed by hand.</p>}
+            {missing && <p className="m-0 ml-6 text-xs text-warn">None on file, so it is signed by hand.</p>}
           </div>
         );
       })}
-      <p className="m-0 text-xs text-ink-2">Unticked, the line is left blank to sign by hand.</p>
+      </div>
+      <p className="m-0 text-xs text-ink-2">Unticked, a line is left blank to sign by hand. Signatures are kept on Company Details.</p>
     </fieldset>
   );
 }
@@ -501,13 +571,13 @@ export function BankAccountPicker({ label, value, onChange, hint, noneHint, afte
         <div
           role="group"
           aria-label="New bank account"
-          className="flex flex-col gap-2.5 rounded-control border border-line p-3"
+          className="flex flex-col gap-2.5 rounded-control bg-ink/4 p-3"
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } }}
         >
           <FieldMarks refusal={error} describedBy={said}>
             <FieldRow>
               <Field label="Bank name" name="bank"><TextInput autoFocus placeholder="BDO" {...field('bank')} /></Field>
-              <Field label="Account number" name="number"><TextInput figures placeholder="0012 3456 7890" {...field('number')} /></Field>
+              <Field label="Account number" name="number"><TextInput placeholder="0012 3456 7890" {...field('number')} /></Field>
             </FieldRow>
             <FieldRow>
               <Field label="Account name" hint="As the bank holds it." name="name"><TextInput capitalize {...field('name')} /></Field>

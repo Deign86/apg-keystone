@@ -39,7 +39,7 @@
   - the person's own earlier purposes and expenses, offered on the form, an expense typed again bringing its amount
     (docs/adr/0053);
   - a blank request, paid as the person's last one was (a transfer when they have filed none), and a transfer starting
-    with the bank account they keep on Profile (`ctx.who.bank`, docs/adr/0052), or else the account their last
+    with the bank account they keep on My Profile (`ctx.who.bank`, docs/adr/0052), or else the account their last
     transfer went to;
   - deciding, by the CEO signed in to the cloud only (`ctx.who.role === 'owner'`); a decision is final. Approving a
     transfer makes its fund transfer request; approving a check drafts its voucher;
@@ -56,8 +56,8 @@
   uploads the receipts.
 
 ## Contributes
-- **Overview:** the "Requests for funds" figure, each request waiting in the waiting list (ASAP ones first), and the
-  "New request for funds" button.
+- **Overview:** each request waiting in the waiting list (ASAP ones first), which counts them, so it gives no figure of
+  its own; and Request for funds under New. Home lists the most urgent too.
 - **Finding:** for the CEO, the requests waiting for a decision (priority 35 when one is ASAP, else 25); for a
   requester, the answer to their request for seven days (40: an approved transfer says to open it for its fund
   transfer request, and an approval says to upload the receipts), then their approved requests still waiting for
@@ -78,7 +78,7 @@
   `RF`; a new vendor is said to be selectable in Requests for Funds (`selects`), where the Payee field offers it. Every member's Keystone knows every request.
 - **Service `funds.requests`** (`SERVICES.fundRequests`, docs/adr/0059): files money asked for on another screen (a
   budget proposal) as a request For Approval, with its purpose, expenses and deadline, paid the way a new request of
-  that person's starts (the bank account on Profile, or as their last request was), refused as the form would refuse
+  that person's starts (the bank account on My Profile, or as their last request was), refused as the form would refuse
   it; and says where a request stands (Pending, Approved, Paid, Declined, Withdrawn, with the CEO's note).
 
 ## Needs
@@ -90,6 +90,6 @@
   computer files requests but never decides them.
 
 ## Removing it
-Its figure, finding, waiting items, tile, button and log filter disappear. Saved requests stay in `state.json` under
+Its finding, waiting items, tile, button and log filter disappear. Saved requests stay in `state.json` under
 `ext.funds`; in the cloud they stay in `rf`, unread, until a build with this module opens them again. Check Vouchers
 keeps every voucher an approval drafted.

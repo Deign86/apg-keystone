@@ -2,16 +2,24 @@ import { Checkbox as BaseCheckbox } from '@base-ui/react/checkbox';
 import { Menu } from '@base-ui/react/menu';
 import { Check, ChevronRight, Minus, MoreHorizontal } from 'lucide-react';
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { MenuList } from './menu';
 import { Button, cn } from './primitives';
 
 // A register: a real <table> with gold header capitals, rows on a 45px pitch split by
 // 1px lines, figures right-aligned in tabular digits, one status per row and one menu
 // at the far right. Clicking a row (or Enter on it) opens the record. A register that takes actions on several rows at
 // once has a box at the end of each row, before its menu, and one over them all (at the end, so a row is still named
-// by what it holds first); with any ticked, a bar over the table names how many
+// by what it holds first); with any ticked, a bar at the foot of the window names how many
 // and offers the actions for them. The row open elsewhere on the screen (in the form beside it) is marked, as the rail
 // marks its screen, with a gold line at its edge. A long register shows a page of rows at a time, with Previous and
 // Next under it.
+//
+// The table always fits what it is in. Too narrow for every column, it leaves out the `detail` ones; narrower still, it
+// scrolls in its own box with the boxes to tick and the ⋯ menus held at its edge; and on a phone each row stacks into two
+// or three lines (`Column.stack`), so the amount, the status and the menu are always on view.
+
+/** Where a column goes in a row stacked for a phone: see `Column.stack`. */
+export type StackPlace = 'lead' | 'title' | 'figure' | 'status' | 'more' | 'none';
 
 export interface Column<T> {
   key: string;
@@ -24,6 +32,15 @@ export interface Column<T> {
    * too narrow to show every column whole, so the figures that stay are never cut short; show it elsewhere too.
    */
   detail?: boolean;
+  /** Its heading may take two lines, for a narrow column with a long name ("Medical certificate"). */
+  wrapHeader?: boolean;
+  /**
+   * Where it goes in a row stacked for a phone: `lead` (first line, left) and `figure` (first line, right), `title`
+   * (the second line), `status` and `more` (the third line, each of the `more` after its heading), or `none`. Worked
+   * out when not given: the first column leads, the identity column is the title, the last right-aligned one the figure,
+   * the one keyed `status` the status, and the rest are `more`, but for the `detail` ones, which are left out.
+   */
+  stack?: StackPlace;
   cell: (row: T) => ReactNode;
 }
 
@@ -33,13 +50,23 @@ const IDENTITY_ROOM = 160;
 /** The ⋯ menu's column. */
 const MENU_WIDTH = 40;
 
+/** The menu's column as drawn, wider where its button takes a finger (styles.css): what sticks beside it starts there. */
+const MENU_COLUMN = 'var(--menu-column)';
+
+/** Narrower than this (a phone), a table with no room for its columns stacks each row instead of scrolling sideways. */
+const STACK_UNDER = 560;
+
+/** How a table lays out its columns in the room it has. */
+type Fit = 'all' | 'main' | 'scroll' | 'stack';
+
 /**
- * Whether the box is at least `need` px wide, measured again whenever it changes size. Until it has a width (a hidden
- * screen, or no layout at all), it counts as wide enough.
+ * How the box's table lays out, measured again whenever the box changes size: every column (`all` px needed), all but
+ * the `detail` ones (`main` px), those scrolling sideways, or stacked. Until the box has a width (a hidden screen, or
+ * no layout at all), every column counts as fitting.
  */
-function useRoomFor(need: number) {
+function useFit(all: number, main: number) {
   const box = useRef<HTMLDivElement>(null);
-  const [roomy, setRoomy] = useState(true);
+  const [fit, setFit] = useState<Fit>('all');
 
   useLayoutEffect(() => {
     const b = box.current;
@@ -47,7 +74,9 @@ function useRoomFor(need: number) {
     if (!b) return;
 
     const measure = () => {
-      if (b.clientWidth) setRoomy(b.clientWidth >= need);
+      const w = b.clientWidth;
+
+      if (w) setFit(w >= all ? 'all' : w >= main ? 'main' : w < STACK_UNDER ? 'stack' : 'scroll');
     };
 
     const watch = new ResizeObserver(measure);
@@ -55,10 +84,28 @@ function useRoomFor(need: number) {
     measure();
 
     return () => watch.disconnect();
-  }, [need]);
+  }, [all, main]);
 
-  return [box, roomy] as const;
+  return [box, fit] as const;
 }
+
+/** The columns by where each goes in a stacked row (`Column.stack`). */
+export function stackOf<T>(columns: readonly Column<T>[]): Record<StackPlace, Column<T>[]> {
+  const identity = columns.find((c) => c.width === undefined);
+  const figure = [...columns].reverse().find((c) => c.align === 'right' && c.key !== 'status' && !c.detail && !c.stack);
+  const out: Record<StackPlace, Column<T>[]> = { lead: [], title: [], figure: [], status: [], more: [], none: [] };
+
+  for (const c of columns) {
+    const place = c.stack ?? (c.detail ? 'none' : c === identity ? 'title' : c.key === 'status' ? 'status' : c === figure ? 'figure' : c === columns[0] ? 'lead' : 'more');
+
+    out[place].push(c);
+  }
+
+  return out;
+}
+
+/** The cells held at the table's edge while it scrolls sideways: opaque, so the columns pass under them. */
+const HELD = 'sticky z-1 bg-surface group-hover/row:bg-surface-2 group-aria-[current]/row:bg-surface-2';
 
 /**
  * Rows that belong together, such as vouchers to the same payee. Two or more of a kind fold into one row that opens to
@@ -71,6 +118,8 @@ export interface RowGroup<T> {
   label: (rows: T[]) => string;
   /** What the folded row shows, across the columns. */
   summary: (rows: T[]) => ReactNode;
+  /** What it shows in the columns at the end, by their keys (a total under Amount), lined up with the rows' own. */
+  cells?: Record<string, (rows: T[]) => ReactNode>;
 }
 
 /** A row of the register, or a fold of rows that share a group. */
@@ -144,8 +193,19 @@ function PageButton({ children, off, onPress }: { children: ReactNode; off: bool
   );
 }
 
+/** Previous and Next under a long list, with which of its entries are on view. */
+export function Pager({ label, at, total, onPage }: { label: string; at: ReturnType<typeof pageOf>; total: number; onPage: (page: number) => void }) {
+  return (
+    <nav aria-label={`${label}, pages`} className="flex items-center justify-end gap-2 border-t border-line pt-2.5">
+      <span aria-live="polite" className="mr-auto text-xs text-ink-2 tabular-nums">{at.first + 1}–{at.end} of {total}</span>
+      <PageButton off={at.page === 0} onPress={() => onPage(at.page - 1)}>Previous</PageButton>
+      <PageButton off={at.page === at.pages - 1} onPress={() => onPage(at.page + 1)}>Next</PageButton>
+    </nav>
+  );
+}
+
 export function Register<T>({
-  label, columns, rows, rowKey, rowLabel = rowKey, onOpen, actions, bulk, empty, caption, current, pageSize, group,
+  label, columns, rows, rowKey, rowLabel = rowKey, onOpen, opens = () => true, actions, bulk, selectFirst, empty, caption, current, pageSize, group,
 }: {
   label: string;
   columns: Column<T>[];
@@ -154,13 +214,17 @@ export function Register<T>({
   /** How a row is named to a screen reader ("Actions for …"), when its key means nothing to a person. Its key by default. */
   rowLabel?: (row: T) => string;
   onOpen?: (row: T) => void;
+  /** Whether a row can be opened, when some cannot (a day still to come). All can by default. */
+  opens?: (row: T) => boolean;
   /** The row's ⋯ menu. A row with none gets no menu. */
   actions?: (row: T) => RowAction[];
   /**
-   * The actions on the rows ticked, shown over the table while any are. Given, each row gets a box to tick. `clear`
+   * The actions on the rows ticked, shown in a bar at the foot of the table, and of the window, while any are. Given, each row gets a box to tick. `clear`
    * unticks them all: call it once an action is done (not when it is cancelled), so the rows stay ticked to try again.
    */
   bulk?: (selected: T[], clear: () => void) => RowAction[];
+  /** The boxes stay out of the way until Select is pressed, on a wide screen too: for a short list seldom acted on in bulk. */
+  selectFirst?: boolean;
   empty: ReactNode;
   caption?: string;
   /** The key of the row open elsewhere on the screen, such as in the form beside the register: marked, and announced as current. */
@@ -170,16 +234,26 @@ export function Register<T>({
   /** Given, rows of the same kind fold into one that opens to show them; a page then counts folds, not the rows in them. */
   group?: RowGroup<T>;
 }) {
-  const need = columns.reduce((sum, c) => sum + (c.width ?? IDENTITY_ROOM), (actions ? MENU_WIDTH : 0) + (bulk ? TICK_WIDTH : 0));
-  const [box, roomy] = useRoomFor(need);
-  const shown = roomy ? columns : columns.filter((c) => !c.detail);
-  // Never narrower than its columns need: on a phone the register scrolls sideways in its box instead of cutting every
-  // value down to a letter.
-  const least = shown.reduce((sum, c) => sum + (c.width ?? IDENTITY_ROOM), (actions ? MENU_WIDTH : 0) + (bulk ? TICK_WIDTH : 0));
+  const main = columns.filter((c) => !c.detail);
+  const widthOf = (cs: Column<T>[]) => cs.reduce((sum, c) => sum + (c.width ?? IDENTITY_ROOM), (actions ? MENU_WIDTH : 0) + (bulk ? TICK_WIDTH : 0));
+  const [box, fit] = useFit(widthOf(columns), widthOf(main));
+  const stacked = fit === 'stack';
+  const held = fit === 'scroll';
+  const shown = fit === 'all' ? columns : main;
+  const places = stackOf(columns);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(() => new Set());
   // Only rows still in the register count: one deleted or filtered away drops out of the selection.
   const selected = bulk ? rows.filter((r) => ticked.has(rowKey(r))) : [];
-  const clear = () => setTicked(new Set());
+  // On a phone the boxes stay out of the way until someone chooses to select; then a press on a row ticks it. Rows ticked
+  // before the register was stacked (a tablet turned on its side) keep theirs.
+  const [chose, setChose] = useState(false);
+  const asked = stacked || !!selectFirst;
+
+  // With no rows left there is nothing to choose, and no Done to end it with.
+  if (chose && rows.length === 0) setChose(false);
+  const choosing = chose || selected.length > 0;
+  const ticking = !!bulk && (!asked || choosing);
+  const clear = () => { setTicked(new Set()); setChose(false); };
 
   const entries = entriesOf(rows, rowKey, group);
 
@@ -249,33 +323,66 @@ export function Register<T>({
 
   const bulkActions = bulk && selected.length ? bulk(selected, clear) : [];
 
+  /** The columns in one place of a stacked row, one after the other. */
+  const placed = (place: StackPlace, r: T) => places[place].map((c) => <Fragment key={c.key}>{c.cell(r)} </Fragment>);
+
+  /** A row's columns stacked for a phone: its number and figure, then who or what it is, then its status and the rest. */
+  const led = places.lead.length > 0;
+
+  const stack = (r: T) => (
+    <>
+      <span className="flex items-baseline justify-between gap-3">
+        <span className={cn('min-w-0', led ? 'truncate' : 'break-words')}>{placed(led ? 'lead' : 'title', r)}</span>
+        <span className="shrink-0 text-right tabular-nums">{placed('figure', r)}</span>
+      </span>
+      {led && <span className="mt-0.5 block break-words">{placed('title', r)}</span>}
+      {places.status.length + places.more.length > 0 && (
+        <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+          {places.status.length > 0 && <span className="flex flex-wrap items-center gap-1.5">{placed('status', r)}</span>}
+          {places.more.map((c) => <span key={c.key} className="inline-flex min-w-0 items-baseline gap-1"><span className="shrink-0 text-ink-3">{c.header}</span> <span className="min-w-0">{c.cell(r)}</span></span>)}
+        </span>
+      )}
+    </>
+  );
+
+  /** The box to tick, taking a click anywhere in its cell: beside the box is never the row it would open. */
+  const tickCell = (keys: string[], on: boolean, mixed: boolean, name: string) => (
+    <td
+      className={cn('cursor-pointer pl-3', held && cn(HELD, 'border-l border-line'))}
+      style={held ? { right: actions ? MENU_COLUMN : 0 } : undefined}
+      onClick={(e) => { e.stopPropagation();
+
+ if (e.target === e.currentTarget) tick(keys, !on); }}
+    >
+      <Tick checked={on} mixed={mixed} label={name} onChange={(v) => tick(keys, v)} />
+    </td>
+  );
+
   /** One record's row; `inFold` sets it in under the fold it is in. */
   const row = (r: T, inFold: boolean) => {
     const key = rowKey(r);
     const open = key === current;
+    const openRow = asked && ticking ? () => { setChose(true); tick([key], !ticked.has(key)); } : onOpen && opens(r) ? onOpen : undefined;
+    const mark = open && <span aria-hidden="true" className="absolute top-1.5 bottom-1.5 left-0 w-0.5 rounded-full bg-gold" />;
 
     return (
       <tr
         key={key}
-        tabIndex={onOpen ? 0 : undefined}
+        tabIndex={openRow ? 0 : undefined}
         aria-current={open || undefined}
-        onClick={onOpen ? () => onOpen(r) : undefined}
-        onKeyDown={onOpen ? (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onOpen(r); } : undefined}
-        className={cn('border-t border-line', onOpen && 'cursor-pointer hover:bg-surface-2 focus-visible:bg-surface-2', open && 'bg-surface-2', ticked.has(key) && 'bg-gold-tint')}
+        onClick={openRow ? () => openRow(r) : undefined}
+        onKeyDown={openRow ? (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) openRow(r); } : undefined}
+        className={cn('group/row border-t border-line', openRow && 'cursor-pointer hover:bg-surface-2 focus-visible:bg-surface-2', open && 'bg-surface-2', ticked.has(key) && 'bg-gold-tint')}
       >
-        {shown.map((c, i) => (
-          <td key={c.key} className={cn('h-[45px] max-w-0 truncate px-2.5', c.align === 'right' && 'text-right tabular-nums', i === 0 && 'relative', i === 0 && inFold && 'pl-8')}>
-            {i === 0 && open && <span aria-hidden="true" className="absolute top-1.5 bottom-1.5 left-0 w-0.5 rounded-full bg-gold" />}
+        {stacked ? <td className={cn('relative max-w-0 py-2.5 pr-1 pl-2', inFold && 'pl-5')}>{mark}{stack(r)}</td> : shown.map((c, i) => (
+          <td key={c.key} className={cn('h-[45px] max-w-0 truncate px-2.5 py-[3px]', c.align === 'right' && 'text-right tabular-nums', i === 0 && 'relative', i === 0 && inFold && 'pl-5')}>
+            {i === 0 && mark}
             {c.cell(r)}
           </td>
         ))}
-        {bulk && (
-          <td className="pl-3" onClick={(e) => e.stopPropagation()}>
-            <Tick checked={ticked.has(key)} label={`Select ${rowLabel(r)}`} onChange={(on) => tick([key], on)} />
-          </td>
-        )}
+        {ticking && tickCell([key], ticked.has(key), false, `Select ${rowLabel(r)}`)}
         {actions && (
-          <td className="px-1 text-right" onClick={(e) => e.stopPropagation()}>
+          <td className={cn('px-1 text-right', held && cn(HELD, 'right-0', !bulk && 'border-l border-line'))} onClick={(e) => e.stopPropagation()}>
             {actions(r).length > 0 && <RowMenu label={`Actions for ${rowLabel(r)}`} actions={actions(r)} />}
           </td>
         )}
@@ -283,56 +390,69 @@ export function Register<T>({
     );
   };
 
+  /** What can be done to the rows ticked. It stays at the foot of the window however long the register is, and never moves the rows. */
+  const bar = selected.length > 0 && (
+    <div role="toolbar" data-pinned-bar="" aria-label={`${label}: selected`} className="sticky bottom-3 z-10 mt-2 flex flex-wrap items-center gap-2 rounded-control bg-surface-3 px-3 py-2 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.7)]">
+      <span className="mr-auto text-[13px] font-semibold text-gold-bright tabular-nums" aria-live="polite">{selected.length} selected</span>
+      {bulkActions.map((a) => (
+        <button
+          key={a.label}
+          type="button"
+          disabled={a.disabled}
+          onClick={a.onSelect}
+          className={cn(
+            'h-7 rounded-control px-2.5 text-[13px] font-semibold whitespace-nowrap disabled:pointer-events-none disabled:opacity-40',
+            a.danger ? 'bg-bad-soft text-bad hover:bg-bad-mark/28' : 'bg-ink/8 text-ink hover:bg-ink/14',
+          )}
+        >
+          {a.label}
+        </button>
+      ))}
+      <button type="button" onClick={clear} className="h-7 rounded-control px-2.5 text-[13px] text-ink-2 hover:text-ink">Clear</button>
+    </div>
+  );
+
+  // A fold's name spans the columns up to the first it has a cell for; the rest line up with the rows' own.
+  const foldAt = group?.cells ? shown.findIndex((c) => group.cells && c.key in group.cells) : -1;
+  const foldSpan = stacked || foldAt < 1 ? shown.length : foldAt;
+
   return (
-    // Relative, so the screen-reader-only caption and header scroll with the table instead of widening a phone's page.
+    <div className="min-w-0">
+    {asked && bulk && rows.length > 0 && (
+      <div className="flex justify-end">
+        <Button size="sm" kind="quiet" aria-label={`${choosing ? 'Done selecting' : 'Select'} in ${label}`} onClick={() => (choosing ? clear() : setChose(true))}>{choosing ? 'Done' : 'Select'}</Button>
+      </div>
+    )}
+    {/* Relative, so the screen-reader-only caption and header scroll with the table instead of widening a phone's page. */}
     <div ref={box} className="relative overflow-x-auto">
-      {selected.length > 0 && (
-        <div role="toolbar" aria-label={`${label}: selected`} className="mb-2 flex flex-wrap items-center gap-2 rounded-control border border-gold/40 bg-gold-tint px-3 py-2">
-          <span className="mr-auto text-[13px] font-semibold text-gold-bright tabular-nums" aria-live="polite">{selected.length} selected</span>
-          {bulkActions.map((a) => (
-            <button
-              key={a.label}
-              type="button"
-              disabled={a.disabled}
-              onClick={a.onSelect}
-              className={cn(
-                'h-7 rounded-control border px-2.5 text-[13px] font-semibold whitespace-nowrap disabled:pointer-events-none disabled:opacity-40',
-                a.danger ? 'border-bad/50 text-bad hover:bg-bad/10' : 'border-line-bright text-ink hover:border-gold hover:text-gold-bright',
-              )}
-            >
-              {a.label}
-            </button>
-          ))}
-          <button type="button" onClick={clear} className="h-7 rounded-control px-2.5 text-[13px] text-ink-2 hover:text-ink">Clear</button>
-        </div>
-      )}
-      <table className="w-full border-collapse text-[13px]" style={{ minWidth: least }} aria-label={label}>
+      {/* Never narrower than its columns need, but on a phone, where each row stacks. */}
+      <table className="w-full border-collapse text-[13px]" style={stacked ? undefined : { minWidth: widthOf(shown) }} aria-label={label}>
         {caption && <caption className="sr-only">{caption}</caption>}
         <colgroup>
-          {shown.map((c) => <col key={c.key} style={c.width ? { width: c.width } : undefined} />)}
-          {bulk && <col data-tick-col="" style={{ width: TICK_WIDTH }} />}
-          {actions && <col style={{ width: 40 }} />}
+          {stacked ? <col /> : shown.map((c) => <col key={c.key} style={c.width ? { width: c.width } : undefined} />)}
+          {ticking && <col data-tick-col="" style={{ width: TICK_WIDTH }} />}
+          {actions && <col style={{ width: MENU_COLUMN }} />}
         </colgroup>
-        <thead>
+        <thead className={cn(stacked && !ticking && 'sr-only')}>
           <tr>
-            {shown.map((c) => (
+            {stacked ? <th scope="col" className="px-2 text-left text-xs font-normal text-ink-3"><span className={cn(!ticking && 'sr-only')}>{ticking ? 'Tick to act on several' : label}</span></th> : shown.map((c) => (
               <th
                 key={c.key}
                 scope="col"
-                className={cn('h-9 px-2.5 text-[11px] font-bold tracking-[0.06em] whitespace-nowrap text-gold uppercase', c.align === 'right' ? 'text-right' : 'text-left')}
+                className={cn('h-8 px-2.5 text-xs font-medium text-ink-3', c.wrapHeader ? 'py-1.5 leading-tight' : 'whitespace-nowrap', c.align === 'right' ? 'text-right' : 'text-left')}
               >
                 {c.header}
               </th>
             ))}
-            {bulk && (
-              <th scope="col" className="pl-3">
+            {ticking && (
+              <th scope="col" className={cn('pl-3', held && 'sticky border-l border-line bg-surface')} style={held ? { right: actions ? MENU_COLUMN : 0 } : undefined}>
                 {rows.length > 0 && <Tick checked={all} mixed={!all && some} label={paged ? `Select every row on this page of ${label}` : `Select every row in ${label}`} onChange={(on) => tick(visible.map(rowKey), on)} />}
               </th>
             )}
-            {actions && <th scope="col"><span className="sr-only">Actions</span></th>}
+            {actions && <th scope="col" className={cn(held && 'sticky right-0 bg-surface', held && !bulk && 'border-l border-line')}><span className="sr-only">Actions</span></th>}
           </tr>
         </thead>
-        <tbody>
+        <tbody className={cn(stacked && !bulk && '[&>tr:first-child]:border-t-0')}>
           {shownEntries.map((e) => {
             if (!e.folded || !group) return row(e.rows[0], false);
             const isOpen = opened.has(e.key);
@@ -342,25 +462,27 @@ export function Register<T>({
 
             return (
               <Fragment key={e.key}>
-                <tr className={cn('border-t border-line', allOn && 'bg-gold-tint')}>
-                  <td colSpan={shown.length} className="h-[45px] max-w-0 p-0">
+                <tr className={cn('group/row border-t border-line', allOn && 'bg-gold-tint')}>
+                  <td colSpan={stacked ? 1 : foldSpan} className="h-[45px] max-w-0 p-0">
                     <button
                       type="button"
                       aria-expanded={isOpen}
                       onClick={() => unfold(e.key, !isOpen)}
-                      className="flex h-[45px] w-full min-w-0 items-center gap-1.5 px-2.5 text-left hover:bg-surface-2 focus-visible:bg-surface-2"
+                      className="flex min-h-[45px] w-full min-w-0 items-center gap-1.5 px-2.5 py-1 text-left group-hover/row:bg-surface-2 focus-visible:bg-surface-2"
                     >
                       <ChevronRight size={14} aria-hidden="true" className={cn('shrink-0 text-ink-2 transition-transform duration-150', isOpen && 'rotate-90')} />
                       <span className="sr-only">{group.label(e.rows)}</span>
-                      <span aria-hidden="true" className="flex min-w-0 flex-1 items-center gap-3">{group.summary(e.rows)}</span>
+                      <span aria-hidden="true" className="flex min-w-0 flex-1 items-center gap-x-3 gap-y-1 max-sm:flex-wrap">
+                        {group.summary(e.rows)}
+                        {stacked && group.cells && <span className="ml-auto flex items-center gap-2">{Object.entries(group.cells).map(([k, cell]) => <Fragment key={k}>{cell(e.rows)}</Fragment>)}</span>}
+                      </span>
                     </button>
                   </td>
-                  {bulk && (
-                    <td className="pl-3">
-                      <Tick checked={allOn} mixed={!allOn && anyOn} label={`Select ${group.label(e.rows)}`} onChange={(on) => tick(keys, on)} />
-                    </td>
-                  )}
-                  {actions && <td />}
+                  {!stacked && shown.slice(foldSpan).map((c) => (
+                    <td key={c.key} onClick={() => unfold(e.key, !isOpen)} className={cn('cursor-pointer px-2.5 group-hover/row:bg-surface-2', c.align === 'right' && 'text-right tabular-nums')}>{group.cells?.[c.key]?.(e.rows)}</td>
+                  ))}
+                  {ticking && tickCell(keys, allOn, !allOn && anyOn, `Select ${group.label(e.rows)}`)}
+                  {actions && <td className={cn(held && cn(HELD, 'right-0'))} />}
                 </tr>
                 {isOpen && e.rows.map((r) => row(r, true))}
               </Fragment>
@@ -368,14 +490,10 @@ export function Register<T>({
           })}
         </tbody>
       </table>
+    </div>
       {rows.length === 0 && empty}
-      {paged && (
-        <nav aria-label={`${label}, pages`} className="flex items-center justify-end gap-2 border-t border-line pt-2.5">
-          <span aria-live="polite" className="mr-auto text-xs text-ink-2 tabular-nums">{at.first + 1}–{at.end} of {entries.length}</span>
-          <PageButton off={at.page === 0} onPress={() => setPage(at.page - 1)}>Previous</PageButton>
-          <PageButton off={at.page === at.pages - 1} onPress={() => setPage(at.page + 1)}>Next</PageButton>
-        </nav>
-      )}
+      {bar}
+      {paged && <Pager label={label} at={at} total={entries.length} onPage={setPage} />}
     </div>
   );
 }
@@ -389,26 +507,7 @@ export function RowMenu({ label, actions }: { label: string; actions: RowAction[
       >
         <MoreHorizontal size={16} aria-hidden="true" />
       </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner sideOffset={4} align="end" className="z-70 outline-none">
-          <Menu.Popup className="min-w-48 rounded-control border border-line-bright bg-surface-2 p-1 shadow-[0_16px_48px_rgb(0_0_0/0.55)] outline-none transition-[opacity,transform] duration-150 ease-out data-[ending-style]:opacity-0 data-[starting-style]:-translate-y-1 data-[starting-style]:opacity-0" // taste-skill-ignore: a menu is a real overlay
-          >
-            {actions.map((a) => (
-              <Menu.Item
-                key={a.label}
-                disabled={a.disabled}
-                onClick={a.onSelect}
-                className={cn(
-                  'flex cursor-default items-center rounded-[4px] px-2.5 py-1.5 text-[13px] outline-none select-none data-[disabled]:opacity-40 data-[highlighted]:bg-gold-tint',
-                  a.danger ? 'text-bad' : 'text-ink data-[highlighted]:text-gold-bright',
-                )}
-              >
-                {a.label}
-              </Menu.Item>
-            ))}
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
+      <MenuList actions={actions} />
     </Menu.Root>
   );
 }

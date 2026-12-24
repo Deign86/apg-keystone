@@ -1,0 +1,19 @@
+{
+  "name": "@keystone/module-device",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "This Device: installing Keystone here, the version running and its updates.",
+  "main": "src/index.tsx",
+  "types": "src/index.tsx",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@keystone/core": "*",
+    "@keystone/kit": "*",
+    "@keystone/ui": "*",
+    "lucide-react": "^1.65.0",
+    "react": "^18.3.1"
+  }
+}

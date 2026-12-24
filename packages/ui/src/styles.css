@@ -5,11 +5,10 @@
 @source "./";
 
 /*
-  APG house style: gold on near-black, Orbitron for display figures, Poppins for the
-  rest. Colour sits on data and the one primary action; surfaces are flat and separated
-  by a 1px line. Only real overlays (menus, dialogs, toasts) float. taste-skill-ignore
-  The tracked gold capitals (eyebrows, table headers, status capsules) are the one deliberate exception to the baseline type rules,
-  because every APG admin system uses them (docs/DESIGN.md).
+  Keystone's look (docs/adr/0080): an official ledger. Warm black, layered surfaces lit from above in place of
+  outlines, amounts that line up. Gold is for the main action, what is selected and document numbers; a status is a
+  coloured dot beside its word. Orbitron is for the logo, the greeting and the clock, Poppins for everything else. The
+  keystone from the logo is the signature, on the selected screen in the rail and on empty screens. The paper preview is the brightest thing on a screen.
 
   z-index scale, fixed: 10 sticky · 40 dialog backdrops · 50 toasts · 60 dialogs · 70 popovers and menus. A toast stays
   readable over the dimmed screen but never covers a dialog's buttons, and a menu or dropdown opens in front of the
@@ -55,14 +54,23 @@
 }
 
 @layer components {
-  /* The gold capitals over a title: "ADMINISTRATOR ACCESS". Kept on purpose: every APG admin
-     system (attendance tracker, website admin) heads its screens this way. taste-skill-ignore */
-  .eyebrow { /* taste-skill-ignore: APG brand eyebrow */
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--color-gold);
+  /* What a title belongs to ("Disbursements", beside "Check Vouchers"): small, grey, said once. */
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--color-ink-3);
+  }
+  /* A surface lying on the ground: one tone up, lit along its top edge, with a soft shadow in place of an outline. */
+  .plane {
+    background: var(--color-surface);
+    box-shadow: inset 0 1px 0 rgb(246 242 233 / 0.07), 0 10px 28px -14px rgb(0 0 0 / 0.7); /* taste-skill-ignore: Keystone's surfaces are layered, not outlined (docs/adr/0080) */
+  }
+  /*
+    Figures line up under each other. Poppins has no tabular digits, so a figure takes Keystone Figures, its own digits
+    on one width. The papers keep the digits they have always been printed with.
+  */
+  .tabular-nums:not([data-ui="document"], [data-ui="document"] *) {
+    font-family: "Keystone Figures", var(--font-body);
   }
   /* Inputs share one chrome: dark well, 1px line, gold when focused. */
   .input-chrome {
@@ -70,16 +78,16 @@
     min-width: 0;
     min-height: 36px;
     padding: 0 10px;
-    border: 1px solid var(--color-line);
+    border: 1px solid var(--color-line-bright);
     border-radius: var(--radius-input);
     background: var(--color-input);
     color: var(--color-ink);
+    font-family: "Keystone Figures", var(--font-body);
     font-size: 13px;
-    font-variant-numeric: tabular-nums;
     transition: border-color 120ms ease-out;
   }
   .input-chrome:hover {
-    border-color: var(--color-line-bright);
+    border-color: var(--color-ink-3);
   }
   .input-chrome:focus,
   .input-chrome:focus-visible,
@@ -94,9 +102,13 @@
   .input-chrome::placeholder {
     color: var(--color-ink-3);
   }
-  .input-chrome::-webkit-calendar-picker-indicator {
-    filter: invert(0.75) sepia(0.4) saturate(2) hue-rotate(5deg);
+  /* Drawn light already, by the dark colour scheme. */
+  .input-chrome[type="date"]::-webkit-calendar-picker-indicator {
+    opacity: 0.6;
     cursor: pointer;
+  }
+  .input-chrome[type="date"]:is(:hover, :focus)::-webkit-calendar-picker-indicator {
+    opacity: 1;
   }
   /* A record that can no longer change: the value on the card's own ground, nothing to click. */
   .input-chrome:disabled {
@@ -142,6 +154,13 @@ html[data-rail="narrow"] {
   content: "";
   position: absolute;
   inset: -15px;
+}
+/* A register's menu column: its 32px button and 8px beside it, or 44px and 8px. */
+:root {
+  --menu-column: 40px;
+}
+[data-touch] {
+  --menu-column: 52px;
 }
 /* A register's box column and heading row make room for that area. */
 [data-touch] [data-tick-col] {

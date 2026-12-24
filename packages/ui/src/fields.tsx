@@ -1,7 +1,7 @@
 import { Checkbox as BaseCheckbox } from '@base-ui/react/checkbox';
 import { Field as BaseField } from '@base-ui/react/field';
 import { Select } from '@base-ui/react/select';
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, Eye, EyeOff } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { cn } from './primitives';
 
@@ -80,13 +80,26 @@ function useEdited() {
 }
 
 /**
- * A labelled field. `name` is how a refusal names it (KeystoneError's fields): inside FieldMarks, a refusal that names
- * it marks it until it is edited. `error` marks it from the screen itself.
+ * Why a small cell was refused, written under it: the refusal's sentence while any of the cells `names` lists is marked.
+ * For the eye only: each marked cell already points screen readers at the sentence by the save button.
  */
+export function MarkNote({ names }: { names: readonly string[] }) {
+  const marks = useContext(MarksContext);
+
+  if (!marks || !names.some((n) => marks.marked(n))) return null;
+
+  return <p aria-hidden="true" className="m-0 text-[13px] text-pretty text-bad" data-mark-note={marks.error}>{marks.error}</p>;
+}
+
 /** Whether a field is in a FieldRow, which lines up the labels and boxes of the fields beside each other. */
 const InRow = createContext(false);
 
-export function Field({ label, hint, error, name, children, className }: { label: string; hint?: string; error?: string; name?: string; children: ReactNode; className?: string }) {
+/**
+ * A labelled field. `name` is how a refusal names it (KeystoneError's fields): inside FieldMarks, a refusal that names
+ * it marks it until it is edited. `error` marks it from the screen itself. `optional` says so beside the label, for a
+ * field people stop at though the record saves without it.
+ */
+export function Field({ label, hint, error, name, optional, children, className }: { label: string; hint?: string; error?: string; name?: string; optional?: boolean; children: ReactNode; className?: string }) {
   const mark = useMark(name);
   const said = error ?? mark.error;
   const inRow = useContext(InRow);
@@ -95,7 +108,12 @@ export function Field({ label, hint, error, name, children, className }: { label
     <NameContext.Provider value={name}>
       {/* In a FieldRow: three rows of the row's grid, label, box and hint, shared with the fields beside it. */}
       <BaseField.Root ref={mark.place} invalid={!!said} className={cn(inRow ? 'row-span-3 grid min-w-0 grid-rows-subgrid gap-1.5' : 'flex min-w-0 flex-col gap-1.5', className)}>
-        <BaseField.Label className="text-[13px] font-medium text-ink">{label}</BaseField.Label>
+        {optional ? (
+          <div className="flex items-baseline justify-between gap-2">
+            <BaseField.Label className="text-[13px] font-medium text-ink">{label}</BaseField.Label>
+            <span className="text-xs text-ink-3">Optional</span>
+          </div>
+        ) : <BaseField.Label className="text-[13px] font-medium text-ink">{label}</BaseField.Label>}
         {inRow ? <div className="flex min-w-0 flex-col gap-1.5">{children}</div> : children}
         {hint && !said && <BaseField.Description className="m-0 text-[13px] text-ink-2">{hint}</BaseField.Description>}
         {said && <BaseField.Error match className="m-0 text-[13px] text-pretty text-bad">{said}</BaseField.Error>}
@@ -109,6 +127,7 @@ type InputProps = {
   onChange: (value: string) => void;
   placeholder?: string;
   readOnly?: boolean;
+  /** It holds a document's number, which is gold here as in the registers (docs/adr/0080). Not for other figures. */
   figures?: boolean;
   align?: 'left' | 'right';
   type?: 'text' | 'date' | 'email' | 'tel' | 'url' | 'password';
@@ -155,6 +174,9 @@ export function TextInput({ value, onChange, placeholder, readOnly, figures, ali
   const input = useRef<HTMLInputElement>(null);
   const edited = useEdited();
   const listId = useId();
+  // A password is typed hidden; whoever types it may look, to be sure of it before passing it on.
+  const [seen, setSeen] = useState(false);
+  const secret = type === 'password';
   const offered = !readOnly && suggestions ? suggestions : null;
 
   const change = (typed: string) => {
@@ -173,22 +195,40 @@ export function TextInput({ value, onChange, placeholder, readOnly, figures, ali
     onChange(next);
   };
 
-  return (
+  const control = (
     <>
       <BaseField.Control
         ref={input}
-        type={type}
+        type={secret && seen ? 'text' : type}
         value={value}
         readOnly={readOnly}
         placeholder={placeholder}
         onValueChange={(v) => change(String(v))}
         autoCapitalize={capitalize ? 'words' : undefined}
         list={offered ? listId : undefined}
-        className={cn('input-chrome', (figures || readOnly) && 'text-gold-bright', readOnly && 'font-medium', align === 'right' && 'text-right', className)}
+        className={cn('input-chrome', figures && 'text-gold-bright', readOnly && 'font-medium', align === 'right' && 'text-right', secret && 'pr-11', className)}
         {...rest}
       />
       {offered && <datalist id={listId}>{offered.map((v) => <option key={v} value={v} />)}</datalist>}
     </>
+  );
+
+  if (!secret) return control;
+  const Icon = seen ? EyeOff : Eye;
+
+  return (
+    <div className="relative">
+      {control}
+      <button
+        type="button"
+        aria-label={seen ? 'Hide what is typed' : 'Show what is typed'}
+        aria-pressed={seen}
+        onClick={() => setSeen(!seen)}
+        className="absolute inset-y-0 right-0 grid w-10 place-items-center rounded-input text-ink-3 hover:text-ink"
+      >
+        <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+      </button>
+    </div>
   );
 }
 
@@ -211,7 +251,7 @@ export function EarlierPicks({ values, value, onPick, most = 3 }: { values: read
           title={v}
           aria-label={`Use earlier: ${v}`}
           onClick={() => onPick(v)}
-          className="min-h-7 max-w-full truncate rounded-control border border-line px-2 py-0.5 text-left text-ink hover:border-line-bright"
+          className="min-h-7 max-w-full truncate rounded-control bg-ink/6 px-2 py-0.5 text-left text-ink hover:bg-ink/12"
         >
           {v.split('\n')[0]}
         </button>
@@ -245,7 +285,7 @@ export function TextArea({ value, onChange, rows = 3, readOnly }: { value: strin
       value={value}
       readOnly={readOnly}
       onValueChange={(v) => { edited(); onChange(String(v)); }}
-      className={cn('input-chrome min-h-16 resize-y py-2 leading-relaxed', readOnly && 'font-medium text-gold-bright')}
+      className={cn('input-chrome min-h-16 resize-y py-2 leading-relaxed', readOnly && 'font-medium')}
     />
   );
 }
@@ -269,14 +309,14 @@ export function SelectInput({ value, onChange, options, label }: { value: string
       </Select.Trigger>
       <Select.Portal>
         <Select.Positioner sideOffset={4} alignItemWithTrigger={false} className="z-70 outline-none">
-          <Select.Popup className="max-h-[min(360px,var(--available-height))] min-w-[var(--anchor-width)] overflow-y-auto rounded-control border border-line-bright bg-surface-2 p-1 shadow-[0_16px_48px_rgb(0_0_0/0.55)] outline-none transition-[opacity,transform] duration-150 ease-out data-[ending-style]:opacity-0 data-[starting-style]:-translate-y-1 data-[starting-style]:opacity-0" // taste-skill-ignore: a dropdown is a real overlay
+          <Select.Popup className="max-h-[min(360px,var(--available-height))] min-w-[var(--anchor-width)] overflow-y-auto rounded-control border border-surface-3 bg-surface-2 p-1 shadow-[0_16px_48px_rgb(0_0_0/0.55)] outline-none transition-[opacity,transform] duration-150 ease-out data-[ending-style]:opacity-0 data-[starting-style]:-translate-y-1 data-[starting-style]:opacity-0" // taste-skill-ignore: a dropdown is a real overlay
           >
             <Select.List>
               {options.map((o) => (
                 <Select.Item
                   key={o.value}
                   value={o.value}
-                  className="grid cursor-default grid-cols-[16px_1fr] items-center gap-2 rounded-[4px] py-1.5 pr-3 pl-2 text-[13px] text-ink outline-none select-none data-[highlighted]:bg-gold-tint data-[highlighted]:text-gold-bright"
+                  className="grid cursor-default grid-cols-[16px_1fr] items-center gap-2 rounded-[4px] py-1.5 pr-3 pl-2 text-[13px] text-ink -outline-offset-2 select-none data-[highlighted]:bg-ink/8"
                 >
                   <Select.ItemIndicator className="col-start-1">
                     <Check size={13} aria-hidden="true" />
@@ -309,6 +349,17 @@ export function Checkbox({ checked, onChange, children }: { checked: boolean; on
       </BaseCheckbox.Root>
       {children}
     </label>
+  );
+}
+
+/** Fields under one heading inside a form ("Billing statements"), with a line over it, but not over the first. */
+export function FieldGroup({ legend, children }: { legend: string; children: ReactNode }) {
+  return (
+    // The legend floats so the border stays above it instead of being struck through it, as a fieldset draws its own.
+    <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 border-t border-line p-0 pt-3.5 first:border-t-0 first:pt-0">
+      <legend className="float-left mb-0.5 w-full p-0 text-sm font-semibold text-ink">{legend}</legend>
+      {children}
+    </fieldset>
   );
 }
 

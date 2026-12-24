@@ -156,7 +156,7 @@ export function webInstaller(host: InstallHost): AppInstaller {
   const changed = () => { for (const w of watchers) w(); };
 
   host.addEventListener('beforeinstallprompt', (event) => {
-    // The browser's own banner waits: the rail offers it instead, where the person asks for it.
+    // The browser's own banner waits: This Device offers it instead, where the person asks for it.
     event.preventDefault();
     // SAFETY: the browser fires beforeinstallprompt only as a BeforeInstallPromptEvent, which has prompt and userChoice.
     offer = event as InstallPrompt;

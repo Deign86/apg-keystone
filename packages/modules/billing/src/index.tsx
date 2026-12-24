@@ -1,9 +1,9 @@
-import { EarlierPicks, Button, Checkbox, EmptyState, Field, FieldRow, Panel, Register, ScreenHeader, SelectInput, StatusPill, Tabs, TextArea, TextInput, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
+import { EarlierPicks, Button, Checkbox, EmptyState, Field, FieldRow, FigureStrip, FormSection, PAGE_SIZE, Panel, Register, ScreenHeader, SelectInput, StatusPill, Tabs, TextArea, TextInput, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { companyOf, count, nameOf, peso, shortDate, type Statement, SERVICES } from '@keystone/core';
 import { FileText } from 'lucide-react';
-import { billingFigure, billingFinding, billingWaiting, EWT_RATES, markOverdue, newStatement, outstanding, outstandingTotal, overdue, statementDraftBlank, statementDraftFrom, statementDraftTitle, paidInto, payInto, earlierStatementEntries, rememberedCharges, saveStatement, setStatementStatus, setStatementsStatus, STATEMENT_STATUSES, statementDraftOf, statementTone, statementOf, statementsNewestFirst, statementTotals, withClient, withStatementDate, statementPayments, type StatementDraft, type StatementStatus, ID, TAG, refersTo } from './rules';
-import { BankAccountPicker, ESignChecks, Fills, SaveDraftButton, SavedDrafts, SignatoryPicker, useDraft, useESigns, useSavedDrafts, useKeystone, useModuleApp, type ModuleApp, type ModuleDef, printElement, savePdf, FormCard, LineEditor, Workspace } from '@keystone/kit';
+import { billingFigure, billingFinding, billingWaiting, EWT_RATES, late, markOverdue, newStatement, outstanding, outstandingTotal, statementDraftBlank, statementDraftFrom, statementDraftTitle, paidInto, payInto, earlierStatementEntries, rememberedCharges, saveStatement, setStatementStatus, setStatementsStatus, STATEMENT_STATUSES, statementDraftOf, statementLock, statementStages, statementTone, statementOf, statementsNewestFirst, statementTotals, withClient, withStatementDate, statementPayments, type StatementDraft, type StatementStatus, ID, TAG, refersTo } from './rules';
+import { BankAccountPicker, ESignChecks, Fills, SaveDraftButton, SavedDrafts, SignatoryPicker, useDraft, useESigns, useSavedDrafts, useKeystone, useModuleApp, type ModuleApp, type ModuleDef, FormCard, LineEditor, PaperActions, Workspace } from '@keystone/kit';
 import { STATEMENT_ESIGNS, StatementPaper } from './StatementPaper';
 
 const DRAFT = `${ID}.draft`;
@@ -42,7 +42,7 @@ function PayInto({ draft, setDraft }: { draft: StatementDraft; setDraft: (d: Sta
 }
 
 function Billing() {
-  const { state, ctx, run, files, notify } = useKeystone();
+  const { state, ctx, run, notify } = useKeystone();
   // Everyone who has signed a statement, to pick again.
   const signed = state.bs.flatMap((b) => [b.prepared ?? '', b.checked ?? '', b.approved ?? '']);
   const app = useModuleApp();
@@ -54,6 +54,8 @@ function Billing() {
   const drafts = useSavedDrafts(draft, setDraft, { module: ID, title: statementDraftTitle, blank: statementDraftBlank, restore: (d) => statementDraftFrom(state, ctx, accounts, d) });
   const [error, setError] = useState<Refusal | null>(null);
   const paper = useRef<HTMLDivElement>(null);
+  // The statement just saved, offered back from the blank form after it.
+  const [last, setLast] = useState<string | null>(null);
   const editing = draft.editing ? state.bs.find((b) => b.no === draft.editing) : undefined;
   // Repeated details (docs/adr/0053): the charges billed before.
   const charges = useMemo(() => rememberedCharges(state), [state]);
@@ -61,6 +63,8 @@ function Billing() {
   const live = statementOf(draft);
   const t = statementTotals(live);
   const open = outstanding(state);
+  // A statement paid, overdue or void is not changed any more: it says so before anything is typed.
+  const closed = editing ? statementLock(editing) : null;
 
   const save = useCallback((asNew = false) => {
     const r = run((s, c) => saveStatement(s, draft, c, asNew));
@@ -68,16 +72,19 @@ function Billing() {
 
     if (!r.ok) return;
     drafts.finish(draft);
+    setLast(r.record.no);
     setDraft(newStatement(r.state, ctx, keptAccounts(app, r.state)));
   }, [run, draft, ctx, setDraft, app, drafts]);
+
+  const load = (b: Statement) => { setDraft(statementDraftOf(b, state)); setError(null); setLast(null); setView('entry'); };
 
   const columns: Column<Statement>[] = [
     { key: 'no', header: 'Invoice No.', width: 128, cell: (b) => <span className="font-semibold text-gold-bright tabular-nums">{b.no}</span> },
     { key: 'client', header: 'Client', cell: (b) => nameOf(state, b.client) },
-    { key: 'invoiced', header: 'Invoice date', width: 120, cell: (b) => <span className="text-ink-2 tabular-nums">{shortDate(b.invoiceDate ?? b.date)}</span> },
+    { key: 'invoiced', header: 'Invoice date', width: 120, detail: true, cell: (b) => <span className="text-ink-2 tabular-nums">{shortDate(b.invoiceDate ?? b.date)}</span> },
     { key: 'due', header: 'Due', width: 104, cell: (b) => <span className="text-ink-2 tabular-nums">{shortDate(b.due)}</span> },
-    { key: 'amount', header: 'Amount due', width: 132, align: 'right', cell: (b) => <span className="font-semibold">{peso(statementTotals(b).due)}</span> },
-    { key: 'status', header: 'Status', width: 150, align: 'right', cell: (b) => <StatusPill status={b.status} tone={statementTone(b.status)} /> },
+    { key: 'amount', header: 'Amount due', width: 132, align: 'right', cell: (b) => <span className="text-sm font-semibold">{peso(statementTotals(b).due)}</span> },
+    { key: 'status', header: 'Status', width: 140, cell: (b) => <StatusPill status={b.status} tone={statementTone(b.status)} /> },
   ];
 
   return (
@@ -86,9 +93,9 @@ function Billing() {
         eyebrow="Receivables"
         title="Billing Statements"
         line={open.length
-          ? `${peso(outstandingTotal(state))} outstanding on ${count(open.length, 'statement')}, ${overdue(state).length} overdue.`
-          : 'Every statement is paid. VAT and withholding follow each client’s setup in the directory.'}
-        actions={<Button onClick={() => { setDraft(newStatement(state, ctx, accounts)); setError(null); setView('entry'); }}>New statement</Button>}
+          ? `${peso(outstandingTotal(state))} outstanding on ${count(open.length, 'statement')}, ${late(state, ctx).length} overdue.`
+          : `${state.bs.length ? 'Every statement is paid.' : 'No statement issued yet.'} VAT and withholding follow each client’s setup in the directory.`}
+        actions={<Button kind={view === 'register' && state.bs.length ? 'primary' : 'secondary'} onClick={() => { setDraft(newStatement(state, ctx, accounts)); setError(null); setLast(null); setView('entry'); }}>New statement</Button>}
       />
       <Tabs<View>
         label="Billing statements"
@@ -102,13 +109,16 @@ function Billing() {
             panel: (
               <>
               <SavedDrafts drafts={drafts} noun="statement" onOpen={() => { setError(null); setView('entry'); }} />
-              <Panel>
+              {state.bs.length > 0 && <div className="mb-3"><FigureStrip figures={statementStages(state, ctx)} /></div>}
+              <Panel className="px-2.5 sm:px-3">
                 <Register
                   label="Statements issued"
                   columns={columns}
                   rows={statementsNewestFirst(state)}
                   rowKey={(b) => b.no}
-                  onOpen={(b) => { setDraft(statementDraftOf(b, state)); setError(null); notify(`${b.no} loaded into the form.`); setView('entry'); }}
+                  onOpen={(b) => { load(b); notify(`${b.no} loaded into the form.`); }}
+                  current={draft.editing}
+                  pageSize={PAGE_SIZE}
                   actions={(b) => [
                     ...STATEMENT_STATUSES.filter((s) => s !== 'Void').map((s) => ({ label: `Mark ${s.toLowerCase()}`, disabled: b.status === s || b.status === 'Void', onSelect: () => run((st, c) => setStatementStatus(st, b.no, s, c)) })),
                     { label: 'Void statement…', danger: true, disabled: b.status === 'Void', onSelect: () => confirm({ title: `Void ${b.no}?`, body: `${peso(statementTotals(b).due)} billed to ${nameOf(state, b.client)}. A void statement stays in the register and cannot be reopened.`, confirm: 'Void statement', danger: true, onConfirm: () => run((st, c) => setStatementStatus(st, b.no, 'Void', c)) }) },
@@ -144,14 +154,18 @@ function Billing() {
                     title={editing ? `Editing ${editing.no}` : 'New statement'}
                     onSubmit={() => save()}
                     error={error}
+                    last={last && !editing ? { no: last, open: () => { const b = state.bs.find((x) => x.no === last);
+
+                      if (b) load(b);
+                    } } : null}
                     actions={<>
-                      <Button onClick={() => paper.current && printElement(paper.current)}>Print</Button>
-                      <Button onClick={() => paper.current && savePdf(paper.current, `${draft.no.trim() || draft.editing}.pdf`, files).then((n) => n && notify(`Saved ${n}.`), (e) => notify(String(e), 'error'))}>Export PDF</Button>
-                      {editing && <Button onClick={() => save(true)}>Save as new</Button>}
+                      <PaperActions paper={paper} file={`${draft.no.trim() || draft.editing}.pdf`} />
+                      {editing && <Button kind={closed ? 'primary' : 'secondary'} onClick={() => save(true)}>Save as new</Button>}
                       <SaveDraftButton drafts={drafts} />
-                      <Button kind="primary" type="submit">{editing ? 'Save changes' : 'Save and mark as sent'}</Button>
+                      {!closed && <Button kind="primary" type="submit">{editing ? 'Save changes' : 'Save and mark as sent'}</Button>}
                     </>}
                   >
+                    {closed && <p className="m-0 rounded-control bg-ink/6 px-3 py-2 text-[13px] text-pretty text-ink-2">{closed}</p>}
                     <FieldRow>
                       <Fills part="no">
                         <Field name="no" label="Invoice No." hint={editing ? 'Change it to renumber this statement.' : 'The next number; change it if you need to.'}>
@@ -164,15 +178,16 @@ function Billing() {
                       <Fills part="invoiceDate"><Field label="Invoice date"><TextInput type="date" value={draft.invoiceDate} onChange={(invoiceDate) => setDraft({ ...draft, invoiceDate })} /></Field></Fills>
                       <Fills part="due"><Field name="due" label="Due date"><TextInput type="date" value={draft.due} onChange={(due) => setDraft({ ...draft, due })} /></Field></Fills>
                     </FieldRow>
+                    <FormSection>Bill to</FormSection>
                     <Fills part="paymentMode"><Field label="Mode of payment" hint="How Bill to pays, as it prints in the invoice box under the due date."><TextInput placeholder="Check, bank transfer, cash" suggestions={offered.paymentModes} value={draft.paymentMode} onChange={(paymentMode) => setDraft({ ...draft, paymentMode })} /></Field></Fills>
                     <Fills part="billTo">
                       <Field name="client" label="Bill to" hint="As it prints. A client’s name from the directory, or one billed before, brings its TIN, VAT, withholding and Attention, and their address and mode of payment from their last statement.">
                         <TextInput capitalize placeholder="Client name" suggestions={offered.clients} value={draft.client} onChange={(client) => setDraft(withClient(state, draft, client))} />
                       </Field>
                     </Fills>
-                    <Fills part="address"><Field label="Address" hint="Bill to’s address, as it prints under the name."><TextInput placeholder="Street, city" value={draft.address} onChange={(address) => setDraft({ ...draft, address })} /></Field></Fills>
-                    <Fills part="tin"><Field label="TIN" hint="Bill to’s TIN, as it prints under the address. A client’s from the directory comes with its name."><TextInput placeholder="000-000-000-000" value={draft.tin} onChange={(tin) => setDraft({ ...draft, tin })} /></Field></Fills>
-                    <Fills part="attention"><Field label="Attention"><TextInput capitalize placeholder="Contact person" suggestions={offered.attention} value={draft.attention} onChange={(attention) => setDraft({ ...draft, attention })} /></Field></Fills>
+                    <Fills part="address"><Field label="Address" optional><TextInput placeholder="Street, city" value={draft.address} onChange={(address) => setDraft({ ...draft, address })} /></Field></Fills>
+                    <Fills part="tin"><Field label="TIN" optional><TextInput placeholder="000-000-000-000" value={draft.tin} onChange={(tin) => setDraft({ ...draft, tin })} /></Field></Fills>
+                    <Fills part="attention"><Field label="Attention" optional><TextInput capitalize placeholder="Contact person" suggestions={offered.attention} value={draft.attention} onChange={(attention) => setDraft({ ...draft, attention })} /></Field></Fills>
                     <Fills part="lines"><LineEditor title="Charges" pricing="unit" lines={draft.lines} remembered={charges} onChange={(lines) => setDraft({ ...draft, lines })} /></Fills>
                     <Fills part="totals">
                       <div className="flex flex-wrap gap-x-5 gap-y-2">
@@ -193,8 +208,9 @@ function Billing() {
                       <p className="m-0 text-[13px] text-ink-2 tabular-nums">
                         Subtotal {peso(t.subtotal)}{draft.vat ? ` · VAT ${peso(t.vat)}` : ''}{draft.ewt ? ` · EWT (${peso(t.ewt)})` : ''}
                       </p>
-                      <p className="m-0 font-display text-lg font-semibold text-gold-bright tabular-nums">{peso(t.due)}</p>
+                      <p className="m-0 text-xl font-semibold text-ink tabular-nums">{peso(t.due)}</p>
                     </div>
+                    <FormSection>Payment</FormSection>
                     <Fills part="notes">
                       <PayInto draft={draft} setDraft={setDraft} />
                       <Field label="Payment instructions"><TextArea rows={7} value={draft.notes} onChange={(notes) => setDraft({ ...draft, notes })} /></Field>
@@ -204,6 +220,7 @@ function Billing() {
                       <Field label="Notes" hint="Optional. The statement prints Notes only when something is typed here."><TextArea rows={4} value={draft.note} onChange={(note) => setDraft({ ...draft, note })} /></Field>
                       <EarlierPicks values={offered.notes} value={draft.note} onPick={(note) => setDraft({ ...draft, note })} />
                     </Fills>
+                    <FormSection>Signatories</FormSection>
                     {/* Each signatory's name over their position, as the statement prints them. */}
                     <FieldRow min={120}>
                       <Fills part="prepared">

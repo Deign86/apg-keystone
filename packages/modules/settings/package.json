@@ -1,0 +1,19 @@
+{
+  "name": "@keystone/module-settings",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Settings: the pages other parts declare for it, listed by group.",
+  "main": "src/index.tsx",
+  "types": "src/index.tsx",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@keystone/core": "*",
+    "@keystone/kit": "*",
+    "@keystone/ui": "*",
+    "lucide-react": "^1.65.0",
+    "react": "^18.3.1"
+  }
+}

@@ -7,7 +7,6 @@ uses after saying which records name it: they keep what was saved on them, and s
 code), filter by type, and search. A refusal about the name (none, or one already used) marks the Name field.
 
 ## Contributes
-- **Overview:** the "Directory records" figure.
 - **Home:** a tile.
 - **Activity:** log tag `DIR`.
 - **Tags:** linked records show each connector's `tag` (RFID, WEB).

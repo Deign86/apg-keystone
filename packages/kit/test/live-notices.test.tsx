@@ -34,6 +34,9 @@ function VoucherForm() {
 }
 
 const home: ModuleDef = { id: 'home', title: 'Home', blurb: '', order: 0, Screen: () => <h1>Home</h1> };
+const mine: ModuleDef = { id: 'mine', title: 'My Desk', blurb: '', order: 2, section: 'account', settings: 'you', logTags: { DESK: 'Desk' }, Screen: () => <h1>My Desk</h1> };
+const office: ModuleDef = { id: 'office', title: 'Office', blurb: '', order: 3, settings: 'company', logTags: { OFF: 'Office' }, Screen: () => <h1>Office</h1> };
+const settings: ModuleDef = { id: 'settings', title: 'Settings', blurb: '', order: 4, section: 'foot', collectsSettings: true, Screen: () => <h1>Settings</h1> };
 const vouchers: ModuleDef = { id: 'vouchers', title: 'Check Vouchers', blurb: '', order: 1, logTags: { CV: 'Vouchers' }, Screen: VoucherForm };
 
 /** A role that opens Home and nothing else (docs/adr/0072). */
@@ -57,7 +60,7 @@ async function open(who: Member = mark) {
 
   render(
     <FeedbackProvider>
-      <KeystoneProvider store={store} registry={buildRegistry([home, vouchers], [], [desk])}><Shell /></KeystoneProvider>
+      <KeystoneProvider store={store} registry={buildRegistry([home, vouchers, mine, office, settings], [], [desk])}><Shell /></KeystoneProvider>
     </FeedbackProvider>,
   );
 
@@ -89,6 +92,17 @@ describe('what arrives from others', () => {
     expect(rail.contains(marked)).toBe(true);
     fireEvent.click(marked);
     expect(screen.queryByRole('button', { name: 'Check Vouchers, changed by someone else' })).toBeNull();
+  });
+
+  it('marks Settings while a page of it was changed, and never for what someone changed on a screen of their own (docs/adr/0081)', async () => {
+    const { push } = await open();
+
+    // Ana's own password or bank account: nothing on Mark's page changed.
+    push(logged(sampleState(), 'DESK', 'Ana Cruz changed their password.', at(ana)));
+    expect(screen.queryByRole('button', { name: /changed by someone else/ })).toBeNull();
+
+    push(logged(sampleState(), 'OFF', 'Office details saved.', at(ana)));
+    expect(screen.getByRole('button', { name: 'Settings, changed by someone else' })).toBeInTheDocument();
   });
 
   it('is not told to a member whose role does not open the screen it was saved on', async () => {

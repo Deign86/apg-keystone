@@ -1,5 +1,5 @@
 import {
-  Button, Checkbox, cn, EmptyState, Field, FieldMarks, FieldRow, PAGE_SIZE, Panel, Register, ScreenHeader, SectionLabel, SelectInput, Sheet, StatusPill, Tabs, TextArea,
+  Button, Checkbox, cn, EmptyState, Field, FieldMarks, FieldRow, FilterBar, FilterChips, FormSection, PAGE_SIZE, Panel, Register, ScreenHeader, SectionLabel, SelectInput, Sheet, SheetActions, StatusPill, Tabs, TextArea,
   TextInput, useConfirm, type Column, type Refusal, type RowAction,
 } from '@keystone/ui';
 import { useId, useMemo, useState } from 'react';
@@ -11,13 +11,16 @@ import { InternRecord } from './record';
 import {
   addPlace, addToRoster, batchesOf, internRoster, batchLabel, CLEARANCES, dateText, datesToCheck, GENDERS, hoursText, ID, internDraftOf, internsFigure, internsFinding, internsLine,
   internsOf, isActive, NOT_NEEDED, newIntern, owed, owing, placesOf, progressFor, receiveRequirement, removeFromRoster, removeIntern, removePlace, REQUIREMENTS,
-  requirementText, reviewsFor, rosterOf, rosterSuggestions, saveIntern, STATUS_TONE, STATUSES, TAG, unreadDate, type Clearance, type Gender, type Intern, type InternDraft,
+  NOT_YET, requirementText, reviewsFor, rosterOf, rosterSuggestions, saveIntern, STATUS_TONE, STATUSES, TAG, unreadDate, type Clearance, type Gender, type Intern, type InternDraft,
   type RequirementKey, type Weekday,
 } from './rules';
 
 const DRAFT = `${ID}.draft`;
 
 const VIEW = `${ID}.view`;
+
+/** The register's filters. */
+const FILTER = `${ID}.filter`;
 
 /** The record open, by its key, or null for the register (docs/adr/0064). */
 const OPEN = `${ID}.open`;
@@ -60,7 +63,7 @@ function RequirementField({ k, label, value, onChange }: { k: RequirementKey; la
   return (
     <div className="flex flex-col gap-1.5">
       {na ? <Field name={k} label={label} hint="Not needed for this intern."><TextInput readOnly value={NOT_NEEDED} onChange={() => undefined} /></Field> : (
-        <DateField name={k} label={label} value={value} onChange={onChange} hint="The date it was handed in; blank while it is not." />
+        <DateField name={k} label={label} value={value} onChange={onChange} />
       )}
       <Checkbox checked={na} onChange={(v) => onChange(v ? NOT_NEEDED : '')}>{`${label} not needed`}</Checkbox>
     </div>
@@ -115,7 +118,7 @@ function InternForm({ draft, onDone }: { draft: InternDraft; onDone: () => void 
         <Field name="name" label="Name"><TextInput capitalize autoFocus value={d.name} onChange={(name) => set({ name })} /></Field>
         <Field label="School"><TextInput suggestions={schools} value={d.school} onChange={(school) => set({ school })} /></Field>
         <FieldRow>
-          <Field name="batch" label="Batch"><TextInput figures value={d.batch} onChange={(batch) => set({ batch })} /></Field>
+          <Field name="batch" label="Batch"><TextInput value={d.batch} onChange={(batch) => set({ batch })} /></Field>
           <Field name="idNo" label="ID number" hint={d.editing ? undefined : 'The next number; change it if you need to.'}><TextInput figures value={d.idNo} onChange={(idNo) => set({ idNo })} /></Field>
         </FieldRow>
         <FieldRow>
@@ -124,7 +127,7 @@ function InternForm({ draft, onDone }: { draft: InternDraft; onDone: () => void 
         </FieldRow>
         <FieldRow>
           <Field label="Schedule" hint="Their days, like Mon-Fri."><TextInput suggestions={schedules} value={d.schedule} onChange={(schedule) => set({ schedule })} /></Field>
-          <Field name="hours" label="OJT hours" hint="What their school requires."><TextInput figures value={d.hours} onChange={(hours) => set({ hours })} /></Field>
+          <Field name="hours" label="OJT hours" hint="What their school requires."><TextInput value={d.hours} onChange={(hours) => set({ hours })} /></Field>
         </FieldRow>
 
         <FieldRow>
@@ -132,40 +135,42 @@ function InternForm({ draft, onDone }: { draft: InternDraft; onDone: () => void 
           <Field label="Role" hint="Like Marketing intern."><TextInput capitalize value={d.role} onChange={(role) => set({ role })} /></Field>
         </FieldRow>
 
-        <SectionLabel>Contact</SectionLabel>
+        <FormSection>Contact</FormSection>
         <FieldRow>
           <Field name="email" label="Email"><TextInput type="email" value={d.email} onChange={(email) => set({ email })} /></Field>
-          <Field name="phone" label="Mobile number"><TextInput figures value={d.phone} onChange={(phone) => set({ phone })} /></Field>
+          <Field name="phone" label="Mobile number"><TextInput value={d.phone} onChange={(phone) => set({ phone })} /></Field>
         </FieldRow>
         <Field label="Home address"><TextInput value={d.address} onChange={(address) => set({ address })} /></Field>
         <FieldRow>
           <Field label="Emergency contact"><TextInput capitalize value={d.emergencyName} onChange={(emergencyName) => set({ emergencyName })} /></Field>
-          <Field name="emergencyPhone" label="Emergency contact number"><TextInput figures value={d.emergencyPhone} onChange={(emergencyPhone) => set({ emergencyPhone })} /></Field>
+          <Field name="emergencyPhone" label="Emergency contact number"><TextInput value={d.emergencyPhone} onChange={(emergencyPhone) => set({ emergencyPhone })} /></Field>
         </FieldRow>
         <div className="max-w-56">
-          <SelectInput
-            label="Gender"
-            value={d.gender}
-            onChange={(v) => set({ gender: GENDERS.find((g) => g.value === v)?.value ?? ('' satisfies Gender) })}
-            options={[{ value: '', label: 'Not said' }, ...GENDERS.map((g) => ({ value: g.value, label: g.label }))]}
-          />
+          <Field label="Gender">
+            <SelectInput
+              value={d.gender}
+              onChange={(v) => set({ gender: GENDERS.find((g) => g.value === v)?.value ?? ('' satisfies Gender) })}
+              options={[{ value: '', label: 'Not said' }, ...GENDERS.map((g) => ({ value: g.value, label: g.label }))]}
+            />
+          </Field>
         </div>
 
-        <SectionLabel>Requirements</SectionLabel>
-        <p className="m-0 -mt-2 text-xs text-ink-2">The day each physical copy came in. Scanned copies are kept on the intern’s record.</p>
+        <FormSection>Requirements</FormSection>
+        <p className="m-0 -mt-2 text-xs text-ink-2">The day each physical copy came in, blank while it is not. Scanned copies are kept on the intern’s record.</p>
         <FieldRow min={200}>
           {REQUIREMENTS.map((r) => <RequirementField key={r.key} k={r.key} label={r.label} value={d[r.key]} onChange={(v) => set({ [r.key]: v })} />)}
         </FieldRow>
         <div className="max-w-56">
-          <SelectInput
-            label="Which clearance"
-            value={d.clearance}
-            onChange={(v) => set({ clearance: CLEARANCES.find((c) => c.value === v)?.value ?? ('' satisfies Clearance) })}
-            options={[{ value: '', label: 'Not said' }, ...CLEARANCES.map((c) => ({ value: c.value, label: c.label }))]}
-          />
+          <Field label="Which clearance">
+            <SelectInput
+              value={d.clearance}
+              onChange={(v) => set({ clearance: CLEARANCES.find((c) => c.value === v)?.value ?? ('' satisfies Clearance) })}
+              options={[{ value: '', label: 'Not said' }, ...CLEARANCES.map((c) => ({ value: c.value, label: c.label }))]}
+            />
+          </Field>
         </div>
 
-        <SectionLabel>Completion</SectionLabel>
+        <FormSection>Completion</FormSection>
         <FieldRow>
           <Field label="Status">
             <SelectInput value={d.status} onChange={(v) => set({ status: STATUSES.find((x) => x === v) ?? 'Ongoing' })} options={STATUSES.map((x) => ({ value: x, label: x }))} />
@@ -176,24 +181,26 @@ function InternForm({ draft, onDone }: { draft: InternDraft; onDone: () => void 
         <Field label="Notes / remarks"><TextArea value={d.remarks} onChange={(remarks) => set({ remarks })} /></Field>
       </FieldMarks>
       {original && <SourceRows intern={original} />}
-      <div className="flex items-center justify-end gap-2 border-t border-line pt-3">
+      <SheetActions>
         {error
           ? <p id={said} role="alert" className="m-0 mr-auto max-w-[36ch] text-xs text-pretty text-bad">{error.error}</p>
           : <span className="mr-auto text-xs text-ink-2">{original ? `Kept as ${original.no}.` : 'Added to the register.'}</span>}
         <Button onClick={onDone}>Cancel</Button>
         <Button kind="primary" type="submit">{d.editing ? 'Save changes' : 'Add intern'}</Button>
-      </div>
+      </SheetActions>
     </form>
   );
 }
 
 /** The interns, filtered by status, batch and a search, a page at a time. */
-function InternRegister({ onOpen, onEdit }: { onOpen: (i: Intern) => void; onEdit: (i: Intern) => void }) {
+function InternRegister({ onOpen, onEdit, onAdd, lastOpened }: { onOpen: (i: Intern) => void; onEdit: (i: Intern) => void; onAdd: () => void; lastOpened?: string }) {
   const { state, ctx, run } = useKeystone();
   const confirm = useConfirm();
-  const [picked, setShow] = useState<Show>('All');
-  const [batch, setBatch] = useState('All');
-  const [query, setQuery] = useState('');
+  // Kept while Keystone is open, so coming back from a record finds the register as it was left.
+  const [{ picked, batch, query }, setFilter] = useDraft<{ picked: Show; batch: string; query: string }>(FILTER, () => ({ picked: 'All', batch: 'All', query: '' }));
+  const setShow = (next: Show) => setFilter({ picked: next, batch, query });
+  const setBatch = (next: string) => setFilter({ picked, batch: next, query });
+  const setQuery = (next: string) => setFilter({ picked, batch, query: next });
   const all = internsOf(state);
   const toCheck = all.filter((i) => datesToCheck(i, ctx).length);
 
@@ -217,9 +224,9 @@ function InternRegister({ onOpen, onEdit }: { onOpen: (i: Intern) => void; onEdi
     { key: 'idNo', header: 'ID No.', width: 124, cell: (i) => <span className="font-semibold text-gold-bright tabular-nums">{i.idNo || DASH}</span> },
     { key: 'name', header: 'Name', cell: (i) => <>{i.name}{i.school && <span className="block text-xs text-ink-2">{i.school}</span>}</> },
     { key: 'batch', header: 'Batch', width: 64, cell: (i) => <span className="tabular-nums">{i.batch || DASH}</span> },
-    { key: 'dates', header: 'Dates', width: 208, cell: (i) => <span className="text-ink-2 tabular-nums">{datesOf(i)}</span> },
+    { key: 'dates', header: 'Dates', width: 208, detail: true, cell: (i) => <span className="text-ink-2 tabular-nums">{datesOf(i)}</span> },
     {
-      key: 'hours', header: 'Hours', width: 112, align: 'right', detail: true,
+      key: 'hours', header: 'Hours', width: 112, align: 'right',
       cell: (i) => {
         const p = progressFor(i, ctx);
 
@@ -255,31 +262,15 @@ function InternRegister({ onOpen, onEdit }: { onOpen: (i: Intern) => void; onEdi
 
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-end gap-2">
-        <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
-          {shows.map(({ value, n }) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={show === value}
-              onClick={() => setShow(value)}
-              className={cn('flex h-[30px] items-center gap-2 rounded-full border px-3 text-[12.5px] font-semibold', show === value ? 'border-gold text-gold-bright' : 'border-line text-ink-2 hover:border-line-bright hover:text-ink')}
-            >
-              {value}
-              <span className={cn('rounded-full px-1.5 text-[11px] font-bold tabular-nums', show === value ? 'bg-gold text-gold-ink' : 'bg-surface-2 text-ink')}>{n}</span>
-            </button>
-          ))}
+      <FilterBar chips={<FilterChips label="Show" value={show} onChange={setShow} options={shows.map(({ value, n }) => ({ value, label: value, count: n }))} />}>
+        <div className="md:w-36">
+          <SelectInput label="Batch" value={batch} onChange={setBatch} options={[{ value: 'All', label: 'All batches' }, ...batchesOf(state).map((b) => ({ value: String(b), label: batchLabel(b) }))]} />
         </div>
-        <div className="ml-auto flex w-full flex-wrap gap-2 min-[700px]:w-auto">
-          <div className="w-full min-[700px]:w-40">
-            <SelectInput label="Batch" value={batch} onChange={setBatch} options={[{ value: 'All', label: 'All batches' }, ...batchesOf(state).map((b) => ({ value: String(b), label: batchLabel(b) }))]} />
-          </div>
-          <div className="w-full min-[700px]:w-64">
-            <Field label="Search" className="sr-only-label"><TextInput placeholder="Name, school or ID number" value={query} onChange={setQuery} /></Field>
-          </div>
+        <div className="md:w-56">
+          <Field label="Search" className="sr-only-label"><TextInput placeholder="Name, school or ID number" value={query} onChange={setQuery} /></Field>
         </div>
-      </div>
-      <Panel>
+      </FilterBar>
+      <Panel className="px-2.5 sm:px-3">
         <Register
           // A change of filter starts again from the first page.
           key={`${show}|${batch}|${q}`}
@@ -291,7 +282,8 @@ function InternRegister({ onOpen, onEdit }: { onOpen: (i: Intern) => void; onEdi
           onOpen={onOpen}
           actions={actions}
           pageSize={PAGE_SIZE}
-          empty={<EmptyState text={all.length ? 'No intern matches.' : 'No interns yet. Add the first one.'} action={q || show !== 'All' || batch !== 'All' ? <Button size="sm" onClick={() => { setQuery(''); setShow('All'); setBatch('All'); }}>Show all</Button> : undefined} />}
+          current={lastOpened}
+          empty={<EmptyState text={all.length ? 'No intern matches.' : 'No interns yet. Add the first one.'} action={q || show !== 'All' || batch !== 'All' ? <Button size="sm" onClick={() => setFilter({ picked: 'All', batch: 'All', query: '' })}>Show all</Button> : <Button size="sm" kind="primary" onClick={onAdd}>Add an intern</Button>} />}
         />
       </Panel>
     </>
@@ -304,15 +296,19 @@ function Requirements({ onOpen, onEdit }: { onOpen: (i: Intern) => void; onEdit:
   const rows = internsOf(state).filter(owing).sort((a, b) => b.batch - a.batch);
 
   const columns: Column<Intern>[] = [
-    { key: 'name', header: 'Name', cell: (i) => <>{i.name}<span className="block text-xs text-ink-2">{batchLabel(i.batch)}{i.status === 'Incomplete requirements' ? ' · done, requirements incomplete' : ''}</span></> },
+    { key: 'name', header: 'Name', cell: (i) => <>{i.name}<span className="block truncate text-xs text-ink-2">{batchLabel(i.batch)}{i.status === 'Incomplete requirements' ? ' · done, requirements incomplete' : ''}</span></> },
     ...REQUIREMENTS.map((r): Column<Intern> => ({
-      key: r.key, header: r.label, width: 132,
-      cell: (i) => <span className={cn('tabular-nums', i[r.key].trim() ? 'text-ink-2' : 'font-semibold text-warn')}>{requirementText(i[r.key], i.status)}</span>,
+      key: r.key, header: r.label, width: 112, wrapHeader: true, stack: 'more',
+      cell: (i) => {
+        const text = requirementText(i[r.key], i.status);
+
+        return text === NOT_YET ? <StatusPill status={text} tone="warn" /> : <span className="text-ink-2 tabular-nums">{text}</span>;
+      },
     })),
   ];
 
   return (
-    <Panel>
+    <Panel className="px-2.5 sm:px-3">
       <Register
         label="Requirements owed"
         columns={columns}
@@ -402,7 +398,7 @@ function Reviews({ onOpen }: { onOpen: (i: Intern) => void }) {
         <ul aria-label="Places to review" className="m-0 flex list-none flex-col p-0">
           {places.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-2 border-t border-line py-1.5 text-[13px]">
-              <span className="min-w-0 truncate">{p.name}{p.url && <a href={p.url} target="_blank" rel="noreferrer" className="ml-2 text-xs text-gold-bright">Open</a>}</span>
+              <span className="flex min-w-0 items-center"><span className="min-w-0 truncate">{p.name}</span>{p.url && <a href={p.url} target="_blank" rel="noreferrer" className="ml-2 inline-flex shrink-0 items-center text-xs text-ink-2 underline underline-offset-2 hover:text-ink">Open</a>}</span>
               <Button size="sm" kind="quiet" aria-label={`Stop asking for ${p.name}`} onClick={() => run((s, c) => removePlace(s, p.id, c))}>Remove</Button>
             </li>
           ))}
@@ -455,9 +451,12 @@ function Interns() {
   const [editing, setEditing] = useDraft<InternDraft | null>(DRAFT, () => null);
   const [view, setView] = useDraft<View>(VIEW, () => 'register');
   const [openNo, setOpenNo] = useDraft<string | null>(OPEN, () => null);
+  // The record last opened, marked in the register on coming back to it, on the page it is on.
+  const [lastNo, setLastNo] = useState<string>();
   const all = internsOf(state);
   const edit = (i: Intern) => setEditing(internDraftOf(i));
-  const open = (i: Intern) => setOpenNo(i.no);
+  const open = (i: Intern) => { setOpenNo(i.no); setLastNo(i.no); };
+  const add = () => setEditing(newIntern(state, ctx));
   const toCheck = all.filter((i) => reviewsFor(state, i, ctx).toCheck > 0).length;
 
   return (
@@ -466,7 +465,7 @@ function Interns() {
         eyebrow="People"
         title="Interns"
         line={internsLine(state)}
-        actions={<Button kind="primary" onClick={() => setEditing(newIntern(state, ctx))}>Add intern</Button>}
+        actions={<Button kind={openNo || !internsOf(state).length ? 'secondary' : 'primary'} onClick={add}>Add intern</Button>}
       />
       {openNo ? <InternRecord no={openNo} onBack={() => setOpenNo(null)} onEdit={edit} /> : (
         <Tabs<View>
@@ -474,7 +473,7 @@ function Interns() {
           value={view}
           onChange={setView}
           tabs={[
-            { value: 'register', label: 'Register', note: String(all.length), panel: <InternRegister onOpen={open} onEdit={edit} /> },
+            { value: 'register', label: 'Register', note: String(all.length), panel: <InternRegister onOpen={open} onEdit={edit} onAdd={add} lastOpened={lastNo} /> },
             { value: 'papers', label: 'Requirements', note: String(all.filter(owing).length), panel: <Requirements onOpen={open} onEdit={edit} /> },
             { value: 'reviews', label: 'Google reviews', note: toCheck ? `${toCheck} to check` : undefined, panel: <Reviews onOpen={open} /> },
             { value: 'cleaning', label: 'Cleaning schedule', panel: <Cleaning /> },

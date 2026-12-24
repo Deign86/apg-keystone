@@ -5,32 +5,35 @@ modules is `apps/keystone/src/modules.ts`, the only place modules are named toge
 
 | Package | Rail | Owns | Contributes | Provides |
 |---|---|---|---|---|
-| `home/` | Top, first | The kiosk-style front door | Nothing; it collects tiles, the finding and the connected systems' shortcuts | |
-| `overview/` | Top, after Home | Summary for the CEO | stat (Waiting on you: the others' waiting items); it collects figures, waiting items, the finding and "New …" buttons | |
-| `vouchers/` | Finance, first | Check vouchers, their rules and the voucher document | figure, finding, waiting, create, stat, log tag `CV` | `vouchers.drafts` |
-| `funds/` | Finance, after Check Vouchers | Requests for funds: filing, the CEO's decision, and the voucher an approval drafts | figure, finding, waiting, create, stat, log tag `RF`, its requests as cloud documents of their own | |
+| `home/` | Top, first | The hub of APG's systems | Nothing; it collects what waits, tiles and the connected systems' shortcuts | |
+| `overview/` | Top, after Home | Summary for the CEO | stat (Waiting on you: the others' waiting items); it collects waiting items, figures, the finding and what New makes | |
+| `vouchers/` | Finance, first | Check vouchers, their rules and the voucher document | finding, waiting, create, stat, log tag `CV` | `vouchers.drafts` |
+| `funds/` | Finance, after Check Vouchers | Requests for funds: filing, the CEO's decision, and the voucher an approval drafts | finding, waiting, create, stat, log tag `RF`, its requests as cloud documents of their own | |
 | `billing/` | Finance, after Budget Proposals | Billing statements, their rules (VAT, EWT, payments) and the statement document | figure (lead), finding, waiting, create, stat, log tag `BS`, overdue on open | `billing.statement-payments` |
 | `soa/` | Finance, after Billing | Statements of account for leases: rent from area and rate, VAT, EWT, deposit, escalation, postdated checks | create, stat, log tag `SOA` | |
-| `directory/` | People, first | The directory screen (the records themselves are shared kernel, in core) | figure, stat, log tag `DIR` | |
+| `directory/` | People, first | The directory screen (the records themselves are shared kernel, in core) | stat, log tag `DIR` | |
 | `activity/` | Top, after Overview | The audit trail | Nothing; its filters come from every module's `logTags` | |
 | `timekeeping/` | People, after Directory | Employees' time-ins and time-outs, the weekly grace, holidays | figure, finding, stat, log tag `DTR` | `timekeeping.employee-attendance` |
 | `payroll/` | People, after Timekeeping | Each employee's pay setup, the cut-off, the payroll sheet and payslips | figure, finding, stat, log tag `PAY` | |
 | `interns/` | People, after Payroll | HR's OJT interns by batch, their requirements and certificates, and the cleaning schedule | figure, finding, create, stat, log tag `INT` | |
-| `profile/` | The menu under the name, beside Sign out | The name of whoever is signed in, as Keystone shows it | log tag `PROF` | |
-| `accounts/` | Settings, first | Who can open the records in the cloud, the CEO making and removing staff accounts, and what an installed connected system lets the CEO give a member | log tag `ACCT` | |
-| `data/` | Settings, after User Accounts | Backup and restore, and the parts left out | Nothing | |
-| `banks/` | Settings, after Data | The company's bank accounts | log tag `BANK` | `banks.bank-accounts` |
-| `company/` | Settings, last | Changing the company's details (the details themselves are kernel, in core: `state.company`) | finding, log tag `CO` | `company.signature-sizes` |
+| `settings/` | The foot | The Settings screen: its list, and the page open beside it | Nothing; it shows the pages the others declare (`settings` on `ModuleDef`) | |
+| `device/` | Settings › You | Installing Keystone on this device, its version and updates | Nothing | |
+| `profile/` | Settings › You, and the menu under the name | The name, password, signature and bank account of whoever is signed in | log tag `PROF` | |
+| `accounts/` | Settings › Admin | Who can open the records in the cloud, the CEO making and removing staff accounts, and what an installed connected system lets the CEO give a member | log tag `ACCT` | |
+| `data/` | Settings › Admin | Backup and restore, and the parts left out | Nothing | |
+| `banks/` | Settings › Company | The company's bank accounts | log tag `BANK` | `banks.bank-accounts` |
+| `company/` | Settings › Company | Changing the company's details (the details themselves are kernel, in core: `state.company`) | finding, log tag `CO` | `company.signature-sizes` |
 
-A module says where it sits in the rail on its `ModuleDef` (docs/adr/0075): `section` (`finance`, `people`, `settings`,
-or `account` for the menu under the name of whoever uses Keystone; none puts it at the top), `order` within that, `icon`
+A module says where it sits in the rail on its `ModuleDef` (docs/adr/0075): `section` (`finance`, `people`,
+`foot` for pinned under the list, or `account` for the menu under the name of whoever uses Keystone; none puts it at the
+top), or `settings` (`you`, `company`, `admin`) for a page of Settings (docs/adr/0081); `order` within that, `icon`
 (a Lucide icon) and, where the title does not fit the rail, `short`. ⌘/Ctrl+0–9 open the first ten in the rail's order.
 
 Employee IDs have no module: the Alpha Premier ID Maker desktop app, the `id-maker-app` connector on Home, makes them
 (docs/adr/0079). The IDs the old screen saved stay in the records (`state.ids`).
 
 No shipped part asks for `billing.statement-payments` yet: docs/adr/0007 keeps it for a part that settles statements
-from outside billing (the website connector is a shortcut and has no screen). Profile and User Accounts ask for
+from outside billing (the website connector is a shortcut and has no screen). My Profile and User Accounts ask for
 `platform.accounts`, which the platform of a build that signs in provides, and say there is no sign-in without it.
 Billing asks for `banks.bank-accounts` to offer
 "Pay into" on a statement, and without it the payment instructions are typed as before. Requests for Funds asks for

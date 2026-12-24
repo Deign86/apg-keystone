@@ -1,9 +1,21 @@
-import { Button, Field, FieldMarks, FieldRow, Panel, ScreenHeader, SelectInput, TextInput, useConfirm, type Refusal } from '@keystone/ui';
-import { useId, useState, type FormEvent } from 'react';
-import { companyOf, fieldsOf, roleLabel, sentenceOf, SERVICES, signatureOf, signedNames, type Accounts, type Member, type PayoutAccount } from '@keystone/core';
+import { Button, EmptyState, Field, FieldMarks, FieldRow, Panel, ScreenHeader, SelectInput, SettingRow, Sheet, SheetActions, TextInput, useConfirm, type Refusal } from '@keystone/ui';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { companyOf, fieldsOf, MIN_PASSWORD, roleLabel, sentenceOf, SERVICES, signatureOf, signedNames, type Accounts, type Member, type PayoutAccount } from '@keystone/core';
 import { useKeystone, useModuleApp, type ModuleDef } from '@keystone/kit';
 import { UserRound } from 'lucide-react';
-import { bankChanged, checkBank, checkName, checkSignatory, MAX_NAME, nameChanged, NO_SIGN_IN, signatoryChanged, TAG, ID } from './rules';
+import {
+  bankChanged, checkBank, checkName, checkPasswordChange, checkSignatory, nameChanged, newPasswordDraft, NO_SIGN_IN, passwordChanged, signatoryChanged, TAG, ID,
+} from './rules';
+
+/** A form's buttons, by its fields, and beside them how it stands, or the sentence that refused it. */
+function Foot({ said, error, note, children }: { said: string; error: Refusal | null; note?: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div className="flex flex-wrap gap-2 empty:hidden">{children}</div>
+      {error ? <p id={said} role="alert" className="m-0 text-[13px] text-pretty text-bad">{error.error}</p> : note && <span className="text-[13px] text-ink-2">{note}</span>}
+    </div>
+  );
+}
 
 const NO_BANK: PayoutAccount = { bank: '', branch: '', name: '', number: '' };
 
@@ -38,12 +50,8 @@ function YourBank({ setBank, who }: { setBank: NonNullable<Accounts['setBank']>;
   };
 
   return (
-    <Panel className="mt-4 max-w-xl">
-      <form className="flex flex-col gap-3.5" aria-label="Your bank account" onSubmit={(e) => { e.preventDefault(); void keep(bank); }}>
-        <div>
-          <h2 className="m-0 font-display text-[15px] font-semibold">Your bank account</h2>
-          <p className="m-0 mt-1 text-[13px] text-pretty text-ink-2">Your requests for funds paid by bank transfer start with this account. Only you and the CEO can change it.</p>
-        </div>
+    <SettingRow title="Bank account" line="Your requests for funds paid by bank transfer start with it. Only you and the CEO can change it.">
+      <form className="flex max-w-[520px] flex-col gap-3.5" aria-label="Your bank account" onSubmit={(e) => { e.preventDefault(); void keep(bank); }}>
         <FieldMarks refusal={error} describedBy={said}>
           <FieldRow>
             <Field name="bank" label="Bank"><TextInput placeholder="BDO" value={bank.bank} onChange={(v) => typed({ bank: v })} /></Field>
@@ -51,13 +59,11 @@ function YourBank({ setBank, who }: { setBank: NonNullable<Accounts['setBank']>;
           </FieldRow>
           <FieldRow>
             <Field name="accountName" label="Account name" hint="As the bank holds it."><TextInput capitalize value={bank.name} onChange={(v) => typed({ name: v })} /></Field>
-            <Field name="number" label="Account number"><TextInput figures placeholder="0012 3456 7890" value={bank.number} onChange={(v) => typed({ number: v })} /></Field>
+            <Field name="number" label="Account number"><TextInput placeholder="0012 3456 7890" value={bank.number} onChange={(v) => typed({ number: v })} /></Field>
           </FieldRow>
         </FieldMarks>
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
-          {error
-            ? <p id={said} role="alert" className="m-0 mr-auto max-w-[36ch] text-xs text-pretty text-bad">{error.error}</p>
-            : <span className="mr-auto text-xs text-ink-2">{who.bank ? 'Saved with your sign-in.' : 'None saved yet.'}</span>}
+        <Foot said={said} error={error} note={who.bank ? 'Saved with your sign-in.' : 'None saved yet.'}>
+          <Button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save bank account'}</Button>
           {who.bank && (
             <Button
               kind="danger"
@@ -67,10 +73,9 @@ function YourBank({ setBank, who }: { setBank: NonNullable<Accounts['setBank']>;
               Remove…
             </Button>
           )}
-          <Button kind="primary" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save bank account'}</Button>
-        </div>
+        </Foot>
       </form>
-    </Panel>
+    </SettingRow>
   );
 }
 
@@ -113,31 +118,22 @@ function YourSignature({ setSignatory, who }: { setSignatory: NonNullable<Accoun
   };
 
   return (
-    <Panel className="mt-4 max-w-xl">
-      <form className="flex flex-col gap-3.5" aria-label="Your signature" onSubmit={(e) => { e.preventDefault(); void keep(picked === UNLINKED ? null : picked); }}>
-        <div>
-          <h2 className="m-0 font-display text-[15px] font-semibold">Your signature</h2>
-          <p className="m-0 mt-1 text-[13px] text-pretty text-ink-2">
-            Link your sign-in to your signature on Company Details. What you request, prepare or approve is then signed with its name, and with the signature itself where e-signatures are shown.
-          </p>
-        </div>
+    <SettingRow title="Signature" line="What you request, prepare or approve is signed with its name, and with the signature itself where e-signatures are shown.">
+      <form className="flex flex-col gap-3" aria-label="Your signature" onSubmit={(e) => { e.preventDefault(); void keep(picked === UNLINKED ? null : picked); }}>
         {options.length
           ? <FieldMarks refusal={error} describedBy={said}>
-            <Field name="signatory" label="Signature" hint={`You sign as ${who.signatory ?? who.name} now.`}>
+            <Field name="signatory" label="Your signature on Company Details" hint={`You sign as ${who.signatory ?? who.name} now.`} className="max-w-80">
               <SelectInput value={picked} onChange={setPicked} options={[{ value: UNLINKED, label: 'None: sign with my name' }, ...options.map((n) => ({ value: n, label: n }))]} />
             </Field>
             {image && (
-              <div className="flex h-20 items-center justify-center rounded-md border border-line bg-white p-2">
+              <div className="flex h-20 max-w-80 items-center justify-center rounded-md border border-line bg-white p-2">
                 <img src={image} alt={`Signature of ${picked}`} className="max-h-full max-w-full object-contain" />
               </div>
             )}
           </FieldMarks>
           : <p className="m-0 text-[13px] text-pretty text-ink-2">Company Details keeps no signatures yet. The CEO adds them there.</p>}
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
-          {error
-            ? <p id={said} role="alert" className="m-0 mr-auto max-w-[36ch] text-xs text-pretty text-bad">{error.error}</p>
-            : <span className="mr-auto text-xs text-ink-2">{who.signatory ? `Linked to ${who.signatory}.` : 'Not linked yet.'}</span>}
-          {app.has('company') && <Button kind="quiet" onClick={() => app.go('company')}>Open Company Details</Button>}
+        <Foot said={said} error={error} note={options.length ? (who.signatory ? `Linked to ${who.signatory}.` : 'Not linked yet.') : undefined}>
+          {options.length > 0 && <Button type="submit" disabled={busy || picked === (who.signatory ?? UNLINKED)}>{busy ? 'Saving…' : 'Link signature'}</Button>}
           {who.signatory && (
             <Button
               kind="danger"
@@ -147,10 +143,60 @@ function YourSignature({ setSignatory, who }: { setSignatory: NonNullable<Accoun
               Unlink…
             </Button>
           )}
-          {options.length > 0 && <Button kind="primary" type="submit" disabled={busy || picked === (who.signatory ?? UNLINKED)}>{busy ? 'Saving…' : 'Link signature'}</Button>}
-        </div>
+          {app.has('company') && <Button onClick={() => app.go('company')}>Open Company Details</Button>}
+        </Foot>
       </form>
-    </Panel>
+    </SettingRow>
+  );
+}
+
+/** Anyone signed in changing their own password: the current one, then the new one twice. */
+function PasswordForm({ accounts, onDone }: { accounts: Accounts; onDone: () => void }) {
+  const { ctx, run } = useKeystone();
+  const [d, setD] = useState(newPasswordDraft);
+  const [error, setError] = useState<Refusal | null>(null);
+  const said = useId();
+  const [busy, setBusy] = useState(false);
+
+  const change = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setBusy(true);
+
+    try {
+      const { current, next } = checkPasswordChange(d, ctx);
+
+      await accounts.changePassword(current, next);
+      run((s, c) => passwordChanged(s, c));
+      onDone();
+    } catch (err) {
+      setError({ error: sentenceOf(err), fields: fieldsOf(err) });
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form className="flex flex-col gap-3.5" aria-label="Change password" onSubmit={(e) => void change(e)}>
+      <FieldMarks refusal={error} describedBy={said}>
+        <Field name="current" label="Current password">
+          <TextInput type="password" autoFocus autoComplete="current-password" value={d.current} onChange={(current) => setD({ ...d, current })} />
+        </Field>
+        <Field name="next" label="New password" hint={`At least ${MIN_PASSWORD} characters.`}>
+          <TextInput type="password" autoComplete="new-password" value={d.next} onChange={(next) => setD({ ...d, next })} />
+        </Field>
+        <Field name="again" label="New password again">
+          <TextInput type="password" autoComplete="new-password" value={d.again} onChange={(again) => setD({ ...d, again })} />
+        </Field>
+      </FieldMarks>
+      <SheetActions>
+        {error
+          // Narrower than the other forms' errors, so the longer Change password button keeps to the same row.
+          ? <p id={said} role="alert" className="m-0 mr-auto max-w-[30ch] text-xs text-pretty text-bad">{error.error}</p>
+          : <span className="mr-auto text-xs text-ink-2">You stay signed in here.</span>}
+        <Button onClick={onDone}>Cancel</Button>
+        <Button kind="primary" type="submit" disabled={busy}>{busy ? 'Changing…' : 'Change password'}</Button>
+      </SheetActions>
+    </form>
   );
 }
 
@@ -159,11 +205,11 @@ const LINE = 'How Keystone shows you to everyone: in the rail, on what you prepa
 /** Whoever is signed in changing the name Keystone shows for them. */
 function YourProfile({ accounts, who }: { accounts: Accounts; who: Member }) {
   const { run, ctx, registry } = useKeystone();
-  const app = useModuleApp();
   const [name, setName] = useState(who.name);
   const [error, setError] = useState<Refusal | null>(null);
   const said = useId();
   const [busy, setBusy] = useState(false);
+  const [changing, setChanging] = useState(false);
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -186,31 +232,37 @@ function YourProfile({ accounts, who }: { accounts: Accounts; who: Member }) {
 
   return (
     <>
-      <ScreenHeader eyebrow="Your account" title="Profile" line={LINE} />
-      <Panel className="max-w-xl">
-        <form className="flex flex-col gap-3.5" aria-label="Your profile" onSubmit={(e) => void save(e)}>
-          <FieldMarks refusal={error} describedBy={said}>
-            <Field name="name" label="Your name" hint={`Your full name, up to ${MAX_NAME} characters. Everyone signed in sees it.`}>
-              <TextInput capitalize autoComplete="name" value={name} onChange={setName} />
-            </Field>
-          </FieldMarks>
-          <p className="m-0 text-[13px] text-ink-2">Role: <span className="font-semibold text-ink">{roleLabel(who, registry.roles)}</span>. Only the CEO changes roles.</p>
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
-            {error
-              ? <p id={said} role="alert" className="m-0 mr-auto max-w-[36ch] text-xs text-pretty text-bad">{error.error}</p>
-              : <span className="mr-auto text-xs text-ink-2">Saved with your sign-in, on every computer and phone.</span>}
-            <Button kind="primary" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save name'}</Button>
-          </div>
-        </form>
-        {app.has('accounts') && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-            <p className="m-0 text-[13px] text-ink-2">Your password is changed on User Accounts.</p>
-            <Button size="sm" onClick={() => app.go('accounts')}>Open User Accounts</Button>
-          </div>
-        )}
+      <ScreenHeader title="My Profile" line={LINE} />
+      <Panel>
+        <SettingRow title="Name" line="Everyone signed in sees it.">
+          <form className="flex flex-col gap-3" aria-label="Your profile" onSubmit={(e) => void save(e)}>
+            <FieldMarks refusal={error} describedBy={said}>
+              <Field name="name" label="Your name" className="max-w-80">
+                <TextInput capitalize autoComplete="name" value={name} onChange={setName} />
+              </Field>
+            </FieldMarks>
+            <p className="m-0 text-[13px] text-ink-2">Role: <span className="font-semibold text-ink">{roleLabel(who, registry.roles)}</span>. Only the CEO changes roles.</p>
+            <Foot said={said} error={error}>
+              <Button kind="primary" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save name'}</Button>
+            </Foot>
+          </form>
+        </SettingRow>
+        {accounts.setSignatory && <YourSignature setSignatory={accounts.setSignatory} who={ctx.who ?? who} />}
+        <SettingRow
+          title="Password"
+          line="The password you sign in with, on every computer and phone."
+          action={<Button onClick={() => setChanging(true)}>Change password</Button>}
+        />
       </Panel>
-      {accounts.setSignatory && <YourSignature setSignatory={accounts.setSignatory} who={ctx.who ?? who} />}
-      {accounts.setBank && <YourBank setBank={accounts.setBank} who={ctx.who ?? who} />}
+      {accounts.setBank && <Panel className="mt-4"><YourBank setBank={accounts.setBank} who={ctx.who ?? who} /></Panel>}
+      <Sheet
+        open={changing}
+        onOpenChange={(o) => !o && setChanging(false)}
+        title="Change password"
+        description="The password you sign in to Keystone with, on every computer and phone."
+      >
+        {changing && <PasswordForm accounts={accounts} onDone={() => setChanging(false)} />}
+      </Sheet>
     </>
   );
 }
@@ -223,9 +275,9 @@ function Profile() {
 
   return (
     <>
-      <ScreenHeader eyebrow="Your account" title="Profile" line={LINE} />
+      <ScreenHeader title="My Profile" line={LINE} />
       <Panel>
-        <p className="m-0 max-w-[68ch] text-[13px] text-pretty text-ink-2">{NO_SIGN_IN}</p>
+        <EmptyState text={NO_SIGN_IN} />
       </Panel>
     </>
   );
@@ -233,11 +285,12 @@ function Profile() {
 
 export const profileModule: ModuleDef = {
   id: ID,
-  title: 'Profile',
-  blurb: 'Your name as Keystone shows it to everyone, the signature you sign with, and the bank account your requests for funds are paid into.',
-  // Their own, so in the menu under their name at the foot of the rail, beside Sign out (docs/adr/0075).
-  order: 88,
+  title: 'My Profile',
+  blurb: 'Your name, password, signature and bank account.',
+  // Their own: a page of Settings, and in the menu under their name at the foot of the rail too (docs/adr/0075).
+  order: 89,
   section: 'account',
+  settings: 'you',
   icon: UserRound,
   logTags: { [TAG]: 'Profile' },
   Screen: Profile,

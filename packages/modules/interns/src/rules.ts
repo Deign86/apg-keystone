@@ -325,6 +325,9 @@ export const owing = (i: Intern) => (isActive(i) && owed(i).length > 0) || i.sta
 /** A date field as a person reads it: "Oct 16, 2026", a date as the sheet wrote it, or a dash. */
 export const dateText = (v: string) => (isISODate(v) ? shortDate(v) : v.trim() || DASH);
 
+/** What a requirement still owed says. */
+export const NOT_YET = 'Not yet';
+
 /**
  * A requirement as a person reads it: the date handed in, N/A, what the sheet wrote, or, when there is nothing, "Not
  * yet" while it is still owed and a dash once the OJT is over (the first batches' sheets never asked for them).
@@ -334,7 +337,7 @@ export function requirementText(v: string, status: Status): string {
 
   if (v.trim()) return dateText(v);
 
-  return status === 'Ongoing' || status === 'Incomplete requirements' ? 'Not yet' : DASH;
+  return status === 'Ongoing' || status === 'Incomplete requirements' ? NOT_YET : DASH;
 }
 
 /** Whether a date field holds something that is not a date: what the spreadsheet wrote when it could not be read. */

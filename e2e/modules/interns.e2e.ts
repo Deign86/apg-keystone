@@ -91,9 +91,10 @@ test('lists the interns by batch, filtered by status and batch, and adds the nex
 
   await app.open('/#overview');
   await expect(screen.getByText(/Interns on OJT\s*2\s*2 owing requirements · 1 certificate to issue/)).toBeVisible();
-  await expect(screen.getByRole('button', 'Add an intern')).toBeVisible();
+  await screen.getByRole('button', { name: 'New', exact: true }).tap();
+  await expect(screen.getByRole('menuitem', 'Add an intern')).toBeVisible();
   await app.open('/');
-  await expect(screen.getByRole('main').getByRole('list').first().getByRole('button', /^Interns .* On OJT 2$/)).toBeVisible();
+  await expect(screen.getByRole('main').getByRole('button', /^Interns On OJT 2$/)).toBeVisible();
 });
 
 test('shows the spreadsheet row a record came from, and keeps a date it wrote until one is typed over it', async ({ app, screen, browser }) => {

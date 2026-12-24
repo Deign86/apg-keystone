@@ -59,8 +59,8 @@
 Older vouchers keep the account code they were saved with; it is no longer entered or printed.
 
 ## Contributes
-- **Overview:** the "Vouchers awaiting approval" figure, each voucher awaiting approval in the waiting list, and the
-  "New check voucher" button.
+- **Overview:** each voucher awaiting approval in the waiting list, which counts them, so it gives no figure of its own;
+  and Check voucher under New. Home lists the most urgent too.
 - **Finding:** "N vouchers worth ₱… wait for approval" (priority 20).
 - **Home:** a tile.
 - **On open:** void vouchers 7 days past voiding are cleared from the register.
@@ -84,5 +84,5 @@ saved keep the bank written on them. Without the service there is no Bank field,
 saved with, if any.
 
 ## Removing it
-Its figure, finding, waiting items, tile and button disappear. Saved vouchers stay in `state.json`, and vendors they
+Its finding, waiting items, tile and button disappear. Saved vouchers stay in `state.json`, and vendors they
 pay stay protected from deletion.

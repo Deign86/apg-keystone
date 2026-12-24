@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { refusalOf } from '@keystone/kit/testing';
 import { companyOf, lineDraft, type Ctx } from '@keystone/core';
 import {
-  canMoveTo, clearVoided, copyVoucher, draftNo, freesNumber, returnsForApproval, deleteVoucher, deleteVouchers, setVouchersStatus, newVoucher, nextVoucherNo, payeeFoldLabel, payeeKey, payeeOf, saveVoucher, setVoucherStatus, voucherDraftFrom, voucherDraftOf, voucherDrafts, voucherDraftTitle, voucherFigure, voucherFinding,
+  canMoveTo, clearVoided, copyVoucher, draftNo, freesNumber, returnsForApproval, deleteVoucher, deleteVouchers, setVouchersStatus, newVoucher, nextVoucherNo, payeeFoldLabel, payeeKey, payeeOf, saveVoucher, setVoucherStatus, voucherDraftFrom, voucherDraftOf, voucherDrafts, voucherDraftTitle, voucherFinding, voucherStages,
   voucherLine, voucherLock, voucherRegister, voucherTone, voucherTotal, voucherWaiting, VOUCHER_STATUSES, knownPayees, rememberedParticulars, withPayee,
 } from '../src/rules';
 import { sampleState } from '@keystone/core/sample';
@@ -234,12 +234,19 @@ describe('check vouchers', () => {
     expect(s.cv).toHaveLength(3);
   });
 
-  it('contributes its figure, finding and waiting items', () => {
+  it('says where the money stands, from waiting for approval to released this month', () => {
+    expect(voucherStages(state(), ctx)).toEqual([
+      { label: 'For approval', value: '₱35,000.00', caption: '1 voucher' },
+      { label: 'Approved, to release', value: '₱13,150.00', caption: '1 voucher' },
+      { label: 'Released this month', value: '₱48,230.55', caption: '1 voucher' },
+    ]);
+  });
+
+  it('contributes its finding and waiting items', () => {
     const s = state();
-    expect(voucherFigure(s)).toMatchObject({ value: '1', caption: '₱35,000.00 pending signature' });
     expect(voucherFinding(s)).toEqual({ priority: 20, text: '1 voucher worth ₱35,000.00 waits for approval.' });
     expect(voucherWaiting(s).map((w) => w.no)).toEqual(['CV-2026-0141']);
-    expect(voucherLine(s)).toBe('1 voucher worth ₱35,000.00 waits for approval.');
+    expect(voucherLine(s)).toBe('1 voucher waits for approval, since Oct 26, 2026.');
     expect(voucherLine({ ...s, cv: s.cv.filter((v) => v.status !== 'For Approval') })).toBe('Every voucher is signed. Record a disbursement and route it for signatures.');
   });
 

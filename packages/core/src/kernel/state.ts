@@ -52,11 +52,11 @@ export interface Member {
   role: string;
   /**
    * The member's own bank account, kept on their member document, which only they and an owner change (docs/adr/0052).
-   * Their requests for funds by transfer start with it. Absent until they save one on Profile.
+   * Their requests for funds by transfer start with it. Absent until they save one on My Profile.
    */
   bank?: PayoutAccount;
   /**
-   * The name the member's signature is kept under on Company Details, which they link to on Profile (docs/adr/0058). What
+   * The name the member's signature is kept under on Company Details, which they link to on My Profile (docs/adr/0058). What
    * they request, prepare or approve is signed with it. Absent until they link one: they sign with their name.
    */
   signatory?: string;
@@ -68,7 +68,7 @@ export interface Member {
 }
 
 /**
- * The name whoever is signed in signs a paper with: the signature they linked on Profile (docs/adr/0058), or else their
+ * The name whoever is signed in signs a paper with: the signature they linked on My Profile (docs/adr/0058), or else their
  * name. Undefined when nobody signs in.
  */
 export const signerOf = (ctx: Ctx): string | undefined => (ctx.who ? ctx.who.signatory || ctx.who.name : undefined);

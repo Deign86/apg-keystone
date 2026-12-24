@@ -34,7 +34,7 @@ test('filters by the screen that wrote the entry', async ({ app, screen }) => {
   await expect(entries).toHaveCount(6);
 });
 
-test('shows one screen\'s entries, and says when a screen has written nothing yet', async ({ app, screen }) => {
+test('shows one screen\'s entries, and offers no filter for a screen that has written nothing yet', async ({ app, screen }) => {
   await app.open('/#activity');
   const filters = screen.getByRole('group', 'Module');
   const entries = screen.getByRole('region', 'Entries').getByRole('listitem');
@@ -48,10 +48,8 @@ test('shows one screen\'s entries, and says when a screen has written nothing ye
     'CV CV-2026-0139 released; check 0004509 picked up by Meralco collector.',
   ]);
 
-  // The sample data has no Directory entries.
-  await filters.getByRole('button', 'Directory').tap();
-  await expect(entries).toHaveCount(0);
-  await expect(screen.getByRole('region', 'Entries').getByText('No activity yet.')).toBeVisible();
+  // The sample data has no Directory entries, so there is no filter for them.
+  await expect(filters.getByRole('button', 'Directory')).toBeHidden();
 });
 
 test('says when a search matches nothing, and clears the search', async ({ app, screen }) => {

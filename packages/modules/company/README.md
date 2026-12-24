@@ -1,8 +1,8 @@
 # Company Details
 
 What each new voucher, statement and ID starts from. The company itself, its name, address and contacts, is built in
-(core's `COMPANY`, docs/adr/0023) and isn't typed here. Last under Settings on the rail, after Bank Accounts
-(docs/adr/0018).
+(core's `COMPANY`, docs/adr/0023) and isn't typed here. A page of Settings, under Company (docs/adr/0018,
+0081).
 
 ## Owns
 - `src/rules.ts`: changing what documents start from. Tested in `test/rules.test.ts`.
@@ -12,7 +12,7 @@ What each new voucher, statement and ID starts from. The company itself, its nam
   - **Signed in, only a CEO saves them;** staff see them read-only. firestore.rules hold the same: in the cloud the
     details are one document, `keystone/apg/company/details`, that only a CEO writes. Where nobody signs in (the
     records on one computer), whoever uses it may.
-- `src/index.tsx`: the screen. One form in three parts: check vouchers (prepared, audited and approved by), billing
+- `src/index.tsx`: the screen. One form in three cards, saved together: check vouchers (prepared, audited and approved by), billing
   statements (payment instructions, penalty, days to pay; the closing note a new statement once started with is
   no longer offered, since a statement's notes start blank and print only when typed, and one kept still saves as it was) and employee IDs (signatory, years valid).
 - `src/Signatures.tsx`: **Signatures** under the form (docs/adr/0038). The CEO picks whose signature it is and uploads

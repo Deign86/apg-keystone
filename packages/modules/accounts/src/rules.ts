@@ -1,22 +1,18 @@
 import {
-  ceoRoleStays, count, givenRole, isOwner, KeystoneError, logged, NO_SUCH_ROLE, NOT_YOUR_OWN_ACCOUNT, NOT_YOUR_OWN_ROLE, ONLY_OWNER_CHANGES_ROLES, ONLY_OWNER_MAKES, ONLY_OWNER_REMOVES,
+  ceoRoleStays, count, givenRole, isOwner, KeystoneError, logged, MIN_PASSWORD, NO_SUCH_ROLE, NOT_YOUR_OWN_ACCOUNT, NOT_YOUR_OWN_ROLE, ONLY_OWNER_CHANGES_ROLES, ONLY_OWNER_MAKES, ONLY_OWNER_REMOVES,
   onlyOwnerGrants, roleLabel, STAFF,
   type Change, type Ctx, type Member, type MemberAccount, type MemberGrant, type MemberRole, type NewAccount, type TerminalState,
 } from '@keystone/core';
 
 // Who may open APG's records in the cloud, the CEO making an account for each staff member (docs/adr/0014), giving
-// it a role (docs/adr/0072) and removing it (docs/adr/0015), and anyone signed in changing their own password
-// (docs/adr/0016). The accounts
-// themselves live with the sign-in, behind core's `accounts` service; these rules check what is asked for, word what
-// the screen says, and log each account made or removed and each password changed. The refusals the platform repeats
+// it a role (docs/adr/0072) and removing it (docs/adr/0015). The accounts themselves live with the sign-in, behind
+// core's `accounts` service; these rules check what is asked for, word what the screen says, and log each account made
+// or removed. The refusals the platform repeats
 // when asked anyway are core's, so the two never drift.
 
 /** This module's id, written once: its route, its ModuleDef.id. */
 export const ID = 'accounts';
 export const TAG = 'ACCT';
-
-/** The shortest password a new account may start with. Firebase itself takes 6. */
-export const MIN_PASSWORD = 8;
 
 export const NO_SIGN_IN = 'This Keystone keeps its records on this computer, where nobody signs in, so there are no accounts to make.';
 export const CLOUD_ONLY = 'Accounts come with APG\'s records in the cloud: there, the CEO makes one here for each staff member, and they sign in with it on any computer or phone.';
@@ -191,12 +187,12 @@ export function grantSet(s: TerminalState, m: MemberAccount, g: MemberGrant, on:
 /** The roles the CEO picks from: staff first, then the ones this Keystone names. */
 export const roleOptions = (roles: readonly MemberRole[]) => [{ value: STAFF, label: roleLabel({ role: STAFF }) }, ...roles.map((r) => ({ value: r.id, label: r.label }))];
 
-/** "Home", "Home and Profile", "Home, Directory and Profile". */
+/** "Home", "Home and Directory", "Home, Directory and My Profile". */
 const listed = (names: readonly string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 
 /**
  * What a role opens, said under the list the CEO picks from, with the installed screens' titles in rail order: "Opens
- * every screen." for staff, or "Opens only Home, Directory, Profile and User Accounts."
+ * every screen." for staff, or "Opens only Home, Directory, My Profile and User Accounts."
  */
 export function roleOpens(role: string, roles: readonly MemberRole[], screens: readonly { id: string; title: string }[]): string {
   const opens = roles.find((r) => r.id === role)?.opens ?? 'all';
@@ -240,47 +236,5 @@ export function roleChanged(s: TerminalState, m: MemberAccount, role: string, ro
     state: logged(s, TAG, `Role of ${named(m)} changed from ${roleLabel(m, roles)} to ${now}.`, ctx),
     record,
     message: `${m.name}'s role is now ${now}. It takes effect the next time they open Keystone.`,
-  };
-}
-
-// ---------- changing your own password ----------
-
-export interface PasswordDraft {
-  current: string;
-  next: string;
-  again: string;
-}
-
-export const newPasswordDraft = (): PasswordDraft => ({ current: '', next: '', again: '' });
-
-/** What the sign-in is asked to do: check `current`, then change it to `next`. */
-export interface PasswordChange {
-  current: string;
-  next: string;
-}
-
-/** The current and new passwords, exactly as typed, or the sentence saying what to fix. */
-export function checkPasswordChange(d: PasswordDraft, ctx: Ctx): PasswordChange {
-  if (!ctx.who) throw new KeystoneError(NO_SIGN_IN);
-
-  if (!d.current) throw new KeystoneError('Enter your current password.', 'current');
-
-  if (d.next.length < MIN_PASSWORD) throw new KeystoneError(`The new password needs at least ${MIN_PASSWORD} characters.`, 'next');
-
-  if (d.again !== d.next) throw new KeystoneError('The new password and its repeat do not match.', 'again');
-
-  if (d.next === d.current) throw new KeystoneError('Choose a new password, not the one you have now.', 'next');
-
-  return { current: d.current, next: d.next };
-}
-
-/** Logs that the member signed in changed their password; never the password. */
-export function passwordChanged(s: TerminalState, ctx: Ctx): Change<Member> {
-  if (!ctx.who) throw new KeystoneError(NO_SIGN_IN);
-
-  return {
-    state: logged(s, TAG, `${ctx.who.name} changed their password.`, ctx),
-    record: ctx.who,
-    message: 'Your password is changed. Sign in with the new one from now on.',
   };
 }

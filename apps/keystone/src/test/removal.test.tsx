@@ -1,7 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Connector } from '@keystone/core';
-import { App, buildRegistry, KeystoneStore, type ModuleDef, type Platform } from '@keystone/kit';
+import { App, buildRegistry, KeystoneStore, railOf, settingsOf, type ModuleDef, type Platform } from '@keystone/kit';
 import { connectors } from '../connectors';
 import { builtInModules } from '../modules';
 import { browserPlatform } from '../platform/browser';
@@ -50,7 +50,10 @@ describe.each(scenarios)('%s', (_name, modules, connectorPlugins) => {
 
         if (m) {
           const current = within(screen.getByRole('navigation', { name: 'Keystone' })).getByRole('button', { current: 'page' });
-          expect(current).toHaveTextContent(m.title);
+          // A page of Settings is marked by Settings where that is installed, and by its own entry where it is not.
+          expect(current).toHaveTextContent(railOf(registry.modules).pages.includes(m) ? 'Settings' : m.title);
+
+          if (!m.collectsSettings || registry.modules.length === 1) expect(document.title).toBe(`${m.title} · Keystone`);
           expect(screen.getAllByRole('heading', { level: 1 }).length).toBeGreaterThan(0);
         } else {
           expect(screen.getByText(/No screens are installed/)).toBeInTheDocument();
@@ -64,6 +67,17 @@ describe.each(scenarios)('%s', (_name, modules, connectorPlugins) => {
       errors.mockRestore();
     }
   }, 30000);
+});
+
+it('removing the module behind a page of Settings removes its page and no other', () => {
+  const titles = (modules: ModuleDef[]) => settingsOf(buildRegistry(modules, []).modules).flatMap((g) => g.pages.map((p) => `${g.title}: ${p.title}`));
+  const all = titles(builtInModules);
+
+  expect(all).toEqual(['You: My Profile', 'You: This Device', 'Company: Company Details', 'Company: Bank Accounts', 'Admin: User Accounts', 'Admin: Backup and Data']);
+
+  for (const m of builtInModules.filter((x) => x.settings)) {
+    expect(titles(builtInModules.filter((x) => x !== m))).toEqual(all.filter((t) => !t.endsWith(`: ${m.title}`)));
+  }
 });
 
 it('every shipped part has a distinct id and loads without refusal', () => {

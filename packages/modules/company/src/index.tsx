@@ -1,18 +1,32 @@
-import { Button, Field, FieldRow, ScreenHeader, TextArea, TextInput, type Refusal } from '@keystone/ui';
-import { useCallback, useState } from 'react';
-import { SERVICES } from '@keystone/core';
-import { FormCard, SignatoryPicker, useKeystone, type ModuleDef } from '@keystone/kit';
+import { Button, Field, FieldRow, Panel, ScreenHeader, SettingRow, TextArea, TextInput, type Refusal } from '@keystone/ui';
+import { useCallback, useState, type ReactNode } from 'react';
+import { companyOf, SERVICES } from '@keystone/core';
+import { FormCard, SignatoryPicker, useDraft, useKeystone, type ModuleDef } from '@keystone/kit';
 import { Building } from 'lucide-react';
 import { SignaturesPanel } from './Signatures';
 import { canChange, COMPANY_LINE, companyDraftOf, saveCompany, signatureSizes, TAG, type CompanyDraft, ID } from './rules';
 
+/** What is typed and not yet saved, kept while Keystone is open: a look at another screen never loses it. */
+const DRAFT = `${ID}.draft`;
+
+/** What one kind of paper starts from, in a card of its own. */
+function Section({ title, line, children }: { title: string; line: string; children: ReactNode }) {
+  return (
+    <Panel as="div">
+      <SettingRow title={title} line={line}><div className="flex flex-col gap-4">{children}</div></SettingRow>
+    </Panel>
+  );
+}
+
 /** The company's details, in one form. Staff see them; only an owner changes them. */
 function CompanyDetailsScreen() {
   const { state, ctx, run } = useKeystone();
-  const [d, setD] = useState<CompanyDraft>(() => companyDraftOf(state));
+  const [typed, setTyped] = useDraft<CompanyDraft | null>(DRAFT, () => null);
+  // As saved, until something is typed.
+  const d = typed ?? companyDraftOf(state);
   const [error, setError] = useState<Refusal | null>(null);
   const editable = canChange(ctx);
-  const set = (patch: Partial<CompanyDraft>) => setD({ ...d, ...patch });
+  const set = (patch: Partial<CompanyDraft>) => setTyped({ ...d, ...patch });
 
   const save = useCallback(() => {
     if (!editable) return;
@@ -20,8 +34,8 @@ function CompanyDetailsScreen() {
     setError(r.ok ? null : r);
 
     // The form shows what was saved: single spaces, and days and years as numbers.
-    if (r.ok) setD(companyDraftOf(r.state));
-  }, [editable, run, d]);
+    if (r.ok) setTyped(null);
+  }, [editable, run, d, setTyped]);
 
   const text = (field: keyof CompanyDraft, label: string, hint?: string) => (
     <Field name={field} label={label} hint={hint}><TextInput readOnly={!editable} value={d[field]} onChange={(v) => set({ [field]: v })} /></Field>
@@ -32,15 +46,21 @@ function CompanyDetailsScreen() {
     ? <SignatoryPicker label={label} hint={hint} value={d[field]} onChange={(v) => set({ [field]: v })} />
     : text(field, label, hint));
 
-  const paragraph = (field: keyof CompanyDraft, label: string, hint?: string) => (
-    <Field label={label} hint={hint}><TextArea readOnly={!editable} rows={4} value={d[field]} onChange={(v) => set({ [field]: v })} /></Field>
+  // Each box is as wide as what it holds: a paragraph as it prints, a number of days three digits.
+  const paragraph = (field: keyof CompanyDraft, label: string, hint: string, rows: number) => (
+    <Field label={label} hint={hint} className="max-w-[540px]"><TextArea readOnly={!editable} rows={rows} value={d[field]} onChange={(v) => set({ [field]: v })} /></Field>
+  );
+
+  const figure = (field: 'dueInDays' | 'idValidYears', label: string, hint: string) => (
+    <Field name={field} label={label} hint={hint}><TextInput className="max-w-20" readOnly={!editable} value={d[field]} onChange={(v) => set({ [field]: v })} /></Field>
   );
 
   return (
     <>
-      <ScreenHeader eyebrow="Settings" title="Company Details" line={COMPANY_LINE} />
+      <ScreenHeader title="Company Details" line={COMPANY_LINE} />
       <FormCard
-        eyebrow="Kept with APG's records"
+        panels
+        holds={typed ? { label: 'The company details', find: companyOf } : undefined}
         title="Company details"
         onSubmit={save}
         error={error}
@@ -48,29 +68,22 @@ function CompanyDetailsScreen() {
           ? <Button kind="primary" type="submit">Save company details</Button>
           : <p className="m-0 text-xs text-ink-2">Only the CEO changes these.</p>}
       >
-        <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
-          <legend className="mb-2 text-[12.5px] font-semibold text-ink-2">Check vouchers</legend>
-          <FieldRow min={140}>
+        <Section title="Check vouchers" line="Who signs each new voucher.">
+          <FieldRow min={180}>
             {signatory('preparedBy', 'Prepared by', 'When nobody is signed in. Signed in, it is the person preparing it.')}
             {signatory('checkedBy', 'Audited by')}
             {signatory('approvedBy', 'Approved by')}
           </FieldRow>
-        </fieldset>
-        <fieldset className="m-0 flex flex-col gap-3 border-0 border-t border-line p-0 pt-3">
-          <legend className="mb-2 text-[12.5px] font-semibold text-ink-2">Billing statements</legend>
-          {paragraph('paymentInstructions', 'Payment instructions', 'Where clients pay and send proof of payment.')}
-          <FieldRow>
-            {text('billingTerms', 'Penalty', 'The late-payment penalty each new statement prints under its payment instructions.')}
-            {text('dueInDays', 'Days to pay', 'Blank: each new statement needs its due date typed.')}
-          </FieldRow>
-        </fieldset>
-        <fieldset className="m-0 flex flex-col gap-3 border-0 border-t border-line p-0 pt-3">
-          <legend className="mb-2 text-[12.5px] font-semibold text-ink-2">Employee IDs</legend>
-          <FieldRow>
-            {signatory('signatory', 'Signatory', 'Signs statements and IDs.')}
-            {text('idValidYears', 'Years an ID is valid', 'Blank: each new ID needs its end date typed.')}
-          </FieldRow>
-        </fieldset>
+        </Section>
+        <Section title="Billing statements" line="What each new statement tells the client.">
+          {paragraph('paymentInstructions', 'Payment instructions', 'Where clients pay and send proof of payment.', 6)}
+          {paragraph('billingTerms', 'Penalty', 'The late-payment penalty each new statement prints under its payment instructions.', 2)}
+          {figure('dueInDays', 'Days to pay', 'Blank: each new statement needs its due date typed.')}
+        </Section>
+        <Section title="Employee IDs" line="What each new ID starts from.">
+          <div className="max-w-64">{signatory('signatory', 'Signatory', 'Signs statements and IDs.')}</div>
+          {figure('idValidYears', 'Years an ID is valid', 'Blank: each new ID needs its end date typed.')}
+        </Section>
       </FormCard>
       <SignaturesPanel editable={editable} />
     </>
@@ -80,10 +93,9 @@ function CompanyDetailsScreen() {
 export const companyModule: ModuleDef = {
   id: ID,
   title: 'Company Details',
-  blurb: 'What each new voucher, statement and ID starts from: signatories, payment instructions and terms.',
-  // Last under Settings, after Bank Accounts.
-  order: 92,
-  section: 'settings',
+  blurb: 'Signatories, payment instructions and terms.',
+  order: 91,
+  settings: 'company',
   icon: Building,
   logTags: { [TAG]: 'Company Details' },
   provides: { [SERVICES.signatureSizes]: signatureSizes },

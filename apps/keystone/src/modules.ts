@@ -6,6 +6,7 @@ import { billingModule } from '@keystone/module-billing';
 import { companyModule } from '@keystone/module-company';
 import { dailyProgressModule } from '@keystone/module-daily-progress';
 import { dataModule } from '@keystone/module-data';
+import { deviceModule } from '@keystone/module-device';
 import { directoryModule } from '@keystone/module-directory';
 import { fundsModule } from '@keystone/module-funds';
 import { homeModule } from '@keystone/module-home';
@@ -15,6 +16,7 @@ import { payrollModule } from '@keystone/module-payroll';
 import { profileModule } from '@keystone/module-profile';
 import { proposalsModule } from '@keystone/module-proposals';
 import { receiptsModule } from '@keystone/module-receipts';
+import { settingsModule } from '@keystone/module-settings';
 import { soaModule } from '@keystone/module-soa';
 import { timekeepingModule } from '@keystone/module-timekeeping';
 import { vouchersModule } from '@keystone/module-vouchers';
@@ -26,20 +28,21 @@ import { vouchersModule } from '@keystone/module-vouchers';
  */
 export const builtInModules: ModuleDef[] = [
   homeModule, overviewModule, vouchersModule, fundsModule, proposalsModule, billingModule, soaModule, receiptsModule, directoryModule, activityModule, timekeepingModule,
-  payrollModule, internsModule, dailyProgressModule, profileModule, accountsModule, dataModule, banksModule, companyModule,
+  payrollModule, internsModule, dailyProgressModule, settingsModule, profileModule, deviceModule, companyModule, banksModule, accountsModule, dataModule,
 ];
 
 /**
  * The screens open in every build: Home, which holds the shortcuts to the connected systems, Check Vouchers, Requests
  * for Funds, where staff list expenses for the CEO to approve (docs/adr/0011, 0021), Billing Statements, with the
  * Directory its clients are picked from (a statement can bill no one without it), Statements of Account for leases
- * (docs/adr/0040), Profile, where whoever is signed in changes their name (docs/adr/0020), User Accounts, where the
+ * (docs/adr/0040), Settings (docs/adr/0081) with My Profile, where whoever is signed in changes their name (docs/adr/0020)
+ * and password, This Device, User Accounts, where the
  * CEO makes the staff's sign-ins, and Bank Accounts and Company Details, which vouchers print from now that nothing is
  * built in (docs/adr/0018), Interns (docs/adr/0056), the Daily Progress Report of the interns' work (docs/adr/0066), and Budget Proposals, which opens only for a member the CEO gives
  * it to (docs/adr/0059). The others show behind "Coming soon" except in a beta build (docs/adr/0017, 0019). To release
  * one, add its id here.
  */
-export const RELEASED = ['home', 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'directory', 'profile', 'accounts', 'banks', 'company', 'interns', 'daily-progress', 'proposals'];
+export const RELEASED = ['home', 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'directory', 'settings', 'profile', 'device', 'accounts', 'banks', 'company', 'interns', 'daily-progress', 'proposals'];
 
 /** The installed screens as this build shows them: every one in a beta build, otherwise the unreleased coming soon. */
 export function shippedModules(beta: boolean): ModuleDef[] {

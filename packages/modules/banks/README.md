@@ -1,7 +1,7 @@
 # Bank Accounts
 
-The company's bank accounts: the ones it pays checks from and asks clients to pay into. Under Settings on the rail,
-after Data.
+The company's bank accounts: the ones it pays checks from and asks clients to pay into. A page of Settings,
+under Company (docs/adr/0081).
 
 ## Owns
 - `src/rules.ts`: the accounts and their rules, and the service it offers. Tested in `test/rules.test.ts`.
@@ -13,7 +13,8 @@ after Data.
     `4011 0258 68`. Each refusal names the field it is about (`bank`, `name`, `number`), which the dialog marks.
   - **Removing** asks first. Statements already issued keep the payment instructions written on them.
 - `src/index.tsx`: the screen. A register of the accounts; **Add account** opens a dialog (Bank, Branch, Account name,
-  Account number), a row opens it for editing, and the row menu has Edit… and Remove….
+  Account number), a row opens it for editing, and the row menu has Edit… and Remove…. The boxes to tick come
+  out with **Select**.
 - Its data: `state.ext.banks` = `{ accounts: [{ id, bank, branch, name, number }] }`. **Until any account is saved
   there are none:** no account is built in (docs/adr/0018). Vouchers then name no bank, and both a voucher's Bank and
   Billing's Pay into offer to add one under Others….

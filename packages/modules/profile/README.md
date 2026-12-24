@@ -1,14 +1,16 @@
-# Profile
+# My Profile
 
-Whoever is signed in changing the name Keystone shows for them (docs/adr/0020): in the rail, as who prepared a voucher
-or asked for funds, and in the activity log. In the menu under that name at the foot of the rail, beside Sign out
-(docs/adr/0075).
+What is a person's own: the name Keystone shows for them (docs/adr/0020), in the rail, as who prepared a voucher or
+asked for funds, and in the activity log; their password (docs/adr/0016), signature and bank account. A page of
+Settings, under You (docs/adr/0081), and in the menu under their name at the foot of the rail (docs/adr/0075).
 
 ## Owns
 - `src/index.tsx`: the screen.
   - **Signed in to the cloud:** **Your name**, filled in with the name now shown, and **Save name**. The rail shows
     the new name at once, and a refusal stays on the form with its reason. The role is shown, not changed: only the
-    owner changes roles. With User Accounts installed, a link there for changing the password.
+    owner changes roles.
+  - **Change password** (docs/adr/0016): Current password, New password and New password again. They stay signed in. (A
+    forgotten password is reset from the sign-in screen, which is the app's.)
   - **Your bank account** (docs/adr/0052): bank, branch, account name and account number, with **Save bank account**
     and **Remove…**. Requests for Funds starts a transfer with it. Shown when the `accounts` service can keep it
     (`setBank`).
@@ -24,6 +26,8 @@ or asked for funds, and in the activity log. In the menu under that name at the 
     field (`checkBank`); the log says it was saved or removed, never the bank or the number (`bankChanged`);
   - a signature is linked only when Company Details keeps one under that name (`checkSignatory`), and the log says it
     was linked or unlinked (`signatoryChanged`).
+  - a new password needs the current one, core's `MIN_PASSWORD` characters, the same twice, and to differ from the
+    current one (`checkPasswordChange`); the log says who changed theirs, never the password (`passwordChanged`).
 - The screen against a stand-in sign-in is tested in `test/screen.test.tsx`.
 
 The name is not in the saved state. It lives with the sign-in, in the member document (`keystone/apg/members/{uid}`:
@@ -33,12 +37,13 @@ and `setSignatory` when the build keeps its records in the cloud; the app's `pla
 nothing else of their member document. The kit then shows the member under the new name: it moves `ctx.who` when `rename` succeeds.
 
 ## Contributes
-- **Activity:** log tag `PROF` (filter "Profile"): each name changed.
+- **Activity:** log tag `PROF` (filter "Profile"): each name, password, bank account and signature link changed.
 
 ## Needs
 The `accounts` service, which only the platform of a cloud build provides; without it, the screen says
-there is no profile. The link to change the password is shown only when User Accounts is installed.
+there is no profile.
 
 ## Removing it
-The screen and its log filter disappear. Names are changed in the Firebase console again (docs/FIREBASE.md › Members),
+The page, its entry in the menu and its log filter disappear. Nobody changes their password in Keystone; Forgot
+password? on the sign-in screen still works. Names are changed in the Firebase console again (docs/FIREBASE.md › Members),
 or by the CEO making the account again.

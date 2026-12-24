@@ -87,7 +87,10 @@ Consequences**.
 | [0075](0075-the-rail-in-sections.md) | The rail in sections, each screen saying where it sits on its `ModuleDef`, with keys shown while Ctrl is held, Go to a screen, and the person's menu at its foot | Accepted |
 | [0076](0076-toasts-keep-off-what-a-person-is-working-on.md) | Toasts show at the bottom of the window and move to the top while the bottom would cover the control a person is using, or its form or panel | Accepted |
 | [0077](0077-list-it-is-a-connected-system.md) | APG List-It is a connected system: its shortcut on Home starts the app or opens its download page, and Keystone neither installs nor updates it |
+| [0078](0078-an-issued-id-can-be-edited.md) | An issued ID can be edited and removed | Accepted |
 | [0079](0079-keystone-has-no-id-screen-of-its-own.md) | Keystone has no ID screen of its own; the ID Maker desktop app makes, corrects and removes IDs, and is updated from Deign86's fork | Accepted |
+| [0080](0080-keystones-own-look.md) | Keystone's own look: layered surfaces, amounts that line up, gold only for the main action, what is selected and document numbers; Home as the hub, and Overview with two questions | Proposed |
+| [0081](0081-settings-is-one-screen.md) | Settings is one screen at the foot of the rail; each page says on its `ModuleDef` that it is one, and Settings reads them from the registry | Proposed |
 
 Template:
 
@@ -98,4 +101,3 @@ Status: Proposed · Date: YYYY-MM-DD
 ## Decision
 ## Consequences
 ```
-| [0078](0078-an-issued-id-can-be-edited.md) | An issued ID can be edited and removed | Accepted |

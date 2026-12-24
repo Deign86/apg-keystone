@@ -108,6 +108,9 @@ export function grantProblem(g: MemberGrant): string | null {
   return null;
 }
 
+/** The shortest password Keystone takes, for a new account or a changed one. Firebase itself takes 6. */
+export const MIN_PASSWORD = 8;
+
 // The sentences that refuse, said by the screen before it asks and by the platform when it is asked anyway.
 
 export const ONLY_OWNER_MAKES = 'Only the CEO makes accounts.';

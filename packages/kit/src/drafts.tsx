@@ -198,7 +198,7 @@ export function useSavedDrafts<T extends Editing>(draft: T, setDraft: (next: T) 
 export function SaveDraftButton({ drafts }: { drafts: Pick<SavedDraftsApi<unknown>, 'save' | 'current'> }) {
   return (
     <>
-      {drafts.current && <span className="mr-auto text-xs text-ink-2 tabular-nums" aria-live="polite">Draft saved {drafts.current.saved.slice(11)}</span>}
+      {drafts.current && <span className="order-first basis-full text-xs text-ink-2 tabular-nums" aria-live="polite">Draft saved {drafts.current.saved.slice(11)}</span>}
       <Button onClick={drafts.save}>Save draft</Button>
     </>
   );

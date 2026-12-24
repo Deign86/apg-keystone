@@ -38,7 +38,7 @@ test('adds a vendor, who can then be paid by a request for funds', async ({ app,
   await expect(screen.getByRole('article', 'Request for funds RF-2026-0001')).toContainText(/Pasig Office Depot/i);
 
   await app.open('/');
-  await expect(screen.getByRole('button', /^Directory .* Records 12$/)).toBeVisible();
+  await expect(screen.getByRole('button', /^Directory Records 12$/)).toBeVisible();
 
   await app.open('/#activity');
   const entries = await directoryLog(screen);
@@ -109,11 +109,8 @@ test('adds an employee, who can then be timed in and is counted on Home and Over
   await expect(screen.getByRole('table', 'Today').getByRole('button', 'Time in Paolo R. Santiago')).toBeVisible();
 
   await app.open('/');
-  await expect(screen.getByRole('button', /^Directory .* Records 12$/)).toBeVisible();
-  await expect(screen.getByRole('button', /^Timekeeping .* In today 0 of 5$/)).toBeVisible();
-
-  await app.open('/#overview');
-  await expect(screen.getByRole('definition').filter({ hasText: '4 vendors · 3 clients · 5 employees' })).toBeVisible();
+  await expect(screen.getByRole('button', /^Directory Records 12$/)).toBeVisible();
+  await expect(screen.getByRole('button', /^Timekeeping In today 0 of 5$/)).toBeVisible();
 });
 
 test('starts each word of a name with a capital as it is typed, here and on the documents', async ({ app, screen }) => {
@@ -269,10 +266,7 @@ test('says what removing a record does, keeps it on cancel, and logs the removal
   await expect(screen.getByRole('dialog', 'V-002 removed.')).toBeVisible();
 
   await app.open('/');
-  await expect(screen.getByRole('button', /^Directory .* Records 10$/)).toBeVisible();
-
-  await app.open('/#overview');
-  await expect(screen.getByRole('definition').filter({ hasText: '3 vendors · 3 clients · 4 employees' })).toBeVisible();
+  await expect(screen.getByRole('button', /^Directory Records 10$/)).toBeVisible();
 
   await app.open('/#activity');
   const entries = await directoryLog(screen);
@@ -305,5 +299,5 @@ test('says when a search matches nothing, and clears it', async ({ app, screen }
 
   await screen.getByRole('button', 'Clear search').tap();
   await expect(screen.getByRole('textbox', 'Search')).toHaveValue('');
-  await expect(directory.getByRole('row')).toHaveCount(12);
+  await expect(directory.getByRole('row')).toHaveCount(11);
 });

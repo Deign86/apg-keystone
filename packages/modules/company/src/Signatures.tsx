@@ -1,4 +1,4 @@
-import { Button, EmptyState, Panel, SectionLabel, SelectInput, Sheet, useConfirm } from '@keystone/ui';
+import { Button, EmptyState, Panel, SelectInput, SettingRow, Sheet, useConfirm } from '@keystone/ui';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { companyOf, sentenceOf, SERVICES, type MemberAccount } from '@keystone/core';
 import { SignatoryPicker, trimSignature, useKeystone, useModuleApp } from '@keystone/kit';
@@ -175,14 +175,12 @@ export function SignaturesPanel({ editable }: { editable: boolean }) {
   };
 
   return (
-    <Panel aria-labelledby="signatures-title" className="mt-4 flex flex-col gap-3.5">
-      <div>
-        <SectionLabel id="signatures-title">Signatures</SectionLabel>
-        <p className="m-0 mt-1 text-[13px] text-pretty text-ink-2">Each person&apos;s signature prints above their name on every voucher, statement and request they sign.</p>
-      </div>
+    <Panel as="div" className="mt-4">
+      <SettingRow title="Signatures" line="Each person's signature prints above their name on every voucher, statement and request they sign.">
+      <div className="flex flex-col gap-3.5">
       {editable && (
         <div className="flex flex-wrap items-end gap-2">
-          <div className="min-w-56 flex-1">
+          <div className="w-64 max-w-full">
             <SignatoryPicker anyone label="Whose signature" value={who} onChange={setWho} />
           </div>
           <Button disabled={!who.trim()} onClick={() => void upload()}>Upload signature…</Button>
@@ -225,6 +223,8 @@ export function SignaturesPanel({ editable }: { editable: boolean }) {
           })}
         </ul>
       ) : <EmptyState text="No signatures yet. Documents leave the line to sign by hand." />}
+      </div>
+      </SettingRow>
       <Sheet open={pad} onOpenChange={setPad} title={`Signature of ${who}`} description="Sign in the box. It prints as drawn, above the name.">
         {pad && <SignaturePad onSave={save} onCancel={() => setPad(false)} />}
       </Sheet>

@@ -1,14 +1,14 @@
 import { AlertDialog } from '@base-ui/react/alert-dialog';
 import { Dialog } from '@base-ui/react/dialog';
 import { Toast } from '@base-ui/react/toast';
-import { Search, X } from 'lucide-react';
+import { Check, Search, X } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { Checkbox } from './fields';
 import { Button, cn } from './primitives';
 
 // Dialogs and toasts are real overlays, so they may float.
 const POPUP = cn(
-  'fixed top-1/2 left-1/2 z-60 max-h-[calc(100dvh-32px)] w-[min(460px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-tile border border-line-bright bg-surface p-6',
+  'fixed top-1/2 left-1/2 z-60 max-h-[calc(100dvh-32px)] w-[min(460px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-tile border border-surface-3 bg-surface p-6',
   'shadow-[0_16px_48px_rgb(0_0_0/0.55)] outline-none transition-[opacity,transform] duration-150 ease-out', // taste-skill-ignore: a dialog floats
   'data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0',
 );
@@ -23,6 +23,8 @@ interface ConfirmRequest {
   confirm: string;
   /** Destructive or irreversible: the button is red, and stays off until "I understand…" is ticked. */
   danger?: boolean;
+  /** It can be put back by hand (a holiday, a bank account typed again), so nothing has to be ticked first. */
+  undoable?: boolean;
   onConfirm: () => void;
 }
 
@@ -48,10 +50,10 @@ function ConfirmProvider({ children }: { children: ReactNode }) {
         <AlertDialog.Portal>
           <AlertDialog.Backdrop className={BACKDROP} />
           <AlertDialog.Popup className={POPUP}>
-            <AlertDialog.Title className="m-0 font-display text-[15px] font-semibold text-ink">{request?.title}</AlertDialog.Title>
+            <AlertDialog.Title className="m-0 text-base font-semibold text-ink">{request?.title}</AlertDialog.Title>
             <AlertDialog.Description className="mt-2 mb-0 text-[13px] text-ink-2">{request?.body}</AlertDialog.Description>
-            {request?.danger && (
-              <div className="mt-4 rounded-control border border-line px-3 py-2.5">
+            {request?.danger && !request.undoable && (
+              <div className="mt-4 rounded-control bg-ink/6 px-3 py-2.5">
                 <Checkbox checked={understood} onChange={setUnderstood}>{UNDERSTOOD}</Checkbox>
               </div>
             )}
@@ -59,7 +61,7 @@ function ConfirmProvider({ children }: { children: ReactNode }) {
               <AlertDialog.Close render={<Button />}>Cancel</AlertDialog.Close>
               <Button
                 kind={request?.danger ? 'danger' : 'primary'}
-                disabled={request?.danger && !understood}
+                disabled={request?.danger && !request.undoable && !understood}
                 onClick={() => { setOpen(false); request?.onConfirm(); }}
               >
                 {request?.confirm}
@@ -88,13 +90,21 @@ export function AlertSheet({ open, title, description, initialFocus, children }:
       <AlertDialog.Portal>
         <AlertDialog.Backdrop className={BACKDROP} />
         <AlertDialog.Popup className={POPUP} initialFocus={initialFocus}>
-          <AlertDialog.Title className="m-0 font-display text-[15px] font-semibold text-ink">{title}</AlertDialog.Title>
+          <AlertDialog.Title className="m-0 text-base font-semibold text-ink">{title}</AlertDialog.Title>
           <AlertDialog.Description className="mt-2 mb-0 text-[13px] text-ink-2">{description}</AlertDialog.Description>
           <div className="mt-6 flex justify-end gap-2">{children}</div>
         </AlertDialog.Popup>
       </AlertDialog.Portal>
     </AlertDialog.Root>
   );
+}
+
+/**
+ * The buttons at the foot of a form in a `Sheet`. They stay at the foot of the dialog while a long form scrolls, so
+ * Save is never out of sight.
+ */
+export function SheetActions({ children }: { children: ReactNode }) {
+  return <div className="sticky -bottom-6 z-10 -mx-6 mt-1 -mb-6 flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface px-6 py-3.5">{children}</div>;
 }
 
 /** A plain dialog for forms and pickers. */
@@ -105,7 +115,7 @@ export function Sheet({ open, onOpenChange, title, description, children }: { op
         <Dialog.Backdrop className={BACKDROP} />
         <Dialog.Popup className={cn(POPUP, 'w-[min(560px,calc(100vw-32px))]')}>
           <div className="flex items-start justify-between gap-4">
-            <Dialog.Title className="m-0 font-display text-[15px] font-semibold text-ink">{title}</Dialog.Title>
+            <Dialog.Title className="m-0 text-base font-semibold text-ink">{title}</Dialog.Title>
             <Dialog.Close aria-label="Close" className="grid size-8 place-items-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink">
               <X size={16} aria-hidden="true" />
             </Dialog.Close>
@@ -129,7 +139,7 @@ export function Drawer({ open, onOpenChange, title, header, children }: { open: 
         <Dialog.Backdrop className={BACKDROP} />
         <Dialog.Popup
           className={cn(
-            'fixed inset-y-0 left-0 z-60 flex w-[min(320px,calc(100vw-48px))] flex-col border-r border-line-bright bg-bg outline-none',
+            'fixed inset-y-0 left-0 z-60 flex w-[min(320px,calc(100vw-48px))] flex-col bg-rail outline-none',
             'pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]',
             'shadow-[16px_0_48px_rgb(0_0_0/0.55)] transition-transform duration-200 ease-out motion-reduce:transition-none', // taste-skill-ignore: a drawer floats
             'data-[ending-style]:-translate-x-full data-[starting-style]:-translate-x-full',
@@ -174,7 +184,7 @@ export function paletteMatches<T extends PaletteItem>(items: readonly T[], query
  * Pick one of a list by typing part of its name: the list narrows as you type, the arrow keys move through it, Enter
  * picks, Escape closes. `empty` is said when nothing matches.
  */
-export function Palette({ open, onOpenChange, title, placeholder, items, onPick, empty }: {
+export function Palette({ open, onOpenChange, title, placeholder, items, onPick, empty, focusAfter }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   title: string;
@@ -182,10 +192,13 @@ export function Palette({ open, onOpenChange, title, placeholder, items, onPick,
   items: readonly PaletteItem[];
   onPick: (id: string) => void;
   empty: string;
+  /** What takes the focus once something is picked (the screen it opened). Closed without a pick, it goes back where it was. */
+  focusAfter?: () => HTMLElement | null;
 }) {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const list = useId();
+  const picked = useRef(false);
   const shown = useMemo(() => paletteMatches(items, query), [items, query]);
   const current = shown[Math.min(active, shown.length - 1)];
   const optionId = (item: PaletteItem) => `${list}-${item.id}`;
@@ -193,6 +206,7 @@ export function Palette({ open, onOpenChange, title, placeholder, items, onPick,
   // Opened afresh every time, with the whole list.
   useEffect(() => {
     if (open) {
+      picked.current = false;
       setQuery('');
       setActive(0);
     }
@@ -204,6 +218,7 @@ export function Palette({ open, onOpenChange, title, placeholder, items, onPick,
 
   const pick = (item: PaletteItem | undefined) => {
     if (!item) return;
+    picked.current = true;
     onOpenChange(false);
     onPick(item.id);
   };
@@ -226,8 +241,9 @@ export function Palette({ open, onOpenChange, title, placeholder, items, onPick,
       <Dialog.Portal>
         <Dialog.Backdrop className={BACKDROP} />
         <Dialog.Popup
+          finalFocus={() => (picked.current && focusAfter ? focusAfter() : true)}
           className={cn(
-            'fixed top-[max(16px,12dvh)] left-1/2 z-60 flex max-h-[min(520px,calc(100dvh-32px))] w-[min(520px,calc(100vw-32px))] -translate-x-1/2 flex-col overflow-hidden rounded-tile border border-line-bright bg-surface outline-none',
+            'fixed top-[max(16px,12dvh)] left-1/2 z-60 flex max-h-[min(520px,calc(100dvh-32px))] w-[min(520px,calc(100vw-32px))] -translate-x-1/2 flex-col overflow-hidden rounded-tile border border-surface-3 bg-surface outline-none',
             'shadow-[0_16px_48px_rgb(0_0_0/0.55)] transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none', // taste-skill-ignore: a dialog floats
             'data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0',
           )}
@@ -301,8 +317,18 @@ export function useNotify() {
 /** The edge of the window the toasts show at. */
 export type ToastEdge = 'top' | 'bottom';
 
+/** Where the toasts are drawn: at an edge of the window, and how far up from its foot to clear what is pinned there. */
+interface ToastPlace { edge: ToastEdge; lift: number }
+
 /** A box on the screen, as `getBoundingClientRect` measures one. */
 export interface ScreenBox { top: number; right: number; bottom: number; left: number }
+
+/** Where an element is, as a plain box: a DOMRect's sides are getters, which spreading it (`{ ...rect }`) leaves out. */
+export function boxOf(el: Element): ScreenBox {
+  const { top, right, bottom, left } = el.getBoundingClientRect();
+
+  return { top, right, bottom, left };
+}
 
 /** Whether two boxes on the screen overlap. */
 const overlap = (a: ScreenBox, b: ScreenBox | null) => !!b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
@@ -324,8 +350,24 @@ export function toastEdge(edge: ToastEdge, stack: ScreenBox, height: number, con
 /** The control a press lands on. A press beside every control counts as being on what it landed on. */
 const CONTROL = 'a[href], button, input, select, textarea, summary, label, [contenteditable="true"], [tabindex], [role="button"], [role="checkbox"], [role="combobox"], [role="option"], [role="row"], [role="switch"], [role="tab"]';
 
-/** What a control is part of, whose other controls a person uses next: its form, or else the panel it is in. */
-const AREA = 'form, fieldset, section, [role="form"], [role="group"], [role="region"]';
+/** What a control is part of, whose other controls a person uses next: its form or its tabs, or else the panel it is in. */
+const AREA = '[role="tablist"], form, fieldset, section, [role="form"], [role="group"], [role="region"]';
+
+/** A bar pinned to the foot of the window (a form's save row, what can be done to the rows ticked): the toasts sit above it. */
+const PINNED = '[data-pinned-bar]';
+
+/** How far the toasts keep from the edge of the window they show at. */
+const TOAST_GAP = 20;
+
+/**
+ * How far up the toasts move at the bottom of the window to clear the pinned bars they would cover there, wherever they
+ * are drawn now: a bar at the foot, and one a little above it, where its form ends.
+ */
+export function toastLift(stack: ScreenBox, height: number, bars: ScreenBox[]): number {
+  const rest = { ...stack, top: height - TOAST_GAP - (stack.bottom - stack.top), bottom: height };
+
+  return Math.max(0, ...bars.map((bar) => (bar.bottom > bar.top && overlap(bar, rest) ? height - bar.top : 0)));
+}
 
 /** Dialogs, menus and lists open in front of the toasts (the z-index scale in styles.css): the toasts never cover them. */
 const IN_FRONT = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
@@ -338,19 +380,25 @@ const MOVES = ['pointerdown', 'click', 'focusin'] as const;
  * moved to, with its form or panel. Weighed again before a new toast is drawn, once what a press or a move to another
  * control did is drawn, and as the page scrolls or the window changes size; back at the bottom once the toasts are gone.
  */
-function useToastEdge(viewport: RefObject<HTMLDivElement | null>, count: number): ToastEdge {
+function useToastEdge(viewport: RefObject<HTMLDivElement | null>, count: number): ToastPlace {
   const [edge, setEdge] = useState<ToastEdge>('bottom');
+  const [lift, setLift] = useState(0);
   const using = useRef<Element | null>(null);
 
   const place = useCallback(() => {
     const stack = viewport.current;
     const control = using.current;
 
-    if (!stack?.childElementCount || !control?.isConnected || control.closest(IN_FRONT)) return;
-    const at = stack.getBoundingClientRect();
+    if (!stack?.childElementCount) return;
+    const at = boxOf(stack);
+
+    setLift(toastLift(at, window.innerHeight, [...document.querySelectorAll(PINNED)].map(boxOf)));
+
+    if (!control?.isConnected || control.closest(IN_FRONT)) return;
+    const area = control.closest(AREA);
     // The edge the toasts are drawn at: a move not drawn yet has not changed what they cover.
     const now = stack.dataset.edge === 'top' ? 'top' : 'bottom';
-    const next = toastEdge(now, at, window.innerHeight, control.getBoundingClientRect(), control.closest(AREA)?.getBoundingClientRect() ?? null);
+    const next = toastEdge(now, at, window.innerHeight, boxOf(control), area ? boxOf(area) : null);
 
     if (next !== now) setEdge(next);
   }, [viewport]);
@@ -390,13 +438,13 @@ function useToastEdge(viewport: RefObject<HTMLDivElement | null>, count: number)
     if (!count) setEdge('bottom');
   }, [count]);
 
-  return edge;
+  return { edge, lift };
 }
 
 function Toasts() {
   const { toasts } = Toast.useToastManager();
   const viewport = useRef<HTMLDivElement>(null);
-  const edge = useToastEdge(viewport, toasts.length);
+  const { edge, lift } = useToastEdge(viewport, toasts.length);
   const top = edge === 'top';
 
   return (
@@ -409,8 +457,10 @@ function Toasts() {
       <Toast.Viewport
         ref={viewport}
         data-edge={edge}
+        style={top || !lift ? undefined : { bottom: lift + 8 }}
         className={cn(
-          'fixed right-0 left-0 z-50 mx-auto flex w-[min(520px,calc(100vw-32px))] flex-col items-center gap-2 outline-none md:left-[var(--size-rail)] md:w-[min(520px,calc(100vw-var(--size-rail)-32px))]',
+          // Only the toasts themselves take a press, not the gaps between them.
+          'pointer-events-none fixed right-0 left-0 z-50 mx-auto flex w-[min(520px,calc(100vw-32px))] flex-col items-center gap-2 outline-none md:left-[var(--size-rail)] md:w-[min(520px,calc(100vw-var(--size-rail)-32px))]',
           top ? 'top-[max(20px,env(safe-area-inset-top))]' : 'bottom-[max(20px,env(safe-area-inset-bottom))]',
         )}
       >
@@ -420,13 +470,14 @@ function Toasts() {
             toast={t}
             swipeDirection={[top ? 'up' : 'down', 'right']}
             className={cn(
-              'flex w-full items-start gap-3 rounded-control px-4 py-2.5 text-[13px] font-semibold data-[limited]:hidden',
+              'pointer-events-auto flex w-full items-start gap-3 rounded-control px-4 py-2.5 text-[13px] font-semibold data-[limited]:hidden',
               'shadow-[0_10px_30px_rgb(0_0_0/0.45)] transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none', // taste-skill-ignore: toasts float
               'data-[ending-style]:opacity-0 data-[starting-style]:opacity-0',
               top ? 'data-[ending-style]:-translate-y-2 data-[starting-style]:-translate-y-2' : 'data-[ending-style]:translate-y-2 data-[starting-style]:translate-y-2',
-              t.type === 'error' ? 'border border-bad/60 bg-surface-2 text-bad' : t.type === 'info' ? 'border border-line-bright bg-surface-2 text-ink' : 'bg-gold-bright text-gold-ink',
+              t.type === 'error' ? 'bg-surface-3 text-bad' : 'bg-surface-3 text-ink',
             )}
           >
+            {t.type === 'success' && <Check size={16} strokeWidth={2.25} aria-hidden="true" className="mt-0.5 shrink-0 text-good" />}
             <Toast.Content className="min-w-0 flex-1">
               <Toast.Title className="m-0 text-pretty" />
             </Toast.Content>

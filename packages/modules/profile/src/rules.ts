@@ -1,4 +1,4 @@
-import { CLOUD_LAYOUT, companyOf, KeystoneError, logged, signatureKey, signatureOf, type Change, type Ctx, type Member, type PayoutAccount, type TerminalState } from '@keystone/core';
+import { CLOUD_LAYOUT, companyOf, KeystoneError, logged, MIN_PASSWORD, signatureKey, signatureOf, type Change, type Ctx, type Member, type PayoutAccount, type TerminalState } from '@keystone/core';
 
 // Your own profile (docs/adr/0020): the name Keystone shows for whoever is signed in, in the rail, as who prepared a
 // voucher or asked for funds, and in the activity log. The name lives with the sign-in (core's `accounts` service); these rules
@@ -101,5 +101,47 @@ export function signatoryChanged(s: TerminalState, name: string | null, ctx: Ctx
     state: logged(s, TAG, name ? `${ctx.who.name} linked their sign-in to the signature of ${name}.` : `${ctx.who.name} unlinked their signature.`, ctx),
     record: name ? { ...who, signatory: name } : who,
     message: name ? `What you request, prepare or approve is signed as ${name} from now on.` : `What you sign is signed as ${who.name} from now on.`,
+  };
+}
+
+// ---------- changing your own password (docs/adr/0016) ----------
+
+export interface PasswordDraft {
+  current: string;
+  next: string;
+  again: string;
+}
+
+export const newPasswordDraft = (): PasswordDraft => ({ current: '', next: '', again: '' });
+
+/** What the sign-in is asked to do: check `current`, then change it to `next`. */
+export interface PasswordChange {
+  current: string;
+  next: string;
+}
+
+/** The current and new passwords, exactly as typed, or the sentence saying what to fix. */
+export function checkPasswordChange(d: PasswordDraft, ctx: Ctx): PasswordChange {
+  if (!ctx.who) throw new KeystoneError(NO_SIGN_IN);
+
+  if (!d.current) throw new KeystoneError('Enter your current password.', 'current');
+
+  if (d.next.length < MIN_PASSWORD) throw new KeystoneError(`The new password needs at least ${MIN_PASSWORD} characters.`, 'next');
+
+  if (d.again !== d.next) throw new KeystoneError('The new password and its repeat do not match.', 'again');
+
+  if (d.next === d.current) throw new KeystoneError('Choose a new password, not the one you have now.', 'next');
+
+  return { current: d.current, next: d.next };
+}
+
+/** Logs that the member signed in changed their password; never the password. */
+export function passwordChanged(s: TerminalState, ctx: Ctx): Change<Member> {
+  if (!ctx.who) throw new KeystoneError(NO_SIGN_IN);
+
+  return {
+    state: logged(s, TAG, `${ctx.who.name} changed their password.`, ctx),
+    record: ctx.who,
+    message: 'Your password is changed. Sign in with the new one from now on.',
   };
 }

@@ -65,8 +65,9 @@ COMPOSITION (the only place that knows the full list)
 3. **Parts talk through contributions, not references.**
    - A module that wants to appear on Overview, Home or in the Activity filters declares it on its `ModuleDef` (`figure`,
      `finding`, `waiting`, `openWaiting`, `create`, `stat`, `selects`, `refersTo`, `logTags`, `onOpen`). Where it sits
-     in the rail is declared there too (`section`, `order`, `icon`, `short`; docs/adr/0075).
-   - A screen that collects these (Overview, Home, Activity) reads them from the registry. It never names another
+     in the rail is declared there too (`section`, `order`, `icon`, `short`; docs/adr/0075), and so is being a page of
+     Settings (`settings`; docs/adr/0081).
+   - A screen that collects these (Overview, Home, Activity, Settings) reads them from the registry. It never names another
      module.
 4. **When a part needs another part's behaviour, it asks for a service.**
    - The contract (types and the published name) lives in `packages/core/src/kernel/services.ts`: the name under

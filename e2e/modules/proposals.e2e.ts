@@ -56,7 +56,7 @@ test('writes a proposal, refused until it says what the CEO needs, and prints it
 });
 
 test('asks for its budget in Requests for Funds, and follows the request there', async ({ app, screen }) => {
-  // A first request is paid by transfer, and nobody signs in here to keep a bank account on Profile: one request by
+  // A first request is paid by transfer, and nobody signs in here to keep a bank account on My Profile: one request by
   // transfer gives the account the next one goes to.
   await app.open('/#funds');
   await screen.getByRole('tab', /^Request entry/).tap();
@@ -91,7 +91,7 @@ test('asks for its budget in Requests for Funds, and follows the request there',
   // The request is an ordinary one, waiting for the CEO, paid to the same account as the last.
   await viewing.getByRole('button', 'Open Requests for Funds').tap();
   await screen.getByRole('tab', /^Requests/).tap();
-  await expect(screen.getByRole('table', 'Requests for funds').getByRole('row', /^RF-2026-0002 Nov 2, 2026 Team building \(budget proposal BP-2026-0001\) Bank transfer Jean Ramos ₱22,500\.50 ASAP Pending Pending/)).toBeVisible();
+  await expect(screen.getByRole('table', 'Requests for funds').getByRole('row', /^RF-2026-0002 Nov 2, 2026 Team building \(budget proposal BP-2026-0001\) Jean Ramos · Bank transfer ₱22,500\.50 ASAP Pending Pending/)).toBeVisible();
 
   // Withdrawn there, the proposal can be changed and asked for again.
   await screen.getByRole('button', 'Actions for RF-2026-0002').tap();

@@ -83,7 +83,7 @@ export function SchoolView() {
         <>
           {report.days.map((d) => (
             <Field key={d.date} label={`${d.day}, ${fullDate(d.date)}`} hint={d.edited ? 'As you wrote it.' : undefined}>
-              <TextArea rows={4} value={d.text} onChange={(v) => run((s) => editSchoolDay(s, key, d.date, v))} />
+              <TextArea rows={d.text.trim() ? 4 : 2} value={d.text} onChange={(v) => run((s) => editSchoolDay(s, key, d.date, v))} />
             </Field>
           ))}
           {!report.days.length && <p className="m-0 text-[13px] text-ink-2">No weekdays between these dates.</p>}

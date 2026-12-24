@@ -100,6 +100,10 @@ const lastSavedFirst = (s: TerminalState) => [...s.bs].reverse();
 
 /** Repeated details (docs/adr/0053): the charges billed before, each once, at the quantity and unit price last billed. */
 export const rememberedCharges = (s: TerminalState) => rememberedLines(lastSavedFirst(s).flatMap((b) => b.lines));
+
+/** Why a saved statement can no longer be changed, or null while it can (sent, and not yet paid or overdue). */
+export const statementLock = (b: Statement): string | null => (b.status === 'Sent' ? null : `${b.no} is ${b.status.toLowerCase()} and can no longer be changed. Save it as a new statement instead.`);
+
 export const outstanding = (s: TerminalState) => s.bs.filter((b) => b.status === 'Sent' || b.status === 'Overdue');
 export const overdue = (s: TerminalState) => s.bs.filter((b) => b.status === 'Overdue');
 export const outstandingTotal = (s: TerminalState) => sumCentavos(outstanding(s), (b) => statementTotals(b).due);
@@ -310,9 +314,9 @@ export function saveStatement(s: TerminalState, d: StatementDraft, ctx: Ctx, asN
   const original = d.editing ? s.bs.find((x) => x.no === d.editing) : undefined;
 
   if (original && !asNew) {
-    if (original.status !== 'Sent') {
-      throw new KeystoneError(`${original.no} is ${original.status.toLowerCase()} and can no longer be changed. Save it as a new statement instead.`);
-    }
+    const locked = statementLock(original);
+
+    if (locked) throw new KeystoneError(locked);
 
     // Its Invoice No. can be changed too, to one no other statement has; left blank, it keeps its own.
     const no = b.no || original.no;
@@ -394,10 +398,40 @@ export function markOverdue(s: TerminalState, ctx: Ctx): TerminalState {
 
 // ---------- what the billing domain tells Overview and Home ----------
 
-export function billingFigure(s: TerminalState): Figure {
-  const open = outstanding(s);
+/** The open statements past due, by their status or the date: one sent past its due date is marked Overdue only when Keystone next opens. */
+export const late = (s: TerminalState, ctx: Ctx) => outstanding(s).filter((b) => b.status === 'Overdue' || b.due < today(ctx));
 
-  return { label: 'Receivables outstanding', value: peso(outstandingTotal(s)), caption: `${count(open.length, 'statement')} open · ${overdue(s).length} overdue`, lead: true };
+/** How many days before its due date a statement counts as due soon. */
+const SOON_DAYS = 7;
+
+/** What Billing's register opens on: what is late, what comes due within a week, and what was billed this month. */
+export function statementStages(s: TerminalState, ctx: Ctx): Figure[] {
+  const now = today(ctx);
+  const soon = addDays(now, SOON_DAYS);
+  const stage = (label: string, of: Statement[]) => ({ label, value: peso(sumCentavos(of, (b) => statementTotals(b).due)), caption: count(of.length, 'statement') });
+
+  return [
+    stage('Overdue', late(s, ctx)),
+    stage(`Due within ${SOON_DAYS} days`, outstanding(s).filter((b) => b.status !== 'Overdue' && b.due >= now && b.due <= soon)),
+    stage('Billed this month', s.bs.filter((b) => b.status !== 'Void' && (b.invoiceDate || b.date).slice(0, 7) === now.slice(0, 7))),
+  ];
+}
+
+export function billingFigure(s: TerminalState, ctx: Ctx): Figure {
+  const open = outstanding(s);
+  const past = late(s, ctx);
+
+  const part = (label: string, tone: Tone, of: Statement[]) => ({
+    label, tone, amount: sumCentavos(of, (b) => statementTotals(b).due), caption: count(of.length, 'statement'),
+  });
+
+  return {
+    label: 'Receivables outstanding', value: peso(outstandingTotal(s)), caption: `${count(open.length, 'statement')} open · ${past.length} overdue`, lead: true,
+    parts: [
+      part('Overdue', 'bad', past),
+      part('Not yet due', 'neutral', open.filter((b) => !past.includes(b))),
+    ],
+  };
 }
 
 export function billingFinding(s: TerminalState): Finding | null {
@@ -412,7 +446,9 @@ export function billingFinding(s: TerminalState): Finding | null {
 
 export function billingWaiting(s: TerminalState): WaitingItem[] {
   return [...outstanding(s)].sort((a, b) => a.due.localeCompare(b.due)).map((b, i) => ({
-    no: b.no, who: `${nameOf(s, b.client)} · due ${shortDate(b.due)}`, amount: statementTotals(b).due, status: b.status, tone: statementTone(b.status), rank: 10 + i,
+    no: b.no, who: `${nameOf(s, b.client)} · due ${shortDate(b.due)}`, amount: statementTotals(b).due, status: b.status, tone: statementTone(b.status),
+    // Money already late comes before anything else that waits.
+    rank: b.status === 'Overdue' ? -100 + i : 10 + i,
   }));
 }
 

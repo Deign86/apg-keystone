@@ -115,7 +115,7 @@ function useKeptFiles() {
 function FileLine({ file, onOpen }: { file: KeptFile; onOpen: () => void }) {
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <button type="button" onClick={onOpen} className="min-w-0 truncate text-left text-[13px] font-semibold text-gold-bright underline-offset-2 hover:underline" aria-label={`Open ${file.name}`}>
+      <button type="button" onClick={onOpen} className="min-w-0 truncate text-left text-[13px] font-semibold text-ink underline decoration-ink-3 underline-offset-2 hover:decoration-ink" aria-label={`Open ${file.name}`}>
         {file.name}
       </button>
       <span className="shrink-0 text-xs text-ink-2 tabular-nums">{sizeText(file.size)} · {shortDate(file.at.slice(0, 10))}{file.by ? ` · ${file.by}` : ''}</span>
@@ -142,7 +142,7 @@ function RequirementCard({ intern, k }: { intern: Intern; k: RequirementKey }) {
   const copy = k === 'cv' ? 'Soft copy' : 'Scanned copy';
 
   return (
-    <Panel aria-labelledby={`req-${k}`} className={cn('flex flex-col gap-3 border-l-4', status === 'complete' ? 'border-l-good' : status === 'missing' ? 'border-l-bad' : status === 'not-needed' ? 'border-l-line' : 'border-l-warn')}>
+    <Panel aria-labelledby={`req-${k}`} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 id={`req-${k}`} className="m-0 text-[14px] font-semibold">{req.label}</h3>
         <StatusPill status={COPY_STATUS_LABEL[status]} tone={COPY_TONE[status]} />
@@ -208,8 +208,8 @@ function HoursForm({ intern, onDone }: { intern: Intern; onDone: () => void }) {
     <form aria-label="Update hours" className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <FieldMarks refusal={error} describedBy={said}>
         <FieldRow min={120}>
-          <Field name="rendered" label="Hours rendered"><TextInput figures autoFocus value={hours} onChange={setHours} /></Field>
-          <Field name="minutes" label="Minutes"><TextInput figures value={minutes} onChange={setMinutes} /></Field>
+          <Field name="rendered" label="Hours rendered"><TextInput autoFocus value={hours} onChange={setHours} /></Field>
+          <Field name="minutes" label="Minutes"><TextInput value={minutes} onChange={setMinutes} /></Field>
           <Field name="asOf" label="Counted up to" hint="The last day these hours include."><TextInput type="date" value={asOf} onChange={setAsOf} /></Field>
         </FieldRow>
       </FieldMarks>
@@ -236,7 +236,7 @@ function HoursPanel({ intern }: { intern: Intern }) {
         {!editing && <Button size="sm" onClick={() => setEditing(true)}>Update hours</Button>}
       </div>
       <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
-        <p className="m-0 font-display text-[28px] font-bold tabular-nums">{p.percent === null ? DASH : `${p.percent}%`}</p>
+        <p className="m-0 text-[28px] leading-9 font-semibold">{p.percent === null ? DASH : `${p.percent}%`}</p>
         <dl className="m-0 grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5 text-[13px]">
           <dt className="text-ink-2">Rendered</dt><dd className="m-0 tabular-nums">{hoursMinutes(p.rendered)}{p.asOf ? ` as of ${shortDate(p.asOf)}` : ''}</dd>
           <dt className="text-ink-2">Required</dt><dd className="m-0 tabular-nums">{p.required ? hoursMinutes(p.required) : 'Not set'}</dd>
@@ -244,8 +244,8 @@ function HoursPanel({ intern }: { intern: Intern }) {
         </dl>
       </div>
       {p.required > 0 && (
-        <div className="h-2 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-label="Hours done" aria-valuenow={p.percent ?? 0} aria-valuemin={0} aria-valuemax={100}>
-          <div className={cn('h-full rounded-full', p.done ? 'bg-good' : p.behind ? 'bg-warn' : 'bg-gold')} style={{ width: `${p.percent ?? 0}%` }} />
+        <div className="h-2 overflow-hidden rounded-full bg-surface-3" role="progressbar" aria-label="Hours done" aria-valuenow={p.percent ?? 0} aria-valuemin={0} aria-valuemax={100}>
+          <div className={cn('h-full rounded-full', p.done ? 'bg-good-mark' : p.behind ? 'bg-warn-mark' : 'bg-ink-2')} style={{ width: `${p.percent ?? 0}%` }} />
         </div>
       )}
       <p className={cn('m-0 text-[13px]', p.behind ? 'text-warn' : 'text-ink-2')}>
@@ -280,10 +280,10 @@ function ReviewRow({ intern, placeId, name, url }: { intern: Intern; placeId: st
   return (
     <li className="flex flex-col gap-2 border-t border-line py-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[13px] font-semibold">{name}{url && <a href={url} target="_blank" rel="noreferrer" className="ml-2 text-xs font-normal text-gold-bright">Open place</a>}</span>
+        <span className="text-[13px] font-semibold">{name}{url && <a href={url} target="_blank" rel="noreferrer" className="ml-2 inline-flex items-center text-xs font-normal text-ink-2 underline underline-offset-2 hover:text-ink">Open place</a>}</span>
         <StatusPill status={REVIEW_STATUS_LABEL[status]} tone={REVIEW_TONE[status]} />
       </div>
-      {r?.link && <a href={r.link} target="_blank" rel="noreferrer" className="truncate text-xs text-gold-bright" aria-label={`Open ${intern.name}’s review of ${name}`}>{r.link}</a>}
+      {r?.link && <a href={r.link} target="_blank" rel="noreferrer" className="truncate text-xs text-ink-2 underline underline-offset-2 hover:text-ink" aria-label={`Open ${intern.name}’s review of ${name}`}>{r.link}</a>}
       {r?.shot && <FileLine file={r.shot} onOpen={() => void kept.open(r.shot!)} />}
       {r?.note && <p className="m-0 text-xs text-ink-2">{status === 'waived' ? 'Waived: ' : 'Told the intern: '}{r.note}</p>}
       {mode === 'none' && (
@@ -444,13 +444,16 @@ export function InternRecord({ no, onBack, onEdit }: { no: string; onBack: () =>
     <section aria-label={`${intern.name}’s record`} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
         <Button kind="quiet" onClick={onBack} aria-label="Back to interns">‹ Interns</Button>
-        <div className="min-w-0 flex-1">
-          <h2 className="m-0 truncate font-display text-[18px] font-bold">{intern.name}</h2>
+        {/* On a phone the name takes a row of its own, under the way back and the status. */}
+        <div className="min-w-0 flex-1 max-sm:order-1 max-sm:basis-full">
+          <h2 className="m-0 text-xl font-semibold [overflow-wrap:anywhere] sm:truncate">{intern.name}</h2>
           <p className="m-0 text-xs text-ink-2">{[batchLabel(intern.batch), intern.idNo, intern.school].filter(Boolean).join(' · ')}</p>
         </div>
         <StatusPill status={intern.status === 'Incomplete requirements' ? 'Incomplete' : intern.status} tone={STATUS_TONE[intern.status]} />
-        {isActive(intern) && <Button size="sm" onClick={() => void copyReminder()}>Copy reminder</Button>}
-        <Button size="sm" kind="primary" onClick={() => onEdit(intern)}>Edit details</Button>
+        <div className="flex flex-wrap gap-2 max-sm:order-2">
+          {isActive(intern) && <Button size="sm" onClick={() => void copyReminder()}>Copy reminder</Button>}
+          <Button size="sm" kind="primary" onClick={() => onEdit(intern)}>Edit details</Button>
+        </div>
       </div>
       <Tabs<RecordTab>
         label={`${intern.name}’s record`}

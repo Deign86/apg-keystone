@@ -27,9 +27,9 @@ function ComingSoonScreen({ module: m }: { module: ModuleDef }) {
         <Preview><Screen /></Preview>
       </div>
       <div className="absolute inset-0 flex justify-center px-4 pt-16">
-        <section className="sticky top-16 h-fit w-full max-w-md rounded-card border border-line-bright bg-surface p-6 text-center">
+        <section className="sticky top-16 h-fit w-full max-w-md plane rounded-card p-6 text-center">
           <h1 className="m-0 text-2xl font-bold text-ink">{m.title}</h1>
-          <h2 className="mt-4 mb-0 font-display text-lg font-semibold text-gold-bright">Coming soon</h2>
+          <h2 className="mt-4 mb-0 text-lg font-semibold text-ink-2">Coming soon</h2>
           <p className="mt-1.5 mb-0 text-sm text-pretty text-ink-2">
             {m.title} is still being finished and opens in a later release of Keystone. This is how it will look; nothing on
             it can be changed yet.

@@ -1,12 +1,14 @@
 import { FeedbackProvider } from '@keystone/ui';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { KeystoneProvider } from '../src/context';
 import type { AppUpdate, AppUpdater, Platform } from '../src/platform';
 import { buildRegistry } from '../src/registry';
 import { KeystoneStore } from '../src/store';
-import { AppVersion, CHECK_EVERY_MS, FIRST_CHECK_MS, UpdateNotice } from '../src/UpdateNotice';
+import { CHECK_EVERY_MS, FIRST_CHECK_MS, UpdateCheck, UpdateNotice, UpdateOffer, useAppVersion } from '../src/UpdateNotice';
 import { memoryPlatform } from './fakes';
+
+const Version = () => <p>Running {useAppVersion()}</p>;
 
 /** Keystone running at 0.1.2, with whatever the release endpoint answers next. */
 async function mount(answers: (AppUpdate | null | Error)[], platformOverrides: Partial<Platform> = {}) {
@@ -32,8 +34,12 @@ async function mount(answers: (AppUpdate | null | Error)[], platformOverrides: P
   const view = render(
     <FeedbackProvider>
       <KeystoneProvider store={store} registry={registry}>
-        <UpdateNotice />
-        <AppVersion />
+        <UpdateCheck>
+          <UpdateNotice />
+          <Version />
+          {/* The same news on a page of its own (This Device), from the one check. */}
+          <section aria-label="Updates"><UpdateOffer /></section>
+        </UpdateCheck>
       </KeystoneProvider>
     </FeedbackProvider>,
   );
@@ -43,6 +49,9 @@ async function mount(answers: (AppUpdate | null | Error)[], platformOverrides: P
 
   return { view, store, files, checks };
 }
+
+/** The notice in the rail. */
+const offer = () => within(screen.getByRole('status'));
 
 const release = (install: AppUpdate['install']): AppUpdate => ({ version: '0.2.0', notesUrl: 'https://example.test/v0.2.0', install });
 
@@ -57,13 +66,13 @@ describe('Keystone updating itself', () => {
     const { checks } = await mount([release(async () => {})]);
 
     await act(() => vi.advanceTimersByTimeAsync(1));
-    expect(screen.getByText('Keystone 0.1.2')).toBeInTheDocument();
+    expect(screen.getByText('Running 0.1.2')).toBeInTheDocument();
     expect(checks.count).toBe(0);
 
     await act(() => vi.advanceTimersByTimeAsync(FIRST_CHECK_MS));
     expect(checks.count).toBe(1);
     expect(screen.getByRole('status')).toHaveTextContent('Keystone 0.2.0 is ready.');
-    expect(screen.getByRole('button', { name: 'Update and restart' })).toBeInTheDocument();
+    expect(offer().getByRole('button', { name: 'Update and restart' })).toBeInTheDocument();
   });
 
   it('says nothing when up to date or offline, and looks again every 8 hours', async () => {
@@ -100,7 +109,7 @@ describe('Keystone updating itself', () => {
 
     await act(() => vi.advanceTimersByTimeAsync(FIRST_CHECK_MS));
     act(() => store.commit({ ...store.state, ext: { ...store.state.ext, pending: { saved: false } } }));
-    fireEvent.click(screen.getByRole('button', { name: 'Update and restart' }));
+    fireEvent.click(offer().getByRole('button', { name: 'Update and restart' }));
     await act(() => vi.advanceTimersByTimeAsync(0));
 
     expect(order).toEqual(['install with 1 write(s) done']);
@@ -120,11 +129,26 @@ describe('Keystone updating itself', () => {
     await mount([release(async () => { throw new Error('signature does not match'); })]);
 
     await act(() => vi.advanceTimersByTimeAsync(FIRST_CHECK_MS));
-    fireEvent.click(screen.getByRole('button', { name: 'Update and restart' }));
+    fireEvent.click(offer().getByRole('button', { name: 'Update and restart' }));
     await act(() => vi.advanceTimersByTimeAsync(0));
 
-    expect(screen.getByRole('alert')).toHaveTextContent('The update did not install: signature does not match');
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(offer().getByRole('alert')).toHaveTextContent('The update did not install: signature does not match');
+    expect(offer().getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it('shows the same news wherever it is shown, from one check', async () => {
+    vi.useFakeTimers();
+    const { checks } = await mount([release(() => new Promise(() => {}))]);
+    const page = within(screen.getByRole('region', { name: 'Updates' }));
+
+    await act(() => vi.advanceTimersByTimeAsync(FIRST_CHECK_MS));
+    expect(checks.count).toBe(1);
+    expect(page.getByText('Keystone 0.2.0 is ready.')).toBeInTheDocument();
+
+    fireEvent.click(page.getByRole('button', { name: 'Update and restart' }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(page.getByText('Downloading…')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Downloading…');
   });
 
   it('opens what’s new', async () => {
@@ -133,7 +157,7 @@ describe('Keystone updating itself', () => {
     await mount([release(async () => {})], { openUrl: async (url) => { opened.push(url); } });
 
     await act(() => vi.advanceTimersByTimeAsync(FIRST_CHECK_MS));
-    fireEvent.click(screen.getByRole('button', { name: 'What’s new' }));
+    fireEvent.click(offer().getByRole('button', { name: 'What’s new' }));
 
     expect(opened).toEqual(['https://example.test/v0.2.0']);
   });
@@ -144,7 +168,7 @@ describe('Keystone updating itself', () => {
     render(
       <FeedbackProvider>
         <KeystoneProvider store={store} registry={buildRegistry([], [])}>
-          <span data-testid="notice"><UpdateNotice /></span>
+          <span data-testid="notice"><UpdateCheck><UpdateNotice /><UpdateOffer /></UpdateCheck></span>
         </KeystoneProvider>
       </FeedbackProvider>,
     );

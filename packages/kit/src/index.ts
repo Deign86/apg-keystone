@@ -9,13 +9,23 @@ export { buildRegistry, documentLayout, findService, opensFor, providersFor, reg
 
 export { RAIL_KEYS, RAIL_SECTIONS, railOf, type RailGroup, type RailIcon, type RailLayout, type RailSection } from './rail-layout';
 
+export { SETTINGS_GROUPS, settingsOf, type SettingsGroup, type SettingsGroupId } from './settings-layout';
+
+export { ModuleScreen } from './Shell';
+
+export { useInstall, type Install } from './install';
+
+export { UpdateOffer, useAppUpdate, useAppVersion } from './UpdateNotice';
+
 export { comingSoon } from './ComingSoon';
 
+export { waitingOf, type WaitingOn } from './waiting';
+
 export {
-  useDraft, useKeystone, useModuleApp, usePhoto, type Backup, type Files, type Photos,
+  useChangedScreens, useDraft, useKeystone, useModuleApp, usePhoto, type Backup, type Files, type Photos,
 } from './context';
 
-export { BankAccountPicker, ConnectorShortcut, eSignedBy, ESignChecks, Feed, FormCard, LineEditor, SignatoryPicker, useESigns, Workspace, type ESigns } from './components';
+export { BankAccountPicker, ConnectorShortcut, eSignedBy, ESignChecks, Feed, FormCard, LineEditor, PaperActions, SignatoryPicker, useESigns, Workspace, type ESigns } from './components';
 
 export { AUTOSAVE_MS, SaveDraftButton, SavedDrafts, useSavedDrafts, type SavedDraftsApi, type SavedDraftsOf } from './drafts';
 

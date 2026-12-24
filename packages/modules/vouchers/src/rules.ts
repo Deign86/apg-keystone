@@ -507,12 +507,26 @@ export const voucherDrafts: VoucherDrafts = {
 // ---------- what the vouchers domain tells Overview and Home ----------
 
 /** The sentence under the screen's title: the vouchers waiting for approval, or that none are. */
-export const voucherLine = (s: TerminalState) => voucherFinding(s)?.text ?? 'Every voucher is signed. Record a disbursement and route it for signatures.';
-
-export function voucherFigure(s: TerminalState): Figure {
+/** The sentence under Check Vouchers' title: who waits, and since when. How much is in the total under it. */
+export function voucherLine(s: TerminalState): string {
   const pending = awaitingApproval(s);
 
-  return { label: 'Vouchers awaiting approval', value: String(pending.length), caption: `${peso(sumCentavos(pending, voucherTotal))} pending signature` };
+  if (!pending.length) return `${s.cv.length ? 'Every voucher is signed.' : 'No voucher written yet.'} Record a disbursement and route it for signatures.`;
+  const oldest = shortDate(pending.reduce((a, b) => (b.date < a.date ? b : a)).date);
+
+  return pending.length === 1 ? `1 voucher waits for approval, since ${oldest}.` : `${pending.length} vouchers wait for approval, the oldest since ${oldest}.`;
+}
+
+/** Where the money in check vouchers stands: to be approved, approved and still to be released, and released this month. */
+export function voucherStages(s: TerminalState, ctx: Ctx): Figure[] {
+  const month = today(ctx).slice(0, 7);
+  const stage = (label: string, of: Voucher[]) => ({ label, value: peso(sumCentavos(of, voucherTotal)), caption: count(of.length, 'voucher') });
+
+  return [
+    stage('For approval', awaitingApproval(s)),
+    stage('Approved, to release', s.cv.filter((v) => v.status === 'Approved')),
+    stage('Released this month', s.cv.filter((v) => v.status === 'Released' && releasedIn(v) === month)),
+  ];
 }
 
 export function voucherFinding(s: TerminalState): Finding | null {
