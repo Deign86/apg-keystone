@@ -10,7 +10,8 @@ rules_version = '2';
 //   keystone/{company}/rf/{no}           a request for funds: { pos, body, status, uid, decision } (docs/adr/0011)
 //   keystone/{company}/bp/{no}           a budget proposal, its author's own: { pos, body, uid } (docs/adr/0059)
 //   keystone/{company}/dpr/{date}        a day of the Daily Progress Report, every intern's tasks on it: { pos, body } (docs/adr/0066)
-//   keystone/{company}/idreg/{no}        an issued employee ID, named by its number: { id, year, seq, name, …, kind, by } (docs/adr/0025)
+//   keystone/{company}/idreg/{no}        an issued employee ID, named by its number: { id, year, seq, name, …, kind, by }, and once edited
+//                                        { editedBy, editedAt } (docs/adr/0025, 0078)
 //   keystone/{company}/idreg/{no}/replacements/{at}   a replacement card for that number (docs/adr/0025)
 //   keystone/{company}/devices/{uid}     a kiosk's own account, which reads the ID register: { name } (docs/adr/0026)
 //   keystone/{company}/att_{table}/{id}  the attendance kiosk's records, one per row (docs/adr/0027, 0028)
@@ -101,19 +102,32 @@ service cloud.firestore {
         && (!('uid' in d) || d.uid is string) && (!('decision' in d) || d.decision is map);
     }
 
-    // An issued employee ID as the ID Maker writes it: named by its own number, and signed by whoever is asking. `kind`
-    // says who the ID is for, an intern or an employee; an ID Maker from before it asked (v2.0.3) sends none.
-    function issuedId(no) {
+    // An issued employee ID as the ID Maker writes it: named by its own number. `kind` says who the ID is for, an
+    // intern or an employee; an ID Maker from before it asked (v2.0.3) sends none. `more` names the fields a change adds.
+    function cardShape(no, more) {
       let d = request.resource.data;
       return no.matches('^APG-[0-9]{4}-[0-9]{3,6}$')
-        && d.keys().hasOnly(['id', 'year', 'seq', 'name', 'title', 'issuedAt', 'replacement', 'last', 'first', 'middle', 'suffix', 'role1', 'role2', 'kind', 'by', 'byEmail'])
-        && d.keys().hasAll(['id', 'year', 'seq', 'name', 'issuedAt', 'replacement', 'by'])
+        && d.keys().hasOnly(['id', 'year', 'seq', 'name', 'title', 'issuedAt', 'replacement', 'last', 'first', 'middle', 'suffix', 'role1', 'role2', 'kind', 'by', 'byEmail'].concat(more))
+        && d.keys().hasAll(['id', 'year', 'seq', 'name', 'issuedAt', 'replacement', 'by'].concat(more))
         && d.id == no && d.year is int && d.seq is int && d.seq > 0
         && d.name is string && d.name.size() > 0 && d.name.size() <= 200
         && d.issuedAt is string && d.issuedAt.size() <= 40
         && d.replacement is bool
-        && (!('kind' in d) || d.kind in ['intern', 'employee'])
-        && d.by == request.auth.uid;
+        && (!('kind' in d) || d.kind in ['intern', 'employee']);
+    }
+
+    // A card being issued: signed by whoever is asking.
+    function issuedId(no) {
+      return cardShape(no, []) && request.resource.data.by == request.auth.uid;
+    }
+
+    // An issued card being edited (docs/adr/0078): signed by whoever edits it, and still saying who issued it.
+    function editedId(no) {
+      let d = request.resource.data;
+      return cardShape(no, ['editedBy', 'editedAt'])
+        && d.by == resource.data.by && d.get('byEmail', '') == resource.data.get('byEmail', '')
+        && d.editedBy == request.auth.uid
+        && d.editedAt is string && d.editedAt.size() > 0 && d.editedAt.size() <= 40;
     }
 
     // A saved draft any member reads and writes (docs/adr/0041): a voucher's, a statement's, an ID's.
@@ -376,16 +390,21 @@ service cloud.firestore {
         allow delete: if owner(company) || (member(company) && resource.data.uid == request.auth.uid);
       }
 
-      // Issued employee IDs (docs/adr/0025). Created only: there is no update and no delete, for an owner either, so
-      // creating the document of a number that already has one is refused, and the first card stands.
+      // Issued employee IDs (docs/adr/0025, 0078). A member issues, edits and removes them. The number names the
+      // document, so it never changes in place: a card given another number is a new document, and the old one goes.
+      // Issuing asks for a number with no document (exists: false), so two computers still cannot both give one.
       // A device reads them too, and only reads: the cards themselves, not the replacements under them.
       match /idreg/{no} {
         allow read: if member(company) || device(company);
         allow create: if member(company) && issuedId(no);
+        allow update: if member(company) && editedId(no);
+        allow delete: if member(company);
 
         match /replacements/{at} {
           allow read: if member(company);
           allow create: if member(company) && issuedId(no) && request.resource.data.replacement == true;
+          allow update: if member(company) && editedId(no) && request.resource.data.replacement == true;
+          allow delete: if member(company);
         }
       }
 
