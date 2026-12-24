@@ -16,7 +16,7 @@ const EVERYONE = ['home', 'directory', 'profile', 'accounts'];
  */
 export const roles: MemberRole[] = [
   { id: 'accounting-intern', label: 'Accounting Intern', opens: [...EVERYONE, 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'banks', 'payroll'] },
-  { id: 'hr-intern', label: 'HR Intern', opens: [...EVERYONE, 'interns', 'daily-progress', 'timekeeping', 'id-maker'] },
+  { id: 'hr-intern', label: 'HR Intern', opens: [...EVERYONE, 'interns', 'daily-progress', 'timekeeping'] },
   { id: 'marketing-intern', label: 'Marketing Intern', opens: EVERYONE },
   { id: 'it-intern', label: 'IT Intern', opens: 'all' },
 ];
