@@ -398,6 +398,9 @@ export function markOverdue(s: TerminalState, ctx: Ctx): TerminalState {
 
 // ---------- what the billing domain tells Overview and Home ----------
 
+/** The open statements past due, by their status or the date: one sent past its due date is marked Overdue only when Keystone next opens. */
+export const late = (s: TerminalState, ctx: Ctx) => outstanding(s).filter((b) => b.status === 'Overdue' || b.due < today(ctx));
+
 /** How many days before its due date a statement counts as due soon. */
 const SOON_DAYS = 7;
 
@@ -408,27 +411,25 @@ export function statementStages(s: TerminalState, ctx: Ctx): Figure[] {
   const stage = (label: string, of: Statement[]) => ({ label, value: peso(sumCentavos(of, (b) => statementTotals(b).due)), caption: count(of.length, 'statement') });
 
   return [
-    stage('Overdue', outstanding(s).filter((b) => b.status === 'Overdue' || b.due < now)),
+    stage('Overdue', late(s, ctx)),
     stage(`Due within ${SOON_DAYS} days`, outstanding(s).filter((b) => b.status !== 'Overdue' && b.due >= now && b.due <= soon)),
-    stage('Billed this month', s.bs.filter((b) => b.status !== 'Void' && (b.invoiceDate ?? b.date).slice(0, 7) === now.slice(0, 7))),
+    stage('Billed this month', s.bs.filter((b) => b.status !== 'Void' && (b.invoiceDate || b.date).slice(0, 7) === now.slice(0, 7))),
   ];
 }
 
 export function billingFigure(s: TerminalState, ctx: Ctx): Figure {
   const open = outstanding(s);
-  // By the date too: a statement sent past its due date is marked Overdue only when Keystone next opens.
-  const isLate = (b: Statement) => b.status === 'Overdue' || b.due < today(ctx);
-  const late = open.filter(isLate);
+  const past = late(s, ctx);
 
   const part = (label: string, tone: Tone, of: Statement[]) => ({
     label, tone, amount: sumCentavos(of, (b) => statementTotals(b).due), caption: count(of.length, 'statement'),
   });
 
   return {
-    label: 'Receivables outstanding', value: peso(outstandingTotal(s)), caption: `${count(open.length, 'statement')} open · ${late.length} overdue`, lead: true,
+    label: 'Receivables outstanding', value: peso(outstandingTotal(s)), caption: `${count(open.length, 'statement')} open · ${past.length} overdue`, lead: true,
     parts: [
-      part('Overdue', 'bad', late),
-      part('Not yet due', 'neutral', open.filter((b) => !isLate(b))),
+      part('Overdue', 'bad', past),
+      part('Not yet due', 'neutral', open.filter((b) => !past.includes(b))),
     ],
   };
 }

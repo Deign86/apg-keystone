@@ -2,7 +2,7 @@ import { EarlierPicks, Button, Checkbox, EmptyState, Field, FieldRow, FigureStri
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { companyOf, count, nameOf, peso, shortDate, type Statement, SERVICES } from '@keystone/core';
 import { FileText } from 'lucide-react';
-import { billingFigure, billingFinding, billingWaiting, EWT_RATES, markOverdue, newStatement, outstanding, outstandingTotal, overdue, statementDraftBlank, statementDraftFrom, statementDraftTitle, paidInto, payInto, earlierStatementEntries, rememberedCharges, saveStatement, setStatementStatus, setStatementsStatus, STATEMENT_STATUSES, statementDraftOf, statementLock, statementStages, statementTone, statementOf, statementsNewestFirst, statementTotals, withClient, withStatementDate, statementPayments, type StatementDraft, type StatementStatus, ID, TAG, refersTo } from './rules';
+import { billingFigure, billingFinding, billingWaiting, EWT_RATES, late, markOverdue, newStatement, outstanding, outstandingTotal, statementDraftBlank, statementDraftFrom, statementDraftTitle, paidInto, payInto, earlierStatementEntries, rememberedCharges, saveStatement, setStatementStatus, setStatementsStatus, STATEMENT_STATUSES, statementDraftOf, statementLock, statementStages, statementTone, statementOf, statementsNewestFirst, statementTotals, withClient, withStatementDate, statementPayments, type StatementDraft, type StatementStatus, ID, TAG, refersTo } from './rules';
 import { BankAccountPicker, ESignChecks, Fills, SaveDraftButton, SavedDrafts, SignatoryPicker, useDraft, useESigns, useSavedDrafts, useKeystone, useModuleApp, type ModuleApp, type ModuleDef, FormCard, LineEditor, PaperActions, Workspace } from '@keystone/kit';
 import { STATEMENT_ESIGNS, StatementPaper } from './StatementPaper';
 
@@ -93,7 +93,7 @@ function Billing() {
         eyebrow="Receivables"
         title="Billing Statements"
         line={open.length
-          ? `${peso(outstandingTotal(state))} outstanding on ${count(open.length, 'statement')}, ${overdue(state).length} overdue.`
+          ? `${peso(outstandingTotal(state))} outstanding on ${count(open.length, 'statement')}, ${late(state, ctx).length} overdue.`
           : `${state.bs.length ? 'Every statement is paid.' : 'No statement issued yet.'} VAT and withholding follow each client’s setup in the directory.`}
         actions={<Button kind={view === 'register' && state.bs.length ? 'primary' : 'secondary'} onClick={() => { setDraft(newStatement(state, ctx, accounts)); setError(null); setLast(null); setView('entry'); }}>New statement</Button>}
       />

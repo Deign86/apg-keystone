@@ -16,7 +16,7 @@ it (the `PAYROLL` and `PAYSLIP` tabs), from the days Timekeeping counted.
 - `src/index.tsx`: the screen. **Pay setup** lists every employee in the Directory; opening one sets their pay.
   **Cut-off** shows the pay for a semi-monthly cut-off and closes or reopens it; in a narrow window it keeps gross,
   deductions and net pay and leaves what adds up to gross to the payroll sheet. Under it, once someone has pay set up,
-  the **payroll sheet** and each employee's **payslip**, with Print and Export PDF; before that, a line saying they
+  the **payroll sheet** and each employee's **payslip**, one picked at a time from a list, with Print and Export PDF; before that, a line saying they
   will show there. Above the paper, who prepares, checks and approves it (Company Details' signatories to start), and
   an e-signature tick for each, the employee's own on a payslip, all unticked to start (docs/adr/0063).
 - `src/PayrollPapers.tsx`: the payroll sheet (the spreadsheet's columns, totals, signatures) and the payslip

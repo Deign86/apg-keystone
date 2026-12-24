@@ -51,7 +51,7 @@ function YourBank({ setBank, who }: { setBank: NonNullable<Accounts['setBank']>;
           </FieldRow>
           <FieldRow>
             <Field name="accountName" label="Account name" hint="As the bank holds it."><TextInput capitalize value={bank.name} onChange={(v) => typed({ name: v })} /></Field>
-            <Field name="number" label="Account number"><TextInput figures placeholder="0012 3456 7890" value={bank.number} onChange={(v) => typed({ number: v })} /></Field>
+            <Field name="number" label="Account number"><TextInput placeholder="0012 3456 7890" value={bank.number} onChange={(v) => typed({ number: v })} /></Field>
           </FieldRow>
         </FieldMarks>
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">

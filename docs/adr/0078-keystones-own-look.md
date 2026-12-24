@@ -1,6 +1,6 @@
 # 0078. Keystone's own look
 
-Status: Proposed, on Home, Overview and Check Vouchers · Date: 2026-12-24
+Status: Proposed, on every screen · Date: 2026-12-24
 
 ## Context
 
@@ -32,7 +32,9 @@ Status: Proposed, on Home, Overview and Check Vouchers · Date: 2026-12-24
 
 ## Consequences
 
-- This replaces the parts of docs/DESIGN.md taken from the attendance tracker and the website admin. DESIGN.md is
-  rewritten once the look is accepted and every screen has it.
-- The other screens take the shared base at once, and keep their layouts until each is redone.
+- This replaces the parts of the design guide taken from the attendance tracker and the website admin; docs/DESIGN.md is
+  rewritten for it. Home, Overview and Check Vouchers came first, then every other screen.
+- **Statuses start on the left** after the amount in every register, so their dots line up from screen to screen.
+- **On a phone a register's boxes to tick stay hidden** until Select is pressed, so a row there is only what it says.
+- Payroll picks the paper it shows (the sheet, or someone's payslip) from a list: a button each did not scale past a few.
 - A new digit weight means running the font script again.

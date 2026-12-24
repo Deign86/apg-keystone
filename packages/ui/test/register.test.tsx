@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pageOf, Register, type Column } from '../src/register';
 
 interface Row { no: string; payee: string }
@@ -98,6 +98,46 @@ describe('Register', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select 888-011' }));
     expect(screen.getByRole('toolbar').textContent).toContain('11 selected');
     expect(bulk).toHaveBeenLastCalledWith(expect.arrayContaining([expect.objectContaining({ no: '888-001' }), expect.objectContaining({ no: '888-011' })]), expect.any(Function));
+  });
+});
+
+describe('Register on a phone', () => {
+  const width = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!;
+
+  beforeEach(() => Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 200 }));
+  afterEach(() => Object.defineProperty(Element.prototype, 'clientWidth', width));
+
+  const phone = (n: number, onOpen = vi.fn()) => <Register label="Vouchers" columns={columns} rows={rows(n)} rowKey={(r) => r.no} onOpen={onOpen} bulk={() => []} empty="Nothing here" />;
+
+  it('shows the boxes only while selecting, when a press on a row ticks it instead of opening it', () => {
+    const open = vi.fn();
+
+    render(phone(2, open));
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Select in Vouchers' }));
+    const [, first] = screen.getAllByRole('row');
+
+    fireEvent.click(first);
+    expect(screen.getByRole('checkbox', { name: 'Select 888-001' }).getAttribute('aria-checked')).toBe('true');
+    // Unticking the last one keeps on selecting: only Done ends it.
+    fireEvent.click(first);
+    fireEvent.click(first);
+    expect(open).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Done selecting in Vouchers' }));
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+    expect(screen.queryByRole('toolbar')).toBeNull();
+    fireEvent.click(screen.getAllByRole('row')[1]);
+    expect(open).toHaveBeenCalledOnce();
+  });
+
+  it('stops selecting once the last row is gone, so the next one opens as usual', () => {
+    const { rerender } = render(phone(1));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Select in Vouchers' }));
+    rerender(phone(0));
+    expect(screen.queryByText('Tick to act on several')).toBeNull();
+    rerender(phone(1));
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
   });
 });
 

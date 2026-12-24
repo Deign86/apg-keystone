@@ -155,6 +155,13 @@ html[data-rail="narrow"] {
   position: absolute;
   inset: -15px;
 }
+/* A register's menu column: its 32px button and 8px beside it, or 44px and 8px. */
+:root {
+  --menu-column: 40px;
+}
+[data-touch] {
+  --menu-column: 52px;
+}
 /* A register's box column and heading row make room for that area. */
 [data-touch] [data-tick-col] {
   width: 48px !important; /* over the column's own width, set where the register lays out its columns */

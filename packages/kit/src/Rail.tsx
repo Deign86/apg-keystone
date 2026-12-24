@@ -340,18 +340,18 @@ export function RailFoot({ layout, narrow = false, keys, onExpand, onShortcuts, 
   // A screen of one's own that is open shows in the menu; opening any other screen closes it.
   useEffect(() => setOpen(onOwn), [onOwn, route]);
 
-  // As any menu, Escape or a press beside it closes it.
+  // As any menu, Escape or a press beside it closes it: once the press has landed, since closing it moves the list over it.
   useEffect(() => {
     if (!open) return;
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    const press = (e: PointerEvent) => { if (e.target instanceof Node && !foot.current?.contains(e.target)) setOpen(false); };
+    const press = (e: MouseEvent) => { if (e.target instanceof Node && !foot.current?.contains(e.target)) setOpen(false); };
 
     document.addEventListener('keydown', key);
-    document.addEventListener('pointerdown', press);
+    document.addEventListener('click', press);
 
     return () => {
       document.removeEventListener('keydown', key);
-      document.removeEventListener('pointerdown', press);
+      document.removeEventListener('click', press);
     };
   }, [open]);
 

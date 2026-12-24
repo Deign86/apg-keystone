@@ -73,7 +73,7 @@ export function LineEditor({ title, lines, onChange, pricing = 'amount', name = 
             'grid items-center gap-1.5',
             unit
               ? 'grid-cols-[minmax(0,1fr)_64px_112px_auto] @max-md:grid-cols-[64px_minmax(0,1fr)_auto] @max-md:[&>:first-child]:col-span-full'
-              : 'grid-cols-[minmax(0,1fr)_112px_auto] @max-sm:grid-cols-[minmax(0,1fr)_auto] @max-sm:[&>:first-child]:col-span-full',
+              : 'grid-cols-[minmax(0,1fr)_144px_auto] @max-sm:grid-cols-[minmax(0,1fr)_auto] @max-sm:[&>:first-child]:col-span-full',
           )}
         >
           <CellInput name={`${name}.${i}.desc`} label={`Line ${i + 1} description`} placeholder="Description" value={l.desc} suggestions={offered} onChange={(v) => described(l, v)} />
@@ -151,7 +151,7 @@ export function Workspace({ form, preview, previewTitle, previewNote = 'Updates 
         // A box that scrolls on its own takes focus, so the arrow keys scroll it.
         tabIndex={pinned ? 0 : undefined}
         // The scrollbar's room is kept even when the paper fits, so its coming and going never rescales the paper.
-        className={cn('rounded-control', pinned && 'min-[1100px]:sticky min-[1100px]:top-4 min-[1100px]:max-h-[calc(100dvh-2rem)] min-[1100px]:overflow-y-auto min-[1100px]:[scrollbar-gutter:stable]')}
+        className={cn(pinned && 'min-[1100px]:sticky min-[1100px]:top-4 min-[1100px]:max-h-[calc(100dvh-2rem)] min-[1100px]:overflow-y-auto min-[1100px]:[scrollbar-gutter:stable]')}
       >
         <div className="mb-2 flex items-center justify-between gap-3">
           <SectionLabel>{previewTitle}</SectionLabel>
@@ -563,7 +563,7 @@ export function BankAccountPicker({ label, value, onChange, hint, noneHint, afte
           <FieldMarks refusal={error} describedBy={said}>
             <FieldRow>
               <Field label="Bank name" name="bank"><TextInput autoFocus placeholder="BDO" {...field('bank')} /></Field>
-              <Field label="Account number" name="number"><TextInput figures placeholder="0012 3456 7890" {...field('number')} /></Field>
+              <Field label="Account number" name="number"><TextInput placeholder="0012 3456 7890" {...field('number')} /></Field>
             </FieldRow>
             <FieldRow>
               <Field label="Account name" hint="As the bank holds it." name="name"><TextInput capitalize {...field('name')} /></Field>

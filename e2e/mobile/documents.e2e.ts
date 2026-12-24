@@ -48,14 +48,14 @@ test('writes a voucher by touch, saves a draft, keeps what is typed by itself, a
   await opened.getByRole('button', 'Save and route for approval').tap();
   await expect(screen.getByRole('dialog', '888001 saved and routed for approval.')).toBeVisible();
 
-  // The register scrolls sideways in its own box on a phone, every value whole; the row's menu takes a tap.
+  // Each row is stacked on a phone and an upright tablet, every value whole; the row's menu takes a tap.
   await screen.getByRole('tab', /^Voucher register/).tap();
   const register = screen.getByRole('table', 'Voucher register');
 
-  await expect(register.getByRole('row', /^888001 Nov 2, 2026 MANILA ELECTRIC COMPANY \(MERALCO\).*₱1,500\.50 For Approval/)).toBeVisible();
+  await expect(register.getByRole('row', /^888001 ₱1,500\.50 MANILA ELECTRIC COMPANY \(MERALCO\) For Approval Date Nov 2, 2026/)).toBeVisible();
   await register.getByRole('button', 'Actions for 888001').tap();
   await screen.getByRole('menuitem', 'Mark approved').tap();
-  await expect(register.getByRole('row', /^888001 /).getByRole('cell', 'Approved')).toBeVisible();
+  await expect(register.getByRole('row', /^888001 .* Approved Date/)).toBeVisible();
 });
 
 test('shows the paper under the form scaled to fit, and marks on it where the field being typed in prints', async ({ app, screen, browser }) => {

@@ -366,7 +366,7 @@ const TOAST_GAP = 20;
 export function toastLift(stack: ScreenBox, height: number, bars: ScreenBox[]): number {
   const rest = { ...stack, top: height - TOAST_GAP - (stack.bottom - stack.top), bottom: height };
 
-  return Math.max(0, ...bars.filter((bar) => bar.bottom > bar.top && overlap(bar, rest)).map((bar) => height - bar.top));
+  return Math.max(0, ...bars.map((bar) => (bar.bottom > bar.top && overlap(bar, rest) ? height - bar.top : 0)));
 }
 
 /** Dialogs, menus and lists open in front of the toasts (the z-index scale in styles.css): the toasts never cover them. */

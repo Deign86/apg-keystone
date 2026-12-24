@@ -49,6 +49,8 @@ const IDENTITY_ROOM = 160;
 
 /** The ⋯ menu's column. */
 const MENU_WIDTH = 40;
+/** The menu's column as drawn, wider where its button takes a finger (styles.css): what sticks beside it starts there. */
+const MENU_COLUMN = 'var(--menu-column)';
 
 /** Narrower than this (a phone), a table with no room for its columns stacks each row instead of scrolling sideways. */
 const STACK_UNDER = 560;
@@ -242,6 +244,9 @@ export function Register<T>({
   // On a phone the boxes stay out of the way until someone chooses to select; then a press on a row ticks it. Rows ticked
   // before the register was stacked (a tablet turned on its side) keep theirs.
   const [chose, setChose] = useState(false);
+
+  // With no rows left there is nothing to choose, and no Done to end it with.
+  if (chose && rows.length === 0) setChose(false);
   const choosing = chose || selected.length > 0;
   const ticking = !!bulk && (!stacked || choosing);
   const clear = () => { setTicked(new Set()); setChose(false); };
@@ -340,7 +345,7 @@ export function Register<T>({
   const tickCell = (keys: string[], on: boolean, mixed: boolean, name: string) => (
     <td
       className={cn('cursor-pointer pl-3', held && cn(HELD, 'border-l border-line'))}
-      style={held ? { right: actions ? MENU_WIDTH : 0 } : undefined}
+      style={held ? { right: actions ? MENU_COLUMN : 0 } : undefined}
       onClick={(e) => { e.stopPropagation();
 
  if (e.target === e.currentTarget) tick(keys, !on); }}
@@ -353,7 +358,7 @@ export function Register<T>({
   const row = (r: T, inFold: boolean) => {
     const key = rowKey(r);
     const open = key === current;
-    const openRow = stacked && ticking ? () => tick([key], !ticked.has(key)) : onOpen && opens(r) ? onOpen : undefined;
+    const openRow = stacked && ticking ? () => { setChose(true); tick([key], !ticked.has(key)); } : onOpen && opens(r) ? onOpen : undefined;
     const mark = open && <span aria-hidden="true" className="absolute top-1.5 bottom-1.5 left-0 w-0.5 rounded-full bg-gold" />;
 
     return (
@@ -411,7 +416,7 @@ export function Register<T>({
     <div className="min-w-0">
     {stacked && bulk && rows.length > 0 && (
       <div className="flex justify-end">
-        <Button size="sm" kind="quiet" aria-pressed={choosing} onClick={() => (choosing ? clear() : setChose(true))}>{choosing ? 'Done' : 'Select'}</Button>
+        <Button size="sm" kind="quiet" aria-label={`${choosing ? 'Done selecting' : 'Select'} in ${label}`} onClick={() => (choosing ? clear() : setChose(true))}>{choosing ? 'Done' : 'Select'}</Button>
       </div>
     )}
     {/* Relative, so the screen-reader-only caption and header scroll with the table instead of widening a phone's page. */}
@@ -422,7 +427,7 @@ export function Register<T>({
         <colgroup>
           {stacked ? <col /> : shown.map((c) => <col key={c.key} style={c.width ? { width: c.width } : undefined} />)}
           {ticking && <col data-tick-col="" style={{ width: TICK_WIDTH }} />}
-          {actions && <col style={{ width: 40 }} />}
+          {actions && <col style={{ width: MENU_COLUMN }} />}
         </colgroup>
         <thead className={cn(stacked && !ticking && 'sr-only')}>
           <tr>
@@ -436,14 +441,14 @@ export function Register<T>({
               </th>
             ))}
             {ticking && (
-              <th scope="col" className={cn('pl-3', held && 'sticky border-l border-line bg-surface')} style={held ? { right: actions ? MENU_WIDTH : 0 } : undefined}>
+              <th scope="col" className={cn('pl-3', held && 'sticky border-l border-line bg-surface')} style={held ? { right: actions ? MENU_COLUMN : 0 } : undefined}>
                 {rows.length > 0 && <Tick checked={all} mixed={!all && some} label={paged ? `Select every row on this page of ${label}` : `Select every row in ${label}`} onChange={(on) => tick(visible.map(rowKey), on)} />}
               </th>
             )}
             {actions && <th scope="col" className={cn(held && 'sticky right-0 bg-surface', held && !bulk && 'border-l border-line')}><span className="sr-only">Actions</span></th>}
           </tr>
         </thead>
-        <tbody>
+        <tbody className={cn(stacked && !bulk && '[&>tr:first-child]:border-t-0')}>
           {shownEntries.map((e) => {
             if (!e.folded || !group) return row(e.rows[0], false);
             const isOpen = opened.has(e.key);

@@ -163,8 +163,8 @@ function Statements() {
                     <FormSection>1. Breakdown</FormSection>
                     <Fills part="breakdown">
                       <FieldRow>
-                        <Field name="sqm" label="Floor area (sqm)"><TextInput figures align="right" value={draft.sqm} onChange={(sqm) => set({ sqm })} /></Field>
-                        <Field name="rate" label="Rate per sqm"><TextInput figures align="right" placeholder="₱ a month" value={draft.rate} onChange={(rate) => set({ rate })} /></Field>
+                        <Field name="sqm" label="Floor area (sqm)"><TextInput align="right" value={draft.sqm} onChange={(sqm) => set({ sqm })} /></Field>
+                        <Field name="rate" label="Rate per sqm"><TextInput align="right" placeholder="₱ a month" value={draft.rate} onChange={(rate) => set({ rate })} /></Field>
                       </FieldRow>
                       <div className="flex flex-wrap gap-x-5 gap-y-2">
                         <Checkbox checked={draft.vat} onChange={(vat) => set({ vat })}>Add {VAT_RATE}% VAT</Checkbox>
@@ -181,17 +181,17 @@ function Statements() {
                     <FormSection>2. Deposit and advance</FormSection>
                     <Fills part="deposit">
                       <FieldRow>
-                        <Field label="Reservation paid" hint="Taken off what is due on signing."><TextInput figures align="right" placeholder="None" value={draft.reservation} onChange={(reservation) => set({ reservation })} /></Field>
+                        <Field label="Reservation paid" hint="Taken off what is due on signing."><TextInput align="right" placeholder="None" value={draft.reservation} onChange={(reservation) => set({ reservation })} /></Field>
                         <Field label="Reservation coverage"><TextInput placeholder="1 month deductible to advance rental" value={draft.reservationCoverage} onChange={(reservationCoverage) => set({ reservationCoverage })} /></Field>
                         <Field label="Reservation check no."><TextInput placeholder="Cash deposit" value={draft.reservationCheck} onChange={(reservationCheck) => set({ reservationCheck })} /></Field>
                       </FieldRow>
                       <FieldRow>
-                      <Field name="depositMonths" label="Security deposit (months)" hint="Of base rent."><TextInput figures align="right" value={draft.depositMonths} onChange={(depositMonths) => set({ depositMonths })} /></Field>
+                      <Field name="depositMonths" label="Security deposit (months)" hint="Of base rent."><TextInput align="right" value={draft.depositMonths} onChange={(depositMonths) => set({ depositMonths })} /></Field>
                         <Field label="Deposit coverage"><TextInput value={draft.depositCoverage} onChange={(depositCoverage) => set({ depositCoverage })} /></Field>
                         <Field label="Deposit check no."><TextInput value={draft.depositCheck} onChange={(depositCheck) => set({ depositCheck })} /></Field>
                       </FieldRow>
                       <FieldRow>
-                      <Field name="advanceMonths" label="Advance rental (months)" hint="Of the monthly rent."><TextInput figures align="right" value={draft.advanceMonths} onChange={(advanceMonths) => set({ advanceMonths })} /></Field>
+                      <Field name="advanceMonths" label="Advance rental (months)" hint="Of the monthly rent."><TextInput align="right" value={draft.advanceMonths} onChange={(advanceMonths) => set({ advanceMonths })} /></Field>
                         <Field label="Advance coverage"><TextInput placeholder="Jan – Feb 2027" value={draft.advanceCoverage} onChange={(advanceCoverage) => set({ advanceCoverage })} /></Field>
                         <Field label="Advance check no."><TextInput value={draft.advanceCheck} onChange={(advanceCheck) => set({ advanceCheck })} /></Field>
                       </FieldRow>
@@ -202,8 +202,8 @@ function Statements() {
                     <FieldRow>
                       <Fills part="commencement"><Field name="commencement" label="Contract commencement"><TextInput type="date" value={draft.commencement} onChange={(commencement) => set({ commencement })} /></Field></Fills>
                       <Fills part="lease">
-                        <Field name="termMonths" label="Term (months)"><TextInput figures align="right" value={draft.termMonths} onChange={(termMonths) => set({ termMonths })} /></Field>
-                        <Field name="escalation" label="Escalation a year (%)" hint="From the second year, on the year before’s rent."><TextInput figures align="right" value={draft.escalation} onChange={(escalation) => set({ escalation })} /></Field>
+                        <Field name="termMonths" label="Term (months)"><TextInput align="right" value={draft.termMonths} onChange={(termMonths) => set({ termMonths })} /></Field>
+                        <Field name="escalation" label="Escalation a year (%)" hint="From the second year, on the year before’s rent."><TextInput align="right" value={draft.escalation} onChange={(escalation) => set({ escalation })} /></Field>
                       </Fills>
                     </FieldRow>
                     <Fills part="leaseTerms"><Field label="Lease terms" hint="As it prints. Left empty, it prints the term and escalation."><TextInput value={draft.leaseTerms} onChange={(leaseTerms) => set({ leaseTerms })} /></Field></Fills>
@@ -212,16 +212,16 @@ function Statements() {
                     <Fills part="checks">
                       <FieldRow>
                         <Field name="pdcFirst" label="First month paid by check" hint={start ? `Empty: ${monthName(start)}, the month after the advance.` : 'Empty: the month after the advance.'}>
-                          <TextInput figures placeholder={start || 'YYYY-MM'} value={draft.pdcFirst} onChange={(pdcFirst) => set({ pdcFirst })} />
+                          <TextInput placeholder={start || 'YYYY-MM'} value={draft.pdcFirst} onChange={(pdcFirst) => set({ pdcFirst })} />
                         </Field>
                         <Field name="pdcCount" label="Number of checks" hint={`Empty: ${pdcTotal({ ...live, pdcCount: 0 })}, the months the advance does not pay.`}>
-                          <TextInput figures align="right" value={draft.pdcCount} onChange={(pdcCount) => set({ pdcCount })} />
+                          <TextInput align="right" value={draft.pdcCount} onChange={(pdcCount) => set({ pdcCount })} />
                         </Field>
-                        <Field name="pdcDay" label="Checks dated on" hint="Day of the rent month it pays."><TextInput figures align="right" value={draft.pdcDay} onChange={(pdcDay) => set({ pdcDay })} /></Field>
+                        <Field name="pdcDay" label="Checks dated on" hint="Day of the rent month it pays."><TextInput align="right" value={draft.pdcDay} onChange={(pdcDay) => set({ pdcDay })} /></Field>
                       </FieldRow>
                       <FieldRow>
                         <Field label="Bank"><TextInput suggestions={offered.banks} value={draft.bank} onChange={(bank) => set({ bank })} /></Field>
-                        <Field label="First check number" hint="The rest follow it. Click a check number in the preview to change it."><TextInput figures value={draft.firstCheck} onChange={(firstCheck) => set({ firstCheck })} /></Field>
+                        <Field label="First check number" hint="The rest follow it. Click a check number in the preview to change it."><TextInput value={draft.firstCheck} onChange={(firstCheck) => set({ firstCheck })} /></Field>
                       </FieldRow>
                     </Fills>
                     <Fills part="notes">

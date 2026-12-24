@@ -121,7 +121,7 @@ function IDMaker() {
             </>}
           >
             <FieldRow>
-              <Fills part="no"><Field label="ID No."><TextInput readOnly value={draft.editing ?? draft.no} onChange={() => {}} /></Field></Fills>
+              <Fills part="no"><Field label="ID No."><TextInput figures readOnly value={draft.editing ?? draft.no} onChange={() => {}} /></Field></Fills>
               <Field label="Employee">
                 <SelectInput value={draft.emp || MANUAL} onChange={(emp) => setDraft(withEmployee(state, draft, emp === MANUAL ? '' : emp))} options={[{ value: MANUAL, label: 'Type details by hand' }, ...employees.map((d) => ({ value: d.code, label: `${d.name} (${d.code})` }))]} />
               </Field>

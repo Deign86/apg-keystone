@@ -208,8 +208,8 @@ function HoursForm({ intern, onDone }: { intern: Intern; onDone: () => void }) {
     <form aria-label="Update hours" className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <FieldMarks refusal={error} describedBy={said}>
         <FieldRow min={120}>
-          <Field name="rendered" label="Hours rendered"><TextInput figures autoFocus value={hours} onChange={setHours} /></Field>
-          <Field name="minutes" label="Minutes"><TextInput figures value={minutes} onChange={setMinutes} /></Field>
+          <Field name="rendered" label="Hours rendered"><TextInput autoFocus value={hours} onChange={setHours} /></Field>
+          <Field name="minutes" label="Minutes"><TextInput value={minutes} onChange={setMinutes} /></Field>
           <Field name="asOf" label="Counted up to" hint="The last day these hours include."><TextInput type="date" value={asOf} onChange={setAsOf} /></Field>
         </FieldRow>
       </FieldMarks>
@@ -280,7 +280,7 @@ function ReviewRow({ intern, placeId, name, url }: { intern: Intern; placeId: st
   return (
     <li className="flex flex-col gap-2 border-t border-line py-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[13px] font-semibold">{name}{url && <a href={url} target="_blank" rel="noreferrer" className="ml-2 text-xs font-normal text-ink-2 underline underline-offset-2 hover:text-ink">Open place</a>}</span>
+        <span className="text-[13px] font-semibold">{name}{url && <a href={url} target="_blank" rel="noreferrer" className="ml-2 inline-flex items-center text-xs font-normal text-ink-2 underline underline-offset-2 hover:text-ink">Open place</a>}</span>
         <StatusPill status={REVIEW_STATUS_LABEL[status]} tone={REVIEW_TONE[status]} />
       </div>
       {r?.link && <a href={r.link} target="_blank" rel="noreferrer" className="truncate text-xs text-ink-2 underline underline-offset-2 hover:text-ink" aria-label={`Open ${intern.name}’s review of ${name}`}>{r.link}</a>}

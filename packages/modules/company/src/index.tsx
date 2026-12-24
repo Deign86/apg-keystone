@@ -37,8 +37,8 @@ function CompanyDetailsScreen() {
     ? <SignatoryPicker label={label} hint={hint} value={d[field]} onChange={(v) => set({ [field]: v })} />
     : text(field, label, hint));
 
-  const paragraph = (field: keyof CompanyDraft, label: string, hint?: string) => (
-    <Field label={label} hint={hint}><TextArea readOnly={!editable} rows={4} value={d[field]} onChange={(v) => set({ [field]: v })} /></Field>
+  const paragraph = (field: keyof CompanyDraft, label: string, hint?: string, rows = 4) => (
+    <Field label={label} hint={hint}><TextArea readOnly={!editable} rows={rows} value={d[field]} onChange={(v) => set({ [field]: v })} /></Field>
   );
 
   return (
@@ -64,13 +64,13 @@ function CompanyDetailsScreen() {
         </FieldGroup>
         <FieldGroup legend="Billing statements">
           {paragraph('paymentInstructions', 'Payment instructions', 'Where clients pay and send proof of payment.')}
+          {paragraph('billingTerms', 'Penalty', 'The late-payment penalty each new statement prints under its payment instructions.', 2)}
           <FieldRow>
-            {text('billingTerms', 'Penalty', 'The late-payment penalty each new statement prints under its payment instructions.')}
             {text('dueInDays', 'Days to pay', 'Blank: each new statement needs its due date typed.')}
           </FieldRow>
         </FieldGroup>
         <FieldGroup legend="Employee IDs">
-          <FieldRow>
+          <FieldRow min={200}>
             {signatory('signatory', 'Signatory', 'Signs statements and IDs.')}
             {text('idValidYears', 'Years an ID is valid', 'Blank: each new ID needs its end date typed.')}
           </FieldRow>

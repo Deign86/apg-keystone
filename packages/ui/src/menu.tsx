@@ -16,7 +16,7 @@ export function MenuList({ actions }: { actions: RowAction[] }) {
               disabled={a.disabled}
               onClick={a.onSelect}
               className={cn(
-                'flex cursor-default items-center rounded-[4px] px-2.5 py-1.5 text-[13px] outline-none select-none data-[disabled]:opacity-40 data-[highlighted]:bg-ink/8',
+                'flex cursor-default items-center rounded-[4px] px-2.5 py-1.5 text-[13px] -outline-offset-2 select-none data-[disabled]:opacity-40 data-[highlighted]:bg-ink/8',
                 a.danger ? 'text-bad' : 'text-ink',
               )}
             >

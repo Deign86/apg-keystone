@@ -20,7 +20,7 @@ import {
 function Amount({ field, d, set, placeholder = '0.00' }: { field: AmountField; d: SetupDraft; set: (d: SetupDraft) => void; placeholder?: string }) {
   return (
     <Field name={field} label={AMOUNT_LABEL[field]}>
-      <TextInput figures align="right" placeholder={placeholder} value={d[field]} onChange={(v) => set({ ...d, [field]: v })} />
+      <TextInput align="right" placeholder={placeholder} value={d[field]} onChange={(v) => set({ ...d, [field]: v })} />
     </Field>
   );
 }
@@ -67,7 +67,7 @@ function SetupForm({ draft, period, onDone }: { draft: SetupDraft; period: Perio
         <FieldGroup legend="Paid by">
           <FieldRow>
             <Field label="Bank"><TextInput placeholder="Cash" value={d.bank} onChange={(bank) => setD({ ...d, bank })} /></Field>
-            <Field label="Account no."><TextInput figures value={d.account} onChange={(account) => setD({ ...d, account })} /></Field>
+            <Field label="Account no."><TextInput value={d.account} onChange={(account) => setD({ ...d, account })} /></Field>
           </FieldRow>
         </FieldGroup>
       </FieldMarks>
@@ -109,7 +109,7 @@ function Payroll() {
     { key: 'no', header: 'Employee no.', width: 124, cell: (e) => <span className="font-semibold text-gold-bright tabular-nums">{setupFor(state, e.code)?.empNo || DASH}</span> },
     { key: 'name', header: 'Employee', cell: (e) => <span title={e.detail}>{e.name} <span className="text-ink-3">· {e.detail}</span></span> },
     {
-      key: 'daily', header: 'Daily rate', width: 116, align: 'right', cell: (e) => {
+      key: 'daily', header: 'Daily rate', width: 116, stack: 'more', align: 'right', cell: (e) => {
         const x = setupFor(state, e.code);
 
         return x ? peso(toCentavos(x.daily)) : <span className="text-ink-3">Not set up</span>;
@@ -126,7 +126,7 @@ function Payroll() {
       },
     },
     {
-      key: 'ded', header: 'Deductions', width: 116, align: 'right', cell: (e) => {
+      key: 'ded', header: 'Deductions', width: 116, stack: 'more', align: 'right', cell: (e) => {
         const x = setupFor(state, e.code);
 
         if (!x) return DASH;
@@ -165,7 +165,7 @@ function Payroll() {
   // there is nobody on it.
   const setups = (
       <Panel className={cn(cut.lines.length ? 'mt-4' : 'mb-4')}>
-        <div className="mb-2 flex items-baseline justify-between gap-3">
+        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <SectionLabel>Pay setup</SectionLabel>
           <span className="text-[13px] text-ink-2">Set by HR for each employee. Open one to change it.</span>
         </div>

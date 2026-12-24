@@ -36,7 +36,7 @@ function RecordForm({ draft, onDone }: { draft: DirectoryDraft; onDone: (saved?:
               options={RECORD_TYPES.map((t) => ({ value: t, label: t }))}
             />
           </Field>
-          <Field label="TIN"><TextInput figures placeholder="000-000-000-000" value={d.tin} onChange={(tin) => setD({ ...d, tin })} /></Field>
+          <Field label="TIN"><TextInput placeholder="000-000-000-000" value={d.tin} onChange={(tin) => setD({ ...d, tin })} /></Field>
         </FieldRow>
         <Field name="name" label="Name"><TextInput capitalize autoFocus value={d.name} onChange={(name) => setD({ ...d, name })} /></Field>
         <FieldRow>
@@ -134,8 +134,8 @@ function Directory() {
       <ScreenHeader
         eyebrow="Master data"
         title="Directory"
-        line={`${count(recordsOf(state, 'Vendor').length, 'vendor')}, ${count(recordsOf(state, 'Client').length, 'client')} and ${count(recordsOf(state, 'Employee').length, 'employee')}. A vendor added here can be paid by voucher, a client billed, an employee given an ID.`}
-        actions={<Button kind="primary" onClick={() => setEditing(newDirectoryDraft(filter === 'All' ? 'Vendor' : filter))}>Add record</Button>}
+        line={`${count(recordsOf(state, 'Vendor').length, 'vendor')}, ${count(recordsOf(state, 'Client').length, 'client')} and ${count(recordsOf(state, 'Employee').length, 'employee')}.`}
+        actions={<Button kind={rows.length || query ? 'primary' : 'secondary'} onClick={() => setEditing(newDirectoryDraft(filter === 'All' ? 'Vendor' : filter))}>Add record</Button>}
       />
       <FilterBar
         chips={(

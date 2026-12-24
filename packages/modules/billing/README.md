@@ -8,7 +8,7 @@
 - `src/index.tsx`: two tabs, **Statements issued** (shown first, with the count) and **Statement entry** (the form
   beside the statement it prints; the tab names the statement open in it, or New). Opening a statement, New statement,
   and Overview's and Home's actions show the entry tab; which tab is shown is kept with the drafts (`billing.view`). The
-  register (Mark paid, sent or overdue; void asks first), the form, editing in place while Sent, Print, and Export PDF.
+  register opens on three totals (overdue, due within 7 days, billed this month: `statementStages`). Its rows (Mark paid, sent or overdue; void asks first), the form, editing in place while Sent, Print, and Export PDF.
   **Bill to** is typed as it prints; typing a directory client's name brings its VAT, EWT and Attention, and its TIN
   when the record has one, and any other name leaves them to be set by hand. Its **Address** is typed too (never from the
   directory), kept only when typed and printed as **Address** under Bill to (a dash when none is typed); its **TIN** is

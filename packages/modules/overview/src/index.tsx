@@ -32,12 +32,12 @@ function Waiting({ all, onAll }: { all: boolean; onAll: (all: boolean) => void }
                 disabled={!w.owner.openWaiting}
                 onClick={() => w.owner.openWaiting?.(w.no, app)}
                 // One line, the amounts last and in one column; narrower, two, the amount beside its number.
-                className="grid min-h-[56px] w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 rounded-control px-2.5 py-2 text-left enabled:hover:bg-ink/6 @2xl:grid-cols-[116px_minmax(0,1fr)_108px_128px]"
+                className="grid min-h-[56px] w-full grid-cols-[minmax(0,1fr)_120px] items-center gap-x-4 gap-y-0.5 rounded-control px-2.5 py-2 text-left enabled:hover:bg-ink/6 @2xl:grid-cols-[116px_minmax(0,1fr)_108px_128px]"
               >
                 <span className="font-semibold whitespace-nowrap text-gold-bright tabular-nums">{w.no}</span>
                 <span className="min-w-0 text-sm leading-5 @max-2xl:order-2 @max-2xl:text-[13px] @max-2xl:text-ink-2">{w.who}</span>
                 <span className="text-right text-base font-semibold tabular-nums order-1">{w.amount === null ? '' : peso(w.amount)}</span>
-                <span className="@max-2xl:order-3 @max-2xl:text-right"><StatusPill status={w.status} tone={w.tone} /></span>
+                <span className="@max-2xl:order-3"><StatusPill status={w.status} tone={w.tone} /></span>
               </button>
             </li>
           ))}
@@ -119,9 +119,9 @@ function Overview() {
       </div>
       {others.length > 0 && (
         // One quiet row under a thin line: a figure each, no surface of its own, each opening the screen it comes from.
-        <dl aria-label="Other figures" className="m-0 mt-6 grid grid-cols-2 border-t border-line-bright/60 pt-3 gap-x-4 gap-y-2 min-[1000px]:grid-cols-[repeat(auto-fit,minmax(160px,1fr))]">
+        <dl aria-label="Other figures" className="m-0 mt-6 grid grid-cols-2 gap-x-4 gap-y-1 border-t border-line-bright/60 pt-2 min-[1000px]:grid-cols-[repeat(auto-fit,minmax(160px,1fr))]">
           {others.map(({ figure: f, owner }) => (
-            <div key={f.label} className="relative isolate flex min-w-0 flex-col py-2.5 before:absolute before:inset-y-0 before:-inset-x-2 before:-z-10 before:rounded-control hover:before:bg-ink/6">
+            <div key={f.label} className="relative isolate flex min-w-0 flex-col pt-3.5 pb-2 before:absolute before:inset-y-0 before:-inset-x-2 before:-z-10 before:rounded-control hover:before:bg-ink/6">
               <dt className="text-[13px] text-ink-2">
                 {/* The name is the button, and takes a press anywhere on the figure. */}
                 <button type="button" data-touch-inline="" title={`Open ${owner.title}`} onClick={() => go(owner.id)} className="text-left after:absolute after:inset-y-0 after:-inset-x-2 after:rounded-control">{f.label}</button>

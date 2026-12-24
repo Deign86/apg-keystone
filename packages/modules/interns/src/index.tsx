@@ -11,7 +11,7 @@ import { InternRecord } from './record';
 import {
   addPlace, addToRoster, batchesOf, internRoster, batchLabel, CLEARANCES, dateText, datesToCheck, GENDERS, hoursText, ID, internDraftOf, internsFigure, internsFinding, internsLine,
   internsOf, isActive, NOT_NEEDED, newIntern, owed, owing, placesOf, progressFor, receiveRequirement, removeFromRoster, removeIntern, removePlace, REQUIREMENTS,
-  requirementText, reviewsFor, rosterOf, rosterSuggestions, saveIntern, STATUS_TONE, STATUSES, TAG, unreadDate, type Clearance, type Gender, type Intern, type InternDraft,
+  NOT_YET, requirementText, reviewsFor, rosterOf, rosterSuggestions, saveIntern, STATUS_TONE, STATUSES, TAG, unreadDate, type Clearance, type Gender, type Intern, type InternDraft,
   type RequirementKey, type Weekday,
 } from './rules';
 
@@ -118,7 +118,7 @@ function InternForm({ draft, onDone }: { draft: InternDraft; onDone: () => void 
         <Field name="name" label="Name"><TextInput capitalize autoFocus value={d.name} onChange={(name) => set({ name })} /></Field>
         <Field label="School"><TextInput suggestions={schools} value={d.school} onChange={(school) => set({ school })} /></Field>
         <FieldRow>
-          <Field name="batch" label="Batch"><TextInput figures value={d.batch} onChange={(batch) => set({ batch })} /></Field>
+          <Field name="batch" label="Batch"><TextInput value={d.batch} onChange={(batch) => set({ batch })} /></Field>
           <Field name="idNo" label="ID number" hint={d.editing ? undefined : 'The next number; change it if you need to.'}><TextInput figures value={d.idNo} onChange={(idNo) => set({ idNo })} /></Field>
         </FieldRow>
         <FieldRow>
@@ -127,7 +127,7 @@ function InternForm({ draft, onDone }: { draft: InternDraft; onDone: () => void 
         </FieldRow>
         <FieldRow>
           <Field label="Schedule" hint="Their days, like Mon-Fri."><TextInput suggestions={schedules} value={d.schedule} onChange={(schedule) => set({ schedule })} /></Field>
-          <Field name="hours" label="OJT hours" hint="What their school requires."><TextInput figures value={d.hours} onChange={(hours) => set({ hours })} /></Field>
+          <Field name="hours" label="OJT hours" hint="What their school requires."><TextInput value={d.hours} onChange={(hours) => set({ hours })} /></Field>
         </FieldRow>
 
         <FieldRow>
@@ -138,12 +138,12 @@ function InternForm({ draft, onDone }: { draft: InternDraft; onDone: () => void 
         <FormSection>Contact</FormSection>
         <FieldRow>
           <Field name="email" label="Email"><TextInput type="email" value={d.email} onChange={(email) => set({ email })} /></Field>
-          <Field name="phone" label="Mobile number"><TextInput figures value={d.phone} onChange={(phone) => set({ phone })} /></Field>
+          <Field name="phone" label="Mobile number"><TextInput value={d.phone} onChange={(phone) => set({ phone })} /></Field>
         </FieldRow>
         <Field label="Home address"><TextInput value={d.address} onChange={(address) => set({ address })} /></Field>
         <FieldRow>
           <Field label="Emergency contact"><TextInput capitalize value={d.emergencyName} onChange={(emergencyName) => set({ emergencyName })} /></Field>
-          <Field name="emergencyPhone" label="Emergency contact number"><TextInput figures value={d.emergencyPhone} onChange={(emergencyPhone) => set({ emergencyPhone })} /></Field>
+          <Field name="emergencyPhone" label="Emergency contact number"><TextInput value={d.emergencyPhone} onChange={(emergencyPhone) => set({ emergencyPhone })} /></Field>
         </FieldRow>
         <div className="max-w-56">
           <Field label="Gender">
@@ -270,7 +270,7 @@ function InternRegister({ onOpen, onEdit, onAdd, lastOpened }: { onOpen: (i: Int
           <Field label="Search" className="sr-only-label"><TextInput placeholder="Name, school or ID number" value={query} onChange={setQuery} /></Field>
         </div>
       </FilterBar>
-      <Panel>
+      <Panel className="px-2.5 sm:px-3">
         <Register
           // A change of filter starts again from the first page.
           key={`${show}|${batch}|${q}`}
@@ -299,12 +299,16 @@ function Requirements({ onOpen, onEdit }: { onOpen: (i: Intern) => void; onEdit:
     { key: 'name', header: 'Name', cell: (i) => <>{i.name}<span className="block truncate text-xs text-ink-2">{batchLabel(i.batch)}{i.status === 'Incomplete requirements' ? ' · done, requirements incomplete' : ''}</span></> },
     ...REQUIREMENTS.map((r): Column<Intern> => ({
       key: r.key, header: r.label, width: 112, wrapHeader: true, stack: 'more',
-      cell: (i) => <span className={cn('tabular-nums', i[r.key].trim() ? 'text-ink-2' : 'font-semibold text-warn')}>{requirementText(i[r.key], i.status)}</span>,
+      cell: (i) => {
+        const text = requirementText(i[r.key], i.status);
+
+        return text === NOT_YET ? <StatusPill status={text} tone="warn" /> : <span className="text-ink-2 tabular-nums">{text}</span>;
+      },
     })),
   ];
 
   return (
-    <Panel>
+    <Panel className="px-2.5 sm:px-3">
       <Register
         label="Requirements owed"
         columns={columns}
@@ -394,7 +398,7 @@ function Reviews({ onOpen }: { onOpen: (i: Intern) => void }) {
         <ul aria-label="Places to review" className="m-0 flex list-none flex-col p-0">
           {places.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-2 border-t border-line py-1.5 text-[13px]">
-              <span className="min-w-0 truncate">{p.name}{p.url && <a href={p.url} target="_blank" rel="noreferrer" className="ml-2 text-xs text-ink-2 underline underline-offset-2 hover:text-ink">Open</a>}</span>
+              <span className="flex min-w-0 items-center"><span className="min-w-0 truncate">{p.name}</span>{p.url && <a href={p.url} target="_blank" rel="noreferrer" className="ml-2 inline-flex shrink-0 items-center text-xs text-ink-2 underline underline-offset-2 hover:text-ink">Open</a>}</span>
               <Button size="sm" kind="quiet" aria-label={`Stop asking for ${p.name}`} onClick={() => run((s, c) => removePlace(s, p.id, c))}>Remove</Button>
             </li>
           ))}
@@ -461,7 +465,7 @@ function Interns() {
         eyebrow="People"
         title="Interns"
         line={internsLine(state)}
-        actions={<Button kind={openNo ? 'secondary' : 'primary'} onClick={add}>Add intern</Button>}
+        actions={<Button kind={openNo || !internsOf(state).length ? 'secondary' : 'primary'} onClick={add}>Add intern</Button>}
       />
       {openNo ? <InternRecord no={openNo} onBack={() => setOpenNo(null)} onEdit={edit} /> : (
         <Tabs<View>

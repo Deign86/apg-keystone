@@ -54,11 +54,11 @@ function DayForm({ draft, name, onDone }: { draft: DayDraft; name: string; onDon
       <p className="m-0 text-[13px] text-ink-2">{name} · {shortDate(d.date)}</p>
       <FieldMarks refusal={error} describedBy={said}>
         <FieldRow min={120}>
-          <Field name="in" label="Time in" hint="24-hour, like 08:00"><TextInput autoFocus figures placeholder="08:00" value={d.in} onChange={(v) => setD({ ...d, in: v })} /></Field>
-          <Field name="out" label="Time out" hint="24-hour, like 17:00"><TextInput figures placeholder="17:00" value={d.out} onChange={(v) => setD({ ...d, out: v })} /></Field>
+          <Field name="in" label="Time in" hint="24-hour, like 08:00"><TextInput autoFocus placeholder="08:00" value={d.in} onChange={(v) => setD({ ...d, in: v })} /></Field>
+          <Field name="out" label="Time out" hint="24-hour, like 17:00"><TextInput placeholder="17:00" value={d.out} onChange={(v) => setD({ ...d, out: v })} /></Field>
         </FieldRow>
         <Field name="ot" label="Approved overtime (hours)" hint="Only what was approved; staying late alone is not overtime.">
-          <TextInput figures placeholder="0" value={d.ot} onChange={(v) => setD({ ...d, ot: v })} />
+          <TextInput placeholder="0" value={d.ot} onChange={(v) => setD({ ...d, ot: v })} />
         </Field>
         <Field label="Note"><TextInput placeholder="Why it was corrected" value={d.note} onChange={(v) => setD({ ...d, note: v })} /></Field>
       </FieldMarks>
@@ -90,7 +90,7 @@ function HolidayForm() {
         <FieldRow min={140}>
           <Field name="date" label="Date"><TextInput type="date" value={h.date} onChange={(date) => setH({ ...h, date })} /></Field>
           <Field name="name" label="Holiday"><TextInput placeholder="Bonifacio Day" value={h.name} onChange={(name) => setH({ ...h, name })} /></Field>
-          <Field label="Kind">
+          <Field label="Kind" className="max-sm:col-span-full">
             <SelectInput value={h.kind} onChange={(k) => setH({ ...h, kind: k === 'Special' ? 'Special' : 'Regular' })} options={HOLIDAY_KINDS.map((k) => ({ value: k, label: k === 'Regular' ? 'Regular holiday' : 'Special non-working day' }))} />
           </Field>
         </FieldRow>
@@ -125,7 +125,7 @@ function Timekeeping() {
   const counted = shown ? tally(state, shown.code, period.from, period.to, ctx) : null;
   const holidays = dataOf(state).holidays;
 
-  const toDirectory = app.has('directory') ? <Button size="sm" kind="primary" onClick={() => app.go('directory')}>Open the Directory</Button> : undefined;
+  const toDirectory = (kind: 'primary' | 'secondary') => (app.has('directory') ? <Button size="sm" kind={kind} onClick={() => app.go('directory')}>Open the Directory</Button> : undefined);
 
   const line = !employees.length
     ? 'No employees in the Directory yet, so there is no time to keep.'
@@ -157,8 +157,8 @@ function Timekeeping() {
     { key: 'in', header: 'In', width: 84, cell: (d) => <span className="tabular-nums">{clock12(d.record?.in ?? '')}</span> },
     { key: 'out', header: 'Out', width: 84, cell: (d) => <span className="tabular-nums">{clock12(d.record?.out ?? '')}</span> },
     { key: 'status', header: 'Status', width: 172, cell: (d) => <Status day={d} /> },
-    { key: 'ot', header: 'OT', width: 56, align: 'right', cell: (d) => (d.record?.ot ? `${d.record.ot} hr` : DASH) },
-    { key: 'remarks', header: 'Remarks', stack: 'title', cell: (d) => <span className="text-ink-2" title={remarks(d)}>{remarks(d) || DASH}</span> },
+    { key: 'ot', header: 'OT', width: 56, stack: 'more', align: 'right', cell: (d) => (d.record?.ot ? `${d.record.ot} hr` : DASH) },
+    { key: 'remarks', header: 'Remarks', stack: 'more', cell: (d) => <span className="text-ink-2" title={remarks(d)}>{remarks(d) || DASH}</span> },
   ];
 
   const holidayColumns: Column<Holiday>[] = [
@@ -181,7 +181,7 @@ function Timekeeping() {
           columns={boardColumns}
           rows={board}
           rowKey={(r) => r.emp}
-          empty={<EmptyState text="No employees in the Directory yet." action={toDirectory} />}
+          empty={<EmptyState text="No employees in the Directory yet." action={toDirectory('primary')} />}
         />
       </Panel>
 
@@ -209,7 +209,7 @@ function Timekeeping() {
               {`${counted.worked} of ${count(counted.scheduled, 'working day')} worked so far · ${count(counted.absent, 'absence')} · ${count(counted.halfDays, 'half day')} · ${duration(counted.shortMinutes)} late or undertime · ${counted.overtimeHours} hr approved overtime. Open a past day to correct it.`}
             </p>
           </>
-        ) : <EmptyState text="No employees in the Directory yet." action={toDirectory} />}
+        ) : <EmptyState text="No employees in the Directory yet." action={toDirectory('secondary')} />}
       </Panel>
 
       <Panel>

@@ -243,7 +243,7 @@ function Vouchers() {
                       </FieldRow>
                       <Fills part="payee"><Field name="payee" label="Payee" hint="A payee paid before brings their address and TIN."><TextInput value={shown.payee} suggestions={payeeNames} onChange={(payee) => setDraft(withPayee(state, draft, payee))} /></Field></Fills>
                       <Fills part="address"><Field label="Address" optional><TextInput value={shown.address} onChange={(address) => setDraft({ ...draft, address })} /></Field></Fills>
-                      <Fills part="tin"><Field label="TIN" optional><TextInput figures placeholder="000-000-000-000" value={shown.tin} onChange={(tin) => setDraft({ ...draft, tin })} /></Field></Fills>
+                      <Fills part="tin"><Field label="TIN" optional><TextInput placeholder="000-000-000-000" value={shown.tin} onChange={(tin) => setDraft({ ...draft, tin })} /></Field></Fills>
                       <FormSection>Check</FormSection>
                       <Fills part="issuer"><Field label="Issuer" optional hint="Who issues the check, printed beside the bank."><TextInput value={shown.issuer} onChange={(issuer) => setDraft({ ...draft, issuer: caps(issuer) })} /></Field></Fills>
                       <Fills part="bank">
@@ -260,7 +260,7 @@ function Vouchers() {
                     </fieldset>
                     <fieldset disabled={!!locked} className={FIELDS}>
                       <FieldRow>
-                        <Fills part="check"><Field label="Check No." hint="Needed before the voucher is released."><TextInput figures placeholder="0004512" value={shown.check} onChange={(check) => setDraft({ ...draft, check })} /></Field></Fills>
+                        <Fills part="check"><Field label="Check No." hint="Needed before the voucher is released."><TextInput placeholder="0004512" value={shown.check} onChange={(check) => setDraft({ ...draft, check })} /></Field></Fills>
                         <Fills part="checkDate"><Field label="Date of check"><TextInput type="date" value={shown.checkDate} onChange={(checkDate) => setDraft({ ...draft, checkDate })} /></Field></Fills>
                       </FieldRow>
                     </fieldset>

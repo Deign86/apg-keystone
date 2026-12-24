@@ -10,8 +10,8 @@ Nothing. It collects:
 - the three most urgent records waiting on you, from every module (`waitingOf` in `@keystone/kit`), each opened by its
   own module, with a way to the rest: on Overview, or in place where Overview is not installed or still to come;
 - tiles from every module with `onHome` and `stat`, handing each `stat` the installed modules (docs/adr/0021), each with
-  its rail icon, in the rail's order and under the rail's sections (`railOf`, docs/adr/0075): Finance, People, and first
-  those in no section;
+  its rail icon, in the rail's order and under the rail's sections (`railOf`, docs/adr/0075): Finance and People. Those in no
+  section (Overview, the Activity Log) are small links above them, without a figure;
 - a shortcut for every connected system, in one row, with "Update to …" under it when a newer version of the app is out
   (`@keystone/kit` › `ConnectorShortcut`, docs/adr/0035). It shows nothing else of them: Keystone only opens these apps
   (docs/adr/0007).

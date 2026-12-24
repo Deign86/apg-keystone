@@ -176,7 +176,7 @@ function Receipts() {
                     )}
                     {draft.mode === 'Check' && (
                       <FieldRow>
-                        <Fills part="check"><Field name="check" label="Check No."><TextInput figures value={draft.check} onChange={(check) => set({ check })} /></Field></Fills>
+                        <Fills part="check"><Field name="check" label="Check No."><TextInput value={draft.check} onChange={(check) => set({ check })} /></Field></Fills>
                         <Fills part="checkDate"><Field name="checkDate" label="Check date"><TextInput type="date" value={draft.checkDate} onChange={(checkDate) => set({ checkDate })} /></Field></Fills>
                       </FieldRow>
                     )}

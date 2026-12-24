@@ -21,10 +21,10 @@ Keystone's design system as React components: APG's gold, black and fonts, in a 
   edited, and the first takes the focus and scrolls into view (docs/adr/0044).
 - `src/register.tsx`: `Register` (a real table with keyboard-openable rows; a column marked `detail`, a breakdown it
   can do without, is left out while the table is too narrow to show every column whole; `current` marks the row open
-  in the form beside it, `aria-current` and a gold line at its edge; `pageSize`, `PAGE_SIZE` for most, shows a long
+  in the form beside it, `aria-current` and a tint; `pageSize`, `PAGE_SIZE` for most, shows a long
   register a page at a time with Previous and Next, on the page of the current row; `group` folds two or more rows of
-  one kind, such as vouchers to one payee, into a row that opens to show them, a page then counting folds; never
-  narrower than its columns, so on a phone it scrolls sideways in its own box) and `RowMenu`. Tested in
+  one kind, such as vouchers to one payee, into a row that opens to show them, a page then counting folds; on a
+  phone each row stacks, and the boxes to tick stay hidden until Select is pressed) and `RowMenu`. Tested in
   `test/register.test.tsx`.
 - `src/menu.tsx`: `MenuButton` (a button that opens a menu of actions, as Overview's New) and the list it shares with
   `RowMenu`.

@@ -1,100 +1,75 @@
 # Keystone design
 
-> **Being replaced.** [ADR 0078](adr/0078-keystones-own-look.md) gives Keystone a look of its own, on Home, Overview and
-> Check Vouchers first. Where the two disagree, on surfaces, gold, Orbitron, statuses, table heads and page tops, the ADR
-> is right. This guide is rewritten once every screen has the new look.
-
-Keystone is an APG admin tool, so it uses the house style the other APG systems already share. Read this before
-changing how any screen looks. The values live in `shared/design/tokens.json`. `npm run sync` turns them into the
-Tailwind theme (`packages/ui/src/theme.css`), and CI fails if the two drift apart.
+Keystone has a look of its own (docs/adr/0078): a precise, official ledger. Amounts line up, document numbers are gold,
+and the paper being written is the brightest thing on screen. Read this before changing how any screen looks. The values
+live in `shared/design/tokens.json`. `npm run sync` turns them into the Tailwind theme (`packages/ui/src/theme.css`), and
+CI fails if the two drift apart.
 
 ## Where the look comes from
 
 | Source | What Keystone takes from it |
 |---|---|
-| **Attendance tracker** (`alpha-premier-attendance`, `client/src/styles.css`) | **The palette, exactly:** ground `#0b0a08`, surface `#151613`, raised `#1d1c17`, input `#0f100e`, ink `#f6f2e9`, line `#3a3426`, gold `#c6a254` / `#e1c477` / `#8d753e`, good `#98d2a8`, bad `#efaa92`.<br>**Fonts:** Orbitron for the greeting, the clock and figures; Poppins for everything else.<br>**Components:** the numbered key badges (filled gold when active), the outlined status capsules in Orbitron capitals, the count chips used as filters.<br>**Home screen:** the kiosk layout, with the clock on top and the Orbitron greeting in the middle. |
-| **Website admin** (`apg-website`, `src/routes/admin`) | The 236px labelled sidebar, the page header (small gold capitals over a big bold title), and the gold capitals over table columns. |
-| **Alpha Branding Studio** (`Alpha_Branding`) | The `com.alphapremier.*` identifier family and dark-only windows. |
-| **Taste Skill** (`.agents/skills/design-taste-frontend`, app-screen rules; style `data-terminal` dealt with `--keep palette,type`) | The rules the brand doesn't settle:<br>• Surfaces are flat, with no shadows or gradients at rest.<br>• Colour goes only on data and the one primary action.<br>• The selected rail item is marked by a single 1px gold line on the rail's edge.<br>• KPIs are type in one strip split by lines, with no icon tiles.<br>• Figures are right-aligned with tabular digits; a missing value is a grey dash (`DASH` in `@keystone/core`).<br>• Every title has one finding sentence under it, saying what needs attention, computed by `@keystone/core`. |
-| **ui-skills** (`baseline-ui`, `fixing-accessibility`, `fixing-motion-performance`) | **Primitives:** Base UI for everything with keyboard or focus behaviour (selects, menus, dialogs, checkboxes, toasts), plus Tailwind with `cn()`.<br>**Interaction:** an alert dialog before anything destructive; errors shown next to the action that failed.<br>**Text:** `text-balance` on headings, `text-pretty` on paragraphs, tabular figures for data, nothing under 11px.<br>**Motion:** transform and opacity only, at most 200ms, and none under Reduce Motion.<br>**Layering and states:** a fixed z-index scale; every empty state offers one next action. |
-
-## Brand exceptions, on purpose
-
-These go against a skill rule because every APG system does them. Each one is marked in the code with
-`taste-skill-ignore` and allowed by name in the inspector:
-
-- **Gold tracked capitals:** screen eyebrows, table headers, status capsules. The inspector runs with
-  `--allow micro-label`.
-- **The cream ink `#f6f2e9`:** the attendance tracker's text colour. The inspector runs with `--allow palette-cream`.
-- **The 58px Orbitron greeting on Home:** the kiosk's own front door. Every other screen title is 34px. Home is
-  inspected with `--allow app-title-size`.
-- **Small type on the ID card:** the card is drawn at true CR80 size (54mm wide), so its 8px text is about 2mm, normal
-  for a printed card. The ID Maker screen, when installed (it is not: docs/adr/0046), is inspected with `--allow tiny-text`; every other screen, its papers
-  included, has nothing under 11px.
-
-The ID card's foil stripe is flat gold. There are no gradients anywhere.
-
-One more comes from the papers, which are drawn to be printed:
-
-- **The check voucher's black rules:** it is printed and filled in by hand, so it is ruled in black as the company's
-  cash voucher is. The inspector reads those boxes as heavy panel borders, so Check Vouchers is inspected with
-  `--allow heavy-borders`.
-
-And one more from screens that have little to show in a new Keystone:
-
-- **A short screen's blank first screen:** Overview, Directory, Activity Log, Bank Accounts and Data start empty
-  (docs/adr/0018), and Profile and User Accounts have nothing to show where nobody signs in. The inspector's
-  `hero-void` judges a landing page's first screen; the skill's app mode already skips its sibling rules (`no-hero`,
-  `empty-screens`). Its `unused-canvas` counts only text, so a one-sentence screen trips it too. Those screens are
-  inspected with `--allow hero-void`, and Data, Profile and User Accounts with `unused-canvas` as well. A screen with
-  records fills its first screen.
+| **The Alpha Premier logo** | Black and gold, Orbitron, the phoenix, and the keystone shape. |
+| **APG Post-It** (`azure-cj/apr-post-it`) | The principle only: depth from layered surfaces instead of outlines, and text that is easy to read. None of its layouts or fonts. |
+| **Attendance tracker** (`alpha-premier-attendance`) | The ground `#0b0a08`, the ink `#f6f2e9` and the golds. Home's greeting and clock. |
+| **Taste Skill** (`.agents/skills/design-taste-frontend`, app-screen rules) | • Colour goes only on data and the one primary action.<br>• Figures are right-aligned with tabular digits; a missing value is a grey dash (`DASH` in `@keystone/core`).<br>• Every title has one finding sentence under it, saying what needs attention, written by a rule. |
+| **ui-skills** (`baseline-ui`, `fixing-accessibility`, `fixing-motion-performance`) | **Primitives:** Base UI for everything with keyboard or focus behaviour (selects, menus, dialogs, checkboxes, toasts), plus Tailwind with `cn()`.<br>**Interaction:** an alert dialog before anything destructive; errors shown next to the action that failed.<br>**Text:** `text-balance` on headings, `text-pretty` on paragraphs, nothing under 11px.<br>**Motion:** transform and opacity only, at most 200ms, and none under Reduce Motion.<br>**Layering and states:** a fixed z-index scale; every empty state offers one next action. |
 
 ## Rules
 
-- **Colour:** gold goes on the one primary button of a screen, on document numbers, on the selected rail item and
-  in status. Everything else is ink, grey or line.
-- **The rail** (docs/adr/0075): the brand, Go to a screen (⌘/Ctrl+K), then the screens in sections under gold-free
-  tracked capitals (Finance, People, Settings), each with a 16px Lucide icon at stroke 1.75 in a 22px slot and its
-  title in 13 semibold. A count of what waits on a screen is a small gold-tint capsule at the row's end. Holding ⌘/Ctrl
-  swaps the first ten icons for their key badges; nothing else shows the keys. A section folds under its heading. The
-  foot holds a notice when there is one, then the name of whoever uses Keystone with their role, which opens their
-  menu (Profile, the keys, where the records are kept, Sign out). ⌘/Ctrl+B narrows the rail to its icons (72px), each
-  still named for screen readers. On a phone the same list and foot are in a drawer from the left.
-- **Surfaces:** the ground, then a card one tone up with a 1px `line` border and radius 8. Only real overlays (menus,
-  dialogs, toasts) have a shadow.
+- **Surfaces** are layered, not outlined: the ground, the rail, then a card (`.plane`, which `Panel` uses) with a lit top
+  edge and a soft shadow, then what sits on a card (`surface-2`, `surface-3`, or a wash of ink such as `bg-ink/6`). Lines
+  only divide rows. Only a place to type or pick keeps an outline. There are no gradients anywhere.
+- **Gold** goes on three things: the one main action of a screen, what is selected, and document numbers. A link inside
+  text is underlined ink, a total is white, and a chart or bar takes the status colours or grey.
+- **Statuses** are a coloured dot and the word (`StatusPill`), never colour alone. A Status column starts on the left in
+  every register, right after the amount, so the dots line up. Its colour comes from the rule that owns the status.
+- **Type:** Poppins for everything, in sentence case. **Orbitron** (`font-display`) is for the logo, the greeting and the
+  clock only (the printed papers keep their own headings). Titles are 26 semibold, card headings 15 semibold, a form's
+  section headings 14 semibold, body text 13 to 14, sublines and table heads 12.
+- **Figures** use Keystone Figures (`tabular-nums`): Poppins' digits on one width, made by
+  `scripts/build-figures-font.py`, because Poppins has no tabular digits. A count on its own keeps Poppins' digits, and so
+  do the papers. The amount a register is about is 14 semibold; a figure is never cut short.
+- **The keystone** (`KeystoneMark`) is the signature, in two places only: behind the selected screen's icon in the rail,
+  and on empty screens (`EmptyState`).
+- **Screen header:** the title (a noun) with what it belongs to beside it in small grey, then the finding, the one fact
+  that matters on that screen. The finding never describes the interface, and does not repeat a total shown just under it.
+- **The rail** (docs/adr/0075): the brand, Go to a screen (⌘/Ctrl+K), then the screens in sections (Finance, People,
+  Settings), each with a 16px Lucide icon at stroke 1.75 and its title in 13 semibold. A count of what waits on a screen is
+  a small capsule at the row's end. Holding ⌘/Ctrl swaps the first ten icons for their key badges. A section folds under
+  its heading. The foot holds a notice when there is one, then the name of whoever uses Keystone, which opens their menu.
+  ⌘/Ctrl+B narrows the rail to its icons. On a phone the same list and foot are in a drawer from the left.
+- **Home** is the hub: the greeting, what waits, Overview and the Activity Log as small links, the screens as tiles under
+  Finance and People, then the connected systems in one row. Those are shortcuts, so nothing about their data shows; an app
+  with an update has a small mark.
+- **Overview** answers two questions: what needs the CEO, and how is the money. Everything else is one quiet row under a
+  thin line.
+- **Registers:**
+  - Real `<table>` elements, with 45px rows and 1px lines. The identity column takes the spare width.
+  - Where a window is too narrow for every column, the register leaves out the `detail` ones; on a phone each row stacks.
+  - One `⋯` menu at the far right. Click a row, or press Enter on it, to load the record into the form. The row open in the
+    form is tinted (and `aria-current`).
+  - Rows that can be acted on together have a box to tick. On a phone the boxes stay hidden until **Select** is pressed;
+    then a press on a row ticks it, and **Done** puts the boxes away.
+  - A register that grows with use shows ten rows a page (`PAGE_SIZE`). One about money opens on its totals
+    (`FigureStrip`): Check Vouchers and Billing Statements do.
+- **Tabs** (`Tabs`) are one recessed strip, the selected one raised with gold text. A screen whose register and form are
+  each long puts them on two, the register first, and the tab names the record open in it.
+- **Form and document:** side by side. The preview is pinned: it stays in view while the form scrolls (`Workspace`).
+  **Pin preview** above it unpins it.
+- **Buttons:** primary is flat gold with dark ink; secondary is a soft fill; quiet has none until pointed at. They are
+  36px tall (28px small; 44px by touch), and scale to 0.97 when pressed. More than a few choices of the same kind go in
+  one menu (`MenuButton`) or list (`SelectInput`), as Overview's New and Payroll's payslips do, not in a row of buttons.
 - **Toasts** never sit over what a person is working on. They show at the bottom of the window, centred beside the
   rail, and move to the top while the bottom would cover the control in use or its form (docs/adr/0076).
-- **Type:** titles are Poppins 34 bold, body text 14. Anything read as a sentence or a label is 13: field labels,
-  hints and errors, captions, notes, and small buttons. Only short sublines (a count, "Updates as you type") are 12,
-  and the gold tracked capitals 11. That keeps under 45% of each screen's text below 13px, the inspector's line.
-  Orbitron is used for the greeting, the clock, headline figures (24, with the lead at 30), and card titles (14–15).
-- **Screen header:** the eyebrow (the section), then the title (a noun), then the finding (the one fact that matters
-  on that screen). The finding never describes the interface.
-- **Registers:**
-  - Real `<table>` elements, with 45px rows and 1px lines.
-  - The identity column takes the spare width, and figures are right-aligned.
-  - A figure is never cut short. Where a window is too narrow for every column, the register leaves out a breakdown
-    shown elsewhere (`detail` columns, such as the parts of gross pay on Payroll's cut-off) and keeps the totals.
-  - One status capsule per row and one `⋯` menu at the far right.
-  - Click a row, or press Enter on it, to load the record into the form. The row open in the form is marked as the
-    rail marks its screen, with a gold line at its edge (and `aria-current`).
-  - A register that grows with use shows ten rows a page (`PAGE_SIZE`), with Previous and Next under it.
-- **Form and document:** side by side, the document preview is pinned: it stays in view while the form scrolls, and a
-  paper taller than the window scrolls inside its own box (`Workspace`). **Pin preview** above it unpins it, to
-  scroll with the page and show the whole paper at once.
-- **Tabs:** a screen whose register and form are each long puts them on two tabs (`Tabs`), the register first, as
-  Check Vouchers, Billing Statements and Requests for Funds do. Opening a record shows the form's tab, and the tab
-  names the record open in it.
-- **Buttons:** primary is flat gold with dark ink; secondary is outlined; quiet has no outline. They are 36px tall (28px
-  small) with radius 6, and scale to 0.97 when pressed.
 - **Documents** (the voucher, the statement, the ID card) are drawn once. The same element is the live preview, the
   print and the PDF. The voucher and the statement are laid out at the paper's width (186 mm, A4 less the print
   margins) and scaled down on screen to fit the preview column, so a narrow window never rewraps or crops them. The
   payroll sheet is a landscape A4 (273 mm), and its 22-column table, wider than that, shrinks to fit across the paper.
   On paper, gold text is the darker `paperGold` (`#7d6936`), which reads at least 4.5:1 on white and on the pale gold
-  band (`paperTint`) behind headings and totals.
+  band (`paperTint`) behind headings and totals. The look of the screens never reaches the papers.
 
-## Checks, and their latest results
+## Checks
 
 The inspector measures a production build, as people get it: the dev server's CSS isn't what ships, and the
 inspector warns about it. A beta build opens every screen, and blank Firebase variables keep the records on the computer.
@@ -106,38 +81,15 @@ VITE_KEYSTONE_CHANNEL=beta VITE_FIREBASE_API_KEY= VITE_FIREBASE_PROJECT_ID= VITE
 CHROME_PATH=<chromium> node .agents/skills/design-taste-frontend/scripts/inspect.mjs "http://127.0.0.1:4173/#billing" --app --widths 1440,1100 --allow micro-label,palette-cream
 ```
 
-Every screen takes `--allow micro-label,palette-cream`, and the exceptions above add their own:
+Some things go against a rule of the inspector on purpose, and are allowed by name:
 
-| Screen | Also allowed |
-|---|---|
-| Home | `app-title-size` |
-| Check Vouchers | `heavy-borders` |
-| ID Maker | `tiny-text` |
-| Overview, Directory, Activity Log, Bank Accounts | `hero-void` |
-| Data, Profile, User Accounts | `hero-void`, `unused-canvas` |
+| Where | Allowed | Why |
+|---|---|---|
+| Every screen | `palette-cream` | The ink `#f6f2e9` is Keystone's text colour |
+| Check Vouchers | `heavy-borders` | The printed voucher is ruled in black, as the company's cash voucher is |
+| ID Maker (not installed: docs/adr/0046) | `tiny-text` | The card is drawn at its true size, 54 mm wide |
+| Overview, Directory, Activity Log, Bank Accounts | `hero-void` | A new Keystone has little to show there (docs/adr/0018) |
+| Data, Profile, User Accounts | `hero-void`, `unused-canvas` | One sentence and a button or two |
 
-On 2026-10-30:
-- **Lint (app mode):** 0 fails.
-- **Inspector:** 0 fails on all nine screens at 1440 and 1100px. That is the app's minimum window width, so a phone
-  width isn't inspected.
-- **Accessibility:** every control has a name, form errors are tied to their fields, dialogs trap focus, and toasts
-  are announced. Registers can be used from the keyboard.
-
-On 2026-11-11, Check Vouchers at 1440 and 1100px: 0 fails. The three-copy voucher had grown taller than the inspector
-allows for a `data-ui` fragment at 1100px; drawing it at the paper's width and scaling it to the column fixed that.
-
-On 2026-11-15, on the production build, every screen at 1440 and 1100px: 0 fails. Check Vouchers, Billing, Payroll and
-Timekeeping have no warnings either. A paper is now as tall as what it holds: its old 420px minimum left a blank band
-under a statement with no charges yet. Sentences and labels went from 12 to 13px. Payroll shows its sheet and payslips
-once someone has pay set up; before that, where they will be.
-
-Later on 2026-11-15, every screen at 1440 and 1100px, with the allowances above: 0 fails and 0 warnings. Overview's two
-cards end level, and Home's Overview tile shows how many things wait on you (docs/adr/0021).
-
-On 2026-11-19, Check Vouchers on the production build at 1440 and 1100px, with its pinned preview, pages and the
-editable CV No.: 0 fails and 0 warnings. Billing shows 2 warnings (`heavy-borders` on the statement paper,
-`panel-void` inside it), the same with or without that change.
-
-On 2026-11-15, `npm run lint:taste`: 0 fails and 0 warnings. The missing-value dash is one constant, `DASH` in
-`@keystone/core`, not a literal in each screen; overlays, the brand eyebrow and a clock time carry `taste-skill-ignore`
-on the line the lint reads.
+Look at each screen you changed empty and full, at 1440 px, in a narrow window and on a phone. `e2e/mobile/layout.e2e.ts`
+checks that nothing scrolls sideways and that every control takes a finger, at every phone and tablet size.

@@ -127,6 +127,7 @@ type InputProps = {
   onChange: (value: string) => void;
   placeholder?: string;
   readOnly?: boolean;
+  /** It holds a document's number, which is gold here as in the registers (docs/adr/0078). Not for other figures. */
   figures?: boolean;
   align?: 'left' | 'right';
   type?: 'text' | 'date' | 'email' | 'tel' | 'url' | 'password';
@@ -205,7 +206,7 @@ export function TextInput({ value, onChange, placeholder, readOnly, figures, ali
         onValueChange={(v) => change(String(v))}
         autoCapitalize={capitalize ? 'words' : undefined}
         list={offered ? listId : undefined}
-        className={cn('input-chrome', (figures || readOnly) && 'text-gold-bright', readOnly && 'font-medium', align === 'right' && 'text-right', secret && 'pr-11', className)}
+        className={cn('input-chrome', figures && 'text-gold-bright', readOnly && 'font-medium', align === 'right' && 'text-right', secret && 'pr-11', className)}
         {...rest}
       />
       {offered && <datalist id={listId}>{offered.map((v) => <option key={v} value={v} />)}</datalist>}
@@ -284,7 +285,7 @@ export function TextArea({ value, onChange, rows = 3, readOnly }: { value: strin
       value={value}
       readOnly={readOnly}
       onValueChange={(v) => { edited(); onChange(String(v)); }}
-      className={cn('input-chrome min-h-16 resize-y py-2 leading-relaxed', readOnly && 'font-medium text-gold-bright')}
+      className={cn('input-chrome min-h-16 resize-y py-2 leading-relaxed', readOnly && 'font-medium')}
     />
   );
 }
@@ -315,7 +316,7 @@ export function SelectInput({ value, onChange, options, label }: { value: string
                 <Select.Item
                   key={o.value}
                   value={o.value}
-                  className="grid cursor-default grid-cols-[16px_1fr] items-center gap-2 rounded-[4px] py-1.5 pr-3 pl-2 text-[13px] text-ink outline-none select-none data-[highlighted]:bg-ink/8"
+                  className="grid cursor-default grid-cols-[16px_1fr] items-center gap-2 rounded-[4px] py-1.5 pr-3 pl-2 text-[13px] text-ink -outline-offset-2 select-none data-[highlighted]:bg-ink/8"
                 >
                   <Select.ItemIndicator className="col-start-1">
                     <Check size={13} aria-hidden="true" />

@@ -28,7 +28,7 @@ function AccountForm({ draft, onDone }: { draft: AccountDraft; onDone: () => voi
           <Field name="branch" label="Branch"><TextInput placeholder="Optional" value={d.branch} onChange={(branch) => setD({ ...d, branch })} /></Field>
         </FieldRow>
         <Field name="name" label="Account name" hint="As the bank holds it. Statements print it for the client."><TextInput capitalize value={d.name} onChange={(name) => setD({ ...d, name })} /></Field>
-        <Field name="number" label="Account number"><TextInput figures value={d.number} onChange={(number) => setD({ ...d, number })} /></Field>
+        <Field name="number" label="Account number"><TextInput value={d.number} onChange={(number) => setD({ ...d, number })} /></Field>
       </FieldMarks>
       <SheetActions>
         {error
@@ -63,7 +63,7 @@ function Banks() {
         eyebrow="Settings"
         title="Bank Accounts"
         line={banksLine(accounts)}
-        actions={<Button kind="primary" onClick={add}>Add account</Button>}
+        actions={<Button kind={accounts.length ? 'primary' : 'secondary'} onClick={add}>Add account</Button>}
       />
       <Panel className="px-2.5 sm:px-3">
         <Register

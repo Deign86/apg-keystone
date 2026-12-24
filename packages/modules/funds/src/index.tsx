@@ -250,7 +250,7 @@ function Funds() {
             </FieldRow>
             <FieldRow>
               <Fills part="accountName"><Field name="account.name" label="Account name" hint="As the bank holds it."><TextInput capitalize value={shown.account.name} onChange={(name) => setAccount({ name })} /></Field></Fills>
-              <Fills part="accountNo"><Field name="account.number" label="Account number"><TextInput figures placeholder="0012 3456 7890" value={shown.account.number} onChange={(number) => setAccount({ number })} /></Field></Fills>
+              <Fills part="accountNo"><Field name="account.number" label="Account number"><TextInput placeholder="0012 3456 7890" value={shown.account.number} onChange={(number) => setAccount({ number })} /></Field></Fills>
             </FieldRow>
             {/* Where a new request's account comes from: the requester's own, kept on Profile (docs/adr/0052). */}
             {ctx.who && !editing && (
