@@ -58,7 +58,7 @@ proves it on every push. Agents and co-developers start with [`AGENTS.md`](AGENT
 ```
 apps/keystone/        the app: lists the installed modules and connectors, the platform, the native side (src-tauri)
 packages/modules/     one package per screen, with its rules and tests: vouchers, billing, id-maker, directory, timekeeping, payroll, …
-packages/connectors/  one package per connected system, its logo and how to open it: attendance, id-maker-app, branding-studio, website
+packages/connectors/  one package per connected system, its logo and how to open it: attendance, id-maker-app, branding-studio, website, intern-systems, list-it
 packages/kit/         the app runtime: registries, services, store, connector shortcuts, shell, shared components
 packages/core/        the shared kernel: money, dates, the saved state, the directory, contracts
 packages/ui/          the APG design system: Tailwind theme from shared/design/tokens.json, Base UI controls

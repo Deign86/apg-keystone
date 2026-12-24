@@ -1,0 +1,16 @@
+{
+  "name": "@keystone/connector-list-it",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Connector for APG List-It (imainzed5/apg-list-it), the listings app. Its shortcut on Home starts the app, or opens its download page.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@keystone/core": "*"
+  }
+}

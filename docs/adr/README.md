@@ -86,6 +86,7 @@ Consequences**.
 | [0074](0074-daily-progress-saves-each-task-on-its-own.md) | APG Intern Systems' Daily Progress saves each task on its own, stamped with the server's time and never deleted, so every computer shows the others' changes as they are made | Accepted |
 | [0075](0075-the-rail-in-sections.md) | The rail in sections, each screen saying where it sits on its `ModuleDef`, with keys shown while Ctrl is held, Go to a screen, and the person's menu at its foot | Accepted |
 | [0076](0076-toasts-keep-off-what-a-person-is-working-on.md) | Toasts show at the bottom of the window and move to the top while the bottom would cover the control a person is using, or its form or panel | Accepted |
+| [0077](0077-list-it-is-a-connected-system.md) | APG List-It is a connected system: its shortcut on Home starts the app or opens its download page, and Keystone neither installs nor updates it |
 | [0078](0078-keystones-own-look.md) | Keystone's own look: layered surfaces, amounts that line up, gold only for the main action, what is selected and document numbers; Home as the hub, and Overview with two questions | Proposed |
 
 Template:
