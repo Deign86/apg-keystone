@@ -5,7 +5,7 @@ import { App, buildRegistry, KeystoneStore, type ModuleDef } from '@keystone/kit
 import { memoryPlatform } from '@keystone/kit/testing';
 import { settingsModule } from '../src';
 
-// Settings over made-up pages (docs/adr/0079): it lists what the registry holds, in its groups, and names none of them.
+// Settings over made-up pages (docs/adr/0081): it lists what the registry holds, in its groups, and names none of them.
 
 const pageOf = (id: string, title: string, order: number, more: Partial<ModuleDef>): ModuleDef => (
   { id, title, blurb: `About ${title}.`, order, Screen: () => <><h1>{title}</h1><input aria-label={`${title} note`} /></>, ...more }

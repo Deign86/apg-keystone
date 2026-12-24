@@ -45,7 +45,7 @@ export interface ModuleDef {
    */
   section?: RailSection;
   /**
-   * It is a page of Settings (docs/adr/0079), in this group: `you`, `company` or `admin`, by its `order` there. It keeps
+   * It is a page of Settings (docs/adr/0081), in this group: `you`, `company` or `admin`, by its `order` there. It keeps
    * its own address and its place in Go to a screen, and is not in the rail's list.
    */
   settings?: SettingsGroupId;

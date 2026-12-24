@@ -4,7 +4,7 @@ import { openSettings, SETTINGS } from './rail';
 
 // What a phone or tablet needs of every screen (the mobile suite, e2e.mobile.config.ts).
 
-/** Every screen the rail lists, by its address, in rail order, then the pages of Settings (docs/adr/0079). */
+/** Every screen the rail lists, by its address, in rail order, then the pages of Settings (docs/adr/0081). */
 export const SCREENS = [
   'home', 'overview', 'activity', 'vouchers', 'funds', 'proposals', 'billing', 'soa', 'receipts', 'directory', 'timekeeping', 'payroll', 'interns', 'daily-progress',
   'settings', 'profile', 'device', 'company', 'banks', 'accounts', 'data',

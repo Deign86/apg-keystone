@@ -1,6 +1,6 @@
 # @keystone/ui
 
-Keystone's design system as React components: APG's gold, black and fonts, in a look of Keystone's own (docs/adr/0078).
+Keystone's design system as React components: APG's gold, black and fonts, in a look of Keystone's own (docs/adr/0080).
 
 - `src/theme.css`: **generated** from `shared/design/tokens.json` by `npm run sync` (Tailwind `@theme` plus Orbitron,
   Poppins, and two small fonts made from Poppins: Keystone Peso, the peso sign it lacks, from

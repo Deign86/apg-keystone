@@ -27,7 +27,7 @@ modules is `apps/keystone/src/modules.ts`, the only place modules are named toge
 
 A module says where it sits in the rail on its `ModuleDef` (docs/adr/0075): `section` (`finance`, `people`,
 `foot` for pinned under the list, or `account` for the menu under the name of whoever uses Keystone; none puts it at the
-top), or `settings` (`you`, `company`, `admin`) for a page of Settings (docs/adr/0079); `order` within that, `icon`
+top), or `settings` (`you`, `company`, `admin`) for a page of Settings (docs/adr/0081); `order` within that, `icon`
 (a Lucide icon) and, where the title does not fit the rail, `short`. ⌘/Ctrl+0–9 open the first ten in the rail's order.
 
 `id-maker/` is not installed (docs/adr/0046): the Alpha Premier ID Maker desktop app, the `id-maker-app` connector on

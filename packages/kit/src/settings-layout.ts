@@ -1,6 +1,6 @@
 import type { ModuleDef } from './registry';
 
-// The pages of Settings (docs/adr/0079): each says on its own ModuleDef which group it is in, and one installed module
+// The pages of Settings (docs/adr/0081): each says on its own ModuleDef which group it is in, and one installed module
 // (`collectsSettings`) shows them, as Overview shows the figures. Nothing here names a module.
 
 /** The groups Settings lists its pages in, in order. */

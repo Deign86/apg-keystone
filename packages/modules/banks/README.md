@@ -1,7 +1,7 @@
 # Bank Accounts
 
 The company's bank accounts: the ones it pays checks from and asks clients to pay into. A page of Settings,
-under Company (docs/adr/0079).
+under Company (docs/adr/0081).
 
 ## Owns
 - `src/rules.ts`: the accounts and their rules, and the service it offers. Tested in `test/rules.test.ts`.

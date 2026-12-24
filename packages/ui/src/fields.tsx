@@ -127,7 +127,7 @@ type InputProps = {
   onChange: (value: string) => void;
   placeholder?: string;
   readOnly?: boolean;
-  /** It holds a document's number, which is gold here as in the registers (docs/adr/0078). Not for other figures. */
+  /** It holds a document's number, which is gold here as in the registers (docs/adr/0080). Not for other figures. */
   figures?: boolean;
   align?: 'left' | 'right';
   type?: 'text' | 'date' | 'email' | 'tel' | 'url' | 'password';

@@ -86,7 +86,7 @@ function List({ groups, open, beside }: { groups: SettingsGroup[]; open?: string
 }
 
 /**
- * The pages other parts declare for Settings (`ModuleDef.settings`, docs/adr/0079), read from the registry: the list on
+ * The pages other parts declare for Settings (`ModuleDef.settings`, docs/adr/0081), read from the registry: the list on
  * the left, the page on the right. With no room for both, its own address is the list, and a page has a way back to it.
  * It knows no page by name, so taking a module out takes its page out.
  */

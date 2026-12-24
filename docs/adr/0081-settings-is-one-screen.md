@@ -1,4 +1,4 @@
-# 0079. Settings is one screen, and each of its pages says it is one
+# 0081. Settings is one screen, and each of its pages says it is one
 
 Status: Proposed · Date: 2026-12-24 · Changes where 0075 put the Settings screens, the profile and the foot's notices
 

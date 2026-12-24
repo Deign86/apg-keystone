@@ -2,7 +2,7 @@
 
 What is a person's own: the name Keystone shows for them (docs/adr/0020), in the rail, as who prepared a voucher or
 asked for funds, and in the activity log; their password (docs/adr/0016), signature and bank account. A page of
-Settings, under You (docs/adr/0079), and in the menu under their name at the foot of the rail (docs/adr/0075).
+Settings, under You (docs/adr/0081), and in the menu under their name at the foot of the rail (docs/adr/0075).
 
 ## Owns
 - `src/index.tsx`: the screen.

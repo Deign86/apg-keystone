@@ -4,7 +4,7 @@ import type { ModuleDef } from './registry';
 import { settingsOf } from './settings-layout';
 
 // The rail's layout (docs/adr/0075): the screens in sections, the ten ⌘/Ctrl+number opens, the one pinned at the foot
-// (Settings, docs/adr/0079), and those that sit in the menu under the name of whoever uses Keystone. A screen says where
+// (Settings, docs/adr/0081), and those that sit in the menu under the name of whoever uses Keystone. A screen says where
 // it sits on its own ModuleDef; nothing here names one.
 
 /** A Lucide icon, or anything drawn as one: an SVG component taking a size and a stroke width. */

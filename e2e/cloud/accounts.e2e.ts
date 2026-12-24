@@ -108,7 +108,7 @@ const railEntry = (screen: Screen, title: string) => screen.getByRole('navigatio
 const HR_OPENS = ['Home', 'Directory', 'Timekeeping', 'Interns', 'Daily Progress Report', 'Settings'];
 const HR_CLOSED = ['Overview', 'Check Vouchers', 'Requests for Funds', 'Billing Statements', 'Statements of Account', 'Acknowledgement Receipts', 'Activity Log', 'Payroll'];
 
-/** The pages of Settings a role of one department opens (docs/adr/0079): their own, and who has an account. */
+/** The pages of Settings a role of one department opens (docs/adr/0081): their own, and who has an account. */
 const OWN_SETTINGS = ['My Profile', 'This Device', 'User Accounts'];
 
 test('the CEO makes an HR Intern account, and that person opens only HR\'s screens (docs/adr/0072)', async ({ app, screen, browser }) => {
@@ -374,7 +374,7 @@ test('staff change their own password, checked against the current one, and sign
   await app.open('/');
   await signIn(screen, hr);
   await expectHome(screen);
-  // On My Profile (docs/adr/0079), beside their name.
+  // On My Profile (docs/adr/0081), beside their name.
   await app.open('/#profile');
   await screen.getByRole('button', 'Change password').tap();
   const dialog = screen.getByRole('dialog', 'Change password');

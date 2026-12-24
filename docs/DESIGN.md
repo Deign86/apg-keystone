@@ -1,6 +1,6 @@
 # Keystone design
 
-Keystone has a look of its own (docs/adr/0078): a precise, official ledger. Amounts line up, document numbers are gold,
+Keystone has a look of its own (docs/adr/0080): a precise, official ledger. Amounts line up, document numbers are gold,
 and the paper being written is the brightest thing on screen. Read this before changing how any screen looks. The values
 live in `shared/design/tokens.json`. `npm run sync` turns them into the Tailwind theme (`packages/ui/src/theme.css`), and
 CI fails if the two drift apart.
@@ -39,7 +39,7 @@ CI fails if the two drift apart.
   a small capsule at the row's end. Holding ⌘/Ctrl swaps the first ten icons for their key badges. A section folds under
   its heading. The foot holds a notice when there is one, then the name of whoever uses Keystone, which opens their menu.
   ⌘/Ctrl+B narrows the rail to its icons. On a phone the same list and foot are in a drawer from the left.
-- **Settings** (docs/adr/0079): its list on the left under its name, a thin line, and the page on the right, every page as
+- **Settings** (docs/adr/0081): its list on the left under its name, a thin line, and the page on the right, every page as
   wide as the others. A page is cards of rows (`SettingRow`): what a thing is and one plain sentence on the left, its
   fields or its button on the right. A field is as wide as what it holds. What cannot be taken back is marked in red. On a
   phone the list comes first.

@@ -8,7 +8,7 @@ import {
   membersInOrder, newAccountDraft, NO_SIGN_IN, removalQuestion, removeRefusal, roleChanged, roleLine, roleOpens, roleOptions, roleRefusal, TAG, ID,
 } from './rules';
 
-/** What a role can be said to open: every screen but the one that only frames others' pages (Settings, docs/adr/0079). */
+/** What a role can be said to open: every screen but the one that only frames others' pages (Settings, docs/adr/0081). */
 const screensOf = (registry: Registry) => registry.modules.filter((m) => !m.collectsSettings);
 
 /**

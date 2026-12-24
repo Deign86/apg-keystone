@@ -94,7 +94,7 @@ describe('what arrives from others', () => {
     expect(screen.queryByRole('button', { name: 'Check Vouchers, changed by someone else' })).toBeNull();
   });
 
-  it('marks Settings while a page of it was changed, and never for what someone changed on a screen of their own (docs/adr/0079)', async () => {
+  it('marks Settings while a page of it was changed, and never for what someone changed on a screen of their own (docs/adr/0081)', async () => {
     const { push } = await open();
 
     // Ana's own password or bank account: nothing on Mark's page changed.

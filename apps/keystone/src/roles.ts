@@ -2,7 +2,7 @@ import type { MemberRole } from '@keystone/core';
 
 /**
  * What every role opens: Home, with the shortcuts to the connected systems; the Directory everyone picks people from;
- * and Settings (docs/adr/0079), with one's own two pages, My Profile and This Device, and User Accounts, where everyone
+ * and Settings (docs/adr/0081), with one's own two pages, My Profile and This Device, and User Accounts, where everyone
  * reads who can open the records. A role that opens more of Settings names those pages on its own line.
  */
 const EVERYONE = ['home', 'directory', 'settings', 'profile', 'device', 'accounts'];

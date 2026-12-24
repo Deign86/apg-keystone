@@ -38,7 +38,7 @@ describe('registry', () => {
     expect(r.refused.map((x) => x.id)).toEqual(['payroll', 'Bad Id', 'ghost', 'home']);
   });
 
-  it('refuses a second screen for the pages of Settings, whichever loads after the first (docs/adr/0079)', () => {
+  it('refuses a second screen for the pages of Settings, whichever loads after the first (docs/adr/0081)', () => {
     const r = buildRegistry([mod('settings', { title: 'Settings', collectsSettings: true }), mod('copy', { title: 'Copy', order: 2, collectsSettings: true }), mod('home')], []);
 
     expect(r.modules.map((m) => m.id)).toEqual(expect.arrayContaining(['settings', 'home']));

@@ -1,6 +1,6 @@
 # Settings
 
-One entry at the foot of the rail for everything set up once and seldom changed (docs/adr/0079).
+One entry at the foot of the rail for everything set up once and seldom changed (docs/adr/0081).
 
 ## Owns
 - `src/index.tsx`: the screen. The pages of Settings in their groups (You, Company, Admin) on the left, the page open on

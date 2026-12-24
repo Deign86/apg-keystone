@@ -18,7 +18,7 @@ export async function openAccountMenu(screen: Screen, name = 'Administrator') {
   if ((await account.getAttribute('aria-expanded')) !== 'true') await account.tap();
 }
 
-/** The pages of Settings by their names (docs/adr/0079), in its list's order, for whoever opens every one. */
+/** The pages of Settings by their names (docs/adr/0081), in its list's order, for whoever opens every one. */
 export const SETTINGS = ['My Profile', 'This Device', 'Company Details', 'Bank Accounts', 'User Accounts', 'Backup and Data'];
 
 /** The list of pages in Settings, beside the page that is open or, on a phone, alone. */

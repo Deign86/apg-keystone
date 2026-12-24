@@ -35,7 +35,7 @@ export const builtInModules: ModuleDef[] = [
  * The screens open in every build: Home, which holds the shortcuts to the connected systems, Check Vouchers, Requests
  * for Funds, where staff list expenses for the CEO to approve (docs/adr/0011, 0021), Billing Statements, with the
  * Directory its clients are picked from (a statement can bill no one without it), Statements of Account for leases
- * (docs/adr/0040), Settings (docs/adr/0079) with My Profile, where whoever is signed in changes their name (docs/adr/0020)
+ * (docs/adr/0040), Settings (docs/adr/0081) with My Profile, where whoever is signed in changes their name (docs/adr/0020)
  * and password, This Device, User Accounts, where the
  * CEO makes the staff's sign-ins, and Bank Accounts and Company Details, which vouchers print from now that nothing is
  * built in (docs/adr/0018), Interns (docs/adr/0056), the Daily Progress Report of the interns' work (docs/adr/0066), and Budget Proposals, which opens only for a member the CEO gives

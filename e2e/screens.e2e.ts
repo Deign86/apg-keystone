@@ -202,7 +202,7 @@ test('Ctrl+K goes to a screen by typing part of its name, or what it sits under'
   await expect(screen.getByRole('heading', { name: 'Payroll', level: 1 })).toBeVisible();
   await expect(search).toBeHidden();
 
-  // From the rail too, and by what it sits under: Settings, then its pages (docs/adr/0079), each found by its own name.
+  // From the rail too, and by what it sits under: Settings, then its pages (docs/adr/0081), each found by its own name.
   await screen.getByRole('navigation', 'Keystone').getByRole('button', /^Go to a screen/).tap();
   await search.fill('settings');
   await expect(screen.getByRole('option')).toHaveText(['Settings', ...SETTINGS]);

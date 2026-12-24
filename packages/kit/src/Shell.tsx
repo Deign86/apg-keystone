@@ -39,7 +39,7 @@ class ModuleBoundary extends Component<{ module: ModuleDef; children: ReactNode 
   }
 }
 
-/** A module's screen, its failures its own: for a screen that shows others', as Settings shows its pages (docs/adr/0079). */
+/** A module's screen, its failures its own: for a screen that shows others', as Settings shows its pages (docs/adr/0081). */
 export function ModuleScreen({ module: m }: { module: ModuleDef }) {
   return <ModuleBoundary module={m}><m.Screen /></ModuleBoundary>;
 }

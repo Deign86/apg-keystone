@@ -116,7 +116,7 @@ describe.each(roles.map((r) => r.id))('signed in as %s', (role) => {
         expect(screen.queryByText('This screen hit a problem')).toBeNull();
         const rail = within(screen.getByRole('navigation', { name: 'Keystone' }));
 
-        // A page of Settings is listed there, and Settings is the rail's entry for it (docs/adr/0079).
+        // A page of Settings is listed there, and Settings is the rail's entry for it (docs/adr/0081).
         expect(rail.getByRole('button', { current: 'page' })).toHaveTextContent(m.settings ? 'Settings' : m.title);
 
         if (m.settings || m.collectsSettings) {

@@ -2,7 +2,7 @@ import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { openSettings, SETTINGS, settingsList } from '../support/rail';
 
-// Settings (packages/modules/settings, docs/adr/0079): one entry at the foot of the rail, its list on the left and the
+// Settings (packages/modules/settings, docs/adr/0081): one entry at the foot of the rail, its list on the left and the
 // page on the right. What each page does is in that page's own file; a phone's list is e2e/mobile/shell.e2e.ts, and what
 // each role sees e2e/cloud/accounts.e2e.ts.
 

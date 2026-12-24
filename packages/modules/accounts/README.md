@@ -1,7 +1,7 @@
 # User Accounts
 
 Who can open APG's records in the cloud, the CEO making an account for each staff member (docs/adr/0014), giving it
-a role (docs/adr/0072) and removing it (docs/adr/0015). A page of Settings, under Admin (docs/adr/0079). Anyone signed
+a role (docs/adr/0072) and removing it (docs/adr/0015). A page of Settings, under Admin (docs/adr/0081). Anyone signed
 in changes their own name and password on My Profile.
 
 ## Owns
@@ -43,7 +43,7 @@ opening nothing). `firestore.rules` let only a CEO write or delete a member; a m
 
 ## Contributes
 - **Activity:** log tag `ACCT` (filter "User Accounts"): each account made or removed, and each role changed. Passwords
-  changed before docs/adr/0079 are under it too.
+  changed before docs/adr/0081 are under it too.
 
 ## Needs
 The `accounts` service, which only the platform of a cloud build provides; without it, the screen

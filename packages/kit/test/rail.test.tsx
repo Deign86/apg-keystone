@@ -24,7 +24,7 @@ const ledger = screenOf('ledger', 'Ledger', 1, { section: 'finance', waiting: wa
 const receipts = screenOf('receipts', 'Acknowledgement Receipts', 3, { section: 'finance', short: 'Receipts' });
 const staff = screenOf('staff', 'Staff', 4, { section: 'people' });
 
-// Pages of Settings (docs/adr/0079): in no section of the rail, whatever their order. The profile is in the menu too.
+// Pages of Settings (docs/adr/0081): in no section of the rail, whatever their order. The profile is in the menu too.
 const company = screenOf('company', 'Company Details', 0.5, { settings: 'company', logTags: { CO: 'Company Details' } });
 const profile = screenOf('profile', 'Profile', 9, { section: 'account', settings: 'you' });
 const settings = screenOf('settings', 'Settings', 0.2, { section: 'foot', collectsSettings: true });

@@ -5,7 +5,7 @@
 @source "./";
 
 /*
-  Keystone's look (docs/adr/0078): an official ledger. Warm black, layered surfaces lit from above in place of
+  Keystone's look (docs/adr/0080): an official ledger. Warm black, layered surfaces lit from above in place of
   outlines, amounts that line up. Gold is for the main action, what is selected and document numbers; a status is a
   coloured dot beside its word. Orbitron is for the logo, the greeting and the clock, Poppins for everything else. The
   keystone from the logo is the signature, on the selected screen in the rail and on empty screens. The paper preview is the brightest thing on a screen.
@@ -63,7 +63,7 @@
   /* A surface lying on the ground: one tone up, lit along its top edge, with a soft shadow in place of an outline. */
   .plane {
     background: var(--color-surface);
-    box-shadow: inset 0 1px 0 rgb(246 242 233 / 0.07), 0 10px 28px -14px rgb(0 0 0 / 0.7); /* taste-skill-ignore: Keystone's surfaces are layered, not outlined (docs/adr/0078) */
+    box-shadow: inset 0 1px 0 rgb(246 242 233 / 0.07), 0 10px 28px -14px rgb(0 0 0 / 0.7); /* taste-skill-ignore: Keystone's surfaces are layered, not outlined (docs/adr/0080) */
   }
   /*
     Figures line up under each other. Poppins has no tabular digits, so a figure takes Keystone Figures, its own digits
