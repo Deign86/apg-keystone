@@ -11,7 +11,7 @@ export type Tone = 'good' | 'warn' | 'bad' | 'neutral';
 const BUTTON = {
   primary: 'bg-gold text-gold-ink hover:bg-gold-bright border-transparent',
   secondary: 'bg-input text-gold-bright border-line-bright hover:border-gold hover:bg-surface-2',
-  quiet: 'bg-transparent text-gold-bright border-transparent hover:bg-surface-2',
+  quiet: 'bg-transparent text-ink-2 border-transparent hover:bg-surface-2 hover:text-gold-bright',
   danger: 'bg-transparent text-bad border-bad/50 hover:bg-bad-soft',
 } as const;
 
@@ -57,6 +57,11 @@ export function SectionLabel({ children, id, className }: { children: ReactNode;
   );
 }
 
+/** A section of a long form ("Payment details"): a line over it sets it apart from the fields above. */
+export function FormSection({ children }: { children: ReactNode }) {
+  return <h2 className="eyebrow mt-1.5 mb-0 border-t border-line pt-4 text-[11px]">{children}</h2>;
+}
+
 /** Eyebrow, the screen's title, the one line that says what matters, actions on the right. */
 export function ScreenHeader({ eyebrow, title, line, actions }: { eyebrow: string; title: string; line: ReactNode; actions?: ReactNode }) {
   return (
@@ -74,7 +79,7 @@ export function ScreenHeader({ eyebrow, title, line, actions }: { eyebrow: strin
 /** A card: one tone up from the ground with a 1px line. No shadow. */
 export function Panel({ children, className, as: As = 'section', ...rest }: { children: ReactNode; className?: string; as?: 'section' | 'div' | 'form' } & Omit<HTMLAttributes<HTMLElement>, 'children' | 'className'>) {
   return (
-    <As className={cn('rounded-card border border-line bg-surface p-[18px]', className)} {...rest}>
+    <As className={cn('rounded-card border border-line bg-surface p-3.5 sm:p-[18px]', className)} {...rest}>
       {children}
     </As>
   );
@@ -123,7 +128,7 @@ export function Tag({ children }: { children: ReactNode }) {
 /** One sentence and the one action that fixes it. */
 export function EmptyState({ text, action }: { text: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-2.5 py-3.5 text-[13px] text-ink-2">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line px-2.5 py-5 text-[13px] text-ink-2">
       <p className="m-0">{text}</p>
       {action}
     </div>
@@ -136,26 +141,43 @@ export interface Figure {
   caption: string;
 }
 
+/** The most figures a strip shows in one row; more than these go four to a row, so a peso amount always fits. */
+const ONE_ROW = 5;
+
 /**
- * One container split by 1px lines: label, figure, and what the figure counts. No icons. In one row from 1280px wide;
- * narrower (a tablet, a phone) the figures wrap onto as many rows as they need, as wide as a figure needs.
+ * One container split by 1px lines: label, figure, and what the figure counts. No icons. Up to five are in one row from
+ * 1280px wide, more are four to a row from 1000px; narrower, they wrap onto as many rows as they need, two to a row on a phone with
+ * the lead figure across both. A figure is never cut short: a long one is set smaller to fit its cell.
  */
 export function FigureStrip({ figures, lead }: { figures: Figure[]; lead?: number }) {
+  const oneRow = figures.length <= ONE_ROW;
+  // Two to a row on a phone: with the lead across both, an odd one left over at the end is as wide as its row.
+  const oddEnd = (figures.length - (lead === undefined ? 0 : 1)) % 2 === 1;
+
   return (
     // Each figure draws the line above and left of it; the grid is pulled 1px up and left under the clipped edge, so
     // only the lines between figures show, however they wrap.
     <div className="overflow-hidden rounded-card border border-line bg-surface">
       {/* The lead figure is drawn larger, so its column is wider: a peso amount must never be cut off. */}
       <dl
-        className="m-0 -mt-px -ml-px grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] xl:[grid-template-columns:var(--figure-columns)]"
+        className={cn(
+          'm-0 -mt-px -ml-px grid grid-flow-dense grid-cols-2 min-[700px]:grid-cols-[repeat(auto-fit,minmax(200px,1fr))]',
+          oneRow ? 'xl:[grid-template-columns:var(--figure-columns)]' : 'min-[1000px]:grid-cols-4',
+        )}
         // SAFETY: a custom property is a valid inline style, which React passes on as it is; CSSProperties lists none.
         style={{ '--figure-columns': figures.map((_, i) => `minmax(0, ${i === lead ? 1.6 : 1}fr)`).join(' ') } as CSSProperties}
       >
         {figures.map((f, i) => (
-          <div key={f.label} className="min-w-0 border-t border-l border-line p-[18px]">
+          <div
+            key={f.label}
+            className={cn(
+              '@container min-w-0 border-t border-l border-line px-3.5 py-3.5 min-[700px]:px-[18px] min-[700px]:py-4',
+              (i === lead || (oddEnd && i === figures.length - 1)) && 'max-[699px]:col-span-2',
+            )}
+          >
             <dt className="text-[12.5px] font-medium text-ink-2">{f.label}</dt>
-            <dd title={f.value} className={cn('m-0 mt-1.5 truncate font-display tabular-nums text-ink', i === lead ? 'text-[30px]' : 'text-[24px]')}>{f.value}</dd>
-            <dd className="m-0 mt-1 text-xs text-ink-3">{f.caption}</dd>
+            <dd className={cn('m-0 mt-1 font-display whitespace-nowrap tabular-nums text-ink', i === lead ? 'text-[clamp(16px,11cqi,28px)]' : 'text-[clamp(16px,11cqi,24px)]')}>{f.value}</dd>
+            <dd className="m-0 mt-0.5 text-xs text-ink-2">{f.caption}</dd>
           </div>
         ))}
       </dl>

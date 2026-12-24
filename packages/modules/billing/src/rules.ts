@@ -100,6 +100,10 @@ const lastSavedFirst = (s: TerminalState) => [...s.bs].reverse();
 
 /** Repeated details (docs/adr/0053): the charges billed before, each once, at the quantity and unit price last billed. */
 export const rememberedCharges = (s: TerminalState) => rememberedLines(lastSavedFirst(s).flatMap((b) => b.lines));
+
+/** Why a saved statement can no longer be changed, or null while it can (sent, and not yet paid or overdue). */
+export const statementLock = (b: Statement): string | null => (b.status === 'Sent' ? null : `${b.no} is ${b.status.toLowerCase()} and can no longer be changed. Save it as a new statement instead.`);
+
 export const outstanding = (s: TerminalState) => s.bs.filter((b) => b.status === 'Sent' || b.status === 'Overdue');
 export const overdue = (s: TerminalState) => s.bs.filter((b) => b.status === 'Overdue');
 export const outstandingTotal = (s: TerminalState) => sumCentavos(outstanding(s), (b) => statementTotals(b).due);
@@ -310,9 +314,9 @@ export function saveStatement(s: TerminalState, d: StatementDraft, ctx: Ctx, asN
   const original = d.editing ? s.bs.find((x) => x.no === d.editing) : undefined;
 
   if (original && !asNew) {
-    if (original.status !== 'Sent') {
-      throw new KeystoneError(`${original.no} is ${original.status.toLowerCase()} and can no longer be changed. Save it as a new statement instead.`);
-    }
+    const locked = statementLock(original);
+
+    if (locked) throw new KeystoneError(locked);
 
     // Its Invoice No. can be changed too, to one no other statement has; left blank, it keeps its own.
     const no = b.no || original.no;
@@ -412,7 +416,9 @@ export function billingFinding(s: TerminalState): Finding | null {
 
 export function billingWaiting(s: TerminalState): WaitingItem[] {
   return [...outstanding(s)].sort((a, b) => a.due.localeCompare(b.due)).map((b, i) => ({
-    no: b.no, who: `${nameOf(s, b.client)} · due ${shortDate(b.due)}`, amount: statementTotals(b).due, status: b.status, tone: statementTone(b.status), rank: 10 + i,
+    no: b.no, who: `${nameOf(s, b.client)} · due ${shortDate(b.due)}`, amount: statementTotals(b).due, status: b.status, tone: statementTone(b.status),
+    // Money already late comes before anything else that waits.
+    rank: b.status === 'Overdue' ? -100 + i : 10 + i,
   }));
 }
 

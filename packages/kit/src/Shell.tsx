@@ -4,7 +4,7 @@ import { Menu } from 'lucide-react';
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
 import { useKeystone, useRuntime } from './context';
 import { RAIL_KEYS, railOf, readRailPrefs, writeRailPrefs, type RailLayout, type RailPrefs } from './rail-layout';
-import { Brand, COLUMN, GoToButton, LIST, modKey, Rail, RailFoot, RailList, shortcut, useHeldKeys } from './Rail';
+import { Brand, COLUMN, GoToButton, modKey, Rail, RailFoot, RailList, RailScroll, shortcut, useHeldKeys } from './Rail';
 import type { ModuleDef } from './registry';
 import { IdleSignOut } from './Session';
 
@@ -95,9 +95,9 @@ function TopBar({ layout, fresh, onGoTo }: { layout: RailLayout; fresh: Readonly
         <nav aria-label="Keystone" className={cn('-mx-3 flex min-h-0 flex-1 flex-col gap-3 px-3', COLUMN)}>
           <GoToButton onOpen={() => { close(); onGoTo(); }} />
           {/* As in the rail: no scroll bar, and the list reaches the drawer's edge, where the selection mark is. */}
-          <div className={cn('-mr-3 -ml-1 pr-3.5 pl-1', LIST)}>
+          <RailScroll className="-mr-3 -ml-1" inner="pr-3.5 pl-1">
             <RailList layout={layout} fresh={fresh} keys={false} onGo={close} />
-          </div>
+          </RailScroll>
           <RailFoot layout={layout} keys={false} onGo={close} />
         </nav>
       </Drawer>
@@ -201,6 +201,11 @@ export function Shell() {
     document.getElementById('main')?.scrollTo({ top: 0 });
   }, [route]);
 
+  // The window, the taskbar and a browser's tab say which screen this is.
+  useEffect(() => {
+    if (active) document.title = `${active.title} · Keystone`;
+  }, [active]);
+
   // Narrowed, the rail is 72px wide, and whatever sits beside it (the toasts) follows.
   useEffect(() => {
     const root = document.documentElement;
@@ -219,7 +224,8 @@ export function Shell() {
     return {
       id: m.id,
       label: m.title,
-      also: [section, m.short, m.soon && 'coming soon'].filter(Boolean).join(' '),
+      // Found by its tag in the log and on its papers too: "CV", "RF", "DTR".
+      also: [section, m.short, m.id, ...Object.entries(m.logTags ?? {}).flat(), m.soon && 'coming soon'].filter(Boolean).join(' '),
       hint: n >= 0 && n < RAIL_KEYS ? shortcut(String(n)) : undefined,
       icon: Icon ? <Icon size={16} strokeWidth={1.75} aria-hidden="true" /> : undefined,
     };
@@ -240,7 +246,8 @@ export function Shell() {
         onGoTo={() => setGoingTo(true)}
         onShortcuts={() => setShortcuts(true)}
       />
-      <main id="main" className="min-w-0 flex-1 overflow-y-auto">
+      {/* Relative, so what is positioned in a screen (words for screen readers) scrolls with it, not with the window. */}
+      <main id="main" tabIndex={-1} className="relative min-w-0 flex-1 overflow-y-auto outline-none md:scroll-pb-24">
         {active ? (
           <div key={active.id} className="mx-auto max-w-[var(--size-content)] px-4 pt-5 pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:px-8 md:pt-7 motion-safe:animate-[fade-in_180ms_ease-out]">
             <ModuleBoundary module={active}>
@@ -259,6 +266,7 @@ export function Shell() {
         items={choices}
         onPick={go}
         empty="No screen has that name."
+        focusAfter={() => document.getElementById('main')}
       />
       <ShortcutsSheet open={shortcuts} onOpenChange={setShortcuts} />
       <IdleSignOut />

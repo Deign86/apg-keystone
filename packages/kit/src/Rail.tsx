@@ -2,7 +2,7 @@ import { LIVE_PAUSED, roleLabel } from '@keystone/core';
 import { KeyBadge, cn } from '@keystone/ui';
 import { AlertTriangle, ChevronDown, ChevronsUpDown, Keyboard, PanelLeftClose, PanelLeftOpen, Search, Square, UserRound } from 'lucide-react';
 import keystoneMark from '@keystone/ui/keystone-mark.png';
-import { useEffect, useId, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useKeystone, useRuntime } from './context';
 import { InstallNotice } from './InstallNotice';
 import { RAIL_KEYS, type RailLayout } from './rail-layout';
@@ -335,9 +335,25 @@ export function RailFoot({ layout, narrow = false, keys, onExpand, onShortcuts, 
   const panel = useId();
   const onOwn = layout.account.some((m) => m.id === route);
   const [open, setOpen] = useState(onOwn);
+  const foot = useRef<HTMLDivElement>(null);
 
   // A screen of one's own that is open shows in the menu; opening any other screen closes it.
   useEffect(() => setOpen(onOwn), [onOwn, route]);
+
+  // As any menu, Escape or a press beside it closes it.
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    const press = (e: PointerEvent) => { if (e.target instanceof Node && !foot.current?.contains(e.target)) setOpen(false); };
+
+    document.addEventListener('keydown', key);
+    document.addEventListener('pointerdown', press);
+
+    return () => {
+      document.removeEventListener('keydown', key);
+      document.removeEventListener('pointerdown', press);
+    };
+  }, [open]);
 
   const said: ReactNode = (
     <>
@@ -365,7 +381,7 @@ export function RailFoot({ layout, narrow = false, keys, onExpand, onShortcuts, 
   }
 
   return (
-    <div className="mt-auto flex flex-col gap-2.5 text-[12px] leading-relaxed text-ink-2">
+    <div ref={foot} className="mt-auto flex flex-col gap-2.5 text-[12px] leading-relaxed text-ink-2">
       <UpdateNotice />
       <InstallNotice />
       {said}
@@ -426,7 +442,7 @@ export function RailFoot({ layout, narrow = false, keys, onExpand, onShortcuts, 
         <ChevronsUpDown size={15} aria-hidden="true" className="shrink-0 text-ink-3" />
       </button>
       {/* A phone has no keyboard to hold it on. */}
-      <p className="m-0 hidden items-center gap-1.5 px-2 text-ink-3 md:flex">
+      <p className="m-0 hidden items-center gap-1.5 px-1.5 whitespace-nowrap text-ink-3 md:flex">
         <kbd className={cn('rounded-pill border bg-surface-2 px-1.5 font-body text-[11px] leading-[18px]', keys ? 'border-gold text-gold-bright' : 'border-line text-ink-2')}>{modKey()}</kbd>
         <span>{keys ? '+ a number to open' : 'Hold to show screen keys'}</span>
       </p>
@@ -440,7 +456,61 @@ export function RailFoot({ layout, narrow = false, keys, onExpand, onShortcuts, 
  * keeps its height and every entry still takes a finger. Neither shows a scroll bar.
  */
 export const COLUMN = '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden [@media(max-height:599px)]:overflow-y-auto';
-export const LIST = 'min-h-0 flex-1 overflow-y-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [@media(max-height:599px)]:flex-none [@media(max-height:599px)]:overflow-visible';
+const LIST = 'min-h-0 flex-1 overflow-y-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [@media(max-height:599px)]:flex-none [@media(max-height:599px)]:overflow-visible';
+
+/**
+ * The list, scrolling between the brand and the foot. With no scroll bar to say so, a line and an arrow at its foot or
+ * its head say there are more screens that way, and the screen that is open is always brought into view.
+ */
+export function RailScroll({ children, className, inner }: { children: ReactNode; className?: string; inner?: string }) {
+  const { route } = useKeystone();
+  const list = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState({ above: false, below: false });
+
+  useEffect(() => {
+    const l = list.current;
+
+    if (!l) return;
+
+    const look = () => {
+      const above = l.scrollTop > 4;
+      const below = l.scrollTop + l.clientHeight < l.scrollHeight - 4;
+
+      setMore((m) => (m.above === above && m.below === below ? m : { above, below }));
+    };
+
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(look);
+
+    watch?.observe(l);
+
+    if (l.firstElementChild) watch?.observe(l.firstElementChild);
+    l.addEventListener('scroll', look, { passive: true });
+    look();
+
+    return () => {
+      watch?.disconnect();
+      l.removeEventListener('scroll', look);
+    };
+  }, []);
+
+  useEffect(() => {
+    list.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest' });
+  }, [route]);
+
+  const edge = (at: 'above' | 'below') => more[at] && (
+    <span aria-hidden="true" className={cn('pointer-events-none absolute inset-x-0 z-10 grid h-4 place-items-center border-line bg-bg text-ink-2', at === 'above' ? '-top-1 border-b' : '-bottom-1 border-t')}>
+      <ChevronDown size={14} className={cn(at === 'above' && 'rotate-180')} />
+    </span>
+  );
+
+  return (
+    <div className={cn('relative flex min-h-0 flex-1 flex-col [@media(max-height:599px)]:flex-none', className)}>
+      {edge('above')}
+      <div ref={list} className={cn('scroll-py-6', inner, LIST)}>{children}</div>
+      {edge('below')}
+    </div>
+  );
+}
 
 /** The rail down the side, from 768px wide: open with its names, or narrowed to its icons. */
 export function Rail({ layout, fresh, keys, collapsed, folded, onFold, onToggle, onGoTo, onShortcuts }: {
@@ -478,9 +548,9 @@ export function Rail({ layout, fresh, keys, collapsed, folded, onFold, onToggle,
         The list scrolls, by wheel, finger or keyboard, without a bar: one would sit between the list and the rail's edge,
         where the selection mark is. It reaches to that edge, so the mark there is not cut off.
       */}
-      <div className={cn('-mr-3.5 -ml-1.5 pr-3.5 pl-1.5', LIST)}>
+      <RailScroll className="-mr-3.5 -ml-1.5" inner="pr-3.5 pl-1.5">
         <RailList layout={layout} fresh={fresh} keys={keys} narrow={collapsed} folded={folded} onFold={onFold} />
-      </div>
+      </RailScroll>
       <RailFoot layout={layout} narrow={collapsed} keys={keys} onExpand={onToggle} onShortcuts={onShortcuts} />
     </nav>
   );

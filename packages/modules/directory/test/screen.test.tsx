@@ -77,7 +77,8 @@ describe('the Directory screen and what the modules say they name', () => {
     const many: TerminalState = { ...s, dir: [...s.dir, ...Array.from({ length: 60 }, (_, i) => ({ code: `V-${900 + i}`, type: 'Vendor' as const, name: `Vendor ${i}`, tin: '', detail: '' }))] };
 
     await open(many, [pay.module, dtr.module]);
-    expect(screen.getAllByRole('row').length).toBeGreaterThan(70);
+    // The heading row and the first page of the 71 records.
+    expect(screen.getAllByRole('row')).toHaveLength(11);
 
     // React's StrictMode, which the app renders in, computes a memo twice on the first render; never once a row.
     const first = pay.asked.mock.calls.length;

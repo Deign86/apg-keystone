@@ -4,7 +4,7 @@ import { useKeystone, type ModuleDef } from '@keystone/kit';
 import { Database } from 'lucide-react';
 
 function DataPanel() {
-  const { state, files, backup, kind, notify } = useKeystone();
+  const { state, ctx, files, backup, kind, notify } = useKeystone();
   const confirm = useConfirm();
 
   const backUp = async () => {
@@ -22,7 +22,7 @@ function DataPanel() {
       const next = parseBackup(new TextDecoder().decode(file.bytes));
       confirm({
         title: `Restore ${file.name}?`,
-        body: `It holds ${count(next.cv.length, 'voucher')}, ${count(next.bs.length, 'statement')}, ${count(next.ids.length, 'ID')} and ${count(next.dir.length, 'directory record')}. Everything Keystone holds now is replaced.`,
+        body: `It holds ${count(next.cv.length, 'voucher')}, ${count(next.bs.length, 'statement')}, ${count(next.ids.length, 'ID')} and ${count(next.dir.length, 'directory record')}. Everything Keystone holds now is replaced${ctx.who ? ', for everyone who signs in' : ''}.`,
         confirm: 'Replace with backup',
         danger: true,
         onConfirm: () => { backup.restore(next); notify(`Restored ${file.name}.`); },
@@ -36,7 +36,7 @@ function DataPanel() {
     <Panel aria-labelledby="data" className="flex flex-col gap-3">
       <SectionLabel id="data">Data</SectionLabel>
       <p className="m-0 text-[13px] text-ink-2">
-        {kind === 'desktop' ? 'Saved on this computer in Keystone’s data folder, with card photos beside it.' : 'This browser preview keeps data in this browser only.'}
+        {ctx.who ? 'Saved in APG’s records in the cloud, the same for everyone who signs in.' : kind === 'desktop' ? 'Saved on this computer in Keystone’s data folder, with card photos beside it.' : 'This browser preview keeps data in this browser only.'}
         {' '}A backup is one JSON file in the same format as the prototype, so it opens in any Keystone.
       </p>
       <div className="flex flex-wrap gap-2">

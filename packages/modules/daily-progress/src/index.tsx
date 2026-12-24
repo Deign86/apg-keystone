@@ -1,11 +1,11 @@
 import {
-  Button, Checkbox, EmptyState, Field, FieldMarks, FieldRow, FigureStrip, Panel, ScreenHeader, SectionLabel, SelectInput, Sheet, Tabs, TextArea, TextInput,
+  Button, Checkbox, EmptyState, Field, FieldMarks, FieldRow, FigureStrip, Panel, ScreenHeader, SectionLabel, SelectInput, Sheet, SheetActions, Tabs, TextArea, TextInput,
   useConfirm, type Refusal,
 } from '@keystone/ui';
 import { useId, useMemo, useRef, useState } from 'react';
 import { addDays, companyOf, count, isISODate, SERVICES, today, type ISODate } from '@keystone/core';
 import { FormCard, printElement, savePdf, saveWord, useDraft, useKeystone, useModuleApp, Workspace, type ModuleDef } from '@keystone/kit';
-import { ClipboardList } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ClipboardList } from 'lucide-react';
 import { asWord, progressWord } from './documents';
 import { ProgressPaper } from './ProgressPaper';
 import { SchoolView, TurnoverView } from './reports';
@@ -90,12 +90,12 @@ function TaskForm({ date, who, task, onDone }: { date: ISODate; who: PersonDay; 
           </>
         )}
       </FieldMarks>
-      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
+      <SheetActions>
         {error && <p id={said} role="alert" className="m-0 mr-auto max-w-[36ch] text-[13px] text-bad">{error.error}</p>}
         {task && <Button kind="danger" onClick={remove}>Remove task</Button>}
         <Button onClick={onDone}>Cancel</Button>
         <Button kind="primary" type="submit">{task ? 'Save task' : 'Add task'}</Button>
-      </div>
+      </SheetActions>
     </form>
   );
 }
@@ -119,16 +119,16 @@ function PersonCard({ date, person, onTask }: { date: ISODate; person: PersonDay
           {person.who}{person.idNo && <span className="ml-2 text-[13px] font-normal text-ink-3 tabular-nums">{person.idNo}</span>}
         </h3>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={() => onTask()}>Add a task</Button>
           <Button size="sm" kind="quiet" onClick={off}>Take off the day</Button>
+          <Button size="sm" onClick={() => onTask()}>Add a task</Button>
         </div>
       </div>
       <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
         {person.tasks.map((t, i) => (
           <li key={t.id} className="flex flex-col gap-2 border-t border-line pt-2.5">
             <div className="flex flex-wrap items-start justify-between gap-2">
-              <p className="m-0 min-w-0 flex-1 text-[13.5px] text-pretty text-ink">
-                {t.task}{t.time && <span className="ml-2 text-[13px] text-ink-2 tabular-nums">{t.time}</span>}
+              <p className="m-0 min-w-0 flex-1 text-[13.5px] text-pretty text-ink max-sm:basis-full">
+                {t.task}{t.time && <span className="ml-2 text-[13px] whitespace-nowrap text-ink-2 tabular-nums">{t.time}</span>}
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <div className="w-[150px]">
@@ -220,15 +220,16 @@ function DayView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Panel className="flex flex-wrap items-end gap-2.5">
-        <div className="w-[190px]">
-          <Field label="Day"><TextInput type="date" value={date} onChange={(v) => isISODate(v) && setDate(v)} /></Field>
+      {/* One row: the day, a step either way, and its name. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button aria-label="The day before" className="w-9 px-0" onClick={() => setDate(addDays(date, -1))}><ChevronLeft size={16} aria-hidden="true" /></Button>
+        <div className="w-[160px] max-sm:flex-1">
+          <Field label="Day" className="sr-only-label"><TextInput type="date" value={date} onChange={(v) => isISODate(v) && setDate(v)} /></Field>
         </div>
-        <Button aria-label="The day before" onClick={() => setDate(addDays(date, -1))}>‹ Day before</Button>
-        <Button aria-label="The day after" onClick={() => setDate(addDays(date, 1))}>Day after ›</Button>
+        <Button aria-label="The day after" className="w-9 px-0" onClick={() => setDate(addDays(date, 1))}><ChevronRight size={16} aria-hidden="true" /></Button>
         {date !== today(ctx) && <Button onClick={() => setDate(today(ctx))}>Today</Button>}
-        <p className="m-0 ml-auto self-center text-[13px] text-ink-2">{dayLabel(date)}</p>
-      </Panel>
+        <p className="m-0 ml-1 font-display text-[15px] font-semibold text-ink">{dayLabel(date)}</p>
+      </div>
 
       <FigureStrip figures={[
         { label: `Listings, ${monthLabel(date)}`, value: String(m.listings), caption: m.topLister ? `Most: ${m.topLister}` : 'None found yet' },

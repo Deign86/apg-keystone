@@ -94,9 +94,13 @@
   .input-chrome::placeholder {
     color: var(--color-ink-3);
   }
-  .input-chrome::-webkit-calendar-picker-indicator {
-    filter: invert(0.75) sepia(0.4) saturate(2) hue-rotate(5deg);
+  /* Drawn light already, by the dark colour scheme. */
+  .input-chrome[type="date"]::-webkit-calendar-picker-indicator {
+    opacity: 0.6;
     cursor: pointer;
+  }
+  .input-chrome[type="date"]:is(:hover, :focus)::-webkit-calendar-picker-indicator {
+    opacity: 1;
   }
   /* A record that can no longer change: the value on the card's own ground, nothing to click. */
   .input-chrome:disabled {

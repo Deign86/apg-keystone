@@ -444,13 +444,16 @@ export function InternRecord({ no, onBack, onEdit }: { no: string; onBack: () =>
     <section aria-label={`${intern.name}’s record`} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
         <Button kind="quiet" onClick={onBack} aria-label="Back to interns">‹ Interns</Button>
-        <div className="min-w-0 flex-1">
-          <h2 className="m-0 truncate font-display text-[18px] font-bold">{intern.name}</h2>
+        {/* On a phone the name takes a row of its own, under the way back and the status. */}
+        <div className="min-w-0 flex-1 max-sm:order-1 max-sm:basis-full">
+          <h2 className="m-0 font-display text-[18px] font-bold [overflow-wrap:anywhere] sm:truncate">{intern.name}</h2>
           <p className="m-0 text-xs text-ink-2">{[batchLabel(intern.batch), intern.idNo, intern.school].filter(Boolean).join(' · ')}</p>
         </div>
         <StatusPill status={intern.status === 'Incomplete requirements' ? 'Incomplete' : intern.status} tone={STATUS_TONE[intern.status]} />
-        {isActive(intern) && <Button size="sm" onClick={() => void copyReminder()}>Copy reminder</Button>}
-        <Button size="sm" kind="primary" onClick={() => onEdit(intern)}>Edit details</Button>
+        <div className="flex flex-wrap gap-2 max-sm:order-2">
+          {isActive(intern) && <Button size="sm" onClick={() => void copyReminder()}>Copy reminder</Button>}
+          <Button size="sm" kind="primary" onClick={() => onEdit(intern)}>Edit details</Button>
+        </div>
       </div>
       <Tabs<RecordTab>
         label={`${intern.name}’s record`}

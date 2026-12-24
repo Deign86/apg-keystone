@@ -1,5 +1,5 @@
 import {
-  Button, EmptyState, Field, FieldMarks, FieldRow, Panel, Register, ScreenHeader, SectionLabel, SelectInput, Sheet, StatusPill,
+  Button, EmptyState, Field, FieldMarks, FieldRow, Panel, Register, ScreenHeader, SectionLabel, SelectInput, Sheet, SheetActions, StatusPill,
   TextInput, useConfirm, type Column, type Refusal, type RowAction, type Tone,
 } from '@keystone/ui';
 import { useId, useState } from 'react';
@@ -62,11 +62,11 @@ function DayForm({ draft, name, onDone }: { draft: DayDraft; name: string; onDon
         </Field>
         <Field label="Note"><TextInput placeholder="Why it was corrected" value={d.note} onChange={(v) => setD({ ...d, note: v })} /></Field>
       </FieldMarks>
-      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
+      <SheetActions>
         {error && <p id={said} role="alert" className="m-0 mr-auto max-w-[36ch] text-[13px] text-bad">{error.error}</p>}
         <Button onClick={onDone}>Cancel</Button>
         <Button kind="primary" type="submit">Save day</Button>
-      </div>
+      </SheetActions>
     </form>
   );
 }
@@ -144,9 +144,10 @@ function Timekeeping() {
 
         if (!rec?.in) return <Button size="sm" kind="secondary" aria-label={`Time in ${r.name}`} onClick={() => run((s, c) => timeIn(s, r.emp, c))}>Time in</Button>;
 
-        if (!rec.out) return <Button size="sm" kind="quiet" aria-label={`Time out ${r.name}`} onClick={() => run((s, c) => timeOut(s, r.emp, c))}>Time out</Button>;
+        if (!rec.out) return <Button size="sm" aria-label={`Time out ${r.name}`} onClick={() => run((s, c) => timeOut(s, r.emp, c))}>Time out</Button>;
 
-        return <span className="text-xs text-ink-3">Done</span>;
+        // Timed out by mistake, or too early: put right here, without looking for the day below.
+        return <Button size="sm" kind="quiet" aria-label={`Correct ${r.name}'s day`} onClick={() => setCorrecting(dayDraftOf(state, r.emp, t))}>Correct…</Button>;
       },
     },
   ];
@@ -157,7 +158,7 @@ function Timekeeping() {
     { key: 'out', header: 'Out', width: 84, cell: (d) => <span className="tabular-nums">{clock12(d.record?.out ?? '')}</span> },
     { key: 'status', header: 'Status', width: 172, cell: (d) => <Status day={d} /> },
     { key: 'ot', header: 'OT', width: 56, align: 'right', cell: (d) => (d.record?.ot ? `${d.record.ot} hr` : DASH) },
-    { key: 'remarks', header: 'Remarks', cell: (d) => <span className="text-ink-2" title={remarks(d)}>{remarks(d) || DASH}</span> },
+    { key: 'remarks', header: 'Remarks', stack: 'title', cell: (d) => <span className="text-ink-2" title={remarks(d)}>{remarks(d) || DASH}</span> },
   ];
 
   const holidayColumns: Column<Holiday>[] = [
@@ -185,7 +186,7 @@ function Timekeeping() {
       </Panel>
 
       <Panel className="mb-4">
-        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <SectionLabel>Daily time record</SectionLabel>
           <div className="flex flex-wrap gap-2.5">
             <div className="w-64"><SelectInput label="Employee" value={shown?.code ?? ''} onChange={setEmp} options={employees.map((e) => ({ value: e.code, label: e.name }))} /></div>
@@ -200,7 +201,8 @@ function Timekeeping() {
               columns={dayColumns}
               rows={days}
               rowKey={(d) => d.date}
-              onOpen={(d) => d.date <= t && setCorrecting(dayDraftOf(state, shown.code, d.date))}
+              opens={(d) => d.date <= t}
+              onOpen={(d) => setCorrecting(dayDraftOf(state, shown.code, d.date))}
               empty={<EmptyState text="No days in this cut-off." />}
             />
             <p className="m-0 mt-3 border-t border-line pt-3 text-[13px] text-ink-2">
@@ -219,12 +221,12 @@ function Timekeeping() {
           rowKey={(h) => h.date}
           actions={(h) => [{
             label: 'Remove…', danger: true,
-            onSelect: () => confirm({ title: `Remove ${h.name}?`, body: `${shortDate(h.date)} becomes an ordinary day for timekeeping and payroll.`, confirm: 'Remove holiday', danger: true, onConfirm: () => run((s, c) => removeHoliday(s, h.date, c)) }),
+            onSelect: () => confirm({ title: `Remove ${h.name}?`, body: `${shortDate(h.date)} becomes an ordinary day for timekeeping and payroll.`, confirm: 'Remove holiday', danger: true, undoable: true, onConfirm: () => run((s, c) => removeHoliday(s, h.date, c)) }),
           }]}
           bulk={(picked, clear): RowAction[] => [{
             label: `Remove (${picked.length})…`, danger: true,
             onSelect: () => confirm({
-              title: `Remove ${count(picked.length, 'holiday')}?`, body: `${picked.map((h) => h.name).join(', ')}: each becomes an ordinary day for timekeeping and payroll.`, confirm: 'Remove holidays', danger: true,
+              title: `Remove ${count(picked.length, 'holiday')}?`, body: `${picked.map((h) => h.name).join(', ')}: each becomes an ordinary day for timekeeping and payroll.`, confirm: 'Remove holidays', danger: true, undoable: true,
               onConfirm: () => { if (run((s, c) => changeEach(s, picked.map((h) => h.date), (x, date) => removeHoliday(x, date, c), (r) => `${count(r.length, 'holiday')} removed.`)).ok) clear(); },
             }),
           }]}

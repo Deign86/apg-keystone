@@ -1,4 +1,4 @@
-import { Button, EmptyState, Field, FieldMarks, Panel, Register, ScreenHeader, SelectInput, Sheet, TextInput, useConfirm, type Column, type Refusal } from '@keystone/ui';
+import { Button, EmptyState, Field, FieldMarks, Panel, Register, ScreenHeader, SelectInput, Sheet, SheetActions, TextInput, useConfirm, type Column, type Refusal } from '@keystone/ui';
 import { CANNOT_KEEP_GRANT, DASH, fieldsOf, NO_SUCH_ROLE, roleLabel, sentenceOf, SERVICES, type Accounts, type MemberAccount, type MemberGrant } from '@keystone/core';
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { useKeystone, useModuleApp, type ModuleDef } from '@keystone/kit';
@@ -56,13 +56,13 @@ function AccountForm({ accounts, members, onDone, onCancel }: {
           </Field>
         )}
       </FieldMarks>
-      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
+      <SheetActions>
         {error
           ? <p id={said} role="alert" className="m-0 mr-auto max-w-[36ch] text-xs text-pretty text-bad">{error.error}</p>
           : <span className="mr-auto text-xs text-ink-2">{roles.length > 0 ? 'You can change their role later.' : 'A staff account.'}</span>}
         <Button onClick={onCancel}>Cancel</Button>
         <Button kind="primary" type="submit" disabled={busy}>{busy ? 'Making account…' : 'Make account'}</Button>
-      </div>
+      </SheetActions>
     </form>
   );
 }
@@ -103,13 +103,13 @@ function RoleForm({ accounts, member, onDone, onCancel }: {
           <SelectInput label="Role" value={role} onChange={setRole} options={roleOptions(roles)} />
         </Field>
       </FieldMarks>
-      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
+      <SheetActions>
         {error
           ? <p id={said} role="alert" className="m-0 mr-auto max-w-[36ch] text-xs text-pretty text-bad">{error.error}</p>
           : <span className="mr-auto text-xs text-ink-2">Now: {roleLabel(member, roles)}.</span>}
         <Button onClick={onCancel}>Cancel</Button>
         <Button kind="primary" type="submit" disabled={busy}>{busy ? 'Changing…' : 'Change role'}</Button>
-      </div>
+      </SheetActions>
     </form>
   );
 }
@@ -152,14 +152,14 @@ function PasswordForm({ accounts, onDone }: { accounts: Accounts; onDone: () => 
           <TextInput type="password" autoComplete="new-password" value={d.again} onChange={(again) => setD({ ...d, again })} />
         </Field>
       </FieldMarks>
-      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
+      <SheetActions>
         {error
           // Narrower than the other forms' errors, so the longer Change password button keeps to the same row.
           ? <p id={said} role="alert" className="m-0 mr-auto max-w-[30ch] text-xs text-pretty text-bad">{error.error}</p>
           : <span className="mr-auto text-xs text-ink-2">You stay signed in here.</span>}
         <Button onClick={onDone}>Cancel</Button>
         <Button kind="primary" type="submit" disabled={busy}>{busy ? 'Changing…' : 'Change password'}</Button>
-      </div>
+      </SheetActions>
     </form>
   );
 }

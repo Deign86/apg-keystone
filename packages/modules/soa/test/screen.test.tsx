@@ -17,9 +17,13 @@ async function open() {
   window.location.hash = '#soa';
   render(<App store={store} registry={buildRegistry([soaModule], [])} />);
   await act(async () => {});
+  show(/^Statement entry/);
 
   return store;
 }
+
+/** Shows one of the screen's two tabs: the statements saved, or the form. */
+const show = (tab: RegExp) => fireEvent.click(screen.getByRole('tab', { name: tab }));
 
 const form = (name = 'New statement of account') => within(screen.getByRole('form', { name }));
 
@@ -139,6 +143,9 @@ describe('the Statements of Account screen', () => {
     expect(statementsOf(store.state).map((a) => [a.no, a.client, a.sqm, a.rate])).toEqual([['SOA-2026-001', 'Northwind Retail Corp.', 354.4, 600]]);
     expect(store.state.log[0]).toMatchObject({ mod: 'SOA', text: 'SOA-2026-001 for Northwind Retail Corp., Unit 5, Ortigas Avenue, Pasig (₱227,524.80 a month, ₱880,329.60 on signing) prepared as of November 24, 2026.' });
     expect(form().getByRole('textbox', { name: 'SOA No.' })).toHaveValue('SOA-2026-002');
+    // The blank form offers the statement just saved back, to print.
+    expect(form().getByRole('button', { name: 'Open it to print' })).toBeInTheDocument();
+    show(/^Statements saved/);
     const register = within(screen.getByRole('table', { name: 'Statements saved' }));
 
     expect(register.getByRole('cell', { name: 'SOA-2026-001' }).closest('tr')).toHaveTextContent(/₱227,524\.80.*₱880,329\.60/);
@@ -147,6 +154,7 @@ describe('the Statements of Account screen', () => {
     await act(async () => {});
     expect(form('Editing SOA-2026-001').getByRole('textbox', { name: 'Floor area (sqm)' })).toHaveValue('354.4');
 
+    show(/^Statements saved/);
     fireEvent.click(screen.getByRole('button', { name: /^Actions for .*SOA-2026-001/ }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Remove…' }));
     const dialog = within(await screen.findByRole('alertdialog', { name: 'Remove SOA-2026-001?' }));
@@ -156,6 +164,9 @@ describe('the Statements of Account screen', () => {
     await act(async () => {});
     expect(statementsOf(store.state)).toEqual([]);
     expect(store.state.log[0]).toMatchObject({ mod: 'SOA', text: 'SOA-2026-001 for Northwind Retail Corp. removed.' });
+    // It was open in the form, which is blank again: nothing is left to save over.
+    show(/^Statement entry/);
+    expect(form().getByRole('textbox', { name: 'SOA No.' })).toHaveValue('SOA-2026-001');
   });
 });
 
@@ -180,7 +191,9 @@ describe('drafts that save themselves', () => {
     expect(store.state.log).toEqual([]);
     expect(screen.queryByText('Draft saved. Open it again from Drafts.')).toBeNull();
     expect(form().getByText('Draft saved 09:05')).toBeInTheDocument();
+    show(/^Statements saved/);
     expect(within(screen.getByRole('list', { name: 'Drafts' })).getByRole('listitem', { name: 'Northwind Retail Corp.' })).toBeInTheDocument();
+    show(/^Statement entry/);
 
     type('Property address', 'Unit 5, Ortigas Avenue, Pasig');
     await rest();
@@ -212,6 +225,7 @@ describe('drafts that save themselves', () => {
     window.location.hash = '#soa';
     render(<App store={store} registry={buildRegistry([soaModule], [])} />);
     await act(async () => {});
+    show(/^Statement entry/);
     type('Client', 'Harbor Point Logistics Corp.');
     act(() => { window.dispatchEvent(new Event('pagehide')); });
     await act(async () => {});
@@ -228,7 +242,9 @@ describe('drafts that save themselves', () => {
     type('Client', '');
     await rest();
     expect(draftsOf(store)).toEqual([]);
+    show(/^Statements saved/);
     expect(screen.queryByRole('list', { name: 'Drafts' })).toBeNull();
+    show(/^Statement entry/);
 
     fillLease();
     await rest();

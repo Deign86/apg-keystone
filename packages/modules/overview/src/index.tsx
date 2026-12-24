@@ -21,6 +21,8 @@ function Overview() {
   const waiting = waitingOf(mods, state, ctx);
 
   const creators = mods.filter((m) => m.create);
+  /** After the first, a button leaves out its "New": the row starts with it. Read aloud, each says it whole. */
+  const short = (label: string) => label.replace(/^New (.)/, (_, c: string) => c.toUpperCase());
 
   return (
     <>
@@ -28,12 +30,19 @@ function Overview() {
         eyebrow="Administrator access"
         title="Overview"
         line={topFinding(mods.map((m) => m.finding?.(state, ctx)))}
-        actions={creators.length ? creators.map((m, i) => (
-          <Button key={m.id} kind={i === 0 ? 'primary' : 'secondary'} onClick={() => m.create!.run(app)}>{m.create!.label}</Button>
-        )) : undefined}
       />
+      {creators.length > 0 && (
+        // One row, however many screens are installed; on a phone it scrolls sideways, as tabs do.
+        <div role="group" aria-label="New" className="mb-4 flex gap-2 max-md:-mx-4 max-md:overflow-x-auto max-md:px-4 max-md:[scrollbar-width:none] md:flex-wrap">
+          {creators.map((m, i) => {
+            const { label, run } = m.create!;
+
+            return <Button key={m.id} kind={i === 0 ? 'primary' : 'secondary'} className="h-8 px-3" aria-label={label} onClick={() => run(app)}>{i === 0 ? label : short(label)}</Button>;
+          })}
+        </div>
+      )}
       {figures.length > 0 && <FigureStrip figures={figures} lead={lead >= 0 ? lead : undefined} />}
-      <div className="mt-4 grid items-start gap-4 min-[1000px]:grid-cols-[minmax(0,1fr)_420px]">
+      <div className="mt-4 grid items-start gap-4 min-[1000px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_420px]">
         {/* Both cards head with a row as tall as Recent activity's View all, and say they're empty the same way, so
             side by side they end level. */}
         <Panel aria-labelledby="waiting">
@@ -47,10 +56,10 @@ function Overview() {
                     disabled={!w.owner.openWaiting}
                     onClick={() => w.owner.openWaiting?.(w.no, app)}
                     // On a phone the status goes under the record and its amount.
-                    className="grid min-h-[48px] w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-1.5 text-left enabled:hover:bg-surface-2 sm:grid-cols-[minmax(0,1fr)_auto_140px]"
+                    className="grid min-h-[48px] w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-1.5 text-left enabled:hover:bg-surface-2 sm:grid-cols-[minmax(0,1fr)_auto_134px]"
                   >
                     <span className="min-w-0">
-                      <span className="block font-semibold text-gold-bright tabular-nums">{w.no}</span>
+                      <span className="block font-semibold whitespace-nowrap text-gold-bright tabular-nums">{w.no}</span>
                       <span className="block truncate text-xs text-ink-2">{w.who}</span>
                     </span>
                     <span className="font-semibold tabular-nums">{w.amount === null ? '' : peso(w.amount)}</span>

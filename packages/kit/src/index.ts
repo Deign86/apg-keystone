@@ -15,7 +15,7 @@ export {
   useDraft, useKeystone, useModuleApp, usePhoto, type Backup, type Files, type Photos,
 } from './context';
 
-export { BankAccountPicker, ConnectorShortcut, eSignedBy, ESignChecks, Feed, FormCard, LineEditor, SignatoryPicker, useESigns, Workspace, type ESigns } from './components';
+export { BankAccountPicker, ConnectorShortcut, eSignedBy, ESignChecks, Feed, FormCard, LineEditor, PaperActions, SignatoryPicker, useESigns, Workspace, type ESigns } from './components';
 
 export { AUTOSAVE_MS, SaveDraftButton, SavedDrafts, useSavedDrafts, type SavedDraftsApi, type SavedDraftsOf } from './drafts';
 

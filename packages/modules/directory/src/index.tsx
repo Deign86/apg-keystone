@@ -1,4 +1,4 @@
-import { Button, Checkbox, EmptyState, Field, FieldMarks, FieldRow, Panel, Register, ScreenHeader, SelectInput, Sheet, Tag, TextInput, cn, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
+import { Button, Checkbox, EmptyState, Field, FieldMarks, FieldRow, FilterBar, FilterChips, PAGE_SIZE, Panel, Register, ScreenHeader, SelectInput, Sheet, SheetActions, Tag, TextInput, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
 import { useId, useMemo, useState } from 'react';
 import {
   changeEach, DASH, count, DIRECTORY_TAG, directoryDraftOf, newDirectoryDraft, nextCode, recordsOf, removeDirectoryRecord, RECORD_TYPES, saveDirectoryRecord, usedByCode,
@@ -7,7 +7,7 @@ import {
 import { useKeystone, type ModuleDef } from '@keystone/kit';
 import { BookUser } from 'lucide-react';
 
-function RecordForm({ draft, onDone }: { draft: DirectoryDraft; onDone: () => void }) {
+function RecordForm({ draft, onDone }: { draft: DirectoryDraft; onDone: (saved?: string) => void }) {
   const { state, run, registry } = useKeystone();
   const [d, setD] = useState(draft);
   const [error, setError] = useState<Refusal | null>(null);
@@ -18,7 +18,7 @@ function RecordForm({ draft, onDone }: { draft: DirectoryDraft; onDone: () => vo
     const selectableIn = registry.modules.flatMap((m) => m.selects?.[d.type] ?? []);
     const r = run((s, c) => saveDirectoryRecord(s, d, c, selectableIn));
 
-    if (r.ok) onDone(); else setError(r);
+    if (r.ok) onDone(r.record.code); else setError(r);
   };
 
   return (
@@ -57,13 +57,13 @@ function RecordForm({ draft, onDone }: { draft: DirectoryDraft; onDone: () => vo
           </div>
         )}
       </FieldMarks>
-      <div className="flex items-center justify-end gap-2 border-t border-line pt-3">
+      <SheetActions>
         {error
           ? <p id={said} role="alert" className="m-0 mr-auto max-w-[36ch] text-xs text-pretty text-bad">{error.error}</p>
           : <span className="mr-auto text-xs text-ink-2">{d.editing ? `Keeps code ${d.editing}.` : `Gets code ${nextCode(state, d.type)}.`}</span>}
-        <Button onClick={onDone}>Cancel</Button>
+        <Button onClick={() => onDone()}>Cancel</Button>
         <Button kind="primary" type="submit">{d.editing ? 'Save changes' : 'Add record'}</Button>
-      </div>
+      </SheetActions>
     </form>
   );
 }
@@ -74,6 +74,8 @@ function Directory() {
   const [filter, setFilter] = useState<RecordType | 'All'>('All');
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<DirectoryDraft | null>(null);
+  // The record just saved: marked, with the page it is on shown.
+  const [last, setLast] = useState<string>();
 
   const q = query.trim().toLowerCase();
 
@@ -102,18 +104,18 @@ function Directory() {
 
   const columns: Column<DirectoryRecord>[] = [
     { key: 'code', header: 'Code', width: 68, cell: (d) => <span className="font-semibold text-gold-bright tabular-nums">{d.code}</span> },
-    { key: 'type', header: 'Type', width: 88, cell: (d) => <span className="text-ink-2">{d.type}</span> },
+    { key: 'type', header: 'Type', width: 88, stack: 'lead', cell: (d) => <span className="text-ink-2">{d.type}</span> },
     { key: 'name', header: 'Name', cell: (d) => <span title={d.name}>{d.name}</span> },
-    { key: 'tin', header: 'TIN', width: 138, cell: (d) => <span className="text-ink-2 tabular-nums">{d.tin || DASH}</span> },
+    { key: 'tin', header: 'TIN', width: 138, detail: true, cell: (d) => <span className="text-ink-2 tabular-nums">{d.tin || DASH}</span> },
     {
-      key: 'detail', header: 'Details', cell: (d) => (
+      key: 'detail', header: 'Details', stack: 'more', cell: (d) => (
         <span className="text-ink-2">
           {[d.detail, d.dept, d.type === 'Client' ? `${d.vat ? 'VAT' : 'non-VAT'}${d.ewt ? ', EWT' : ''}` : null].filter(Boolean).join(' · ') || DASH}
         </span>
       ),
     },
     {
-      key: 'used', header: 'Used by', width: 100, cell: (d) => {
+      key: 'used', header: 'Used by', width: 116, stack: 'figure', cell: (d) => {
         const tags = usedBy(d.code);
         const linked = Object.keys(d.links ?? {});
 
@@ -135,35 +137,29 @@ function Directory() {
         line={`${count(recordsOf(state, 'Vendor').length, 'vendor')}, ${count(recordsOf(state, 'Client').length, 'client')} and ${count(recordsOf(state, 'Employee').length, 'employee')}. A vendor added here can be paid by voucher, a client billed, an employee given an ID.`}
         actions={<Button kind="primary" onClick={() => setEditing(newDirectoryDraft(filter === 'All' ? 'Vendor' : filter))}>Add record</Button>}
       />
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
-          {(['All', ...RECORD_TYPES] as const).map((t) => {
-            const n = t === 'All' ? state.dir.length : recordsOf(state, t).length;
-            const on = filter === t;
-
-            return (
-              <button
-                key={t}
-                type="button"
-                aria-pressed={on}
-                onClick={() => setFilter(t)}
-                className={cn('flex h-[30px] items-center gap-2 rounded-full border px-3 text-[12.5px] font-semibold', on ? 'border-gold text-gold-bright' : 'border-line text-ink-2 hover:border-line-bright hover:text-ink')}
-              >
-                {t === 'All' ? 'All' : `${t}s`}
-                <span className={cn('rounded-full px-1.5 text-[11px] font-bold tabular-nums', on ? 'bg-gold text-gold-ink' : 'bg-surface-2 text-ink')}>{n}</span>
-              </button>
-            );
-          })}
-        </div>
-        <div className="ml-auto w-72">
+      <FilterBar
+        chips={(
+          <FilterChips
+            label="Show"
+            value={filter}
+            onChange={setFilter}
+            options={[{ value: 'All', label: 'All', count: state.dir.length }, ...RECORD_TYPES.map((t) => ({ value: t, label: `${t}s`, count: recordsOf(state, t).length }))]}
+          />
+        )}
+      >
+        <div className="md:w-72">
           <Field label="Search" className="sr-only-label">
             <TextInput placeholder="Name, code, TIN or address" value={query} onChange={setQuery} />
           </Field>
         </div>
-      </div>
+      </FilterBar>
       <Panel>
         <Register
+          // A change of filter starts again from the first page.
+          key={`${filter}|${q}`}
           label="Directory"
+          pageSize={PAGE_SIZE}
+          current={last}
           columns={columns}
           rows={rows}
           rowKey={(d) => d.code}
@@ -189,7 +185,7 @@ function Directory() {
         />
       </Panel>
       <Sheet open={editing !== null} onOpenChange={(o) => !o && setEditing(null)} title={editing?.editing ? `Edit ${editing.editing}` : 'Add record'} description="Vendors can be paid by voucher, clients billed, employees given an ID.">
-        {editing && <RecordForm key={editing.editing ?? 'new'} draft={editing} onDone={() => setEditing(null)} />}
+        {editing && <RecordForm key={editing.editing ?? 'new'} draft={editing} onDone={(saved) => { setEditing(null); setLast(saved ?? last); }} />}
       </Sheet>
     </>
   );

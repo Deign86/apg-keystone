@@ -507,7 +507,7 @@ export const voucherDrafts: VoucherDrafts = {
 // ---------- what the vouchers domain tells Overview and Home ----------
 
 /** The sentence under the screen's title: the vouchers waiting for approval, or that none are. */
-export const voucherLine = (s: TerminalState) => voucherFinding(s)?.text ?? 'Every voucher is signed. Record a disbursement and route it for signatures.';
+export const voucherLine = (s: TerminalState) => voucherFinding(s)?.text ?? `${s.cv.length ? 'Every voucher is signed.' : 'No voucher written yet.'} Record a disbursement and route it for signatures.`;
 
 export function voucherFigure(s: TerminalState): Figure {
   const pending = awaitingApproval(s);

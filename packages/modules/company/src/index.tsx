@@ -1,18 +1,23 @@
-import { Button, Field, FieldRow, ScreenHeader, TextArea, TextInput, type Refusal } from '@keystone/ui';
+import { Button, Field, FieldGroup, FieldRow, ScreenHeader, TextArea, TextInput, type Refusal } from '@keystone/ui';
 import { useCallback, useState } from 'react';
-import { SERVICES } from '@keystone/core';
-import { FormCard, SignatoryPicker, useKeystone, type ModuleDef } from '@keystone/kit';
+import { companyOf, SERVICES } from '@keystone/core';
+import { FormCard, SignatoryPicker, useDraft, useKeystone, type ModuleDef } from '@keystone/kit';
 import { Building } from 'lucide-react';
 import { SignaturesPanel } from './Signatures';
 import { canChange, COMPANY_LINE, companyDraftOf, saveCompany, signatureSizes, TAG, type CompanyDraft, ID } from './rules';
 
+/** What is typed and not yet saved, kept while Keystone is open: a look at another screen never loses it. */
+const DRAFT = `${ID}.draft`;
+
 /** The company's details, in one form. Staff see them; only an owner changes them. */
 function CompanyDetailsScreen() {
   const { state, ctx, run } = useKeystone();
-  const [d, setD] = useState<CompanyDraft>(() => companyDraftOf(state));
+  const [typed, setTyped] = useDraft<CompanyDraft | null>(DRAFT, () => null);
+  // As saved, until something is typed.
+  const d = typed ?? companyDraftOf(state);
   const [error, setError] = useState<Refusal | null>(null);
   const editable = canChange(ctx);
-  const set = (patch: Partial<CompanyDraft>) => setD({ ...d, ...patch });
+  const set = (patch: Partial<CompanyDraft>) => setTyped({ ...d, ...patch });
 
   const save = useCallback(() => {
     if (!editable) return;
@@ -20,8 +25,8 @@ function CompanyDetailsScreen() {
     setError(r.ok ? null : r);
 
     // The form shows what was saved: single spaces, and days and years as numbers.
-    if (r.ok) setD(companyDraftOf(r.state));
-  }, [editable, run, d]);
+    if (r.ok) setTyped(null);
+  }, [editable, run, d, setTyped]);
 
   const text = (field: keyof CompanyDraft, label: string, hint?: string) => (
     <Field name={field} label={label} hint={hint}><TextInput readOnly={!editable} value={d[field]} onChange={(v) => set({ [field]: v })} /></Field>
@@ -39,7 +44,9 @@ function CompanyDetailsScreen() {
   return (
     <>
       <ScreenHeader eyebrow="Settings" title="Company Details" line={COMPANY_LINE} />
+      <div className="max-w-[900px]">
       <FormCard
+        holds={typed ? { label: 'The company details', find: companyOf } : undefined}
         eyebrow="Kept with APG's records"
         title="Company details"
         onSubmit={save}
@@ -48,31 +55,29 @@ function CompanyDetailsScreen() {
           ? <Button kind="primary" type="submit">Save company details</Button>
           : <p className="m-0 text-xs text-ink-2">Only the CEO changes these.</p>}
       >
-        <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
-          <legend className="mb-2 text-[12.5px] font-semibold text-ink-2">Check vouchers</legend>
+        <FieldGroup legend="Check vouchers">
           <FieldRow min={140}>
             {signatory('preparedBy', 'Prepared by', 'When nobody is signed in. Signed in, it is the person preparing it.')}
             {signatory('checkedBy', 'Audited by')}
             {signatory('approvedBy', 'Approved by')}
           </FieldRow>
-        </fieldset>
-        <fieldset className="m-0 flex flex-col gap-3 border-0 border-t border-line p-0 pt-3">
-          <legend className="mb-2 text-[12.5px] font-semibold text-ink-2">Billing statements</legend>
+        </FieldGroup>
+        <FieldGroup legend="Billing statements">
           {paragraph('paymentInstructions', 'Payment instructions', 'Where clients pay and send proof of payment.')}
           <FieldRow>
             {text('billingTerms', 'Penalty', 'The late-payment penalty each new statement prints under its payment instructions.')}
             {text('dueInDays', 'Days to pay', 'Blank: each new statement needs its due date typed.')}
           </FieldRow>
-        </fieldset>
-        <fieldset className="m-0 flex flex-col gap-3 border-0 border-t border-line p-0 pt-3">
-          <legend className="mb-2 text-[12.5px] font-semibold text-ink-2">Employee IDs</legend>
+        </FieldGroup>
+        <FieldGroup legend="Employee IDs">
           <FieldRow>
             {signatory('signatory', 'Signatory', 'Signs statements and IDs.')}
             {text('idValidYears', 'Years an ID is valid', 'Blank: each new ID needs its end date typed.')}
           </FieldRow>
-        </fieldset>
+        </FieldGroup>
       </FormCard>
       <SignaturesPanel editable={editable} />
+      </div>
     </>
   );
 }

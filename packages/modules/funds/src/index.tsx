@@ -1,7 +1,7 @@
-import { Button, EarlierPicks, EmptyState, Field, FieldRow, Panel, Register, ScreenHeader, SectionLabel, SelectInput, StatusPill, Tabs, TextArea, TextInput, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
+import { Button, EarlierPicks, EmptyState, Field, FieldRow, FormSection, PAGE_SIZE, Panel, Register, ScreenHeader, SectionLabel, SelectInput, StatusPill, Tabs, TextArea, TextInput, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { changeEach, companyOf, count, peso, SERVICES, shortDate, signerOf, toCentavos, type TerminalState } from '@keystone/core';
-import { ESignChecks, Fills, FormCard, SignatoryPicker, useESigns, LineEditor, printElement, SaveDraftButton, SavedDrafts, savePdf, useDraft, useKeystone, useModuleApp, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
+import { ESignChecks, Fills, FormCard, SignatoryPicker, useESigns, LineEditor, PaperActions, SaveDraftButton, SavedDrafts, useDraft, useKeystone, useModuleApp, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
 import { HandCoins } from 'lucide-react';
 import {
   accountLabel, ASAP, decideRefusal, decideRequest, decides, deleteRefusal, earlierPurposes, rememberedExpenses, deleteRequest, deleteRequests, decisionLine, expensesOf, fileRequest, fundsFigure, fundsFinding,
@@ -99,7 +99,7 @@ function Waiting({ request: r, onApproved }: { request: FundsRequest; onApproved
 }
 
 function Funds() {
-  const { state, ctx, run, notify, files } = useKeystone();
+  const { state, ctx, run, notify } = useKeystone();
   const app = useModuleApp();
   const confirm = useConfirm();
   const [draft, setDraft] = useDraft(DRAFT, () => newRequest(state, ctx));
@@ -114,6 +114,8 @@ function Funds() {
 
   const [error, setError] = useState<Refusal | null>(null);
   const paper = useRef<HTMLElement>(null);
+  // The request just filed, offered back from the blank form after it.
+  const [last, setLast] = useState<string | null>(null);
   const editing = draft.editing ? requestOf(state, draft.editing) : undefined;
   // Repeated details (docs/adr/0053): the expenses and purposes this person gave before.
   const remembered = useMemo(() => rememberedExpenses(state, ctx), [state, ctx]);
@@ -142,6 +144,7 @@ function Funds() {
     if (!r) return;
     setDraft(requestDraftOf(r));
     setError(null);
+    setLast(null);
     setView('entry');
   }, [setDraft, setView]);
 
@@ -151,6 +154,7 @@ function Funds() {
 
     if (!r.ok) return;
     drafts.finish(draft);
+    setLast(r.record.no);
     // Number the next blank request from the state after the save.
     setDraft(newRequest(r.state, ctx));
   }, [run, draft, ctx, setDraft, drafts]);
@@ -182,14 +186,13 @@ function Funds() {
   });
 
   const columns: Column<FundsRequest>[] = [
-    { key: 'no', header: 'RF No.', width: 120, cell: (r) => <span className="font-semibold text-gold-bright tabular-nums">{r.no}</span> },
-    { key: 'date', header: 'Filed', width: 104, cell: (r) => <span className="text-ink-2 tabular-nums">{shortDate(r.date)}</span> },
-    { key: 'purpose', header: 'For', cell: (r) => <>{r.purpose} <span className="block text-xs text-ink-2">{r.pay === 'transfer' ? 'Bank transfer' : 'Check'}</span></> },
-    { key: 'by', header: 'Requested by', width: 140, cell: (r) => r.requester },
+    // The day it was filed under its number, and who asked under what it is for, so what it is for keeps the width.
+    { key: 'no', header: 'RF No.', width: 120, cell: (r) => <><span className="block font-semibold text-gold-bright tabular-nums">{r.no}</span> <span className="block text-xs text-ink-2 tabular-nums">{shortDate(r.date)}</span></> },
+    { key: 'purpose', header: 'For', cell: (r) => <><span className="block truncate" title={r.purpose}>{r.purpose}</span> <span className="block truncate text-xs text-ink-2">{r.requester} · {r.pay === 'transfer' ? 'Bank transfer' : 'Check'}</span></> },
     { key: 'amount', header: 'Amount', width: 128, align: 'right', cell: (r) => <span className="font-semibold">{peso(requestTotal(r))}</span> },
-    { key: 'settle', header: 'Deadline', width: 104, cell: (r) => <span className="tabular-nums">{settleText(r)}</span> },
-    { key: 'status', header: 'Transaction state', width: 140, align: 'right', cell: (r) => <StatusPill status={transactionState(r.status)} tone={requestTone(r.status)} /> },
-    { key: 'paid', header: 'Payment status', width: 128, align: 'right', cell: (r) => {
+    { key: 'settle', header: 'Deadline', width: 104, detail: true, stack: 'more', cell: (r) => <span className="tabular-nums">{settleText(r)}</span> },
+    { key: 'status', header: 'Transaction state', width: 134, align: 'right', wrapHeader: true, stack: 'status', cell: (r) => <StatusPill status={transactionState(r.status)} tone={requestTone(r.status)} /> },
+    { key: 'paid', header: 'Payment status', width: 106, align: 'right', wrapHeader: true, stack: 'more', cell: (r) => {
       const p = paymentStatus(r.status);
 
       return p ? <StatusPill status={p.label} tone={p.tone} /> : <span className="text-ink-2">—</span>;
@@ -204,9 +207,9 @@ function Funds() {
       title={editing ? `${locked ? 'Viewing' : 'Editing'} ${editing.no}` : 'New request'}
       onSubmit={save}
       error={error}
+      last={last && !editing ? { no: last, open: () => open(last, state) } : null}
       actions={<>
-        {ready && <Button onClick={() => paper.current && printElement(paper.current)}>Print</Button>}
-        {ready && <Button onClick={() => paper.current && savePdf(paper.current, pdfName(ready), files).then((n) => n && notify(`Saved ${n}.`), (e) => notify(String(e), 'error'))}>Export PDF</Button>}
+        {ready && <PaperActions paper={paper} file={pdfName(ready)} />}
         {editing?.voucher && app.has('vouchers') && <Button onClick={() => app.go('vouchers')}>Open Check Vouchers</Button>}
         {editing && !locked && <Button kind="danger" onClick={() => withdraw(editing)}>Withdraw…</Button>}
         {!locked && <SaveDraftButton drafts={drafts} />}
@@ -233,6 +236,7 @@ function Funds() {
         <p className="m-0 text-right font-display text-lg font-semibold text-gold-bright tabular-nums" aria-live="polite">
           <span className="sr-only">Total </span>{peso(requestTotal(live))}
         </p>
+        <FormSection>Payment</FormSection>
         <Fills part="pay">
           <Field label="Paid by" hint={shown.pay === 'transfer' ? 'Once approved, it becomes a fund transfer request to this account, to print or save as a PDF.' : 'Once approved, a check voucher for the total goes to accounting, and the request prints or saves as a PDF.'}>
             <SelectInput value={shown.pay} onChange={(pay) => setDraft({ ...draft, pay: pay === 'check' ? 'check' : 'transfer' })} options={PAID_BY} />
@@ -242,7 +246,7 @@ function Funds() {
           ? <>
             <FieldRow>
               <Fills part="bank"><Field name="account.bank" label="Bank"><TextInput placeholder="BDO" value={shown.account.bank} onChange={(bank) => setAccount({ bank })} /></Field></Fills>
-              <Fills part="branch"><Field label="Branch"><TextInput placeholder="Optional" value={shown.account.branch} onChange={(branch) => setAccount({ branch })} /></Field></Fills>
+              <Fills part="branch"><Field label="Branch" optional><TextInput value={shown.account.branch} onChange={(branch) => setAccount({ branch })} /></Field></Fills>
             </FieldRow>
             <FieldRow>
               <Fills part="accountName"><Field name="account.name" label="Account name" hint="As the bank holds it."><TextInput capitalize value={shown.account.name} onChange={(name) => setAccount({ name })} /></Field></Fills>
@@ -269,6 +273,7 @@ function Funds() {
             {shown.when === 'date' && <Field name="by" label="Deadline date"><TextInput type="date" value={shown.by} onChange={(by) => setDraft({ ...draft, by })} /></Field>}
           </Fills>
         </FieldRow>
+        <FormSection>Signatories</FormSection>
         <Fills part="requester">
           <Field name="requester" label="Requested by" hint={ctx.who ? (ctx.who.signatory ? 'Your signature on Company Details, linked to your sign-in on Profile.' : 'The name on your Keystone account. Link your signature on Profile to sign with it.') : 'Nobody signs in on this computer, so type your name.'}>
             <TextInput capitalize readOnly={!!ctx.who} value={ctx.who && !editing ? signerOf(ctx) ?? '' : shown.requester} onChange={(requester) => setDraft({ ...draft, requester })} />
@@ -302,7 +307,7 @@ function Funds() {
         eyebrow="Disbursements"
         title="Requests for Funds"
         line={fundsLine(state, ctx)}
-        actions={<Button onClick={() => { setDraft(newRequest(state, ctx)); setError(null); setView('entry'); }}>New request</Button>}
+        actions={<Button kind={view === 'register' && waiting.length === 0 && requestsNewestFirst(state).length ? 'primary' : 'secondary'} onClick={() => { setDraft(newRequest(state, ctx)); setError(null); setLast(null); setView('entry'); }}>New request</Button>}
       />
 
       {/* Above the tabs, so what waits for a decision and who may give it show on both. */}
@@ -338,7 +343,9 @@ function Funds() {
                   columns={columns}
                   rows={requestsNewestFirst(state)}
                   rowKey={(r) => r.no}
-                  onOpen={(r) => { setDraft(requestDraftOf(r)); setError(null); notify(`${r.no} loaded into the form.`); setView('entry'); }}
+                  current={draft.editing}
+                  pageSize={PAGE_SIZE}
+                  onOpen={(r) => { open(r.no, state); notify(`${r.no} loaded into the form.`); }}
                   actions={(r) => [
                     { label: 'Edit', disabled: !!requestLock(r, ctx), onSelect: () => { setDraft(requestDraftOf(r)); setError(null); setView('entry'); } },
                     { label: 'Withdraw…', danger: true, disabled: !!requestLock(r, ctx), onSelect: () => withdraw(r) },

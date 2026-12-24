@@ -1,12 +1,12 @@
-import { Button, EmptyState, Field, FieldRow, PAGE_SIZE, Panel, Register, ScreenHeader, StatusPill, Tabs, TextInput, useConfirm, type Column, type Refusal, type RowAction, type RowGroup } from '@keystone/ui';
+import { Button, EmptyState, Field, FieldRow, FormSection, PAGE_SIZE, Panel, Register, ScreenHeader, StatusPill, Tabs, TextInput, useConfirm, type Column, type Refusal, type RowAction, type RowGroup } from '@keystone/ui';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { DASH, amountInWords, companyOf, count, peso, SERVICES, shortDate, sumCentavos, type Voucher } from '@keystone/core';
-import { FileCheck } from 'lucide-react';
+import { ChevronRight, FileCheck } from 'lucide-react';
 import {
   approvesOnSave, awaitingApproval, payeeFoldLabel, payeeKey, canMoveTo, caps, clearsOn, clearVoided, copyVoucher, deleteVoucher, deleteVouchers, draftNo, freesNumber, newVoucher, payeeOf, returnsForApproval, saveVoucher, setVoucherStatus, setVouchersStatus, voucherDraftBlank, voucherDraftFrom, voucherDraftOf, voucherDrafts, voucherDraftTitle,
   voucherFigure, voucherFinding, voucherLine, voucherLock, voucherOf, voucherRegister, VOID_KEPT_DAYS, VOUCHER_STATUSES, voucherTone, voucherTotal, voucherWaiting, type VoucherStatus, ID, TAG, refersTo, knownPayees, rememberedParticulars, withPayee,
 } from './rules';
-import { BankAccountPicker, Fills, SaveDraftButton, SavedDrafts, ESignChecks, SignatoryPicker, useDraft, useESigns, useSavedDrafts, useKeystone, useModuleApp, type ModuleApp, type ModuleDef, printElement, savePdf, FormCard, LineEditor, Workspace } from '@keystone/kit';
+import { BankAccountPicker, Fills, SaveDraftButton, SavedDrafts, ESignChecks, SignatoryPicker, useDraft, useESigns, useSavedDrafts, useKeystone, useModuleApp, type ModuleApp, type ModuleDef, FormCard, LineEditor, PaperActions, Workspace } from '@keystone/kit';
 import { VOUCHER_ESIGNS, VoucherPaper } from './VoucherPaper';
 
 /** The form's draft key; Overview's actions set it through ModuleApp.setDraft. */
@@ -30,7 +30,7 @@ function firstBank(app: ModuleApp): string {
 }
 
 function Vouchers() {
-  const { state, ctx, run, files, notify } = useKeystone();
+  const { state, ctx, run, notify } = useKeystone();
   const app = useModuleApp();
   const bank = firstBank(app);
   const confirm = useConfirm();
@@ -40,6 +40,8 @@ function Vouchers() {
   const drafts = useSavedDrafts(draft, setDraft, { module: ID, title: voucherDraftTitle, blank: voucherDraftBlank, restore: (d) => voucherDraftFrom(state, ctx, bank, d) });
   const [error, setError] = useState<Refusal | null>(null);
   const paper = useRef<HTMLDivElement>(null);
+  // The voucher just saved, offered back from the blank form after it.
+  const [last, setLast] = useState<string | null>(null);
   const editing = draft.editing ? state.cv.find((v) => v.no === draft.editing) : undefined;
   const locked = editing ? voucherLock(editing) : null;
 
@@ -62,6 +64,7 @@ function Vouchers() {
 
     if (!r.ok) return;
     drafts.finish(draft);
+    setLast(r.record.no);
     // Number the next blank voucher from the state after the save.
     setDraft(newVoucher(r.state, ctx, bank));
   }, [run, draft, ctx, setDraft, bank, drafts]);
@@ -89,7 +92,7 @@ function Vouchers() {
 
   const toForm = () => setView('entry');
 
-  const open = (v: Voucher) => { setDraft(voucherDraftOf(state, v)); setError(null); notify(`${v.no} loaded into the form.`); toForm(); };
+  const open = (v: Voucher) => { setDraft(voucherDraftOf(state, v)); setError(null); setLast(null); notify(`${v.no} loaded into the form.`); toForm(); };
 
   const actions = (v: Voucher) => [
     { label: voucherLock(v) ? 'View voucher' : 'Edit voucher', onSelect: () => open(v) },
@@ -118,7 +121,7 @@ function Vouchers() {
     { key: 'date', header: 'Date', width: 104, cell: (v) => <span className="text-ink-2 tabular-nums">{shortDate(v.date)}</span> },
     { key: 'payee', header: 'Payee', cell: (v) => caps(payeeOf(state, v).name) },
     // The check number over its date, so the payee keeps the width at the narrowest window.
-    { key: 'check', header: 'Check', width: 112, cell: (v) => <><span className="block truncate tabular-nums">{v.check || DASH}</span> {v.checkDate && <span className="block truncate text-xs text-ink-2 tabular-nums">{shortDate(v.checkDate)}</span>}</> },
+    { key: 'check', header: 'Check', width: 112, detail: true, cell: (v) => <><span className="block truncate tabular-nums">{v.check || DASH}</span> {v.checkDate && <span className="block truncate text-xs text-ink-2 tabular-nums">{shortDate(v.checkDate)}</span>}</> },
     { key: 'amount', header: 'Amount', width: 128, align: 'right', cell: (v) => <span className="font-semibold">{peso(voucherTotal(v))}</span> },
     { key: 'status', header: 'Status', width: 150, align: 'right', cell: (v) => <StatusPill status={v.status} tone={voucherTone(v.status)} /> },
   ];
@@ -131,9 +134,17 @@ function Vouchers() {
       <>
         <span className="truncate font-semibold">{caps(payeeOf(state, vs[0]).name)}</span>
         <span className="shrink-0 rounded-full bg-surface-2 px-2 text-xs font-semibold text-ink-2 tabular-nums">{count(vs.length, 'voucher')}</span>
-        <span className="ml-auto shrink-0 font-semibold tabular-nums">{peso(sumCentavos(vs, voucherTotal))}</span>
       </>
     ),
+    // What is to be paid or was: a void voucher counts for nothing. What still waits shows without opening the fold.
+    cells: {
+      amount: (vs) => <span className="font-semibold tabular-nums">{peso(sumCentavos(vs.filter((v) => v.status !== 'Void'), voucherTotal))}</span>,
+      status: (vs) => {
+        const waiting = vs.filter((v) => v.status === 'For Approval').length;
+
+        return waiting ? <StatusPill status={`${waiting} to approve`} tone="warn" /> : null;
+      },
+    },
   };
 
   return (
@@ -142,7 +153,7 @@ function Vouchers() {
         eyebrow="Disbursements"
         title="Check Vouchers"
         line={voucherLine(state)}
-        actions={<Button onClick={() => { setDraft(newVoucher(state, ctx, bank)); setError(null); toForm(); }}>New voucher</Button>}
+        actions={<Button kind={view === 'register' && state.cv.length ? 'primary' : 'secondary'} onClick={() => { setDraft(newVoucher(state, ctx, bank)); setError(null); setLast(null); toForm(); }}>New voucher</Button>}
       />
       <Tabs<View>
         label="Check vouchers"
@@ -173,12 +184,12 @@ function Vouchers() {
                 {/* Earlier months' released and void vouchers, folded away, newest month first. */}
                 {register.earlier.map((m) => (
                   <details key={m.month} className="group mt-3 border-t border-line pt-3">
-                    <summary className="flex cursor-pointer list-none items-baseline justify-between gap-3 rounded-control px-1 py-1 hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
-                      <span className="flex items-baseline gap-2 font-semibold">
-                        <span aria-hidden="true" className="inline-block text-ink-2 transition-transform group-open:rotate-90">›</span>
-                        <span>{m.label}</span>
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-control px-2.5 py-1 hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
+                      <span className="flex items-center gap-1.5 font-semibold">
+                        <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-ink-2 transition-transform duration-150 group-open:rotate-90" />
+                        <span className="whitespace-nowrap">{m.label}</span>
                       </span>
-                      <span className="text-xs text-ink-2 tabular-nums">{count(m.vouchers.length, 'voucher')} · {peso(m.total)}</span>
+                      <span className="text-right text-xs text-ink-2 tabular-nums">{count(m.vouchers.length, 'voucher')} released · {peso(m.total)}</span>
                     </summary>
                     <div className="mt-2">
                       <Register label={`Vouchers, ${m.label}`} columns={columns} rows={m.vouchers} rowKey={(v) => v.no} onOpen={open} actions={actions} bulk={bulk} current={draft.editing} pageSize={PAGE_SIZE} group={byPayee} empty={null} />
@@ -204,9 +215,12 @@ function Vouchers() {
                     title={editing ? `${locked ? 'Viewing' : 'Editing'} ${editing.no}` : 'New voucher'}
                     onSubmit={() => save()}
                     error={error}
+                    last={last && !editing ? { no: last, open: () => { const v = state.cv.find((x) => x.no === last);
+
+                      if (v) open(v);
+                    } } : null}
                     actions={<>
-                      <Button onClick={() => paper.current && printElement(paper.current)}>Print</Button>
-                      <Button onClick={() => paper.current && savePdf(paper.current, `${no}.pdf`, files).then((n) => n && notify(`Saved ${n}.`), (e) => notify(String(e), 'error'))}>Export PDF</Button>
+                      <PaperActions paper={paper} file={`${no}.pdf`} />
                       {editing && locked && <Button onClick={() => { setDraft(copyVoucher(state, editing, ctx)); setError(null); notify(`${editing.no} copied to a new voucher.`); }}>Copy to new voucher</Button>}
                       {editing && !locked && <Button onClick={() => save(true)}>Save as new</Button>}
                       {!locked && <SaveDraftButton drafts={drafts} />}
@@ -227,9 +241,10 @@ function Vouchers() {
                         <Fills part="date"><Field label="Date"><TextInput type="date" value={shown.date} onChange={(date) => setDraft({ ...draft, date })} /></Field></Fills>
                       </FieldRow>
                       <Fills part="payee"><Field name="payee" label="Payee" hint="A payee paid before brings their address and TIN."><TextInput value={shown.payee} suggestions={payeeNames} onChange={(payee) => setDraft(withPayee(state, draft, payee))} /></Field></Fills>
-                      <Fills part="address"><Field label="Address"><TextInput value={shown.address} onChange={(address) => setDraft({ ...draft, address })} /></Field></Fills>
-                      <Fills part="tin"><Field label="TIN" hint="Optional. The voucher prints a TIN only when one is typed here."><TextInput figures placeholder="000-000-000-000" value={shown.tin} onChange={(tin) => setDraft({ ...draft, tin })} /></Field></Fills>
-                      <Fills part="issuer"><Field label="Issuer" hint="Who issues the check, printed beside the bank."><TextInput value={shown.issuer} onChange={(issuer) => setDraft({ ...draft, issuer: caps(issuer) })} /></Field></Fills>
+                      <Fills part="address"><Field label="Address" optional><TextInput value={shown.address} onChange={(address) => setDraft({ ...draft, address })} /></Field></Fills>
+                      <Fills part="tin"><Field label="TIN" optional><TextInput figures placeholder="000-000-000-000" value={shown.tin} onChange={(tin) => setDraft({ ...draft, tin })} /></Field></Fills>
+                      <FormSection>Check</FormSection>
+                      <Fills part="issuer"><Field label="Issuer" optional hint="Who issues the check, printed beside the bank."><TextInput value={shown.issuer} onChange={(issuer) => setDraft({ ...draft, issuer: caps(issuer) })} /></Field></Fills>
                       <Fills part="bank">
                         <BankAccountPicker
                           label="Bank"
@@ -254,6 +269,7 @@ function Vouchers() {
                         <p className="m-0 font-display text-lg font-semibold text-gold-bright tabular-nums">{peso(total)}</p>
                         <p className="m-0 text-[13px] text-ink-2">{amountInWords(total)}</p>
                       </div>
+                      <FormSection>Signatories</FormSection>
                       {/* Each signatory's name over their position, as the voucher prints them. */}
                       <FieldRow min={120}>
                         <Fills part="prepared">
