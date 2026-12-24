@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Browser, WebApp } from '@e2e-dev/web';
+import type { JsonObject } from '@keystone/core';
 
 // The tests' sample records (packages/core/sample/sample.json, made from shared/data/sample.json) put in the browser
 // before Keystone's own code runs (web({ initScripts })), where a browser that had saved them would hold them.
@@ -23,6 +24,18 @@ export const sampleRecords = `(() => {
     }
   } catch { /* storage refused: the test sees an empty Keystone */ }
 })();`;
+
+/**
+ * Keeps modules' data, by module id, beside the sample records where the browser holds them. Open an address with a
+ * query after it ('/?with-interns#interns'): changing only the # would not load the page again, nor read this.
+ */
+export async function keepBeside(browser: Browser, ext: JsonObject) {
+  await browser.evaluate((added: string) => {
+    const state = JSON.parse(localStorage.getItem('keystone-state') ?? '{}');
+
+    localStorage.setItem('keystone-state', JSON.stringify({ ...state, ext: { ...state.ext, ...JSON.parse(added) } }));
+  }, JSON.stringify(ext));
+}
 
 /**
  * Reopens Keystone as a new computer or browser would: nothing saved, so no records at all. `path` is where, like

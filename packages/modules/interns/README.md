@@ -1,5 +1,9 @@
 # Interns
 
+**Hidden** (docs/adr/0082): installed, and opened by nobody. APG Onboard, in APG Intern Systems, keeps HR's interns now. What
+this module kept is still read, saved and backed up; what it contributes below shows again once it is opened, by deleting
+its id from `HIDDEN` in `apps/keystone/src/modules.ts`.
+
 HR's register of OJT interns, batch by batch, each intern's record (what APG Onboard kept: their papers, scanned and
 physical, their hours and pace, and their Google reviews), and the weekly cleaning schedule. Ma'am Jean kept the
 register in a spreadsheet ("INTERNS ALPHA PREMIER GROUP", one tab per batch and one for the cleaners) and keeps it here

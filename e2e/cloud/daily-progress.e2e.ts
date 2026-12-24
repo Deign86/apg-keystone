@@ -1,50 +1,42 @@
+import { readFile } from 'node:fs/promises';
 import { test } from '@e2e-dev/web';
-import { expect, type Screen } from 'e2e';
-import { asMember, deleteAsMember, documentIds, emptyCloud, expectHome, idToken, makeAccount, record, recordsInCloud, signIn } from './emulators';
+import { expect } from 'e2e';
+import { asMember, deleteAsMember, documentIds, emptyCloud, expectHome, idToken, makeAccount, record, recordsInCloud, saveElsewhere, signIn } from './emulators';
 
 // The Daily Progress Report in the cloud (docs/adr/0066): each day is a document of its own, keystone/apg/dpr/{date},
-// which every member reads and writes. One member logs a day; another, on another computer, sees it and adds to it.
-// Then firestore.rules on their own, for someone who goes past Keystone. app.clearState() is another computer, signed
-// out and empty.
+// which every member reads and writes. The screen is hidden (docs/adr/0082), and its days stay where they are: a save
+// leaves them alone, and a backup holds them. Then firestore.rules on their own, for someone who goes past Keystone.
+
+const DAY = {
+  date: '2026-11-02',
+  tasks: [{ id: 'd20261102-1', who: 'Gio Sy', idNo: 'APG-2026-015', task: 'Listings and inquiries', time: '', listings: 4, inquiries: 1, status: 'In progress', checklist: [] }],
+};
 
 test.beforeEach(async () => {
   await emptyCloud();
 });
 
-/** Signs in on a computer with nothing of its own, to the records the CEO keeps in the cloud. */
-async function signInElsewhere(app: { clearState(): Promise<void>; open(path: string): Promise<void> }, screen: Screen, account: Parameters<typeof signIn>[1]) {
-  await app.clearState();
-  await app.open('/');
-  await signIn(screen, account);
-  await expectHome(screen);
-}
-
-test('a member logs a day, kept as its own document, and another member on another computer sees it and adds to it', async ({ app, screen }) => {
-  await makeAccount('owner', 'Mark Reyes');
-  const jean = await makeAccount('staff', 'Jean Ramos');
-  const ana = await makeAccount('staff', 'Ana Cruz');
+test('a day logged before the screen was hidden stays in the cloud through a save, and is in the backup', async ({ app, screen, browser }) => {
+  const owner = await makeAccount('owner', 'Mark Reyes');
 
   await recordsInCloud();
-  await signInElsewhere(app, screen, jean);
-  await app.open('/#daily-progress');
-  const typed = screen.getByRole('form', 'Add someone by name');
+  await saveElsewhere('dpr', DAY.date, DAY);
+  await app.open('/');
+  await signIn(screen, owner);
+  await expectHome(screen);
 
-  await typed.getByRole('textbox', 'Someone else').fill('Gio Sy');
-  await typed.getByRole('button', 'Add').tap();
-  await expect(screen.getByRole('dialog', 'Gio Sy added to Nov 2, 2026.')).toBeVisible();
-  await screen.getByRole('region', 'Gio Sy').getByRole('button', 'One more listing for Gio Sy').tap();
+  // A save writes only what it changed.
+  await app.open('/#vouchers');
+  await screen.getByRole('button', 'Actions for CV-2026-0141').tap();
+  await screen.getByRole('menuitem', 'Mark approved').tap();
+  await expect.poll(async () => (await record('cv', 'CV-2026-0141'))?.status ?? null, { timeout: 10_000 }).toBe('Approved');
+  expect(await documentIds('dpr')).toEqual([DAY.date]);
+  expect(await record('dpr', DAY.date)).toEqual(DAY);
 
-  // One document for the day, named by its date, holding what was logged.
-  await expect.poll(async () => JSON.stringify((await record('dpr', '2026-11-02'))?.tasks ?? null), { timeout: 10_000 }).toContain('"listings":1');
-  expect(await documentIds('dpr')).toEqual(['2026-11-02']);
+  await app.open('/#data');
+  const backup = await browser.waitForDownload(() => screen.getByRole('region', 'Back up').getByRole('button', 'Back up data…').tap());
 
-  await signInElsewhere(app, screen, ana);
-  await app.open('/#daily-progress');
-  await expect(screen.getByRole('region', 'Gio Sy').getByRole('group', 'Listings for Gio Sy').getByRole('status')).toHaveText('1');
-  await typed.getByRole('textbox', 'Someone else').fill('Hana Go');
-  await typed.getByRole('button', 'Add').tap();
-  await expect.poll(async () => JSON.stringify((await record('dpr', '2026-11-02'))?.tasks ?? null), { timeout: 10_000 }).toContain('Hana Go');
-  expect(JSON.stringify(await record('dpr', '2026-11-02'))).toContain('Gio Sy');
+  expect(JSON.parse(await readFile(backup.absolutePath, 'utf8')).ext['daily-progress'].days).toEqual([DAY]);
 });
 
 test('firestore.rules let members read and write a day, with nothing beside it, and nobody else', async () => {

@@ -13,7 +13,8 @@ packages/kit               @keystone/kit    registries, services, store, connect
                                             screen and document building blocks, Platform interface    (kernel)
 packages/modules/<id>      @keystone/module-<id>      home · overview · vouchers · funds · billing ·
                                                       directory · activity · timekeeping ·
-                                                      payroll · daily-progress · profile · accounts ·
+                                                      payroll · interns and daily-progress (hidden,
+                                                      docs/adr/0082) · profile · accounts ·
                                                       data · banks ·
                                                       company                                          (parts)
 packages/connectors/<id>   @keystone/connector-<id>   attendance · id-maker-app · branding-studio ·
@@ -73,7 +74,7 @@ or any failure, is a message on screen (docs/adr/0007).
 | Alpha Premier ID Maker | Bundle id `com.alphapremiergroup.idmaker` (macOS) or its Uninstall registry key (Windows) | The same as the attendance tracker |
 | Alpha Branding Studio | Bundle id `com.alphapremier.brandingstudio` (macOS) or its Uninstall registry key (Windows) | The same as the attendance tracker |
 | Website | Nothing to find | Opens `alphapremiergroup.com/admin` in the browser |
-| APG Intern Systems (APG Daily Progress; APG Onboard and APG Certify next) | Bundle id `com.alphapremiergroup.internsystems` · Uninstall key `APG Intern Systems` | Starts it; not installed, fetches its installer from the latest release (docs/adr/0070) |
+| APG Intern Systems (APG Onboard, APG Certify and APG Daily Progress) | Bundle id `com.alphapremiergroup.internsystems` · Uninstall key `APG Intern Systems` | Starts it; not installed, fetches its installer from the latest release (docs/adr/0070) |
 
 Keystone reads nothing from these systems and keeps no password for any of them.
 

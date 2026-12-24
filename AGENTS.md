@@ -19,7 +19,7 @@ Modularity comes from design, not from tools. The checks only stop it from slipp
 ## What Keystone is
 
 Alpha Premier Group's admin app: check vouchers, requests for funds, billing statements, a shared directory, an
-activity log, employee timekeeping and payroll, HR's interns and their daily progress report (docs/adr/0066). It connects to the other APG systems: the attendance tracker (`Deign86/alpha-premier-attendance`),
+activity log, employee timekeeping and payroll. HR's interns and their daily progress report are hidden, since APG Intern Systems does that work (docs/adr/0082). It connects to the other APG systems: the attendance tracker (`Deign86/alpha-premier-attendance`),
 the Alpha Premier ID Maker (`Deign86/apg-id-creator`), which makes the employee IDs (docs/adr/0079), Alpha Branding
 Studio (`Deign86/Alpha_Branding`), the website (`Deign86/apg-website`), the interns' systems, APG Intern Systems
 (`Deign86/apg-onboarding-system`, docs/adr/0070), and the listings app, APG List-It (`imainzed5/apg-list-it`, docs/adr/0077). It is one Tauri 2 + React 18
@@ -120,6 +120,9 @@ automatically.**
 The end-to-end suite is different: it tests the app as shipped, so a test that follows one part's work onto another
 screen (a saved voucher on Home, Overview or the Activity Log) names both. After removing a part, `npm run test:e2e`
 names the tests that still expect it.
+
+**To hide a screen and keep its records,** add its id to `HIDDEN` in `apps/keystone/src/modules.ts` (docs/adr/0082):
+nobody opens it, in any build, while what it kept is still read, saved and backed up and its services still answer.
 
 ## Adding a part
 

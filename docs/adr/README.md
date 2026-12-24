@@ -91,6 +91,7 @@ Consequences**.
 | [0079](0079-keystone-has-no-id-screen-of-its-own.md) | Keystone has no ID screen of its own; the ID Maker desktop app makes, corrects and removes IDs, and is updated from Deign86's fork | Accepted |
 | [0080](0080-keystones-own-look.md) | Keystone's own look: layered surfaces, amounts that line up, gold only for the main action, what is selected and document numbers; Home as the hub, and Overview with two questions | Proposed |
 | [0081](0081-settings-is-one-screen.md) | Settings is one screen at the foot of the rail; each page says on its `ModuleDef` that it is one, and Settings reads them from the registry | Proposed |
+| [0082](0082-interns-and-daily-progress-are-hidden.md) | Interns and the Daily Progress Report are hidden: installed, opened by nobody, their records still kept and backed up; APG Intern Systems does their work | Accepted |
 
 Template:
 

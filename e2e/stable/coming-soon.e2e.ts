@@ -4,7 +4,7 @@ import { openSettings, settingsList } from '../support/rail';
 
 // A release that is not a beta (e2e.stable.config.ts, docs/adr/0017): Home, with the connected systems, Check Vouchers,
 // Requests for Funds (docs/adr/0021), Billing Statements and the Directory its clients come from, Statements of
-// Account (docs/adr/0040), Interns (docs/adr/0056), the Daily Progress Report (docs/adr/0066), Budget Proposals (docs/adr/0059), Settings (docs/adr/0081) with My Profile, This Device, User Accounts, and Bank Accounts and Company Details, which vouchers print from
+// Account (docs/adr/0040), Budget Proposals (docs/adr/0059), Settings (docs/adr/0081) with My Profile, This Device, User Accounts, and Bank Accounts and Company Details, which vouchers print from
 // (docs/adr/0018), open; every other screen keeps its place in the rail and its tile on Home, marked, and shows
 // behind "Coming soon" (docs/adr/0019).
 
@@ -12,13 +12,13 @@ test('opens Home with every tile, those coming soon marked, and the connected sy
   await app.open('/');
   const tiles = screen.getByRole('main');
 
-  // One per screen on Home: 13 less the ID Maker's, which is no longer installed (docs/adr/0046).
+  // One per screen on Home. Interns and the Daily Progress Report are hidden (docs/adr/0082).
   await expect(screen.getByRole('list', 'Main screens').getByRole('listitem')).toHaveCount(2);
   await expect(screen.getByRole('region', 'Finance').getByRole('listitem')).toHaveCount(6);
-  await expect(screen.getByRole('region', 'People').getByRole('listitem')).toHaveCount(5);
+  await expect(screen.getByRole('region', 'People').getByRole('listitem')).toHaveCount(3);
   await expect(tiles.getByRole('button', /^Budget Proposals Your proposals 0$/)).not.toContainText('Coming soon');
-  await expect(tiles.getByRole('button', /^Interns On OJT 0$/)).not.toContainText('Coming soon');
-  await expect(tiles.getByRole('button', /^Daily Progress Report Logged today 0$/)).not.toContainText('Coming soon');
+  await expect(tiles.getByRole('button', /^Interns /)).toBeHidden();
+  await expect(tiles.getByRole('button', /^Daily Progress Report /)).toBeHidden();
   await expect(tiles.getByRole('button', /^Acknowledgement Receipts Issued 0$/)).not.toContainText('Coming soon');
   await expect(tiles.getByRole('button', /^Check Vouchers Awaiting approval 1$/)).toBeVisible();
   await expect(tiles.getByRole('button', /^Requests for Funds Waiting for a decision 0$/)).toBeVisible();
@@ -44,11 +44,11 @@ test('marks every other screen in the rail and opens it on "Coming soon"', async
   await expect(screen.getByRole('heading', { name: 'Coming soon', level: 2 })).toBeVisible();
 });
 
-test('opens Requests for Funds, Billing Statements, Statements of Account, Acknowledgement Receipts, the Directory, Interns, the Daily Progress Report and the pages of Settings but Backup and Data, unmarked', async ({ app, screen }) => {
+test('opens Requests for Funds, Billing Statements, Statements of Account, Acknowledgement Receipts, the Directory and the pages of Settings but Backup and Data, unmarked', async ({ app, screen }) => {
   await app.open('/');
   const rail = screen.getByRole('navigation', 'Keystone');
 
-  for (const title of ['Requests for Funds', 'Billing Statements', 'Statements of Account', 'Acknowledgement Receipts', 'Directory', 'Interns', 'Daily Progress Report']) {
+  for (const title of ['Requests for Funds', 'Billing Statements', 'Statements of Account', 'Acknowledgement Receipts', 'Directory']) {
     await rail.getByRole('button', new RegExp(`${title}$`)).tap();
 
     await expect(screen.getByRole('heading', { name: title, level: 1 })).toBeVisible();

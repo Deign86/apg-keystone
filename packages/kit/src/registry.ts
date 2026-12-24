@@ -39,6 +39,12 @@ export interface ModuleDef {
   /** Not open to everyone yet: marked "Soon" in the rail, its screen says so (`comingSoon`, docs/adr/0017). */
   soon?: boolean;
   /**
+   * Installed, but opened by nobody (docs/adr/0082): its work is done in another APG system now. No rail entry, tile,
+   * figure, finding, waiting item, "New …" button, log filter or address, whoever is signed in. What it keeps is still
+   * read, saved and backed up, and its services still answer. The composition root says which (`HIDDEN`).
+   */
+  hidden?: true;
+  /**
    * The rail's section it sits under (docs/adr/0075): `finance` or `people`, each under its heading, in that order; with
    * none, at the top, without a heading. `foot` pins it under the list. `account` puts it in the menu under the name of
    * whoever uses Keystone, beside Sign out, instead of the rail's list.
@@ -271,12 +277,12 @@ export function opensFor(m: Pick<ModuleDef, 'id' | 'grant'>, who: Member | undef
 }
 
 /**
- * The registry as the member signed in sees it: without the screens not given to them (docs/adr/0059) and those their
- * role does not open (docs/adr/0072). A screen left out takes its rail entry, tile, figure, finding, waiting items and
+ * The registry as the member signed in sees it: without the hidden screens (docs/adr/0082), those not given to them
+ * (docs/adr/0059) and those their role does not open (docs/adr/0072). A screen left out takes its rail entry, tile, figure, finding, waiting items and
  * "New …" button with it for that member. Its services are another matter: see `providersFor`.
  */
 export function registryFor(r: Registry, who: Member | undefined): Registry {
-  const modules = r.modules.filter((m) => opensFor(m, who, r.roles));
+  const modules = r.modules.filter((m) => !m.hidden && opensFor(m, who, r.roles));
 
   return modules.length === r.modules.length ? r : { ...r, modules };
 }
@@ -292,12 +298,12 @@ export function providersFor(r: Registry, who: Member | undefined): ModuleDef[] 
 }
 
 /**
- * The activity-log tags of the installed screens this member's role does not open (docs/adr/0072): what others save
- * there is not told to them as it arrives. Empty for the CEO, for staff, and where nobody signs in. A screen given to
- * members (`ModuleDef.grant`) is not counted: what is told of it stays as it was (docs/adr/0059).
+ * The activity-log tags of the installed screens this member does not open: hidden ones (docs/adr/0082), and those their
+ * role leaves out (docs/adr/0072). What others save there is not told to them as it arrives. With no screen hidden,
+ * empty for the CEO, for staff, and where nobody signs in. A screen given to members (`ModuleDef.grant`) is not counted: what is told of it stays as it was (docs/adr/0059).
  */
 export function closedTags(r: Registry, who: Member | undefined): ReadonlySet<string> {
-  return new Set(r.modules.filter((m) => !m.grant && !opensFor(m, who, r.roles)).flatMap((m) => Object.keys(m.logTags ?? {})));
+  return new Set(r.modules.filter((m) => m.hidden || (!m.grant && !opensFor(m, who, r.roles))).flatMap((m) => Object.keys(m.logTags ?? {})));
 }
 
 const COLLECTION = /^[a-z]+$/;

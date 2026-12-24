@@ -1,8 +1,9 @@
 # Intern Systems
 
 APG Intern Systems (`Deign86/apg-onboarding-system`): the interns' systems as one desktop app. **APG Daily Progress**
-(their daily work, the progress report, the weekly school report and the turnover) is in it now; **APG Onboard** (each
-intern's onboarding record) and **APG Certify** (their certificates) come next. It signs in with a Keystone account and
+(their daily work, the progress report, the weekly school report and the turnover), **APG Onboard** (each intern's
+onboarding record) and **APG Certify** (their certificates). Keystone's own screens for that work are hidden
+(docs/adr/0082). It signs in with a Keystone account and
 keeps its records in Keystone's Firebase project, so every computer with it opens the same ones (docs/adr/0070).
 
 ## Owns

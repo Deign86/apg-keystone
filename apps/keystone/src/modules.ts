@@ -44,7 +44,18 @@ export const builtInModules: ModuleDef[] = [
  */
 export const RELEASED = ['home', 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'directory', 'settings', 'profile', 'device', 'accounts', 'banks', 'company', 'interns', 'daily-progress', 'proposals'];
 
+/**
+ * The installed screens nobody opens, in any build (docs/adr/0082): APG Intern Systems, on Home, does the work of
+ * Interns and of the Daily Progress Report. What they kept is still read, saved and backed up. To open one again,
+ * delete its id here.
+ */
+export const HIDDEN = ['interns', 'daily-progress'];
+
 /** The installed screens as this build shows them: every one in a beta build, otherwise the unreleased coming soon. */
 export function shippedModules(beta: boolean): ModuleDef[] {
-  return beta ? builtInModules : builtInModules.map((m) => (RELEASED.includes(m.id) ? m : comingSoon(m)));
+  return builtInModules.map((m) => {
+    if (HIDDEN.includes(m.id)) return { ...m, hidden: true };
+
+    return beta || RELEASED.includes(m.id) ? m : comingSoon(m);
+  });
 }
