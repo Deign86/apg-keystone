@@ -48,7 +48,7 @@ test('asks for funds, and the request waits for the CEO, who decides it signed i
   await screen.getByRole('tab', /^(Your requests|Requests)/).tap();
   const register = screen.getByRole('table', 'Requests for funds');
 
-  await expect(register.getByRole('row', /^RF-2026-0001 Nov 2, 2026 Christmas party: venue deposit Check Ana Cruz ₱48,000\.00 ASAP Pending Pending/)).toBeVisible();
+  await expect(register.getByRole('row', /^RF-2026-0001 Nov 2, 2026 Christmas party: venue deposit Ana Cruz · Check ₱48,000\.00 ASAP Pending Pending/)).toBeVisible();
   await expect(screen.getByText('Ana Cruz asks for ₱48,000.00 ASAP; it waits for the CEO\'s decision.')).toBeVisible();
 
   // Nobody here can decide it: there is nothing to approve or decline.
@@ -79,7 +79,7 @@ test('pays by check whoever is typed in as the payee, in the directory or not', 
   await expect(screen.getByRole('dialog', 'RF-2026-0001 sent to the CEO for approval.')).toBeVisible();
 
   await screen.getByRole('tab', /^Requests/).tap();
-  await screen.getByRole('table', 'Requests for funds').getByRole('cell', 'RF-2026-0001').tap();
+  await screen.getByRole('table', 'Requests for funds').getByRole('cell', /^RF-2026-0001 /).tap();
   const form = screen.getByRole('form', 'Editing RF-2026-0001');
 
   await expect(form.getByRole('combobox', 'Payee')).toHaveValue('Juan Dela Cruz');
@@ -153,7 +153,7 @@ test('refuses a request it cannot act on, and says why', async ({ app, screen })
   await expect(form.getByRole('textbox', 'Requested by')).not.toHaveAttribute('aria-invalid', 'true');
   await form.getByRole('button', 'Send for approval').tap();
   await screen.getByRole('tab', /^(Your requests|Requests)/).tap();
-  await expect(screen.getByRole('table', 'Requests for funds').getByRole('row', /^RF-2026-0001 .* Bank transfer Paolo Santos ₱2,450\.50 Nov 20, 2026 Pending/)).toBeVisible();
+  await expect(screen.getByRole('table', 'Requests for funds').getByRole('row', /^RF-2026-0001 .* Paolo Santos · Bank transfer ₱2,450\.50 Nov 20, 2026 Pending/)).toBeVisible();
 });
 
 test('lists the expenses to be paid back by transfer, and previews the fund transfer request the CEO\'s approval makes', async ({ app, screen, browser }) => {
@@ -205,7 +205,7 @@ test('lists the expenses to be paid back by transfer, and previews the fund tran
   await form.getByRole('button', 'Send for approval').tap();
   await expect(screen.getByRole('dialog', 'RF-2026-0001 sent to the CEO for approval.')).toBeVisible();
   await screen.getByRole('tab', /^(Your requests|Requests)/).tap();
-  await expect(screen.getByRole('table', 'Requests for funds').getByRole('row', /^RF-2026-0001 .* Revolving fund, Nov 1 to 15 Bank transfer Ana Cruz ₱3,730\.75 ASAP Pending/)).toBeVisible();
+  await expect(screen.getByRole('table', 'Requests for funds').getByRole('row', /^RF-2026-0001 .* Revolving fund, Nov 1 to 15 Ana Cruz · Bank transfer ₱3,730\.75 ASAP Pending/)).toBeVisible();
 
   // The next request starts with the same account: the fund is topped up into it each time.
   await screen.getByRole('tab', /^Request entry/).tap();
@@ -222,7 +222,7 @@ test('changes a request while it waits, then withdraws it, and it stays on recor
   await screen.getByRole('tab', /^(Your requests|Requests)/).tap();
   const register = screen.getByRole('table', 'Requests for funds');
 
-  await register.getByRole('cell', 'RF-2026-0001').tap();
+  await register.getByRole('cell', /^RF-2026-0001 /).tap();
   // It opens on the form's tab, which names it.
   await expect(screen.getByRole('tab', /^Request entry/)).toHaveText(/RF-2026-0001/);
   const form = screen.getByRole('form', 'Editing RF-2026-0001');
@@ -245,7 +245,7 @@ test('changes a request while it waits, then withdraws it, and it stays on recor
   await expect(screen.getByText('No request is waiting. Ask for funds here, and the CEO approves or declines.')).toBeVisible();
 
   // A withdrawn request opens read-only.
-  await register.getByRole('cell', 'RF-2026-0001').tap();
+  await register.getByRole('cell', /^RF-2026-0001 /).tap();
   const viewing = screen.getByRole('form', 'Viewing RF-2026-0001');
 
   await expect(viewing.getByText('RF-2026-0001 is withdrawn and can no longer be changed.')).toBeVisible();

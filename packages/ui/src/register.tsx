@@ -239,10 +239,12 @@ export function Register<T>({
   const [ticked, setTicked] = useState<ReadonlySet<string>>(() => new Set());
   // Only rows still in the register count: one deleted or filtered away drops out of the selection.
   const selected = bulk ? rows.filter((r) => ticked.has(rowKey(r))) : [];
-  // On a phone the boxes stay out of the way until someone chooses to select; then a press on a row ticks it.
-  const [choosing, setChoosing] = useState(false);
+  // On a phone the boxes stay out of the way until someone chooses to select; then a press on a row ticks it. Rows ticked
+  // before the register was stacked (a tablet turned on its side) keep theirs.
+  const [chose, setChose] = useState(false);
+  const choosing = chose || selected.length > 0;
   const ticking = !!bulk && (!stacked || choosing);
-  const clear = () => { setTicked(new Set()); setChoosing(false); };
+  const clear = () => { setTicked(new Set()); setChose(false); };
 
   const entries = entriesOf(rows, rowKey, group);
 
@@ -409,7 +411,7 @@ export function Register<T>({
     <div className="min-w-0">
     {stacked && bulk && rows.length > 0 && (
       <div className="flex justify-end">
-        <Button size="sm" kind="quiet" aria-pressed={choosing} onClick={() => (choosing ? clear() : setChoosing(true))}>{choosing ? 'Done' : 'Select'}</Button>
+        <Button size="sm" kind="quiet" aria-pressed={choosing} onClick={() => (choosing ? clear() : setChose(true))}>{choosing ? 'Done' : 'Select'}</Button>
       </div>
     )}
     {/* Relative, so the screen-reader-only caption and header scroll with the table instead of widening a phone's page. */}

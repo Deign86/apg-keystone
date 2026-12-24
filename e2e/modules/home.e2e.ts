@@ -71,20 +71,18 @@ test('a tile follows the data: a voucher saved shows in its figure', async ({ ap
   await app.open('/');
 
   await expect(screen.getByRole('button', /^Check Vouchers Awaiting approval 2$/)).toBeVisible();
-  await expect(screen.getByRole('button', /^Activity Log Last entry Nov 2, 2026$/)).toBeVisible();
 });
 
-test('the Overview and Activity Log tiles open their screens, and the log tile shows its last entry', async ({ app, screen }) => {
+test('Overview and the Activity Log are small links that open their screens', async ({ app, screen }) => {
   await app.open('/');
-  const tiles = screen.getByRole('list', 'Main screens');
+  const links = screen.getByRole('list', 'Main screens');
 
-  await expect(tiles.getByRole('button', /^Activity Log Last entry Oct 26, 2026$/)).toBeVisible();
-  await tiles.getByRole('button', /^Overview /).tap();
+  await links.getByRole('button', { name: 'Overview', exact: true }).tap();
 
   await expect(screen.getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible();
 
   await app.open('/');
-  await tiles.getByRole('button', /^Activity Log /).tap();
+  await links.getByRole('button', { name: 'Activity Log', exact: true }).tap();
 
   await expect(screen.getByRole('heading', { name: 'Activity Log', level: 1 })).toBeVisible();
   await expect(screen.getByText('6 entries. The last was on Oct 26, 2026.')).toBeVisible();

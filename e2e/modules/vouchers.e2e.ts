@@ -44,7 +44,7 @@ test('writes a voucher and routes it for approval', async ({ app, screen }) => {
   const register = screen.getByRole('table', 'Voucher register');
 
   await expect(register.getByRole('row', /^888001 Nov 2, 2026 MANILA ELECTRIC COMPANY \(MERALCO\).*₱1,500\.50 For Approval/)).toBeVisible();
-  await expect(screen.getByText('2 vouchers worth ₱36,500.50 wait for approval.')).toBeVisible();
+  await expect(screen.getByText('2 vouchers wait for approval, the oldest since Oct 26, 2026.')).toBeVisible();
 });
 
 test('keeps the register and the form on tabs of their own, and pins the preview beside the form', async ({ app, screen, browser }) => {
@@ -538,7 +538,7 @@ test('returns an approved voucher for approval, and Home and Overview count it a
 
   await expect(screen.getByRole('dialog', 'CV-2026-0140 marked for approval.')).toBeVisible();
   await expect(row.getByRole('cell', 'For Approval')).toBeVisible();
-  await expect(screen.getByText('2 vouchers worth ₱48,150.00 wait for approval.')).toBeVisible();
+  await expect(screen.getByText('2 vouchers wait for approval, the oldest since Oct 22, 2026.')).toBeVisible();
 
   await app.open('/');
   await expect(screen.getByRole('button', /^Check Vouchers Awaiting approval 2$/)).toBeVisible();

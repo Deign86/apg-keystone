@@ -63,7 +63,7 @@ test('staff ask for funds, the CEO decides from a phone, and the approved one be
   await signInElsewhere(app, screen, it);
   await app.open('/#funds');
   await screen.getByRole('tab', /^Requests/).tap();
-  await screen.getByRole('table', 'Requests for funds').getByRole('cell', 'RF-2026-0001').tap();
+  await screen.getByRole('table', 'Requests for funds').getByRole('cell', /^RF-2026-0001 /).tap();
   const others = screen.getByRole('form', 'Viewing RF-2026-0001');
 
   await expect(others).toContainText('Only Ana Cruz can change RF-2026-0001.');
@@ -138,7 +138,7 @@ test('staff ask for funds, the CEO decides from a phone, and the approved one be
   // HR prints the approved request's paper, a request for funds to its payee (docs/adr/0065).
   await app.open('/#funds');
   await screen.getByRole('tab', /^Requests/).tap();
-  await screen.getByRole('table', 'Requests for funds').getByRole('cell', 'RF-2026-0001').tap();
+  await screen.getByRole('table', 'Requests for funds').getByRole('cell', /^RF-2026-0001 /).tap();
   await expect(screen.getByRole('form', 'Viewing RF-2026-0001').getByRole('button', 'Export PDF')).toBeVisible();
   await expect(screen.getByRole('article', 'Request for funds RF-2026-0001')).toContainText(/Manila Water Company/i);
 
@@ -149,7 +149,7 @@ test('staff ask for funds, the CEO decides from a phone, and the approved one be
   // IT reads HR's approved request, but only HR and the CEO print it or save it as a PDF.
   await app.open('/#funds');
   await screen.getByRole('tab', /^Requests/).tap();
-  await screen.getByRole('table', 'Requests for funds').getByRole('cell', 'RF-2026-0001').tap();
+  await screen.getByRole('table', 'Requests for funds').getByRole('cell', /^RF-2026-0001 /).tap();
   const notMine = screen.getByRole('form', 'Viewing RF-2026-0001');
 
   await expect(notMine).toContainText('Only Ana Cruz and the CEO print RF-2026-0001.');
@@ -256,7 +256,7 @@ test('HR lists the fund\'s expenses, the CEO approves the transfer from a phone,
   await app.open('/#overview');
   await expect(screen.getByText('RF-2026-0001 was approved; open it to print or save its fund transfer request, and upload its receipts once the money is spent.')).toBeVisible();
   await app.open('/#funds');
-  await screen.getByRole('table', 'Requests for funds').getByRole('cell', 'RF-2026-0001').tap();
+  await screen.getByRole('table', 'Requests for funds').getByRole('cell', /^RF-2026-0001 /).tap();
   await expect(screen.getByRole('form', 'Viewing RF-2026-0001').getByRole('button', 'Export PDF')).toBeVisible();
   await expect(screen.getByRole('article', 'Fund transfer request RF-2026-0001')).toContainText('ACCOUNT NO. 0012 3456 7890');
 
@@ -282,7 +282,7 @@ test('HR lists the fund\'s expenses, the CEO approves the transfer from a phone,
   // The CEO sees it paid, and saves the receipt.
   await signInElsewhere(app, screen, owner);
   await app.open('/#funds');
-  await screen.getByRole('table', 'Requests for funds').getByRole('cell', 'RF-2026-0001').tap();
+  await screen.getByRole('table', 'Requests for funds').getByRole('cell', /^RF-2026-0001 /).tap();
   const kept = screen.getByRole('region', 'Receipts');
 
   await expect(kept).toContainText('Paid on Nov 2, 2026, with 1 receipt from Ana Cruz.');

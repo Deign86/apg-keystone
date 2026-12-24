@@ -323,6 +323,13 @@ interface ToastPlace { edge: ToastEdge; lift: number }
 /** A box on the screen, as `getBoundingClientRect` measures one. */
 export interface ScreenBox { top: number; right: number; bottom: number; left: number }
 
+/** Where an element is, as a plain box: a DOMRect's sides are getters, which spreading it (`{ ...rect }`) leaves out. */
+export function boxOf(el: Element): ScreenBox {
+  const { top, right, bottom, left } = el.getBoundingClientRect();
+
+  return { top, right, bottom, left };
+}
+
 /** Whether two boxes on the screen overlap. */
 const overlap = (a: ScreenBox, b: ScreenBox | null) => !!b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
@@ -343,24 +350,23 @@ export function toastEdge(edge: ToastEdge, stack: ScreenBox, height: number, con
 /** The control a press lands on. A press beside every control counts as being on what it landed on. */
 const CONTROL = 'a[href], button, input, select, textarea, summary, label, [contenteditable="true"], [tabindex], [role="button"], [role="checkbox"], [role="combobox"], [role="option"], [role="row"], [role="switch"], [role="tab"]';
 
-/** What a control is part of, whose other controls a person uses next: its form, or else the panel it is in. */
-const AREA = 'form, fieldset, section, [role="form"], [role="group"], [role="region"]';
+/** What a control is part of, whose other controls a person uses next: its form or its tabs, or else the panel it is in. */
+const AREA = '[role="tablist"], form, fieldset, section, [role="form"], [role="group"], [role="region"]';
 
 /** A bar pinned to the foot of the window (a form's save row, what can be done to the rows ticked): the toasts sit above it. */
 const PINNED = '[data-pinned-bar]';
 
-/** How far up the toasts move at the bottom of the window to clear the pinned bars under them. */
-function clearance(stack: ScreenBox, height: number): number {
-  let clear = 0;
+/** How far the toasts keep from the edge of the window they show at. */
+const TOAST_GAP = 20;
 
-  for (const pinned of document.querySelectorAll<HTMLElement>(PINNED)) {
-    const bar = pinned.getBoundingClientRect();
-    const under = bar.left < stack.right && stack.left < bar.right && bar.top < height && bar.bottom > height - 48;
+/**
+ * How far up the toasts move at the bottom of the window to clear the pinned bars they would cover there, wherever they
+ * are drawn now: a bar at the foot, and one a little above it, where its form ends.
+ */
+export function toastLift(stack: ScreenBox, height: number, bars: ScreenBox[]): number {
+  const rest = { ...stack, top: height - TOAST_GAP - (stack.bottom - stack.top), bottom: height };
 
-    if (bar.height > 0 && under) clear = Math.max(clear, height - bar.top);
-  }
-
-  return clear;
+  return Math.max(0, ...bars.filter((bar) => bar.bottom > bar.top && overlap(bar, rest)).map((bar) => height - bar.top));
 }
 
 /** Dialogs, menus and lists open in front of the toasts (the z-index scale in styles.css): the toasts never cover them. */
@@ -384,14 +390,15 @@ function useToastEdge(viewport: RefObject<HTMLDivElement | null>, count: number)
     const control = using.current;
 
     if (!stack?.childElementCount) return;
-    const at = stack.getBoundingClientRect();
+    const at = boxOf(stack);
 
-    setLift(clearance(at, window.innerHeight));
+    setLift(toastLift(at, window.innerHeight, [...document.querySelectorAll(PINNED)].map(boxOf)));
 
     if (!control?.isConnected || control.closest(IN_FRONT)) return;
+    const area = control.closest(AREA);
     // The edge the toasts are drawn at: a move not drawn yet has not changed what they cover.
     const now = stack.dataset.edge === 'top' ? 'top' : 'bottom';
-    const next = toastEdge(now, at, window.innerHeight, control.getBoundingClientRect(), control.closest(AREA)?.getBoundingClientRect() ?? null);
+    const next = toastEdge(now, at, window.innerHeight, boxOf(control), area ? boxOf(area) : null);
 
     if (next !== now) setEdge(next);
   }, [viewport]);
@@ -452,7 +459,8 @@ function Toasts() {
         data-edge={edge}
         style={top || !lift ? undefined : { bottom: lift + 8 }}
         className={cn(
-          'fixed right-0 left-0 z-50 mx-auto flex w-[min(520px,calc(100vw-32px))] flex-col items-center gap-2 outline-none md:left-[var(--size-rail)] md:w-[min(520px,calc(100vw-var(--size-rail)-32px))]',
+          // Only the toasts themselves take a press, not the gaps between them.
+          'pointer-events-none fixed right-0 left-0 z-50 mx-auto flex w-[min(520px,calc(100vw-32px))] flex-col items-center gap-2 outline-none md:left-[var(--size-rail)] md:w-[min(520px,calc(100vw-var(--size-rail)-32px))]',
           top ? 'top-[max(20px,env(safe-area-inset-top))]' : 'bottom-[max(20px,env(safe-area-inset-bottom))]',
         )}
       >
@@ -462,7 +470,7 @@ function Toasts() {
             toast={t}
             swipeDirection={[top ? 'up' : 'down', 'right']}
             className={cn(
-              'flex w-full items-start gap-3 rounded-control px-4 py-2.5 text-[13px] font-semibold data-[limited]:hidden',
+              'pointer-events-auto flex w-full items-start gap-3 rounded-control px-4 py-2.5 text-[13px] font-semibold data-[limited]:hidden',
               'shadow-[0_10px_30px_rgb(0_0_0/0.45)] transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none', // taste-skill-ignore: toasts float
               'data-[ending-style]:opacity-0 data-[starting-style]:opacity-0',
               top ? 'data-[ending-style]:-translate-y-2 data-[starting-style]:-translate-y-2' : 'data-[ending-style]:translate-y-2 data-[starting-style]:translate-y-2',

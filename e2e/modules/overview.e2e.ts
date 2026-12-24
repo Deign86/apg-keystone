@@ -25,10 +25,10 @@ test('says how the money is, and leaves out what other screens already count', a
 });
 
 test('lists what waits on you, and opens each one in its own screen', async ({ app, screen }) => {
-  // Home's Overview tile counts the same items: the sample's voucher for approval and its two open statements. Its ID
+  // Home counts the same items: the sample's voucher for approval and its two open statements. Its ID
   // card for printing waited in the ID Maker, which is no longer installed (docs/adr/0046).
   await app.open('/#home');
-  await expect(screen.getByRole('button', /^Overview /)).toContainText('Waiting on you 3');
+  await expect(screen.getByRole('heading', 'Waiting on you 3')).toBeVisible();
 
   await app.open('/#overview');
   const waiting = screen.getByRole('region', 'Waiting on you');
@@ -140,7 +140,7 @@ test('says nothing is waiting once every voucher and statement is dealt with', a
   await expect(screen.getByRole('region', 'Receivables outstanding').getByText('0 statements open · 0 overdue')).toBeVisible();
 
   await app.open('/');
-  await expect(screen.getByRole('button', /^Overview /)).toContainText('Waiting on you 0');
+  await expect(screen.getByRole('region', 'Waiting on you').getByRole('listitem')).toHaveCount(0);
 });
 
 test('shows who is in today and the last payroll among the figures', async ({ app, screen }) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toastEdge, type ScreenBox } from '../src/overlays';
+import { boxOf, toastEdge, toastLift, type ScreenBox } from '../src/overlays';
 
 // A 1280×720 window with the rail: three toasts take 150px, 20px off the bottom, centred beside it.
 const HEIGHT = 720;
@@ -52,5 +52,33 @@ describe('toastEdge', () => {
     expect(toastEdge('bottom', phone, 844, box(760, 804, 16, 374), null)).toBe('top');
     // From 140px down it reaches under the top too (34 to 144px), so it stays: 20px off the top would have cleared it.
     expect(toastEdge('bottom', phone, 844, box(140, 760, 16, 374), null)).toBe('bottom');
+  });
+});
+
+describe('boxOf', () => {
+  it('keeps every side when the box is copied, as a DOMRect does not', () => {
+    // SAFETY: only the one method is called; the getters on the prototype are what a browser's DOMRect has.
+    const el = { getBoundingClientRect: () => Object.create({ get top() { return 1; }, get right() { return 2; }, get bottom() { return 3; }, get left() { return 4; } }) } as Element;
+
+    expect({ ...boxOf(el) }).toEqual({ top: 1, right: 2, bottom: 3, left: 4 });
+  });
+});
+
+describe('toastLift', () => {
+  it('clears a save row pinned to the foot of the window, and one a little above it', () => {
+    expect(toastLift(atBottom, HEIGHT, [box(650, 720)])).toBe(70);
+    // A long form scrolled to its end: its save row stops 56px off the foot, and three toasts reach over it.
+    expect(toastLift(atBottom, HEIGHT, [box(560, 664)])).toBe(160);
+  });
+
+  it('is measured from where the toasts rest, so being lifted already changes nothing', () => {
+    const lifted = { ...atBottom, top: atBottom.top - 160, bottom: atBottom.bottom - 160 };
+
+    expect(toastLift(lifted, HEIGHT, [box(560, 664)])).toBe(160);
+  });
+
+  it('stays down for a bar out of reach, beside the toasts, or not shown', () => {
+    expect(toastLift(atBottom, HEIGHT, [])).toBe(0);
+    expect(toastLift(atBottom, HEIGHT, [box(300, 400), box(650, 720, 20, 400), box(0, 0)])).toBe(0);
   });
 });

@@ -51,6 +51,29 @@ test('asks before voiding a voucher, in a dialog that fits the screen', async ({
   await expect(screen.getByRole('table', 'Voucher register').getByRole('row', /^CV-2026-0141 .*For Approval/)).toBeVisible();
 });
 
+test('keeps the boxes to tick out of the way on a phone until Select, then a tap on a row ticks it', async ({ app, screen, browser }) => {
+  await app.open('/#billing');
+  const register = screen.getByRole('table', 'Statements issued');
+
+  // A tablet has room for the boxes, so they are always there.
+  if (await browser.evaluate(() => innerWidth >= 768)) {
+    await expect(register.getByRole('checkbox', 'Select 010099-2026')).toBeVisible();
+
+    return;
+  }
+
+  await expect(register.getByRole('row', /^010099-2026 /)).toBeVisible();
+  await expect(register.getByRole('checkbox')).toHaveCount(0);
+  await screen.getByRole('button', 'Select').tap();
+  await register.getByText('Harbor Point Logistics Corp.').first().tap();
+  // Ticked, not opened in the form.
+  await expect(register.getByRole('checkbox', 'Select 010099-2026')).toBeChecked();
+  await expect(screen.getByRole('toolbar', 'Statements issued: selected')).toContainText('1 selected');
+  await screen.getByRole('button', 'Done').tap();
+  await expect(register.getByRole('checkbox')).toHaveCount(0);
+  await expect(screen.getByRole('toolbar', 'Statements issued: selected')).toBeHidden();
+});
+
 test('uploads a signature picked on the device, and saves a backup to the device and restores it from there', async ({ app, screen, browser }) => {
   await app.open('/#company');
   const panel = screen.getByRole('region', 'Signatures');

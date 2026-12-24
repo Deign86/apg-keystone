@@ -9,6 +9,7 @@ import { markedPaperParts, paperLayoutWithAndWithoutMark, PDF_MOST_BYTES_A_PAGE,
 // 6000325749 paying February 2027 to January 2028.
 
 async function fillLease(screen: Screen) {
+  await screen.getByRole('tab', /^Statement entry/).tap();
   const form = screen.getByRole('form', 'New statement of account');
 
   await form.getByRole('combobox', 'Client').fill('Northwind Retail Corp.');
@@ -99,10 +100,11 @@ test('saves the statement to the register and the Activity Log, and opens it aga
   const form = await fillLease(screen);
 
   await form.getByRole('button', 'Save statement').tap();
+  await expect(screen.getByRole('form', 'New statement of account').getByRole('textbox', 'SOA No.')).toHaveValue('SOA-2026-002');
+  await screen.getByRole('tab', /^Statements saved/).tap();
   const register = screen.getByRole('table', 'Statements saved');
 
   await expect(register.getByRole('row', /^SOA-2026-001 Northwind Retail Corp\. Unit 5, Ortigas Avenue, Pasig Nov 2, 2026 ₱227,524\.80 ₱667,689\.60/)).toBeVisible();
-  await expect(screen.getByRole('form', 'New statement of account').getByRole('textbox', 'SOA No.')).toHaveValue('SOA-2026-002');
 
   await register.getByRole('row', /^SOA-2026-001 /).getByText('Northwind Retail Corp.').tap();
   const editing = screen.getByRole('form', 'Editing SOA-2026-001');
@@ -151,7 +153,6 @@ test('refuses a statement with no floor area, saying what is missing', async ({ 
   await form.getByRole('button', 'Save statement').tap();
 
   await expect(form.getByRole('alert')).toHaveText('Enter the floor area in square metres.');
-  await expect(screen.getByText('No statements of account yet.', { exact: true })).toBeVisible();
   // The field it is about is marked and has the focus, and typing in it clears the mark.
   const sqm = form.getByRole('textbox', 'Floor area (sqm)');
 
@@ -160,6 +161,8 @@ test('refuses a statement with no floor area, saying what is missing', async ({ 
   await expect(form.getByRole('textbox', 'Rate per sqm')).not.toHaveAttribute('aria-invalid', 'true');
   await sqm.fill('354.4');
   await expect(sqm).not.toHaveAttribute('aria-invalid', 'true');
+  await screen.getByRole('tab', /^Statements saved/).tap();
+  await expect(screen.getByText('No statements of account yet.', { exact: true })).toBeVisible();
 });
 
 test('changes a check number on the paper itself, and the checks after it follow', async ({ app, screen }) => {
@@ -193,22 +196,27 @@ test('saves a draft, opens it again from Drafts, and takes it away once the stat
 
   await form.getByRole('button', 'Save draft').tap();
   await expect(screen.getByRole('dialog', 'Draft saved. Open it again from Drafts.')).toBeVisible();
+  await screen.getByRole('tab', /^Statements saved/).tap();
   await expect(screen.getByText('No statements of account yet.', { exact: true })).toBeVisible();
 
   await screen.getByRole('button', 'New statement').tap();
   await expect(screen.getByRole('form', 'New statement of account').getByRole('combobox', 'Client')).toHaveValue('');
+  await screen.getByRole('tab', /^Statements saved/).tap();
   await screen.getByRole('list', 'Drafts').getByRole('listitem', 'Northwind Retail Corp. · Unit 5, Ortigas Avenue, Pasig').getByRole('button', 'Open').tap();
   const opened = screen.getByRole('form', 'New statement of account');
 
   await expect(opened.getByRole('textbox', 'Floor area (sqm)')).toHaveValue('354.4');
   await expect(opened.getByRole('textbox', 'SOA No.')).toHaveValue('SOA-2026-001');
   await opened.getByRole('button', 'Save statement').tap();
+  await expect(screen.getByRole('dialog', /^SOA-2026-001 /)).toBeVisible();
+  await screen.getByRole('tab', /^Statements saved/).tap();
   await expect(screen.getByRole('table', 'Statements saved').getByRole('row', /^SOA-2026-001 Northwind/)).toBeVisible();
   await expect(screen.getByRole('list', 'Drafts')).toBeHidden();
 });
 
 test('marks on the statement where the field being typed in prints, part by part, and moves nothing', async ({ app, screen, browser }) => {
   await app.open('/#soa');
+  await screen.getByRole('tab', /^Statement entry/).tap();
   const form = screen.getByRole('form', 'New statement of account');
 
   await form.getByRole('combobox', 'Client').fill('Northwind Retail Corp.');

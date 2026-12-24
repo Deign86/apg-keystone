@@ -123,7 +123,8 @@ test('edits pay from the row menu, refuses a rate it cannot read and an employee
   await expect(setups.getByRole('row', /Juan Miguel P\. Reyes/).getByRole('cell', 'BDO')).toBeVisible();
 
   // His payslip names the bank and the account, under their labels in capitals.
-  await screen.getByRole('group', 'Show').getByRole('button', 'Payslip: Juan Miguel P. Reyes').tap();
+  await screen.getByRole('combobox', 'Show').tap();
+  await screen.getByRole('option', 'Payslip: Juan Miguel P. Reyes').tap();
   const slip = screen.getByRole('article', 'Payslip, Juan Miguel P. Reyes, Oct 16–31, 2026');
 
   await expect(slip).toContainText('BANK BDO');
@@ -215,17 +216,19 @@ test('refuses to close a cut-off with no one on it or before it ends, and sets u
 test('shows the payroll sheet or one payslip, the sheet on a landscape A4 with every column on the paper, and saves it as a PDF', async ({ app, screen, browser }) => {
   await app.open('/#payroll');
   await fillPay(await openJuansPay(screen), JUAN);
-  const show = screen.getByRole('group', 'Show');
+  const show = screen.getByRole('combobox', 'Show');
 
-  await expect(show.getByRole('button', 'Payroll sheet')).toHaveAttribute('aria-pressed', 'true');
-  await show.getByRole('button', 'Payslip: Juan Miguel P. Reyes').tap();
+  await expect(show).toHaveText('Payroll sheet');
+  await show.tap();
+  await screen.getByRole('option', 'Payslip: Juan Miguel P. Reyes').tap();
   await expect(screen.getByRole('article', 'Payslip, Juan Miguel P. Reyes, Oct 16–31, 2026')).toBeVisible();
   await expect(screen.getByRole('article', 'Payroll sheet, Oct 16–31, 2026')).toBeHidden();
   // Its labels included, nothing on either paper is smaller than 11px or fainter than 4.5:1.
   expect(await tinyPaperText(browser)).toEqual([]);
   expect(await faintPaperText(browser)).toEqual([]);
 
-  await show.getByRole('button', 'Payroll sheet').tap();
+  await show.tap();
+  await screen.getByRole('option', 'Payroll sheet').tap();
   const sheet = screen.getByRole('article', 'Payroll sheet, Oct 16–31, 2026');
 
   await expect(sheet).toBeVisible();
@@ -469,7 +472,8 @@ test('names who signs the payroll sheet and payslips, and prints each one\'s e-s
   await expect(sheet.getByRole('img', 'Signature of ROSA LIM')).toBeVisible();
 
   // The payslip is prepared by the same person, signed the same way, and has its employee's own tick.
-  await screen.getByRole('group', 'Show').getByRole('button', 'Payslip: Juan Miguel P. Reyes').tap();
+  await screen.getByRole('combobox', 'Show').tap();
+  await screen.getByRole('option', 'Payslip: Juan Miguel P. Reyes').tap();
   const slip = docs.getByRole('article', 'Payslip, Juan Miguel P. Reyes, Oct 16–31, 2026');
 
   await expect(slip.getByRole('img', 'Signature of ROSA LIM')).toBeVisible();

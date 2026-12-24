@@ -77,6 +77,7 @@ async function expectPrintedAlone(browser: Browser, label: string) {
 
 test('saves and prints a long statement of account across every A4 page it runs to, with its text', async ({ app, screen, browser }) => {
   await app.open('/#soa');
+  await screen.getByRole('tab', /^Statement entry/).tap();
   const form = screen.getByRole('form', 'New statement of account');
 
   for (const [label, value] of [['Client', 'Northwind Retail Corp.'], ['Payee', 'Juan Dela Cruz'], ['Floor area (sqm)', '354.4'], ['Rate per sqm', '600'], ['Contract commencement', '2027-01-01'], ['Term (months)', '24'], ['Number of checks', '24'], ['Bank', 'BPI'], ['First check number', '6000325749']]) {
@@ -187,7 +188,8 @@ test('saves and prints the payroll sheet across an A4 page on its side, and a pa
   await expectPrintedAlone(browser, 'Payroll sheet');
 
   // The payslip sits beside the cut-off's wide tables: printed, it once came out at 71% of the page's width.
-  await screen.getByRole('group', 'Show').getByRole('button', 'Payslip: Juan Miguel P. Reyes').tap();
+  await screen.getByRole('combobox', 'Show').tap();
+  await screen.getByRole('option', 'Payslip: Juan Miguel P. Reyes').tap();
   await expect(screen.getByRole('article', 'Payslip, Juan Miguel P. Reyes, Oct 16–31, 2026')).toBeVisible();
 
   const slip = await exportPdf(browser, screen, 'Export PDF', 'Saved Payslip Juan Miguel P. Reyes Oct 16–31, 2026.pdf.');

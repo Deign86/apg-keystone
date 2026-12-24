@@ -10,6 +10,7 @@ test('issues a receipt for a payment by check, and prints it as the company form
 
   await expect(screen.getByRole('heading', { name: 'Acknowledgement Receipts', level: 1 })).toBeVisible();
   await expect(screen.getByText('No receipts yet.')).toBeVisible();
+  await screen.getByRole('tab', /^Receipt entry/).tap();
   const form = screen.getByRole('form', 'New receipt');
 
   await expect(form.getByRole('textbox', 'Receipt No.')).toHaveValue('AR-2026-0001');
@@ -52,17 +53,19 @@ test('issues a receipt for a payment by check, and prints it as the company form
   // The receiver is a signatory as on every signed paper (docs/adr/0060, 0061): their e-signature is ticked, but with
   // none kept for Rosa Lim, her line is left to sign by hand, and the form says so.
   await expect(form.getByRole('checkbox', 'E-signature for Received by')).toBeChecked();
-  await expect(form.getByText('No signature is kept for this name on Company Details, so it is signed by hand.')).toBeVisible();
+  await expect(form.getByText('None on file, so it is signed by hand.')).toBeVisible();
   await expect(paper.getByRole('img', /signature/i)).toBeHidden();
 
   await form.getByRole('button', 'Save receipt').tap();
   await expect(screen.getByRole('dialog', 'AR-2026-0001 saved.')).toBeVisible();
+  await screen.getByRole('tab', /^Receipts issued/).tap();
   const register = screen.getByRole('table', 'Receipts issued');
 
   await expect(register.getByRole('row', /^AR-2026-0001 Nov 2, 2026 Juan Dela Cruz Sunrise Bakeshop Co\. Check ₱2,799\.00/)).toBeVisible();
   await expect(screen.getByText('1 receipt issued, for ₱2,799.00 received.')).toBeVisible();
 
   // The next receipt from Juan brings his company, contact and email (docs/adr/0053), and is received by the same cashier.
+  await screen.getByRole('tab', /^Receipt entry/).tap();
   const next = screen.getByRole('form', 'New receipt');
 
   await expect(next.getByRole('textbox', 'Receipt No.')).toHaveValue('AR-2026-0002');
@@ -79,6 +82,7 @@ test('issues a receipt for a payment by check, and prints it as the company form
 
 test('refuses a receipt it cannot issue, and says why on the field', async ({ app, screen }) => {
   await app.open('/#receipts');
+  await screen.getByRole('tab', /^Receipt entry/).tap();
   const form = screen.getByRole('form', 'New receipt');
 
   await form.getByRole('button', 'Save receipt').tap();
@@ -100,12 +104,14 @@ test('refuses a receipt it cannot issue, and says why on the field', async ({ ap
 
 test('opens a saved receipt, changes it, and removes it after asking', async ({ app, screen }) => {
   await app.open('/#receipts');
+  await screen.getByRole('tab', /^Receipt entry/).tap();
   const form = screen.getByRole('form', 'New receipt');
 
   await form.getByRole('combobox', 'Client / Payor name').fill('Maria Santos');
   await form.getByRole('combobox', 'Line 1 description').fill('Event deposit');
   await form.getByRole('textbox', 'Line 1 amount').fill('10000');
   await form.getByRole('button', 'Save receipt').tap();
+  await screen.getByRole('tab', /^Receipts issued/).tap();
   const register = screen.getByRole('table', 'Receipts issued');
 
   await register.getByRole('cell', 'AR-2026-0001').tap();
@@ -114,6 +120,7 @@ test('opens a saved receipt, changes it, and removes it after asking', async ({ 
   await editing.getByRole('textbox', 'Transaction remarks').fill('Balance due on the day.');
   await editing.getByRole('button', 'Save changes').tap();
   await expect(screen.getByRole('dialog', 'AR-2026-0001 updated.')).toBeVisible();
+  await screen.getByRole('tab', /^Receipts issued/).tap();
 
   await register.getByRole('button', 'Actions for AR-2026-0001').tap();
   await screen.getByRole('menuitem', 'Remove…').tap();
@@ -139,6 +146,7 @@ test('signs Received by with the signature Company Details keeps, as every signe
 
   // Received by now lists whose signatures are kept, and the receipt prints the picked one over the line.
   await app.open('/#receipts');
+  await screen.getByRole('tab', /^Receipt entry/).tap();
   const form = screen.getByRole('form', 'New receipt');
 
   await pickSignatory(screen, form, 'Received by', 'D. LAZARO');
