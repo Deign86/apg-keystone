@@ -78,8 +78,8 @@ export function memberRoleOf(v: JsonValue | undefined, roles: readonly MemberRol
 /**
  * Something the CEO gives a staff member's account, kept as a yes-or-no field on their member document. A connected
  * system contributes one it reads from the member (`Connector.memberGrant`, docs/adr/0030); a module, a screen that
- * opens only for the members given it (`ModuleDef.grant`, docs/adr/0059). The accounts screen and the platform know
- * only this, never the part.
+ * opens only for the members given it (`ModuleDef.grant`, docs/adr/0059), or more to do on one that opens for everyone
+ * (`ModuleDef.memberGrant`, docs/adr/0084). The accounts screen and the platform know only this, never the part.
  */
 export interface MemberGrant {
   /** The yes-or-no field kept on the member, which the connected system reads: letters only, never `role`, `name` or `email`. */

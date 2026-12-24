@@ -74,12 +74,19 @@ export interface RecordDocuments {
   /** The record's field whose value names its document ("no"). */
   key: string;
   /**
-   * Record fields also kept beside the body, each a string or an object of strings, for the rules to check. Read back,
+   * Record fields also kept beside the body, each a string, a list of strings or an object of strings, for the rules to check. Read back,
    * they win over the body: a field missing beside it is missing from the record.
    */
   fields: string[];
-  /** The field holding the uid of the one member, besides owners, who may read the record. Other members never get it. */
+  /**
+   * The field holding who may read the record, besides owners: one member's uid, or a list of them. Other members never
+   * get it.
+   */
   readBy?: string;
+  /** With `readBy`: it holds a list of uids, everyone the record is about (docs/adr/0084). */
+  readByMany?: true;
+  /** With `readBy`: what the CEO gives a member (`MemberGrant.field`) so they read every record, as an owner does (docs/adr/0084). */
+  readAllWith?: string;
 }
 
 /** The lists kept as documents of their own, by module id: the installed modules' `documents`. */

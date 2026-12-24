@@ -19,7 +19,7 @@ Modularity comes from design, not from tools. The checks only stop it from slipp
 ## What Keystone is
 
 Alpha Premier Group's admin app: check vouchers, requests for funds, billing statements, a shared directory, an
-activity log, employee timekeeping and payroll. HR's interns and their daily progress report are hidden, since APG Intern Systems does that work (docs/adr/0082). It connects to the other APG systems: the attendance tracker (`Deign86/alpha-premier-attendance`),
+activity log, excuse letters (docs/adr/0084), employee timekeeping and payroll. HR's interns and their daily progress report are hidden, since APG Intern Systems does that work (docs/adr/0082). It connects to the other APG systems: the attendance tracker (`Deign86/alpha-premier-attendance`),
 the Alpha Premier ID Maker (`Deign86/apg-id-creator`), which makes the employee IDs (docs/adr/0079), Alpha Branding
 Studio (`Deign86/Alpha_Branding`), the website (`Deign86/apg-website`), the interns' systems, APG Intern Systems
 (`Deign86/apg-onboarding-system`, docs/adr/0070), and the listings app, APG List-It (`imainzed5/apg-list-it`, docs/adr/0077). It is one Tauri 2 + React 18

@@ -1,15 +1,14 @@
 import { Button, EmptyState, Panel, SelectInput, SettingRow, Sheet, useConfirm } from '@keystone/ui';
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { companyOf, sentenceOf, SERVICES, type MemberAccount } from '@keystone/core';
-import { SignatoryPicker, trimSignature, useKeystone, useModuleApp } from '@keystone/kit';
+import { SIGNATURE_PIXELS, SignatoryPicker, SignaturePad, trimSignature, useKeystone, useModuleApp } from '@keystone/kit';
 import { linkRefusal, setSignature, signatureLinked } from './rules';
 
 // Each signatory's signature, kept with the company's details (docs/adr/0038). Uploaded once, as a scan or a photo, or
 // drawn here; every voucher, statement and request then prints it above that person's name.
 
 /** The most room a signature takes: it is scaled down to fit, and never up. */
-const WIDTH = 480;
-const HEIGHT = 160;
+const { width: WIDTH, height: HEIGHT } = SIGNATURE_PIXELS;
 
 /** How light a pixel of a scan has to be to count as the paper behind the ink, made see-through. */
 const PAPER = 215;
@@ -37,68 +36,15 @@ async function signatureImage(bytes: Uint8Array): Promise<string> {
   return canvas.toDataURL('image/png');
 }
 
-/** A box to sign in with the mouse, a pen or a finger. */
-function SignaturePad({ onSave, onCancel }: { onSave: (image: string) => void; onCancel: () => void }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const drawing = useRef(false);
-  const [signed, setSigned] = useState(false);
-
-  /** Where the pointer is, in the canvas's own pixels, however wide the box is drawn. */
-  const at = (e: PointerEvent<HTMLCanvasElement>) => {
-    const box = e.currentTarget.getBoundingClientRect();
-
-    return [(e.clientX - box.left) * (WIDTH / box.width), (e.clientY - box.top) * (HEIGHT / box.height)] as const;
-  };
-
-  const down = (e: PointerEvent<HTMLCanvasElement>) => {
-    const g = e.currentTarget.getContext('2d');
-
-    if (!g) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    drawing.current = true;
-    g.lineWidth = 2.5;
-    g.lineCap = 'round';
-    g.lineJoin = 'round';
-    g.strokeStyle = '#111111';
-    g.beginPath();
-    g.moveTo(...at(e));
-  };
-
-  const move = (e: PointerEvent<HTMLCanvasElement>) => {
-    const g = e.currentTarget.getContext('2d');
-
-    if (!drawing.current || !g) return;
-    g.lineTo(...at(e));
-    g.stroke();
-    setSigned(true);
-  };
-
-  const clear = () => {
-    canvas.current?.getContext('2d')?.clearRect(0, 0, WIDTH, HEIGHT);
-    setSigned(false);
-  };
+/** The box to sign in, saved with its button. */
+function DrawSignature({ onSave, onCancel }: { onSave: (image: string) => void; onCancel: () => void }) {
+  const [drawn, setDrawn] = useState('');
 
   return (
-    <div className="flex flex-col gap-3">
-      {/* White, as the paper it prints on. */}
-      <canvas
-        ref={canvas}
-        width={WIDTH}
-        height={HEIGHT}
-        role="img"
-        aria-label="Sign here"
-        onPointerDown={down}
-        onPointerMove={move}
-        onPointerUp={() => { drawing.current = false; }}
-        onPointerLeave={() => { drawing.current = false; }}
-        className="aspect-[3/1] w-full touch-none rounded-control border border-line-bright bg-white"
-      />
-      <div className="flex items-center justify-end gap-2">
-        <Button kind="quiet" className="mr-auto" onClick={clear}>Clear</Button>
-        <Button onClick={onCancel}>Cancel</Button>
-        <Button kind="primary" disabled={!signed} onClick={() => canvas.current && onSave(canvas.current.toDataURL('image/png'))}>Save signature</Button>
-      </div>
-    </div>
+    <SignaturePad onSign={setDrawn}>
+      <Button onClick={onCancel}>Cancel</Button>
+      <Button kind="primary" disabled={!drawn} onClick={() => onSave(drawn)}>Save signature</Button>
+    </SignaturePad>
   );
 }
 
@@ -226,7 +172,7 @@ export function SignaturesPanel({ editable }: { editable: boolean }) {
       </div>
       </SettingRow>
       <Sheet open={pad} onOpenChange={setPad} title={`Signature of ${who}`} description="Sign in the box. It prints as drawn, above the name.">
-        {pad && <SignaturePad onSave={save} onCancel={() => setPad(false)} />}
+        {pad && <DrawSignature onSave={save} onCancel={() => setPad(false)} />}
       </Sheet>
     </Panel>
   );

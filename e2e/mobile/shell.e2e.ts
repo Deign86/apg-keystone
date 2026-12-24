@@ -6,7 +6,7 @@ import { openAccountMenu, openSettings, SETTINGS, settingsList } from '../suppor
 // The shell on a phone and a tablet (packages/kit): every screen from the rail, or from the Menu on a phone, the
 // install hint, and the shortcuts to the other APG apps, which run on a computer.
 
-const SCREENS = ['Overview', 'Check Vouchers', 'Requests for Funds', 'Billing Statements', 'Statements of Account', 'Directory', 'Activity Log', 'Timekeeping', 'Payroll', ...SETTINGS];
+const SCREENS = ['Overview', 'Check Vouchers', 'Requests for Funds', 'Billing Statements', 'Statements of Account', 'Directory', 'Activity Log', 'Excuse Letters', 'Timekeeping', 'Payroll', ...SETTINGS];
 
 test('opens every screen from the rail, or from the Menu on a phone, which closes once one is picked', async ({ app, screen, browser }) => {
   await app.open('/');

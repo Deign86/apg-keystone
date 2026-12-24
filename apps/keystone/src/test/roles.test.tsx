@@ -15,7 +15,7 @@ const platform: Platform = { ...browserPlatform, loadState: async () => null, sa
 const registry = buildRegistry(builtInModules, connectors, roles);
 
 /** What every role opens. */
-const everyone = ['home', 'directory', 'settings', 'profile', 'device', 'accounts'];
+const everyone = ['home', 'directory', 'excuses', 'settings', 'profile', 'device', 'accounts'];
 
 const opens = {
   'accounting-intern': [...everyone, 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'banks', 'payroll'],

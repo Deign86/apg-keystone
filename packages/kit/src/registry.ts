@@ -109,6 +109,12 @@ export interface ModuleDef {
    * nobody signed in, it opens like any other screen. Its records' privacy is firestore.rules' to keep, not this.
    */
   grant?: MemberGrant;
+  /**
+   * What the CEO gives a member in User Accounts so they may do more on this screen, which still opens for everyone it
+   * opened for (docs/adr/0084): answering everyone's excuse letters. Its rules ask for it by its field
+   * (`ctx.who.grants`), and firestore.rules hold it.
+   */
+  memberGrant?: MemberGrant;
 }
 
 export interface Registry {
@@ -116,7 +122,7 @@ export interface Registry {
   connectors: Connector[];
   /**
    * What the CEO may give a member: the installed connectors' (`Connector.memberGrant`, docs/adr/0033) and the
-   * installed modules' (`ModuleDef.grant`), each field once. Kept whatever screens the member signed in opens.
+   * installed modules' (`ModuleDef.grant` and `memberGrant`), each field once. Kept whatever screens the member signed in opens.
    */
   grants: MemberGrant[];
   /**
@@ -242,19 +248,23 @@ export function buildRegistry(builtIn: ModuleDef[], installed: Connector[], name
     return true;
   });
 
-  // A screen given to members keeps its own field on them, which nobody else keeps, and is worded.
+  // What a module gives members, the screen itself or more to do on it, keeps its own field on them, which nobody else
+  // keeps, and is worded.
   modules = modules.filter((m) => {
-    if (!m.grant) return true;
-    const problem = grantProblem(m.grant);
-    const taken = grants.find((g) => g.field === m.grant?.field);
+    const own = [m.grant, m.memberGrant].filter((g) => g !== undefined);
 
-    if (problem || taken) {
-      refused.push({ id: m.id, reason: problem ? `${m.title} cannot be given to a member: ${problem}.` : `${m.title} keeps "${m.grant.field}" on a member, which something else already does.` });
+    for (const [i, g] of own.entries()) {
+      const problem = grantProblem(g);
+      const taken = [...grants, ...own.slice(0, i)].some((x) => x.field === g.field);
 
-      return false;
+      if (problem || taken) {
+        refused.push({ id: m.id, reason: problem ? `${m.title} cannot be given to a member: ${problem}.` : `${m.title} keeps "${g.field}" on a member, which something else already does.` });
+
+        return false;
+      }
     }
 
-    grants.push(m.grant);
+    grants.push(...own);
 
     return true;
   });

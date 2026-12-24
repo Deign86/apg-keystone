@@ -7,7 +7,7 @@ import { openAccountMenu, SETTINGS } from './support/rail';
 // screen's own behaviour is tested in e2e/modules/ and e2e/connectors/.
 
 // Every screen on the rail opens in a real browser, shows its title and does not hit the error panel.
-const SCREENS = ['Overview', 'Check Vouchers', 'Requests for Funds', 'Budget Proposals', 'Billing Statements', 'Statements of Account', 'Acknowledgement Receipts', 'Directory', 'Activity Log', 'Timekeeping', 'Payroll'];
+const SCREENS = ['Overview', 'Check Vouchers', 'Requests for Funds', 'Budget Proposals', 'Billing Statements', 'Statements of Account', 'Acknowledgement Receipts', 'Directory', 'Activity Log', 'Excuse Letters', 'Timekeeping', 'Payroll'];
 
 // The screens after Home in the rail's order (docs/adr/0075): Overview and the Activity Log at the top, then Finance,
 // then People. Ctrl and its place opens each of the first nine; the ones after them open from the rail.

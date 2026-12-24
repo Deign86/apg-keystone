@@ -76,6 +76,22 @@ describe('registry', () => {
     ]);
   });
 
+  // More to do on a screen everyone opens (docs/adr/0084).
+  it('offers what a module gives on its screen, which still opens for everyone, and refuses one whose field is taken', () => {
+    const r = buildRegistry([
+      mod('letters', { memberGrant: given('approver') }), mod('copy', { memberGrant: given('approver') }), mod('twice', { grant: given('one'), memberGrant: given('one') }),
+      mod('odd', { memberGrant: given('email') }),
+    ], []);
+
+    expect(r.grants.map((g) => g.field)).toEqual(['approver']);
+    expect(r.refused).toEqual([
+      { id: 'copy', reason: 'Copy keeps "approver" on a member, which something else already does.' },
+      { id: 'twice', reason: 'Twice keeps "one" on a member, which something else already does.' },
+      { id: 'odd', reason: 'Odd cannot be given to a member: the field "email" is the member\'s own.' },
+    ]);
+    expect(registryFor(r, { uid: 'u1', name: 'Jean', role: 'staff' }).modules.map((m) => m.id)).toEqual(['letters']);
+  });
+
   it('opens a given screen only for a member holding it, and every screen where nobody signs in', () => {
     const r = buildRegistry([mod('home'), mod('plans', { grant: given('plans') })], []);
     const jean = { uid: 'u1', name: 'Jean', role: 'staff' as const, grants: ['plans'] };

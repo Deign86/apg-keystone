@@ -8,6 +8,7 @@ import { dailyProgressModule } from '@keystone/module-daily-progress';
 import { dataModule } from '@keystone/module-data';
 import { deviceModule } from '@keystone/module-device';
 import { directoryModule } from '@keystone/module-directory';
+import { excusesModule } from '@keystone/module-excuses';
 import { fundsModule } from '@keystone/module-funds';
 import { homeModule } from '@keystone/module-home';
 import { internsModule } from '@keystone/module-interns';
@@ -27,7 +28,7 @@ import { vouchersModule } from '@keystone/module-vouchers';
  * tile, Overview figure, finding, waiting items, log filter and services go with it.
  */
 export const builtInModules: ModuleDef[] = [
-  homeModule, overviewModule, vouchersModule, fundsModule, proposalsModule, billingModule, soaModule, receiptsModule, directoryModule, activityModule, timekeepingModule,
+  homeModule, overviewModule, vouchersModule, fundsModule, proposalsModule, billingModule, soaModule, receiptsModule, directoryModule, activityModule, timekeepingModule, excusesModule,
   payrollModule, internsModule, dailyProgressModule, settingsModule, profileModule, deviceModule, companyModule, banksModule, accountsModule, dataModule,
 ];
 
@@ -39,7 +40,8 @@ export const builtInModules: ModuleDef[] = [
  * and password, This Device, User Accounts, where the
  * CEO makes the staff's sign-ins, and Bank Accounts and Company Details, which vouchers print from now that nothing is
  * built in (docs/adr/0018), Interns (docs/adr/0056), the Daily Progress Report of the interns' work (docs/adr/0066), and Budget Proposals, which opens only for a member the CEO gives
- * it to (docs/adr/0059). The others show behind "Coming soon" except in a beta build (docs/adr/0017, 0019). To release
+ * it to (docs/adr/0059). Excuse Letters (docs/adr/0084) waits for its
+ * original author's word. The others show behind "Coming soon" except in a beta build (docs/adr/0017, 0019). To release
  * one, add its id here.
  */
 export const RELEASED = ['home', 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'directory', 'settings', 'profile', 'device', 'accounts', 'banks', 'company', 'interns', 'daily-progress', 'proposals'];

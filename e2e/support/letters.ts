@@ -1,0 +1,32 @@
+import type { Locator, Screen } from 'e2e';
+
+// Writing an excuse letter (packages/modules/excuses), as a person does, for the suites that walk it.
+
+/** Long enough to send, and made up. */
+export const THESIS = 'as I am required to attend my thesis defense at the university';
+export const OUR_THESIS = 'as we are required to attend our thesis defense at the university';
+
+/** Signs in the box in `on` (the form, or the sheet handed to someone), with one stroke. */
+export async function sign(on: Locator) {
+  await on.getByRole('img', 'Sign here').dragTo(on.getByRole('button', 'Clear'));
+}
+
+/** Picks `choice` from the list `label` on `form`. */
+export async function pick(screen: Screen, form: Locator, label: string, choice: string) {
+  await form.getByRole('combobox', label).tap();
+  await screen.getByRole('option', choice).tap();
+}
+
+/** Sets who letters go to and who notes interns' letters, under Letter settings. */
+export async function setOffice(screen: Screen, name: string) {
+  await screen.getByRole('button', 'Letter settings…').tap();
+  const sheet = screen.getByRole('dialog', 'Letter settings');
+
+  await sheet.getByRole('textbox', 'Addressed to').fill(name);
+  await sheet.getByRole('textbox', 'Title', { exact: true }).fill('HR Officer');
+  await sheet.getByRole('textbox', 'Greeting').fill(`Dear ${name}:`);
+  await sheet.getByRole('button', 'Add a name').first().tap();
+  await sheet.getByRole('textbox', 'Name 1').fill(name);
+  await sheet.getByRole('textbox', 'Title 1').fill('HR Officer');
+  await sheet.getByRole('button', 'Save settings').tap();
+}

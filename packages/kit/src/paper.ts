@@ -61,7 +61,7 @@ export interface PaperLayout {
   /** The paper's width, on screen and in print, in CSS px. */
   width: number;
   /** What the paper carries so Print and Export PDF find this layout again. */
-  marks: { fit?: 'page' | 'halves'; orientation?: 'landscape' };
+  marks: { fit?: 'page' | 'halves' | 'sheet'; orientation?: 'landscape' };
   /** The @page rule for this print only, over the stylesheet's upright A4. None: the stylesheet's stands. */
   page?: string;
   /** Fits the paper to the page just before it prints, and puts it back once the print is done. */
@@ -142,7 +142,15 @@ export const TWO_UP: PaperLayout = {
   pdf: { orientation: 'portrait', margin: 0 },
 };
 
-const LAYOUTS = [TWO_UP, LANDSCAPE_PAGE, UPRIGHT];
+/** One whole upright A4 page printed to its edges, for a letter on the company's letterhead, which is a picture of the page. */
+export const FULL_PAGE: PaperLayout = {
+  width: PAGE_WIDTH,
+  marks: { fit: 'sheet' },
+  page: '@page { size: A4; margin: 0; }',
+  pdf: { orientation: 'portrait', margin: 0 },
+};
+
+const LAYOUTS = [FULL_PAGE, TWO_UP, LANDSCAPE_PAGE, UPRIGHT];
 
 /** A layout's PDF page, in points, which way up it asks for, and the room inside the margin it asks for. */
 export function pdfPage({ pdf }: PaperLayout) {

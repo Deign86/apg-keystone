@@ -5,7 +5,7 @@ import type { MemberRole } from '@keystone/core';
  * and Settings (docs/adr/0081), with one's own two pages, My Profile and This Device, and User Accounts, where everyone
  * reads who can open the records. A role that opens more of Settings names those pages on its own line.
  */
-const EVERYONE = ['home', 'directory', 'settings', 'profile', 'device', 'accounts'];
+const EVERYONE = ['home', 'directory', 'excuses', 'settings', 'profile', 'device', 'accounts'];
 
 /**
  * The roles the CEO may give a member besides staff, each with the screens it opens (docs/adr/0072). The CEO and staff

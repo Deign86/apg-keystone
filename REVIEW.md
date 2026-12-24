@@ -30,6 +30,7 @@ against this change).
 
 | When the diff touches | Check | From |
 | --- | --- | --- |
+| A new collection a module's `documents` names | Its rules are live before the merge, and the pull request says so: the web app goes live on the merge, and Keystone does not open when a list it reads is refused | docs/adr/0084 |
 | `firestore.rules` | An emulator test in `e2e/cloud/` shows what is now allowed and what is still refused. The live rules are published after the merge and compared with `main`; the pull request says so | Rules merged on 17 Nov 2026 were live only the next day |
 | The `att_…` and `attprivate_…` blocks | Only a device writes them; only that device and an owner read them; a batch that reaches outside them writes nothing (`e2e/cloud/kiosk-backup.e2e.ts`). They hold pay, TINs and bank account numbers: widening who reads them is an **Important** change that names the screen that needs it, and never widens `attprivate_…` along with it | docs/adr/0027, 0028 |
 | `latest_release`, `install_from`, `allowed_repo`, `allowed_installer` in `src-tauri/src/lib.rs`, or a connector's `repo` or `installers` | The native side still refuses any repository not `Deign86`'s, any address not a release file on github.com, any type that is not an installer, and a download that does not match its digest; its tests are unchanged or stricter. The connector's test holds the real file names of a release | docs/adr/0029 |

@@ -79,6 +79,7 @@ changes.
 | `provides` | | Services it offers other parts, by published name (see below) |
 | `documents` | | One list in its data kept in the cloud as a document per record, in a collection of its own that `firestore.rules` names, with the fields the rules check beside each body (docs/adr/0011). The registry refuses a collection that is taken. |
 | `grant` | | A screen of their own for the members the CEO gives it to in User Accounts: the yes-or-no field kept on the member and its words. Signed in, nobody else sees the screen or anything it contributes; its records' privacy is `firestore.rules`'. The registry refuses a field that is taken (docs/adr/0059). |
+| `memberGrant` | | Something the CEO gives a member in User Accounts so they may do more on this screen, which still opens for everyone it opened for (answering excuse letters). Checked as `grant` is; the module's rules ask for it by its field in `ctx.who.grants` (docs/adr/0084). |
 
 **Roles (docs/adr/0072).** A module never says who opens it. The composition root lists the roles the CEO may give
 besides staff, each with the ids of the screens it opens (`apps/keystone/src/roles.ts`), and `buildRegistry` keeps

@@ -136,6 +136,8 @@ export function openFirebase(
   const me = () => auth.currentUser?.uid ?? null;
   // Whether the member signed in is an owner, once member() has read it. Until then, reads are a member's.
   let owner = false;
+  // What the CEO gave them, read with it: a list may be read whole by whoever holds a grant (RecordDocuments.readAllWith).
+  let given: readonly string[] = [];
 
   /** Hands every write to Firestore now, in batches, and resolves when the cloud has them all. */
   function commit(ops: ((b: WriteBatch) => void)[]): Promise<void> {
@@ -155,14 +157,17 @@ export function openFirebase(
 
   /**
    * The documents of one collection. A module's own list that only some may read (RecordDocuments.readBy) is asked for
-   * as firestore.rules allows: all of it by an owner, only their own by anyone else.
+   * as firestore.rules allows: all of it by an owner, or a member given it (`readAllWith`), only their own by anyone
+   * else. `readBy` holds one uid, or a list of them (`readByMany`), and Firestore asks for each in its own way.
    */
   function listOf(c: string) {
     const own = Object.values(layout).find((l) => l.collection === c);
     const uid = me();
     const list = collection(company, c);
 
-    return own?.readBy && !owner && uid ? query(list, where(own.readBy, '==', uid)) : list;
+    if (!own?.readBy || owner || !uid || (own.readAllWith && given.includes(own.readAllWith))) return list;
+
+    return query(list, where(own.readBy, own.readByMany ? 'array-contains' : '==', uid));
   }
 
   async function read(c: string): Promise<StateDocument[]> {
@@ -535,6 +540,7 @@ export function openFirebase(
       if (held.length) who.grants = held;
 
       owner = isOwner(who);
+      given = held;
 
       return who;
     },

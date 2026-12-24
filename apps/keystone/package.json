@@ -33,6 +33,7 @@
     "@keystone/module-data": "*",
     "@keystone/module-device": "*",
     "@keystone/module-directory": "*",
+    "@keystone/module-excuses": "*",
     "@keystone/module-funds": "*",
     "@keystone/module-home": "*",
     "@keystone/module-interns": "*",

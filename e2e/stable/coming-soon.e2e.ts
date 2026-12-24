@@ -15,7 +15,7 @@ test('opens Home with every tile, those coming soon marked, and the connected sy
   // One per screen on Home. Interns and the Daily Progress Report are hidden (docs/adr/0082).
   await expect(screen.getByRole('list', 'Main screens').getByRole('listitem')).toHaveCount(2);
   await expect(screen.getByRole('region', 'Finance').getByRole('listitem')).toHaveCount(6);
-  await expect(screen.getByRole('region', 'People').getByRole('listitem')).toHaveCount(3);
+  await expect(screen.getByRole('region', 'People').getByRole('listitem')).toHaveCount(4);
   await expect(tiles.getByRole('button', /^Budget Proposals Your proposals 0$/)).not.toContainText('Coming soon');
   await expect(tiles.getByRole('button', /^Interns /)).toBeHidden();
   await expect(tiles.getByRole('button', /^Daily Progress Report /)).toBeHidden();
@@ -24,6 +24,7 @@ test('opens Home with every tile, those coming soon marked, and the connected sy
   await expect(tiles.getByRole('button', /^Requests for Funds Waiting for a decision 0$/)).toBeVisible();
   await expect(tiles.getByRole('button', /^Billing Statements Outstanding/)).not.toContainText('Coming soon');
   await expect(tiles.getByRole('button', /^Timekeeping Coming soon$/)).toBeVisible();
+  await expect(tiles.getByRole('button', /^Excuse Letters Coming soon$/)).toBeVisible();
   await expect(screen.getByText('Connected systems')).toBeVisible();
   await expect(screen.getByRole('button', 'Open Attendance Tracker')).toBeVisible();
 });
