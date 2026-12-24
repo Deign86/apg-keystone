@@ -9,6 +9,7 @@ rules_version = '2';
 //   keystone/{company}/company/layout    the sizes and places of its signatures: { pos, body } (docs/adr/0045)
 //   keystone/{company}/rf/{no}           a request for funds: { pos, body, status, uid, decision } (docs/adr/0011)
 //   keystone/{company}/bp/{no}           a budget proposal, its author's own: { pos, body, uid } (docs/adr/0059)
+//   keystone/{company}/el/{no}           an excuse letter, for whoever is on it, HR and the CEO: { pos, body, status, uid, uids, decision } (docs/adr/0084)
 //   keystone/{company}/dpr/{date}        a day of the Daily Progress Report, every intern's tasks on it: { pos, body } (docs/adr/0066)
 //   keystone/{company}/idreg/{no}        an issued employee ID, named by its number: { id, year, seq, name, …, kind, by }, and once edited
 //                                        { editedBy, editedAt } (docs/adr/0025, 0078)
@@ -193,6 +194,42 @@ service cloud.firestore {
       let d = request.resource.data;
       return d.keys().hasOnly(['pos', 'body', 'uid']) && d.pos is int && d.pos >= 0
         && d.body is string && d.body.size() < 900000 && d.uid is string;
+    }
+
+    // Who answers excuse letters (docs/adr/0084): a member the CEO made an approver, and HR's interns, by their role. The
+    // roles are the ones apps/keystone/src/roles.ts says come with it.
+    function excuseApprover(company) {
+      return member(company)
+        && (get(/databases/$(database)/documents/keystone/$(company)/members/$(request.auth.uid)).data.get('excuseApprover', false) == true
+          || get(/databases/$(database)/documents/keystone/$(company)/members/$(request.auth.uid)).data.role in ['hr-intern']);
+    }
+
+    // An excuse letter as it is kept (docs/adr/0084): the record, who filed it, the accounts of the people on it, who
+    // read it, and HR's answer.
+    function excuseLetter() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['pos', 'body', 'status', 'uid', 'uids', 'decision']) && d.pos is int && d.pos >= 0
+        && d.body is string && d.body.size() < 900000 && d.status in ['For Review', 'Approved', 'Returned', 'Declined', 'Withdrawn']
+        && (!('uid' in d) || d.uid is string) && (!('uids' in d) || (d.uids is list && d.uids.size() <= 6)) && (!('decision' in d) || d.decision is map);
+    }
+
+    // A letter its filer sends, changes or withdraws: as themselves, with no answer on it. They are on it, unless they
+    // are an approver, who also files for someone without an account.
+    function ownLetter(company, status) {
+      let d = request.resource.data;
+      return d.uid == request.auth.uid && d.uids is list && d.status in status && !('decision' in d)
+        && (request.auth.uid in d.uids || excuseApprover(company));
+    }
+
+    // An approver's answer to a letter that waits, or the paper copy noted on it, never on a letter they are on. Who
+    // filed it and who reads it stay as they were, and an answer says who gave it. The place in the list may move: an
+    // approver's Keystone holds every letter, and its filer's only theirs.
+    function letterAnswered(company) {
+      let d = request.resource.data;
+      return excuseApprover(company) && resource.data.status == 'For Review' && !(request.auth.uid in resource.data.get('uids', []))
+        && d.diff(resource.data).affectedKeys().hasOnly(['pos', 'body', 'status', 'decision'])
+        && ((d.status == 'For Review' && !('decision' in d))
+          || (d.status in ['Approved', 'Returned', 'Declined'] && d.decision.uid == request.auth.uid));
     }
 
     // A member's own bank account, as Profile keeps it (docs/adr/0052): a bank, an account name and a number, and an
@@ -419,6 +456,17 @@ service cloud.firestore {
         allow update: if proposal() && (owner(company)
           || (proposer(company) && resource.data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid));
         allow delete: if owner(company) || (member(company) && resource.data.uid == request.auth.uid);
+      }
+
+      // Excuse letters (docs/adr/0084): a reason can be medical, so a letter is read only by the people on it who have an
+      // account, the approvers and an owner. Its filer changes it while it waits or was returned; an approver answers it.
+      match /el/{no} {
+        allow read: if owner(company) || (member(company) && request.auth.uid in resource.data.uids) || excuseApprover(company);
+        allow create: if excuseLetter() && (owner(company) || (member(company) && ownLetter(company, ['For Review'])));
+        allow update: if excuseLetter() && (owner(company) || letterAnswered(company)
+          || (member(company) && resource.data.uid == request.auth.uid && resource.data.status in ['For Review', 'Returned']
+            && ownLetter(company, ['For Review', 'Withdrawn'])));
+        allow delete: if owner(company);
       }
 
       // The Daily Progress Report (docs/adr/0066): one document per day, which any member reads, writes and removes, as

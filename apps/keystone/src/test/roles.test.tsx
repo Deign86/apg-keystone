@@ -1,4 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NO_SUCH_ROLE, NOT_YOUR_OWN_ROLE, ONLY_OWNER_CHANGES_ROLES, SERVICES, type Member } from '@keystone/core';
 import { App, buildRegistry, findService, KeystoneStore, providersFor, railOf, registryFor, settingsOf, type ModuleDef, type Platform } from '@keystone/kit';
@@ -15,7 +17,7 @@ const platform: Platform = { ...browserPlatform, loadState: async () => null, sa
 const registry = buildRegistry(builtInModules, connectors, roles);
 
 /** What every role opens. */
-const everyone = ['home', 'directory', 'settings', 'profile', 'device', 'accounts'];
+const everyone = ['home', 'directory', 'excuses', 'settings', 'profile', 'device', 'accounts'];
 
 const opens = {
   'accounting-intern': [...everyone, 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'banks', 'payroll'],
@@ -84,6 +86,17 @@ describe('the roles as shipped', () => {
 
       expect(ids).toEqual(expect.arrayContaining(everyone.filter((id) => open.includes(id))));
     }
+  });
+
+  it('come with only what an installed part offers, to the roles firestore.rules name for it (docs/adr/0084)', () => {
+    const rules = readFileSync(resolve(process.cwd(), 'firestore.rules'), 'utf8');
+    const named = /function excuseApprover\([\s\S]*?data\.role in \[([^\]]*)\]/.exec(rules)?.[1].split(',').map((r) => r.trim().replace(/'/g, ''));
+    const giving = registry.roles.filter((r) => r.gives?.includes('excuseApprover')).map((r) => r.id);
+
+    expect(giving).toEqual(['hr-intern']);
+    expect(named).toEqual(giving);
+
+    for (const r of registry.roles) expect((r.gives ?? []).filter((f) => !registry.grants.some((g) => g.field === f))).toEqual([]);
   });
 
   it('hide screens, not what the screens a role opens can do: a hidden screen still provides its services', () => {

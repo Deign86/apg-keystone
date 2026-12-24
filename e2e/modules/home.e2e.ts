@@ -38,7 +38,7 @@ test('has a tile for each screen, in the rail\'s groups, with its figure, that o
   // here, where nobody signs in; signed in, only for a member the CEO gives it to (docs/adr/0059).
   await expect(main.getByRole('listitem')).toHaveCount(2);
   await expect(finance.getByRole('listitem')).toHaveCount(6);
-  await expect(people.getByRole('listitem')).toHaveCount(3);
+  await expect(people.getByRole('listitem')).toHaveCount(4);
   await expect(finance.getByRole('button', /^Budget Proposals Your proposals 0$/)).toBeVisible();
   await expect(finance.getByRole('button', /^Acknowledgement Receipts Issued 0$/)).toBeVisible();
   await expect(finance.getByRole('button', /^Check Vouchers Awaiting approval 1$/)).toBeVisible();
@@ -47,6 +47,7 @@ test('has a tile for each screen, in the rail\'s groups, with its figure, that o
   await expect(people.getByRole('button', /^ID Maker /)).toBeHidden();
   await expect(people.getByRole('button', /^Directory Records 11$/)).toBeVisible();
   await expect(people.getByRole('button', /^Timekeeping In today 0 of 4$/)).toBeVisible();
+  await expect(people.getByRole('button', /^Excuse Letters Waiting for HR 0$/)).toBeVisible();
   await expect(people.getByRole('button', /^Payroll On payroll 0$/)).toBeVisible();
 
   await finance.getByRole('button', /^Billing Statements /).tap();

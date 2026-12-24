@@ -29,7 +29,9 @@ export { BankAccountPicker, ConnectorShortcut, eSignedBy, ESignChecks, Feed, For
 
 export { AUTOSAVE_MS, SaveDraftButton, SavedDrafts, useSavedDrafts, type SavedDraftsApi, type SavedDraftsOf } from './drafts';
 
-export { amountColumn, FitWidth, LandscapePage, Letterhead, Lines, Meta, orDash, paperHeading, paperLabel, paperStripe, paperValue, Sheet, SignatureImage, Signatures, trimSignature, TwoUp, type LineColumn } from './documents';
+export { amountColumn, FitWidth, FullPage, LandscapePage, Letterhead, Lines, Meta, orDash, paperHeading, paperLabel, paperStripe, paperValue, Sheet, SignatureImage, Signatures, trimSignature, TwoUp, type LineColumn } from './documents';
+
+export { SIGNATURE_PIXELS, SignaturePad } from './signature-pad';
 
 export { Fills, usePaperPart } from './parts';
 

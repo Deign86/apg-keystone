@@ -13,7 +13,8 @@ modules is `apps/keystone/src/modules.ts`, the only place modules are named toge
 | `soa/` | Finance, after Billing | Statements of account for leases: rent from area and rate, VAT, EWT, deposit, escalation, postdated checks | create, stat, log tag `SOA` | |
 | `directory/` | People, first | The directory screen (the records themselves are shared kernel, in core) | stat, log tag `DIR` | |
 | `activity/` | Top, after Overview | The audit trail | Nothing; its filters come from every module's `logTags` | |
-| `timekeeping/` | People, after Directory | Employees' time-ins and time-outs, the weekly grace, holidays | figure, finding, stat, log tag `DTR` | `timekeeping.employee-attendance` |
+| `excuses/` | People, after Directory | Excuse letters for one person or a group, HR's answers, and the letter on its letterhead | finding, waiting, create, stat, log tag `EL`, a member grant (approver), its letters as cloud documents of their own | |
+| `timekeeping/` | People, after Excuse Letters | Employees' time-ins and time-outs, the weekly grace, holidays | figure, finding, stat, log tag `DTR` | `timekeeping.employee-attendance` |
 | `payroll/` | People, after Timekeeping | Each employee's pay setup, the cut-off, the payroll sheet and payslips | figure, finding, stat, log tag `PAY` | |
 | `interns/` | Hidden (docs/adr/0082); People, after Payroll | HR's OJT interns by batch, their requirements and certificates, and the cleaning schedule | figure, finding, create, stat, log tag `INT` | |
 | `settings/` | The foot | The Settings screen: its list, and the page open beside it | Nothing; it shows the pages the others declare (`settings` on `ModuleDef`) | |

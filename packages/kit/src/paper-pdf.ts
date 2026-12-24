@@ -20,6 +20,8 @@ interface TextLine {
   y: number;
   h: number;
   chars: { ch: string; x: number; w: number }[];
+  /** Spread to both margins: its spaces are wider than the font's, so each is placed on its own. */
+  justified: boolean;
   stack: string[];
   weight: number;
   /** Size and the font's ascent, in the paper's px: the line's own scale (a table shrunk to fit) applied. */
@@ -211,6 +213,7 @@ function partsOf(node: HTMLElement): Part[] {
         y: line.find((c) => Math.round(c.r.h * 10) / 10 === h)?.r.y ?? line[0].r.y,
         h,
         chars: line.map((c) => ({ ch: c.ch, x: c.r.x, w: c.r.w })),
+        justified: style.textAlign === 'justify',
         stack: families(style.fontFamily),
         weight: Number(style.fontWeight) || 400,
         size: parseFloat(style.fontSize) * own,
@@ -372,7 +375,7 @@ function drawnOnce(rules: Rule[]): Rule[] {
 
 // Pictures.
 
-/** Each picture on the paper as a PNG at the PDF's resolution for the size it is drawn, fitted as the page fits it. */
+/** Each picture on the paper as a PNG, or a JPEG if it came as one, at the PDF's resolution for the size it is drawn, fitted as the page fits it. */
 async function picturesOf(parts: Part[], ratio: number) {
   const out = new Map<Part, string>();
 
@@ -403,11 +406,14 @@ async function picturesOf(parts: Part[], ratio: number) {
     if (fit) pen.drawImage(picture, share(across, canvas.width - nw * fit), share(down, canvas.height - nh * fit), nw * fit, nh * fit);
     else pen.drawImage(picture, 0, 0, canvas.width, canvas.height);
 
-    out.set(part, canvas.toDataURL('image/png'));
+    // A photo has no see-through parts to keep, and a letterhead that fills the page would weigh megabytes as a PNG.
+    out.set(part, isPhoto(part.source) ? canvas.toDataURL('image/jpeg', 0.92) : canvas.toDataURL('image/png'));
   }
 
   return out;
 }
+
+const isPhoto = (source: HTMLImageElement | SVGSVGElement) => source instanceof HTMLImageElement && /^data:image\/jpeg|\.jpe?g(?:$|[?#])/i.test(source.currentSrc || source.src);
 
 async function svgPicture(svg: SVGSVGElement) {
   const picture = new Image();
@@ -472,6 +478,14 @@ function fontFile(url: string) {
   return file;
 }
 
+/** The one family a paper may use that Keystone does not ship: a letter's (docs/adr/0084). */
+const TIMES = /^times( new roman)?$/i;
+const TIMES_REGULAR = 'times';
+const TIMES_BOLD = 'times-bold';
+
+/** What a PDF's own Times draws (Windows-1252): plain and accented western letters, and typed quotes and dashes. */
+const WESTERN = /^[\u0020-\u007E\u00A0-\u00FF\u20AC\u201A\u0192\u201E\u2026\u2020\u2021\u02C6\u2030\u0160\u2039\u0152\u017D\u2018\u2019\u201C\u201D\u2022\u2013\u2014\u02DC\u2122\u0161\u203A\u0153\u017E\u0178]$/;
+
 /** What jsPDF reads from an embedded TrueType file: which glyph draws a character (0 for none). */
 interface TrueTypeFile { characterToGlyph(code: number): number }
 
@@ -521,21 +535,31 @@ class Fonts {
     return !file || file.characterToGlyph(ch.codePointAt(0) ?? 32) !== 0;
   }
 
-  /** The font for a character: the first of its stack the page declares that draws it, as the browser picks. */
-  private async fontFor(stack: string[], weight: number, ch: string) {
+  /**
+   * The font for a character, and how much heavier it is drawn: the first of its stack that draws it, as the browser
+   * picks. Times is on every computer and in every PDF reader, so it is named, not embedded; it draws the letters of
+   * western languages only, and any other falls to the next font of the stack.
+   */
+  private async fontFor(stack: string[], weight: number, ch: string): Promise<Pick<Run, 'font' | 'stroke'> | undefined> {
     let first: Face | undefined;
 
     for (const family of stack) {
+      if (TIMES.test(family) && WESTERN.test(ch)) return { font: weight >= 600 ? TIMES_BOLD : TIMES_REGULAR, stroke: 0 };
       const face = this.face(family, weight);
 
       if (!face) continue;
 
       first ??= face;
 
-      if (ch === ' ' || this.draws(await this.load(face), ch)) return face;
+      if (ch === ' ' || this.draws(await this.load(face), ch)) return this.set(face, weight);
     }
 
-    return first;
+    return first && this.set(first, weight);
+  }
+
+  /** A variable font embeds at its lightest weight: a heavier one is drawn with an outline as thick as the gap. */
+  private async set(face: Face, weight: number) {
+    return { font: await this.load(face), stroke: face.max > face.min ? Math.max(0, weight - face.min) / 100 : 0 };
   }
 
   /** Each line cut into runs of one font, as the browser set it. */
@@ -546,19 +570,19 @@ class Fonts {
       const runs: Run[] = [];
 
       for (const c of line.chars) {
-        const face = await this.fontFor(line.stack, line.weight, c.ch);
+        const set = await this.fontFor(line.stack, line.weight, c.ch);
 
-        if (!face) continue;
+        if (!set) continue;
 
-        const font = await this.load(face);
         const last = runs.at(-1);
 
-        if (last && last.font === font) {
+        const alone = line.justified && (c.ch === ' ' || last?.text === ' ');
+
+        if (last && last.font === set.font && !alone) {
           last.text += c.ch;
           last.w = c.x + c.w - last.x;
         } else {
-          // A variable font embeds at its lightest weight: a heavier one is drawn with an outline as thick as the gap.
-          runs.push({ font, text: c.ch, x: c.x, w: c.w, stroke: face.max > face.min ? Math.max(0, line.weight - face.min) / 100 : 0 });
+          runs.push({ ...set, text: c.ch, x: c.x, w: c.w });
         }
       }
 
@@ -607,7 +631,7 @@ class Pen {
       if (part.radius) pdf.roundedRect(x, y, w, h, this.len(part.radius), this.len(part.radius), 'F');
       else pdf.rect(x, y, w, h, 'F');
     } else if (part.kind === 'image') {
-      if (picture) pdf.addImage(picture, 'PNG', x, y, w, h, undefined, 'SLOW');
+      if (picture) pdf.addImage(picture, picture.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG', x, y, w, h, undefined, 'SLOW');
     } else {
       this.border(part, { x, y, w, h });
     }
@@ -645,7 +669,8 @@ class Pen {
     const { pdf } = this;
     const size = this.len(line.size);
 
-    pdf.setFont(run.font, 'normal');
+    if (run.font === TIMES_BOLD) pdf.setFont(TIMES_REGULAR, 'bold');
+    else pdf.setFont(run.font, 'normal');
     pdf.setFontSize(size);
     pdf.setTextColor(...line.color);
 

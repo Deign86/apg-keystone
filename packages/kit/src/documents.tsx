@@ -2,7 +2,7 @@
 import companiesLogo from '@keystone/ui/logo-paper-companies.png';
 import { forwardRef, Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { clampOffset, DASH, peso, toCentavos, type Company, type LineItem, type SignatureOffset } from '@keystone/core';
-import { HALF_PAGE_HEIGHT, LANDSCAPE_PAGE, MARKS, TWO_UP, TWO_UP_EDGE, UPRIGHT, type PaperLayout } from './paper';
+import { FULL_PAGE, HALF_PAGE_HEIGHT, LANDSCAPE_PAGE, MARKS, TWO_UP, TWO_UP_EDGE, UPRIGHT, type PaperLayout } from './paper';
 import { useSignatureSize } from './context';
 import { usePaperPart } from './parts';
 
@@ -113,6 +113,22 @@ export const TwoUp = forwardRef<HTMLElement, { children: ReactNode; label: strin
     <Paper ref={ref} label={label} layout={TWO_UP}>
       <Copy>{children}</Copy>
       <Copy second>{children}</Copy>
+    </Paper>
+  );
+});
+
+/**
+ * A letter on the company's letterhead, which is a picture of the whole page (`FULL_PAGE`): one A4, printed to its edges.
+ * The letterhead is a picture on the paper, not a background, which an exported PDF would leave out.
+ */
+export const FullPage = forwardRef<HTMLElement, { children: ReactNode; label: string; letterhead: string }>(function FullPage({ children, label, letterhead }, ref) {
+  return (
+    <Paper ref={ref} label={label} layout={FULL_PAGE}>
+      <div className="relative aspect-[210/297] overflow-hidden">
+        {/* Over the frame the paper has on screen, 1px each side, so the PDF's letterhead reaches the page's edges. */}
+        <img src={letterhead} alt="" className="absolute -inset-px size-[calc(100%+2px)] max-w-none" />
+        <div className="relative h-full">{children}</div>
+      </div>
     </Paper>
   );
 });

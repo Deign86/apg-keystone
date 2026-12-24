@@ -8,6 +8,7 @@
     "drafts": { "fields": [] },
     "mydrafts": { "fields": ["uid"] },
     "bp": { "fields": ["uid"] },
+    "el": { "fields": ["status", "uid", "uids", "decision"], "statuses": ["For Review", "Approved", "Returned", "Declined", "Withdrawn"] },
     "dpr": { "fields": [] }
   },
   "reserved": ["members", "devices", "idreg", "internhours", "internended"],

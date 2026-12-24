@@ -3,7 +3,7 @@ import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { FitWidth, LandscapePage, Sheet, TwoUp } from '../src/documents';
+import { FitWidth, FullPage, LandscapePage, Sheet, TwoUp } from '../src/documents';
 import { HALF_PAGE_HEIGHT, LANDSCAPE_PAPER_WIDTH, MARKS, PAGE_WIDTH, PAPER, PAPER_WIDTH, PRINTABLE } from '../src/paper';
 import { printElement } from '../src/output';
 
@@ -69,6 +69,19 @@ describe('document sheet', () => {
     expect(screen.getAllByText('Paper', { ignore: '[aria-hidden], [aria-hidden] *' })).toHaveLength(1);
     // Upright, always: a two-up sheet has no other way round to be asked for.
     expect(paper).not.toHaveAttribute('data-print-orientation');
+  });
+
+  it('prints a letter on its letterhead to the edges of one page, the letterhead a picture on the paper', () => {
+    render(<FullPage label="Excuse letter EL-2026-0001" letterhead="letterhead.jpg"><p>Notice of Absence</p></FullPage>);
+    const paper = screen.getByRole('article', { name: 'Excuse letter EL-2026-0001' });
+
+    // The whole page: no margin, so the print stylesheet's own is left out for it (`data-print-fit`).
+    expect(paper.style.width).toBe('793px');
+    expect(paper).toHaveAttribute('data-print-fit', 'sheet');
+    expect(css).toContain("[data-print-root]:not([data-print-fit='halves'], [data-print-fit='sheet'])");
+    // A background would be missing from an exported PDF.
+    expect(paper.querySelector('img')).toHaveAttribute('src', 'letterhead.jpg');
+    expect(paper).toHaveTextContent('Notice of Absence');
   });
 
   it('turns a sheet too wide to stand upright on its side, and prints it on a landscape page', () => {

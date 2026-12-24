@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { test, type Browser } from '@e2e-dev/web';
 import { expect, type Screen } from 'e2e';
+import { OUR_THESIS, pick, setOffice } from './support/letters';
 import { expectCleanPdf, paperAsPrinted, paperInks, readPdf, runsDown } from './support/paper';
 import { pickSignatory } from './support/signatory';
 
@@ -19,8 +20,8 @@ import { pickSignatory } from './support/signatory';
 const MARGIN = (12 / 25.4) * 72;
 const A4 = { w: 595.28, h: 841.89 };
 
-/** Exports the paper on screen with `button`, waits for `saved` to be said, reads the PDF, and checks it is clean. */
-async function exportPdf(browser: Browser, screen: Screen, button: string, saved: string) {
+/** Exports the paper on screen with `button`, waits for `saved` to be said, reads the PDF, and checks it is clean. Every paper but a letter is `ruled`. */
+async function exportPdf(browser: Browser, screen: Screen, button: string, saved: string, ruled = true) {
   const inks = await paperInks(browser);
 
   const file = await browser.waitForDownload(async () => {
@@ -30,7 +31,7 @@ async function exportPdf(browser: Browser, screen: Screen, button: string, saved
 
   const pages = await readPdf(await readFile(file.absolutePath));
 
-  expect(pages.every((p) => p.lines.length > 0)).toBe(true);
+  expect(pages.every((p) => p.lines.length > 0)).toBe(ruled);
   expectCleanPdf(pages, inks);
 
   return pages;
@@ -212,4 +213,50 @@ test('prints a fund transfer request alone on its A4 page', async ({ app, screen
   await expect(screen.getByRole('article', /^Fund transfer request/)).toBeVisible();
 
   await expectPrintedAlone(browser, 'Fund transfer request');
+});
+
+test('saves and prints a full group\'s excuse letter on its letterhead, on one whole A4 page, with its text', async ({ app, screen, browser }) => {
+  await app.open('/#excuses');
+  await setOffice(screen, 'Ma’am Inés Navarro');
+  await screen.getByRole('button', 'New letter').tap();
+  const form = screen.getByRole('form', 'New letter');
+
+  // The most a letter holds: six employees with their positions, and the longest reason.
+  await form.getByRole('textbox', 'Name').fill('Bianca Peña');
+  await form.getByRole('textbox', 'Department').fill('Marketing');
+  await pick(screen, form, 'Intern or employee', 'Employee');
+  await form.getByRole('textbox', 'Position').fill('Marketing Associate');
+  await pick(screen, form, 'Signed', 'By hand, on the printed copy');
+  await pick(screen, form, 'Who it is for', 'A group');
+
+  for (const [i, name] of ['Carlo Mendoza', 'Nina Aquino', 'Paolo Santos', 'Mara Lim', 'Lito Cruz'].entries()) {
+    if (i) await form.getByRole('button', 'Add a person').tap();
+    await form.getByRole('textbox', `Person ${i + 2}`, { exact: true }).fill(name);
+    await form.getByRole('textbox', `Position of person ${i + 2}`).fill('Associate');
+  }
+
+  await form.getByRole('textbox', 'Reason').fill(`${OUR_THESIS}, ${'and to help set up the hall before it starts '.repeat(9)}`.slice(0, 399).trim());
+  await form.getByRole('button', 'Send to HR').tap();
+  await expect(screen.getByRole('dialog', 'EL-2026-0001 sent to HR.')).toBeVisible();
+
+  const pages = await exportPdf(browser, screen, 'Export PDF', 'Saved EL-2026-0001 excuse letter.pdf.', false);
+
+  expect(pages).toHaveLength(1);
+  const [page] = pages;
+
+  expect(page.w).toBeCloseTo(A4.w, 0);
+  expect(page.h).toBeCloseTo(A4.h, 0);
+  // The letterhead is the one picture, the page over; every word of the letter is text, its last name included.
+  expect(page.images).toHaveLength(1);
+  expect(page.images[0].w).toBeCloseTo(A4.w, 0);
+  expect(Math.abs(page.images[0].h - A4.h)).toBeLessThan(2);
+
+  for (const said of ['Subject: Notice of Absence', 'Dear Ma’am Inés Navarro:', 'We are writing to respectfully request permission', 'Bianca Peña', 'Lito Cruz', 'Marketing Associate']) expect(words(pages)).toContain(said);
+  // Nothing is cut off: the text ends inside its room, above the letterhead's footer.
+  expect(await browser.evaluate(() => {
+    const text = document.querySelector<HTMLElement>('[aria-label="Excuse letter EL-2026-0001"] .overflow-hidden .overflow-hidden')!;
+
+    return text.scrollHeight - text.clientHeight;
+  })).toBeLessThanOrEqual(1);
+  await expectPrintedAlone(browser, 'Excuse letter');
 });
