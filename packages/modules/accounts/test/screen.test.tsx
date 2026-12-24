@@ -101,6 +101,85 @@ afterEach(() => {
   window.location.hash = '';
 });
 
+describe('an intern\'s account (docs/adr/0083)', () => {
+  const cards = [{ id: 'APG-2026-132', name: 'Hana Go' }, { id: 'APG-2026-131', name: 'Gio Sy' }, { id: 'APG-2026-100', name: 'Lea Tan' }];
+  const hana: MemberAccount = { uid: 'hana-1', name: 'Hana Go', role: 'staff', email: 'hana@keystone.test', internId: 'APG-2026-132' };
+
+  function withInterns(members: MemberAccount[], ended: { id: string; endedOn: string }[]): Accounts {
+    return { ...signIn(), list: vi.fn(async () => members), interns: vi.fn(async () => ({ cards, ended })), linkIntern: vi.fn(async () => {}) };
+  }
+
+  const all = (...more: MemberAccount[]): MemberAccount[] => [{ ...owner, email: 'mark@alphapremiergroup.com' }, { ...hr, email: 'ana.cruz@alphapremiergroup.com' }, ...more];
+
+  it('reminds the CEO, and only the CEO, of an account a finished intern still has', async () => {
+    await open(owner, withInterns(all(hana), [{ id: 'APG-2026-132', endedOn: '2026-12-22' }]));
+
+    expect(screen.getByText('1 finished intern still has an account')).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: '' })).toHaveTextContent('Hana Go finished on Dec 22, 2026.');
+    expect(screen.getByText('Internship finished Dec 22, 2026')).toBeInTheDocument();
+  });
+
+  it('says nothing of it to staff, and asks for nothing', async () => {
+    const accounts = withInterns(all(hana), [{ id: 'APG-2026-132', endedOn: '2026-12-22' }]);
+
+    await open(hr, accounts);
+    expect(screen.queryByText(/finished/)).toBeNull();
+    expect(accounts.interns).not.toHaveBeenCalled();
+  });
+
+  it('makes an intern\'s account from their ID card, offering only interns still here with no account', async () => {
+    const accounts = withInterns(all(hana), [{ id: 'APG-2026-100', endedOn: '2026-10-01' }]);
+
+    await open(owner, accounts);
+    fireEvent.click(screen.getByRole('button', { name: 'Make account' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Make account' });
+
+    fireEvent.click(within(dialog).getByRole('combobox', { name: 'ID card' }));
+    await act(async () => {});
+    expect((await screen.findAllByRole('option')).map((o) => o.textContent)).toEqual(['Not an intern', 'Gio Sy · APG-2026-131']);
+    const gio = screen.getByRole('option', { name: 'Gio Sy · APG-2026-131' });
+
+    fireEvent.pointerDown(gio);
+    fireEvent.click(gio);
+    await act(async () => {});
+    expect(within(dialog).getByRole('textbox', { name: 'Name' })).toHaveValue('Gio Sy');
+    await fill(dialog, 'Gio Sy', 'gio@keystone.test', 'starting-password-1');
+    expect(accounts.create).toHaveBeenCalledWith({ name: 'Gio Sy', email: 'gio@keystone.test', password: 'starting-password-1', internId: 'APG-2026-131' });
+  });
+
+  it('links an account already made, a finished intern\'s too, and logs it', async () => {
+    const accounts = withInterns(all(), [{ id: 'APG-2026-100', endedOn: '2026-10-01' }]);
+    const store = await open(owner, accounts);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Ana Cruz' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'ID card…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Ana Cruz\'s ID card' });
+
+    expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled();
+    fireEvent.click(within(dialog).getByRole('combobox', { name: 'ID card' }));
+    await act(async () => {});
+    const lea = await screen.findByRole('option', { name: 'Lea Tan · APG-2026-100 · finished' });
+
+    fireEvent.pointerDown(lea);
+    fireEvent.click(lea);
+    await act(async () => {});
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await act(async () => {});
+    expect(accounts.linkIntern).toHaveBeenCalledWith('hr-1', 'APG-2026-100');
+    expect(store.state.log[0]).toMatchObject({ mod: 'ACCT', text: 'Ana Cruz (ana.cruz@alphapremiergroup.com) linked to ID card APG-2026-100.' });
+    expect(screen.getByText('1 finished intern still has an account')).toBeInTheDocument();
+  });
+
+  it('keeps the accounts as they were when the cards cannot be read', async () => {
+    await open(owner, { ...signIn(), interns: async () => { throw new Error('No connection.'); }, linkIntern: vi.fn(async () => {}) });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Ana Cruz' }));
+    expect(await screen.findByRole('menuitem', { name: 'Remove…' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'ID card…' })).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
 describe('User Accounts', () => {
   it('has no accounts to make where the records are on this computer', async () => {
     await open();

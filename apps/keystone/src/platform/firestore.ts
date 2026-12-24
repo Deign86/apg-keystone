@@ -1,5 +1,5 @@
 import {
-  ceoRoleStays, COLLECTIONS, isOwner, jsonText, LIVE_REREAD_MS, memberRoleOf, NOT_YOUR_OWN_ACCOUNT, ONLY_OWNER_CHANGES_ROLES, ONLY_OWNER_MAKES, MEMBER_FIELD, ONLY_OWNER_LINKS, ONLY_OWNER_REMOVES, onlyOwnerGrants,
+  ceoRoleStays, COLLECTIONS, isOwner, jsonText, LIVE_REREAD_MS, memberRoleOf, NOT_YOUR_OWN_ACCOUNT, ONLY_OWNER_CHANGES_ROLES, ONLY_OWNER_MAKES, MEMBER_FIELD, ONLY_OWNER_LINKS, ONLY_OWNER_LINKS_CARDS, ONLY_OWNER_REMOVES, onlyOwnerGrants,
   payoutAccountOf, sentenceOf,
   type Accounts, type DocumentChanges, type DocumentLayout, type JsonObject, type JsonValue, type Member, type MemberAccount, type MemberGrant,
   type MemberRole, type StateDocument,
@@ -24,12 +24,14 @@ import { grantsHeld, grantToWrite, roleToStart, roleToWrite } from './grants';
 // has a Firebase project (VITE_FIREBASE_*), so the SDK never reaches a build without one.
 //
 //   keystone/apg                  { status: 'ready', by, at }: the records have been started, by an owner (docs/adr/0018)
-//   keystone/apg/members/{uid}    { role, name, email, bank?, signatory?, …a yes-or-no field per grant }: who may open them
+//   keystone/apg/members/{uid}    { role, name, email, bank?, signatory?, internId?, …a yes-or-no field per grant }: who may open them
 //                                 (firestore.rules), as `owner`, `staff` or a role this Keystone names (docs/adr/0072),
 //                                 and what the CEO gave them: what a connected system lets them do (docs/adr/0030), and
 //                                 a screen of their own (docs/adr/0059)
 //   keystone/apg/{dir|cv|bs|ids|log|ext}/{id}   { pos, body }: one record each (StateDocument)
 //   keystone/apg/company/details  { pos, body }: the company's details, which only an owner writes (docs/adr/0018)
+//   keystone/apg/idreg/{no}       an issued ID card, which the ID Maker writes; read here for interns' numbers and names (docs/adr/0025)
+//   keystone/apg/internended/{no} { id, endedOn }: an intern who finished, which APG Onboard writes (docs/adr/0083)
 //   keystone/apg/{a module's own}/{id}          { pos, body, ...its checked fields }: one record each (docs/adr/0011)
 
 const COMPANY = 'apg';
@@ -302,10 +304,11 @@ export function openFirebase(
         return found.docs.map((d): MemberAccount => {
           const email = jsonText(d.get(MEMBER_FIELD.email));
           const signatory = jsonText(d.get(MEMBER_FIELD.signatory));
+          const internId = jsonText(d.get(MEMBER_FIELD.internId));
 
           return {
             uid: d.id, name: jsonText(d.get(MEMBER_FIELD.name)) || email || 'A member', role: memberRoleOf(d.get(MEMBER_FIELD.role), roles), email,
-            grants: grantsHeld(grants, (field) => d.get(field) === true), ...(signatory && { signatory }),
+            grants: grantsHeld(grants, (field) => d.get(field) === true), ...(signatory && { signatory }), ...(internId && { internId }),
           };
         });
       } catch (e) {
@@ -313,7 +316,7 @@ export function openFirebase(
       }
     },
 
-    async create({ name, email, password, role: asked }) {
+    async create({ name, email, password, role: asked, internId }) {
       // firestore.rules hold the same line: only an owner writes a member.
       if (!isOwner(who)) throw new Error(ONLY_OWNER_MAKES);
       // Staff, or a role this Keystone names (docs/adr/0072); refused before any sign-in is made.
@@ -322,10 +325,10 @@ export function openFirebase(
       try {
         return await withHelper(async (helper) => {
           const { user } = await createUserWithEmailAndPassword(helper, email, password);
-          const made: MemberAccount = { uid: user.uid, name, role, email };
+          const made: MemberAccount = { uid: user.uid, name, role, email, ...(internId && { internId }) };
 
           try {
-            await setDoc(doc(members, user.uid), { [MEMBER_FIELD.role]: made.role, [MEMBER_FIELD.name]: name, [MEMBER_FIELD.email]: email });
+            await setDoc(doc(members, user.uid), { [MEMBER_FIELD.role]: made.role, [MEMBER_FIELD.name]: name, [MEMBER_FIELD.email]: email, ...(internId && { [MEMBER_FIELD.internId]: internId }) });
           } catch (e) {
             // A sign-in that is not a member opens nothing; take it back, so the email can be used again.
             await deleteUser(user).catch(() => {});
@@ -451,6 +454,35 @@ export function openFirebase(
         await updateDoc(doc(members, uid), { [grant.field]: on });
       } catch (e) {
         throw new Error(e instanceof FirebaseError && e.code === 'permission-denied' ? onlyOwnerGrants(grant) : explainCloudError(e));
+      }
+    },
+
+    // Two lists other APG systems write (docs/adr/0083): interns' ID cards, the ID Maker's, and who has finished, APG
+    // Onboard's. Only read here.
+    async interns() {
+      try {
+        const [issued, over] = await Promise.all([
+          getDocs(query(collection(company, 'idreg'), where('kind', '==', 'intern'))),
+          getDocs(collection(company, 'internended')),
+        ]);
+
+        return {
+          cards: issued.docs.map((d) => ({ id: d.id, name: jsonText(d.get('name')) || d.id })).sort((a, b) => b.id.localeCompare(a.id, 'en', { numeric: true })),
+          ended: over.docs.map((d) => ({ id: d.id, endedOn: jsonText(d.get('endedOn')) })),
+        };
+      } catch (e) {
+        throw new Error(explainCloudError(e));
+      }
+    },
+
+    // firestore.rules let only an owner write another member's document.
+    async linkIntern(uid, internId) {
+      if (!isOwner(who)) throw new Error(ONLY_OWNER_LINKS_CARDS);
+
+      try {
+        await updateDoc(doc(members, uid), { [MEMBER_FIELD.internId]: internId ?? deleteField() });
+      } catch (e) {
+        throw new Error(e instanceof FirebaseError && e.code === 'permission-denied' ? ONLY_OWNER_LINKS_CARDS : explainCloudError(e));
       }
     },
   });

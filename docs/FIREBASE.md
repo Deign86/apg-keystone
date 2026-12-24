@@ -103,7 +103,7 @@ up Auth and Firestore, and deploy `firestore.rules`.
   included.
 - **The ID register:** the Alpha Premier ID Maker (Deign86/apg-id-creator) keeps the register of issued employee IDs
   in this project, under `keystone/apg/idreg`, and HR signs in to it with their Keystone account (docs/adr/0025).
-  Keystone does not read or write it. A member may edit or remove a card from the ID Maker (docs/adr/0078). Its rules are in `firestore.rules` with the rest: deploy them (step 5) before
+  Keystone writes nothing there, and reads interns' cards on User Accounts (docs/adr/0083). A member may edit or remove a card from the ID Maker (docs/adr/0078). Its rules are in `firestore.rules` with the rest: deploy them (step 5) before
   an ID Maker release that uses them. Removing someone in User Accounts also stops them issuing IDs.
 - **A kiosk's device account:** the attendance tracker (Deign86/alpha-premier-attendance) takes new interns from the
   register with its own account, which is not a member (docs/adr/0026). To give a kiosk one: Authentication → Add
@@ -114,6 +114,9 @@ up Auth and Firestore, and deploy `firestore.rules`.
   number apart under `keystone/apg/attprivate_…` (docs/adr/0027, 0028). The kiosk writes and reads them; besides it
   only an owner can read them, in the console or in Keystone. A kiosk with an empty database fills itself from
   here. Corrections are made on the kiosk: a document edited here by hand is overwritten when its row next changes.
+- **What connects an intern's systems** (docs/adr/0083): the kiosk writes interns' hours from the INTERN DTR sheet under
+  `keystone/apg/internhours`, and APG Onboard their last days under `keystone/apg/internended`. Publish the rules
+  before a release of either that uses them.
 - **APG Intern Systems' records:** the interns' systems as a desktop app (Deign86/apg-onboarding-system) sign in with a
   member's own Keystone account and keep their records under `keystone/apg/isys_…`; APG Daily Progress's are
   `isys_progress/head` and the parts of its text (docs/adr/0070), with each task also saved on its own under

@@ -1,10 +1,10 @@
 import { Button, EmptyState, Field, FieldMarks, Panel, Register, ScreenHeader, SelectInput, Sheet, SheetActions, TextInput, useConfirm, type Column, type Refusal } from '@keystone/ui';
-import { CANNOT_KEEP_GRANT, DASH, fieldsOf, MIN_PASSWORD, NO_SUCH_ROLE, roleLabel, sentenceOf, SERVICES, type Accounts, type MemberAccount, type MemberGrant } from '@keystone/core';
+import { CANNOT_KEEP_GRANT, DASH, fieldsOf, MIN_PASSWORD, NO_SUCH_ROLE, roleLabel, sentenceOf, SERVICES, type Accounts, type InternsKnown, type MemberAccount, type MemberGrant } from '@keystone/core';
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { useKeystone, useModuleApp, type ModuleDef, type Registry } from '@keystone/kit';
 import { Users } from 'lucide-react';
 import {
-  accountMade, accountRemoved, accountsLine, checkAccount, checkRoleChange, grantAction, grantQuestion, grantRefusal, grantSet, grantTitle, hasGrant, checkRemoval, CLOUD_ONLY, makesAccounts,
+  accountMade, accountRemoved, accountsLine, cardChanged, cardOptions, checkAccount, checkCardChange, checkRoleChange, finishedNote, finishedOn, finishedReminder, grantAction, grantQuestion, grantRefusal, grantSet, grantTitle, hasGrant, checkRemoval, CLOUD_ONLY, makesAccounts,
   membersInOrder, newAccountDraft, NO_SIGN_IN, removalQuestion, removeRefusal, roleChanged, roleLine, roleOpens, roleOptions, roleRefusal, TAG, ID,
 } from './rules';
 
@@ -15,8 +15,8 @@ const screensOf = (registry: Registry) => registry.modules.filter((m) => !m.coll
  * The CEO's form for a new account: name, email, the password they first sign in with and, where this Keystone names
  * roles besides staff (docs/adr/0072), the role they start with.
  */
-function AccountForm({ accounts, members, onDone, onCancel }: {
-  accounts: Accounts; members: MemberAccount[]; onDone: (made: MemberAccount) => void; onCancel: () => void;
+function AccountForm({ accounts, members, known, onDone, onCancel }: {
+  accounts: Accounts; members: MemberAccount[]; known: InternsKnown | null; onDone: (made: MemberAccount) => void; onCancel: () => void;
 }) {
   const { ctx, run, registry } = useKeystone();
   const { roles } = registry;
@@ -24,6 +24,16 @@ function AccountForm({ accounts, members, onDone, onCancel }: {
   const [error, setError] = useState<Refusal | null>(null);
   const said = useId();
   const [busy, setBusy] = useState(false);
+
+  const cards = known?.cards.length ? cardOptions(known, members, ctx) : [];
+
+  // An intern's card gives their name too, unless one was typed.
+  const pickCard = (internId: string) => {
+    const nameOn = (id: string) => known?.cards.find((c) => c.id === id)?.name ?? '';
+    const typed = d.name && d.name !== nameOn(d.internId ?? '');
+
+    setD({ ...d, internId, name: typed ? d.name : nameOn(internId) });
+  };
 
   const make = async (e: FormEvent) => {
     e.preventDefault();
@@ -44,6 +54,11 @@ function AccountForm({ accounts, members, onDone, onCancel }: {
   return (
     <form className="flex flex-col gap-3.5" aria-label="New account" onSubmit={(e) => void make(e)}>
       <FieldMarks refusal={error} describedBy={said}>
+        {cards.length > 0 && (
+          <Field name="internId" label="ID card" hint="For an intern. Keystone then reminds you when they finish.">
+            <SelectInput label="ID card" value={d.internId ?? ''} onChange={pickCard} options={cards} />
+          </Field>
+        )}
         <Field name="name" label="Name" hint="As Keystone shows them: who asked for funds, who is signed in.">
           <TextInput capitalize autoFocus autoComplete="off" value={d.name} onChange={(name) => setD({ ...d, name })} />
         </Field>
@@ -117,6 +132,52 @@ function RoleForm({ accounts, member, onDone, onCancel }: {
   );
 }
 
+/** The CEO saying which intern an account is for (docs/adr/0083), so finishing the internship reminds them of it. */
+function CardForm({ accounts, member, members, known, onDone, onCancel }: {
+  accounts: Accounts; member: MemberAccount; members: MemberAccount[]; known: InternsKnown; onDone: (changed: MemberAccount) => void; onCancel: () => void;
+}) {
+  const { ctx, run } = useKeystone();
+  const [card, setCard] = useState(member.internId ?? '');
+  const [error, setError] = useState<Refusal | null>(null);
+  const said = useId();
+  const [busy, setBusy] = useState(false);
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setBusy(true);
+
+    try {
+      const internId = checkCardChange(member, card, members, ctx);
+
+      if (!accounts.linkIntern) throw new Error(CANNOT_KEEP_GRANT);
+      await accounts.linkIntern(member.uid, internId);
+      const changed = run((s, c) => cardChanged(s, member, internId, c));
+
+      if (changed.ok) onDone(changed.record);
+      else setBusy(false);
+    } catch (err) {
+      setError({ error: sentenceOf(err), fields: fieldsOf(err) });
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form className="flex flex-col gap-3.5" aria-label="ID card" onSubmit={(e) => void save(e)}>
+      <FieldMarks refusal={error} describedBy={said}>
+        <Field name="internId" label="ID card" hint="The interns whose card no other account is for.">
+          <SelectInput label="ID card" value={card} onChange={setCard} options={cardOptions(known, members, ctx, member)} />
+        </Field>
+      </FieldMarks>
+      <SheetActions>
+        {error && <p id={said} role="alert" className="m-0 mr-auto max-w-[36ch] text-xs text-pretty text-bad">{error.error}</p>}
+        <Button onClick={onCancel}>Cancel</Button>
+        <Button kind="primary" type="submit" disabled={busy || card === (member.internId ?? '')}>{busy ? 'Saving…' : 'Save'}</Button>
+      </SheetActions>
+    </form>
+  );
+}
+
 /** Who can open the records in the cloud; for the CEO, making and removing staff accounts. */
 function Members({ accounts }: { accounts: Accounts }) {
   const { ctx, run, notify, registry } = useKeystone();
@@ -130,6 +191,10 @@ function Members({ accounts }: { accounts: Accounts }) {
   const [making, setMaking] = useState(false);
   // The member whose role the CEO is changing, while the form for it is open.
   const [roleOf, setRoleOf] = useState<MemberAccount | null>(null);
+  // Interns' ID cards and who has finished (docs/adr/0083), for the CEO; null until read, and where they cannot be.
+  const [known, setKnown] = useState<InternsKnown | null>(null);
+  // The member whose ID card the CEO is picking, while the form for it is open.
+  const [cardOf, setCardOf] = useState<MemberAccount | null>(null);
   const owner = makesAccounts(ctx);
 
   const read = useCallback(async () => {
@@ -142,6 +207,13 @@ function Members({ accounts }: { accounts: Accounts }) {
   }, [accounts]);
 
   useEffect(() => { void read(); }, [read]);
+
+  // A help beside the register, never in its way: without it, the accounts are kept as they always were.
+  useEffect(() => {
+    if (owner) accounts.interns?.().then(setKnown, () => {});
+  }, [accounts, owner]);
+
+  const reminder = finishedReminder(members ?? [], known, ctx);
 
   const remove = async (m: MemberAccount) => {
     try {
@@ -174,7 +246,14 @@ function Members({ accounts }: { accounts: Accounts }) {
       cell: (m) => <span title={m.name}>{m.name}{m.uid === ctx.who?.uid && <span className="text-ink-2"> (you)</span>}</span>,
     },
     { key: 'email', header: 'Email', cell: (m) => (m.email ? <span title={m.email}>{m.email}</span> : <span className="text-ink-3">{DASH}</span>) },
-    { key: 'role', header: 'Role', width: 180, cell: (m) => roleLine(m, grants, roles) },
+    {
+      key: 'role', header: 'Role', width: 220,
+      cell: (m) => {
+        const on = owner ? finishedOn(m, known, ctx) : null;
+
+        return <>{roleLine(m, grants, roles)}{on && <span className="block text-xs text-warn">{finishedNote(on)}</span>}</>;
+      },
+    },
   ];
 
   return (
@@ -184,6 +263,14 @@ function Members({ accounts }: { accounts: Accounts }) {
         line={accountsLine(members, ctx)}
         actions={owner && <Button kind="primary" disabled={!members} onClick={() => setMaking(true)}>Make account</Button>}
       />
+      {reminder && (
+        <Panel className="mb-3">
+          <p role="status" className="m-0 text-[13px] text-pretty text-ink-2">
+            <strong className="mb-0.5 block text-sm font-semibold text-ink">{reminder.title}</strong>
+            {reminder.body}
+          </p>
+        </Panel>
+      )}
       <Panel className="px-2.5 sm:px-3">
         {error && (
           <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -200,6 +287,8 @@ function Members({ accounts }: { accounts: Accounts }) {
           // The CEO removes staff accounts from a row's menu; owners and their own account have none.
           actions={owner ? (m) => (removeRefusal(m, ctx) ? [] : [...(accounts.setRole && roles.length > 0 && !roleRefusal(m, ctx) ? [{
             label: 'Change role…', onSelect: () => setRoleOf(m),
+          }] : []), ...(accounts.linkIntern && known && (known.cards.length > 0 || m.internId) ? [{
+            label: 'ID card…', onSelect: () => setCardOf(m),
           }] : []), ...grants.flatMap((g) => (accounts.setGrant && !grantRefusal(m, g, ctx) ? [{
             label: `${grantAction(m, g)}…`,
             onSelect: () => confirm({
@@ -225,6 +314,7 @@ function Members({ accounts }: { accounts: Accounts }) {
           <AccountForm
             accounts={accounts}
             members={members}
+            known={known}
             onCancel={() => setMaking(false)}
             onDone={(made) => { setMembers([...members, made]); setMaking(false); }}
           />
@@ -242,6 +332,23 @@ function Members({ accounts }: { accounts: Accounts }) {
             member={roleOf}
             onCancel={() => setRoleOf(null)}
             onDone={(changed) => { setMembers((ms) => ms && ms.map((x) => (x.uid === changed.uid ? changed : x))); setRoleOf(null); }}
+          />
+        )}
+      </Sheet>
+      <Sheet
+        open={cardOf !== null}
+        onOpenChange={(o) => !o && setCardOf(null)}
+        title={cardOf ? `${cardOf.name}'s ID card` : 'ID card'}
+        description="Which intern this account is for. When HR marks their internship as finished, Keystone reminds you of the account."
+      >
+        {cardOf && known && (
+          <CardForm
+            accounts={accounts}
+            member={cardOf}
+            members={members ?? []}
+            known={known}
+            onCancel={() => setCardOf(null)}
+            onDone={(changed) => { setMembers((ms) => ms && ms.map((x) => (x.uid === changed.uid ? changed : x))); setCardOf(null); }}
           />
         )}
       </Sheet>

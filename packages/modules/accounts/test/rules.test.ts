@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { refusalOf } from '@keystone/kit/testing';
-import { ONLY_OWNER_MAKES, ONLY_OWNER_REMOVES, type Ctx, type Member, type MemberAccount, type MemberGrant, type MemberRole } from '@keystone/core';
+import { ONLY_OWNER_LINKS_CARDS, ONLY_OWNER_MAKES, ONLY_OWNER_REMOVES, type Ctx, type InternsKnown, type Member, type MemberAccount, type MemberGrant, type MemberRole } from '@keystone/core';
 import {
-  accountMade, accountRemoved, accountsLine, checkAccount, checkRoleChange, grantAction, grantQuestion, grantRefusal, grantSet, grantTitle, checkRemoval, makesAccounts, membersInOrder,
+  accountMade, accountRemoved, accountsLine, cardOptions, checkAccount, checkCardChange, checkRoleChange, finishedOn, finishedReminder, grantAction, grantQuestion, grantRefusal, grantSet, grantTitle, checkRemoval, makesAccounts, membersInOrder,
   newAccountDraft, NO_SIGN_IN, removalQuestion, removeRefusal, roleChanged, roleLine, roleOpens, roleOptions, roleRefusal,
 } from '../src/rules';
 import { sampleState } from '@keystone/core/sample';
@@ -276,5 +276,44 @@ describe('a member\'s role (docs/adr/0072)', () => {
     // What the CEO gave them stays with them.
     expect(roleChanged(s, { ...ana, grants: ['attendanceAdmin'] }, 'desk-intern', roles, asOwner).record.grants).toEqual(['attendanceAdmin']);
     expect(() => roleChanged(s, ana, 'desk-intern', roles, asStaff)).toThrow('Only the CEO changes roles.');
+  });
+});
+
+describe('an intern\'s account (docs/adr/0083)', () => {
+  const ana: MemberAccount = { ...hr, email: 'ana.cruz@alphapremiergroup.com', internId: 'APG-2026-101' };
+  const everyone: MemberAccount[] = [ana, ...members.slice(1)];
+
+  const known: InternsKnown = {
+    cards: [{ id: 'APG-2026-103', name: 'Gio Sy' }, { id: 'APG-2026-102', name: 'Hana Go' }, { id: 'APG-2026-101', name: 'Ana Cruz' }],
+    // Ana's last day was yesterday, Gio's is still ahead.
+    ended: [{ id: 'APG-2026-101', endedOn: '2026-10-29' }, { id: 'APG-2026-103', endedOn: '2026-11-13' }],
+  };
+
+  const values = (options: { value: string }[]) => options.map((o) => o.value);
+
+  it('is picked from cards no other account has, and for a new account from interns still here', () => {
+    expect(values(cardOptions(known, everyone, asOwner))).toEqual(['', 'APG-2026-103', 'APG-2026-102']);
+    // For one already made, those who finished too, so an account kept from before is reminded of.
+    expect(cardOptions(known, members, asOwner, members[2]).at(-1)).toEqual({ value: 'APG-2026-101', label: 'Ana Cruz · APG-2026-101 · finished' });
+    // Their own card stays on the list, also when the ID Maker no longer has it.
+    expect(values(cardOptions({ cards: [], ended: [] }, everyone, asOwner, ana))).toEqual(['', 'APG-2026-101']);
+  });
+
+  it('is one account to a card, and only the CEO says so', () => {
+    expect(refusalOf(() => checkAccount({ ...draft, internId: 'APG-2026-101' }, everyone, asOwner))?.error).toContain('Ana Cruz');
+    expect(refusalOf(() => checkCardChange(members[2], 'APG-2026-101', everyone, asOwner))?.error).toContain('Ana Cruz');
+    expect(checkCardChange(members[2], 'APG-2026-102', everyone, asOwner)).toBe('APG-2026-102');
+    expect(checkCardChange(ana, '', everyone, asOwner)).toBeNull();
+    expect(refusalOf(() => checkCardChange(ana, '', everyone, asStaff))?.error).toBe(ONLY_OWNER_LINKS_CARDS);
+  });
+
+  it('is reminded of from the last day on, never before, and never without knowing', () => {
+    expect(finishedOn(ana, known, asOwner)).toBe('2026-10-29');
+    expect(finishedOn({ ...ana, internId: 'APG-2026-103' }, known, asOwner)).toBeNull();
+    expect(finishedOn({ ...ana, internId: 'APG-2026-103' }, known, { ...asOwner, now: () => new Date(2026, 10, 13, 9, 5) })).toBe('2026-11-13');
+    expect(finishedReminder(everyone, known, asOwner)?.title).toBe('1 finished intern still has an account');
+    expect(finishedReminder(members, known, asOwner)).toBeNull();
+    expect(finishedReminder(everyone, null, asOwner)).toBeNull();
+    expect(finishedReminder(everyone, known, asStaff)).toBeNull();
   });
 });

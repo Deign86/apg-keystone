@@ -16,6 +16,9 @@ rules_version = '2';
 //   keystone/{company}/devices/{uid}     a kiosk's own account, which reads the ID register: { name } (docs/adr/0026)
 //   keystone/{company}/att_{table}/{id}  the attendance kiosk's records, one per row (docs/adr/0027, 0028)
 //   keystone/{company}/attprivate_{table}/{id}  the TIN and bank account number of that row, kept apart (docs/adr/0028)
+//   keystone/{company}/internhours/{no}  an intern's hours from the INTERN DTR sheet, named by their ID number: { id, hours, days, required, upTo, tab, problem, at };
+//                                        and `status`, when the kiosk last read the sheet: { at } (docs/adr/0083)
+//   keystone/{company}/internended/{no}  an intern whose internship HR marked as ended: { id, endedOn, by, at } (docs/adr/0083)
 //   keystone/{company}/isys_progress/head       APG Intern Systems' Daily Progress records: { version, savedAt, savedBy, uid, parts } (docs/adr/0070)
 //   keystone/{company}/isys_progress/v{n}p{i}   part i of version n of those records: { text } (docs/adr/0070)
 //   keystone/{company}/isys_progress_tasks/{task}   one Daily Progress task saved on its own: { id, the task's fields or removed: true, at, by, uid } (docs/adr/0074)
@@ -46,6 +49,11 @@ rules_version = '2';
 // device document. The one thing it writes is its own records under att_… and attprivate_…, which it reads back to
 // rebuild itself on a new computer; besides it only an owner reads those. These documents are the attendance records
 // (docs/adr/0028); the kiosk is their only writer, so Keystone never writes them.
+//
+// Two short lists connect the systems an intern passes through (docs/adr/0083), each written by one of them and named by
+// the ID number. The kiosk writes the hours the INTERN DTR sheet has for each intern, with no pay, and APG Onboard reads
+// them. APG Onboard, signed in as a member, writes who has finished and on what day, never why; the kiosk turns their
+// card off, and Keystone reminds the CEO of an account they still have.
 //
 // Every member reads every request for funds (docs/adr/0051). Only an owner decides them; any other member files,
 // edits and withdraws only their own, and only while it waits. Once it is approved, its requester marks it paid with
@@ -128,6 +136,37 @@ service cloud.firestore {
         && d.by == resource.data.by && d.get('byEmail', '') == resource.data.get('byEmail', '')
         && d.editedBy == request.auth.uid
         && d.editedAt is string && d.editedAt.size() > 0 && d.editedAt.size() <= 40;
+    }
+
+    // An intern's hours as the kiosk reads them from the INTERN DTR sheet (docs/adr/0083), or when it last read it.
+    function internHours(no) {
+      let d = request.resource.data;
+      return no == 'status'
+        ? (d.keys().hasOnly(['at']) && stamp(d.at))
+        : (no.matches('^APG-[0-9]{4}-[0-9]{3,6}$') && d.id == no
+          && d.keys().hasAll(['id', 'hours', 'days', 'required', 'upTo', 'tab', 'problem', 'at'])
+          && d.keys().hasOnly(['id', 'hours', 'days', 'required', 'upTo', 'tab', 'problem', 'at'])
+          && d.hours is number && d.hours >= 0 && d.hours <= 5000
+          && d.days is number && d.days >= 0 && d.days <= 5000
+          && d.required is number && d.required >= 0 && d.required <= 5000
+          && d.upTo is string && d.upTo.matches('([0-9]{4}-[0-9]{2}-[0-9]{2})?')
+          && d.tab is string && d.tab.size() <= 200
+          && d.problem in ['', 'no-tab', 'two-tabs', 'unreadable']
+          && stamp(d.at));
+    }
+
+    // An intern whose internship ended (docs/adr/0083): the day, and who marked it. Why is APG Onboard's alone.
+    function internEnded(no) {
+      let d = request.resource.data;
+      return no.matches('^APG-[0-9]{4}-[0-9]{3,6}$') && d.id == no
+        && d.keys().hasAll(['id', 'endedOn', 'by', 'at']) && d.keys().hasOnly(['id', 'endedOn', 'by', 'at'])
+        && d.endedOn is string && d.endedOn.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && d.by == request.auth.uid && stamp(d.at);
+    }
+
+    // A moment written as text ("2026-12-22T09:20:00Z").
+    function stamp(at) {
+      return at is string && at.size() > 0 && at.size() <= 40;
     }
 
     // A saved draft any member reads and writes (docs/adr/0041): a voucher's, a statement's, an ID's.
@@ -290,6 +329,21 @@ service cloud.firestore {
         allow write: if backup.matches('att_[a-z_]+') && device(company);
         allow read: if backup.matches('attprivate_[a-z_]+') && (owner(company) || device(company));
         allow write: if backup.matches('attprivate_[a-z_]+') && device(company);
+      }
+
+      // Interns' hours from the INTERN DTR sheet (docs/adr/0083): the kiosk writes them, and any member reads them.
+      match /internhours/{no} {
+        allow read: if member(company) || device(company);
+        allow create, update: if device(company) && internHours(no);
+        allow delete: if device(company);
+      }
+
+      // Interns whose internship ended (docs/adr/0083): a member writes one, as themselves, from APG Onboard, and takes
+      // it back when HR does. The kiosk reads them, to turn their cards off.
+      match /internended/{no} {
+        allow read: if member(company) || device(company);
+        allow create, update: if member(company) && internEnded(no);
+        allow delete: if member(company);
       }
 
       // APG Intern Systems' Daily Progress records (docs/adr/0070): any member reads and saves them, and removes the

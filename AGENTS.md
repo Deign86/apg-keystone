@@ -263,7 +263,8 @@ This relies on two repository settings, **Allow auto-merge** and **Automatically
   the company itself, its name, address and contacts: core's `COMPANY` (docs/adr/0023). Made-up records
   are the tests' alone (`@keystone/core/sample`, which `npm run check:boundaries` lets only a test import).
 - **The other APG repos:**
-  - Treat them as external systems. Keystone only opens them; it reads nothing from them (docs/adr/0007).
+  - Treat them as external systems. Keystone only opens them; it reads nothing from them (docs/adr/0007), but for the
+    interns' ID cards and last days on User Accounts (docs/adr/0083).
   - A change to them is the owner's decision, made in that repo.
   - List-It (`imainzed5/apg-list-it`) runs its server in Keystone's Firebase project and reads each member's `role`
     as it changes: docs/adr/0073 says what that asks of Keystone.

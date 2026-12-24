@@ -61,6 +61,11 @@ export interface Member {
    */
   signatory?: string;
   /**
+   * The ID number of the intern this account is for ("APG-2026-102"), which the CEO picks from the issued ID cards
+   * (docs/adr/0083). Absent for anyone who is not an intern, or whose card nobody picked.
+   */
+  internId?: string;
+  /**
    * What the CEO has given this member, by the field each is kept under on their member document (`MemberGrant.field`,
    * docs/adr/0033): what a connected system lets them do, and a screen of their own (`ModuleDef.grant`, docs/adr/0059).
    */

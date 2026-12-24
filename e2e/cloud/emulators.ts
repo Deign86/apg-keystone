@@ -241,6 +241,7 @@ export async function deleteAsMember(token: string, path: string): Promise<numbe
 export type FirestoreValue =
   | { stringValue: string }
   | { integerValue: string }
+  | { doubleValue: number }
   | { booleanValue: boolean }
   | { nullValue: null }
   | { bytesValue: string }
