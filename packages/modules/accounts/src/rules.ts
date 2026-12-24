@@ -1,6 +1,6 @@
 import {
   ceoRoleStays, count, givenRole, isOwner, KeystoneError, logged, MIN_PASSWORD, NO_SUCH_ROLE, NOT_YOUR_OWN_ACCOUNT, NOT_YOUR_OWN_ROLE, ONLY_OWNER_CHANGES_ROLES, ONLY_OWNER_LINKS_CARDS, ONLY_OWNER_MAKES, ONLY_OWNER_REMOVES,
-  onlyOwnerGrants, roleLabel, shortDate, STAFF, today,
+  onlyOwnerGrants, roleGives, roleLabel, shortDate, STAFF, today,
   type Change, type Ctx, type InternsKnown, type Member, type MemberAccount, type MemberGrant, type MemberRole, type NewAccount, type TerminalState,
 } from '@keystone/core';
 
@@ -145,12 +145,14 @@ export const roleLine = (m: MemberAccount, grants: readonly MemberGrant[] = [], 
 
 /**
  * Why the CEO may not change this here, or null when they may. A CEO opens everything a grant opens already, so there
- * is nothing to give or take; a screen of a member's own (`MemberGrant.personal`, docs/adr/0059) is a staff member's.
+ * is nothing to give or take, and so does a member whose role comes with it (docs/adr/0084); a screen of a member's own (`MemberGrant.personal`, docs/adr/0059) is a staff member's.
  */
-export function grantRefusal(m: MemberAccount, g: MemberGrant, ctx: Ctx): string | null {
+export function grantRefusal(m: MemberAccount, g: MemberGrant, ctx: Ctx, roles: readonly MemberRole[] = []): string | null {
   if (!makesAccounts(ctx)) return onlyOwnerGrants(g);
 
   if (isOwner(m)) return g.personal ? `${m.name} is the CEO; ${g.opens} is given to staff.` : `${m.name} is the CEO, who opens ${g.opens} already.`;
+
+  if (roleGives(roles, m.role, g.field)) return `${m.name} opens ${g.opens} already, as ${roleLabel(m, roles)}.`;
 
   return null;
 }
@@ -203,15 +205,18 @@ const listed = (names: readonly string[]) => (names.length < 2 ? names.join('') 
 
 /**
  * What a role opens, said under the list the CEO picks from, with the installed screens' titles in rail order: "Opens
- * every screen." for staff, or "Opens only Home, Directory, My Profile and User Accounts."
+ * every screen." for staff, or "Opens only Home, Directory, My Profile and User Accounts." What the role comes with is said
+ * after: "Also an excuse letters approver."
  */
-export function roleOpens(role: string, roles: readonly MemberRole[], screens: readonly { id: string; title: string }[]): string {
+export function roleOpens(role: string, roles: readonly MemberRole[], screens: readonly { id: string; title: string }[], grants: readonly MemberGrant[] = []): string {
   const opens = roles.find((r) => r.id === role)?.opens ?? 'all';
+  const given = grants.flatMap((g) => (roleGives(roles, role, g.field) ? [g.as] : []));
+  const also = given.length ? ` Also ${listed(given)}.` : '';
 
-  if (opens === 'all') return 'Opens every screen.';
+  if (opens === 'all') return `Opens every screen.${also}`;
   const titles = screens.flatMap((s) => (opens.includes(s.id) ? [s.title] : []));
 
-  return titles.length ? `Opens only ${listed(titles)}.` : 'Opens none of the screens installed here.';
+  return (titles.length ? `Opens only ${listed(titles)}.` : 'Opens none of the screens installed here.') + also;
 }
 
 /** Why the CEO may not change this member's role here, or null when they may: never their own, never a CEO's. */

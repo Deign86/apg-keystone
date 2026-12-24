@@ -115,7 +115,7 @@ up Auth and Firestore, and deploy `firestore.rules`.
   only an owner can read them, in the console or in Keystone. A kiosk with an empty database fills itself from
   here. Corrections are made on the kiosk: a document edited here by hand is overwritten when its row next changes.
 - **Excuse letters** (docs/adr/0084): each is a document under `keystone/apg/el`, read only by the people on it, an owner, and
-  whoever the CEO makes an **Excuse letters approver** in User Accounts. Publish the rules before the merge that brings
+  whoever the CEO makes an **Excuse letters approver** in User Accounts, and HR's interns by their role. Publish the rules before the merge that brings
   them: the web app goes live with it, and Keystone does not open when a list it reads is refused.
 - **What connects an intern's systems** (docs/adr/0083): the kiosk writes interns' hours from the INTERN DTR sheet under
   `keystone/apg/internhours`, and APG Onboard their last days under `keystone/apg/internended`. Publish the rules

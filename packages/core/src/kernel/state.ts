@@ -90,6 +90,11 @@ export interface MemberRole {
   label: string;
   /** The screens it opens, by module id, or `all` for every screen. One that is not installed is skipped. */
   opens: 'all' | readonly string[];
+  /**
+   * What every member with this role may do without being given it one by one, by the field of what the CEO gives
+   * (`MemberGrant.field`, docs/adr/0084). firestore.rules hold the same for the role. One no installed part offers is skipped.
+   */
+  gives?: readonly string[];
 }
 
 /**

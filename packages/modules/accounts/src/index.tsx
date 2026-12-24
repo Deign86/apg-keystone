@@ -69,7 +69,7 @@ function AccountForm({ accounts, members, known, onDone, onCancel }: {
           <TextInput type="password" autoComplete="new-password" value={d.password} onChange={(password) => setD({ ...d, password })} />
         </Field>
         {roles.length > 0 && (
-          <Field name="role" label="Role" hint={roleOpens(d.role, roles, screensOf(registry))}>
+          <Field name="role" label="Role" hint={roleOpens(d.role, roles, screensOf(registry), registry.grants)}>
             <SelectInput label="Role" value={d.role} onChange={(role) => setD({ ...d, role })} options={roleOptions(roles)} />
           </Field>
         )}
@@ -117,7 +117,7 @@ function RoleForm({ accounts, member, onDone, onCancel }: {
   return (
     <form className="flex flex-col gap-3.5" aria-label="Change role" onSubmit={(e) => void change(e)}>
       <FieldMarks refusal={error} describedBy={said}>
-        <Field name="role" label="Role" hint={roleOpens(role, roles, screensOf(registry))}>
+        <Field name="role" label="Role" hint={roleOpens(role, roles, screensOf(registry), registry.grants)}>
           <SelectInput label="Role" value={role} onChange={setRole} options={roleOptions(roles)} />
         </Field>
       </FieldMarks>
@@ -228,7 +228,7 @@ function Members({ accounts }: { accounts: Accounts }) {
 
   const setGrant = async (m: MemberAccount, g: MemberGrant, on: boolean) => {
     try {
-      const refusal = grantRefusal(m, g, ctx);
+      const refusal = grantRefusal(m, g, ctx, roles);
 
       if (refusal || !accounts.setGrant) throw new Error(refusal ?? CANNOT_KEEP_GRANT);
       await accounts.setGrant(m.uid, g.field, on);
@@ -289,7 +289,7 @@ function Members({ accounts }: { accounts: Accounts }) {
             label: 'Change role…', onSelect: () => setRoleOf(m),
           }] : []), ...(accounts.linkIntern && known && (known.cards.length > 0 || m.internId) ? [{
             label: 'ID card…', onSelect: () => setCardOf(m),
-          }] : []), ...grants.flatMap((g) => (accounts.setGrant && !grantRefusal(m, g, ctx) ? [{
+          }] : []), ...grants.flatMap((g) => (accounts.setGrant && !grantRefusal(m, g, ctx, roles) ? [{
             label: `${grantAction(m, g)}…`,
             onSelect: () => confirm({
               title: grantTitle(m, g), body: grantQuestion(m, g), confirm: grantAction(m, g),

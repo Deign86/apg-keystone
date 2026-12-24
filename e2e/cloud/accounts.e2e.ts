@@ -128,7 +128,7 @@ test('the CEO makes an HR Intern account, and that person opens only HR\'s scree
   await expect(dialog.getByText('Opens every screen.')).toBeVisible();
   await dialog.getByRole('combobox', 'Role').tap();
   await screen.getByRole('option', 'HR Intern').tap();
-  await expect(dialog.getByText('Opens only Home, Directory, Excuse Letters, Timekeeping, My Profile, This Device and User Accounts.')).toBeVisible();
+  await expect(dialog.getByText('Opens only Home, Directory, Excuse Letters, Timekeeping, My Profile, This Device and User Accounts. Also an excuse letters approver.')).toBeVisible();
   await dialog.getByRole('textbox', 'Name').fill(liza.name);
   await dialog.getByRole('textbox', 'Email').fill(liza.email);
   await dialog.getByLabel('Password').fill(liza.password);

@@ -1,6 +1,6 @@
 import {
   ceoRoleStays, COLLECTIONS, isOwner, jsonText, LIVE_REREAD_MS, memberRoleOf, NOT_YOUR_OWN_ACCOUNT, ONLY_OWNER_CHANGES_ROLES, ONLY_OWNER_MAKES, MEMBER_FIELD, ONLY_OWNER_LINKS, ONLY_OWNER_LINKS_CARDS, ONLY_OWNER_REMOVES, onlyOwnerGrants,
-  payoutAccountOf, sentenceOf,
+  payoutAccountOf, roleGives, sentenceOf,
   type Accounts, type DocumentChanges, type DocumentLayout, type JsonObject, type JsonValue, type Member, type MemberAccount, type MemberGrant,
   type MemberRole, type StateDocument,
 } from '@keystone/core';
@@ -534,8 +534,9 @@ export function openFirebase(
       const signatory = jsonText(found.get(MEMBER_FIELD.signatory));
 
       if (signatory) who.signatory = signatory;
-      // What the CEO gave them: what a connected system lets them do, and the screens of their own (docs/adr/0059).
-      const held = grantsHeld(grants, (field) => found.get(field) === true);
+      // What the CEO gave them: what a connected system lets them do, and the screens of their own (docs/adr/0059),
+      // and what their role comes with (docs/adr/0084).
+      const held = grantsHeld(grants, (field) => found.get(field) === true || roleGives(roles, who.role, field));
 
       if (held.length) who.grants = held;
 

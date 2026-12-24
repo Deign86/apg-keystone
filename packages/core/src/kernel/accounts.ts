@@ -65,6 +65,9 @@ export function roleProblem(r: MemberRole): string | null {
 /** Whether the CEO may give this role: staff, or one this Keystone names. Never `owner`, which is made in the console. */
 export const givenRole = (roles: readonly MemberRole[], role: string): boolean => role === STAFF || roles.some((r) => r.id === role);
 
+/** Whether a role comes with what this grant gives, so nobody with the role is given it one by one. */
+export const roleGives = (roles: readonly MemberRole[], role: string, field: string): boolean => roles.find((r) => r.id === role)?.gives?.includes(field) ?? false;
+
 /**
  * A member's role as their member document holds it, read leniently: `owner`, a role this Keystone names, or else
  * staff. So a role typed by hand, or one a newer Keystone names, opens what staff open here, as it always has.

@@ -196,10 +196,12 @@ service cloud.firestore {
         && d.body is string && d.body.size() < 900000 && d.uid is string;
     }
 
-    // A member the CEO made an approver of excuse letters (docs/adr/0084).
+    // Who answers excuse letters (docs/adr/0084): a member the CEO made an approver, and HR's interns, by their role. The
+    // roles are the ones apps/keystone/src/roles.ts says come with it.
     function excuseApprover(company) {
       return member(company)
-        && get(/databases/$(database)/documents/keystone/$(company)/members/$(request.auth.uid)).data.get('excuseApprover', false) == true;
+        && (get(/databases/$(database)/documents/keystone/$(company)/members/$(request.auth.uid)).data.get('excuseApprover', false) == true
+          || get(/databases/$(database)/documents/keystone/$(company)/members/$(request.auth.uid)).data.role in ['hr-intern']);
     }
 
     // An excuse letter as it is kept (docs/adr/0084): the record, who filed it, the accounts of the people on it, who

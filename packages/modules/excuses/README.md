@@ -23,7 +23,7 @@ and its letterhead come from the Excuse Letter System (`luanglorenz234/Excuse-Le
   - nobody is on two letters for the same half day while one waits or is approved. A member's Keystone holds only their
     own letters, so one it cannot see is caught when HR approves;
   - a letter is changed and withdrawn by whoever filed it, until it is approved or declined;
-  - who answers: the CEO, or whoever the CEO made an approver, never on a letter they are on;
+  - who answers: the CEO, whoever the CEO made an approver, and HR's interns by their role, never on a letter they are on;
   - a letter signed by hand is approved once HR marks the paper copy received;
   - a letter prints and saves as a PDF from the moment it is sent until it is declined or withdrawn; only an approved one
     carries HR's signature;
@@ -31,7 +31,7 @@ and its letterhead come from the Excuse Letter System (`luanglorenz234/Excuse-Le
 
 ## Contributes
 - **Member grant** (`memberGrant`, docs/adr/0084): "Excuse letters approver" in User Accounts, kept as
-  `excuseApprover: true` on a member. The screen opens for everyone either way.
+  `excuseApprover: true` on a member. The HR Intern role comes with it (`gives` in `apps/keystone/src/roles.ts`). The screen opens for everyone either way.
 - **Home:** a tile, with how many letters wait for HR: everyone's for whoever answers them, one's own for anyone else.
 - **Overview:** the letters waiting for whoever answers them, and those returned to whoever filed them; the finding; the
   "New excuse letter" button.

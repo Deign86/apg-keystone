@@ -26,12 +26,13 @@ async function lettersAs(app: { clearState(): Promise<void>; open(path: string):
 
 const row = (screen: Screen, name: RegExp) => screen.getByRole('table', 'Excuse letters').getByRole('row', name);
 
-test('an intern sends a group\'s letter, HR returns it and then approves it, and only the people on it see it', { timeout: 120_000 }, async ({ app, screen, browser }) => {
+test('an intern sends a group\'s letter, HR returns it, an HR intern approves it, and only the people on it see it', { timeout: 120_000 }, async ({ app, screen, browser }) => {
   const owner = await makeAccount('owner', 'Mark Reyes');
   const hr = await makeAccount('staff', 'Ines Navarro');
   const bianca = await makeAccount('marketing-intern', 'Bianca Torres');
   const carlo = await makeAccount('it-intern', 'Carlo Mendoza');
   const ana = await makeAccount('staff', 'Ana Cruz');
+  const liza = await makeAccount('hr-intern', 'Liza Bautista');
 
   await recordsInCloud();
   await app.open('/');
@@ -99,10 +100,13 @@ test('an intern sends a group\'s letter, HR returns it and then approves it, and
   await editing.getByRole('button', 'Send again').tap();
   await expect.poll(() => field('el', 'EL-2026-0001', 'status'), { timeout: 10_000 }).toBe('For Review');
 
-  // HR approves it.
-  await lettersAs(app, screen, hr);
+  // An HR intern answers letters too, by their role. Not under "Noted by", their signature does not go on it.
+  await lettersAs(app, screen, liza);
   await screen.getByRole('button', 'Approve…').tap();
-  await screen.getByRole('alertdialog', 'Approve EL-2026-0001?').getByRole('button', 'Approve').tap();
+  const approving = screen.getByRole('alertdialog', 'Approve EL-2026-0001?');
+
+  await expect(approving).toContainText('You are not under “Noted by”, so your signature does not go on the letter.');
+  await approving.getByRole('button', 'Approve').tap();
   await expect.poll(() => field('el', 'EL-2026-0001', 'status'), { timeout: 10_000 }).toBe('Approved');
 
   // Carlo, on it, sees it on his account, to print and not to change.
@@ -110,7 +114,7 @@ test('an intern sends a group\'s letter, HR returns it and then approves it, and
   await row(screen, /^EL-2026-0001 .* Approved/).getByText('Academic · Group of 2').tap();
   const his = screen.getByRole('form', 'Viewing EL-2026-0001');
 
-  await expect(his).toContainText('Approved by Ines Navarro on Nov 2, 2026.');
+  await expect(his).toContainText('Approved by Liza Bautista on Nov 2, 2026.');
   await expect(his.getByRole('button', 'Export PDF')).toBeVisible();
   await expect(his.getByRole('textbox', 'Reason')).toBeDisabled();
 
@@ -136,10 +140,11 @@ test('firestore.rules let a letter be read by the people on it, an approver and 
   const bianca = await makeAccount('marketing-intern', 'Bianca Torres');
   const carlo = await makeAccount('it-intern', 'Carlo Mendoza');
   const ana = await makeAccount('staff', 'Ana Cruz');
+  const liza = await makeAccount('hr-intern', 'Liza Bautista');
   const outsider = await makeAccount();
 
   await recordsInCloud();
-  const [asOwner, asHr, asBianca, asCarlo, asAna, asOutsider] = await Promise.all([owner, hr, bianca, carlo, ana, outsider].map(idToken));
+  const [asOwner, asHr, asBianca, asCarlo, asAna, asLiza, asOutsider] = await Promise.all([owner, hr, bianca, carlo, ana, liza, outsider].map(idToken));
 
   const letter = (by: { uid: string }, on: { uid: string }[], status = 'For Review', more: Record<string, FirestoreValue> = {}) =>
     ({ pos: whole(0), body: words('{}'), status: words(status), uid: words(by.uid), uids: list(on.map((x) => words(x.uid))), ...more });
@@ -195,4 +200,14 @@ test('firestore.rules let a letter be read by the people on it, an approver and 
   expect(await put(asOwner, 'EL-2026-0002', letter(hr, [hr], 'Approved', answer(owner)))).toBe(200);
   expect(await put(asHr, 'EL-2026-0003', letter(hr, []))).toBe(200);
   expect(await put(asHr, 'EL-2026-0003', letter(hr, [], 'Approved', answer(hr)))).toBe(200);
+
+  // HR's interns answer by their role, never their own, and delete none. Another department's intern answers none.
+  expect(await asMember(asLiza, '/el')).toBe(200);
+  expect(await put(asBianca, 'EL-2026-0004', letter(bianca, [bianca]))).toBe(200);
+  expect(await put(asCarlo, 'EL-2026-0004', letter(bianca, [bianca], 'Approved', answer(carlo)))).toBe(403);
+  expect(await put(asLiza, 'EL-2026-0004', letter(bianca, [bianca], 'Declined', answer(hr)))).toBe(403);
+  expect(await put(asLiza, 'EL-2026-0004', letter(bianca, [bianca], 'Declined', answer(liza)))).toBe(200);
+  expect(await deleteAsMember(asLiza, '/el/EL-2026-0004')).toBe(403);
+  expect(await put(asLiza, 'EL-2026-0005', letter(liza, [liza]))).toBe(200);
+  expect(await put(asLiza, 'EL-2026-0005', letter(liza, [liza], 'Approved', answer(liza)))).toBe(403);
 });

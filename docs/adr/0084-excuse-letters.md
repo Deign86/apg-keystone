@@ -18,6 +18,9 @@ Status: Accepted · Date: 2026-12-25 · Extends [0011](0011-requests-for-funds.m
 - **A module may give members more to do on its screen: `ModuleDef.memberGrant`,** as a connector does (0030). The registry
   gathers it into `Registry.grants` with the same checks, and it hides nothing. The CEO makes an approver in User Accounts
   (`excuseApprover` on the member).
+- **HR's interns answer letters by their role,** since it is part of their work. A role may come with what the CEO otherwise gives
+  one by one (`gives` on `MemberRole`, 0072): `hr-intern` comes with `excuseApprover`, and User Accounts says so where the
+  role is picked. `firestore.rules` name the role too, and a test keeps the two the same.
 - **Each letter is a document in `keystone/apg/el/{no}`,** with `status`, `uid` (who filed it), `uids` (the accounts of
   the people on it) and `decision` beside its body. `firestore.rules`:
   - **read** by the people on it who have an account, an approver, and an owner;
@@ -47,6 +50,8 @@ Status: Accepted · Date: 2026-12-25 · Extends [0011](0011-requests-for-funds.m
   - The rules cannot read the letter's text: a filer could name anyone. Each signature is on the letter for HR to see.
   - Who letters go to is in `ext/excuses`, which `firestore.rules` let any member write, as they do every module's settings.
     Only the screen keeps it to HR and the CEO.
+  - An approver not named under "Noted by", as an HR intern is not, approves without a signature on the letter. HR signs
+    the printed copy, or is named there and approves it.
   - The original's comments on highlighted words were left out; an answer has a note.
 - **Not released:** it says "Coming soon" outside a beta build (0017) until its author agrees to the reuse, since the original
   has no licence, and it is settled whether numbers go on from the original's.

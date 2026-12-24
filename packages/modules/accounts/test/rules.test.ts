@@ -220,6 +220,18 @@ describe('a member\'s role (docs/adr/0072)', () => {
     expect(roleOpens('desk-intern', roles, [])).toBe('Opens none of the screens installed here.');
   });
 
+  it('says what a role comes with, which is then neither given nor taken back one by one (docs/adr/0084)', () => {
+    const withGrant = roles.map((r) => (r.id === 'desk-intern' ? { ...r, gives: [admin.field] } : r));
+    const bea = { ...ana, role: 'desk-intern' };
+
+    expect(roleOpens('desk-intern', withGrant, screens.slice(0, 2), [admin])).toBe(`Opens only Home. Also ${admin.as}.`);
+    expect(roleOpens('staff', withGrant, screens, [admin])).toBe('Opens every screen.');
+    // Nobody offers it any more: nothing is said of it.
+    expect(roleOpens('desk-intern', withGrant, screens.slice(0, 2))).toBe('Opens only Home.');
+    expect(grantRefusal(bea, admin, asOwner, withGrant)).toMatch(/already, as Desk Intern\.$/);
+    expect(grantRefusal(ana, admin, asOwner, withGrant)).toBeNull();
+  });
+
   it('makes an account with the role picked, and a staff account names none, as before', () => {
     expect(checkAccount({ ...draft, role: 'desk-intern' }, members, asOwner, roles)).toEqual({
       name: 'Liza Bautista', email: 'liza.bautista@alphapremiergroup.com', password: 'correct horse', role: 'desk-intern',
