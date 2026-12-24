@@ -43,7 +43,7 @@ test('lists what waits on you, and opens each one in its own screen', async ({ a
 test('starts any new document from the one New button', async ({ app, screen }) => {
   await app.open('/#overview');
   await screen.getByRole('button', { name: 'New', exact: true }).tap();
-  await expect(screen.getByRole('menuitem')).toHaveText(['Check voucher', 'Request for funds', 'Budget proposal', 'Statement', 'Statement of account', 'Acknowledgement receipt', 'Add an intern']);
+  await expect(screen.getByRole('menuitem')).toHaveText(['Check voucher', 'Request for funds', 'Budget proposal', 'Statement', 'Statement of account', 'Acknowledgement receipt']);
   await screen.getByRole('menuitem', { name: 'Statement', exact: true }).tap();
 
   await expect(screen.getByRole('heading', { name: 'Billing Statements', level: 1 })).toBeVisible();

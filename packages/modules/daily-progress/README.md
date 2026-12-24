@@ -1,5 +1,9 @@
 # Daily Progress Report
 
+**Hidden** (docs/adr/0082): installed, and opened by nobody. APG Daily Progress, in APG Intern Systems, logs the interns' work
+now. The days this module kept are still read, saved and backed up; what it contributes below shows again once it is
+opened, by deleting its id from `HIDDEN` in `apps/keystone/src/modules.ts`.
+
 What each intern did each day: who was present, the listings and inquiries they found, every task with its time, its
 status and its checklist, and the progress report of a day, a week or a month to print or save as a PDF. From the same
 logs it writes each intern's weekly school report and their turnover document (docs/adr/0067). It was the APG

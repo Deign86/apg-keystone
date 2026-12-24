@@ -1,7 +1,7 @@
 import {
-  ceoRoleStays, count, givenRole, isOwner, KeystoneError, logged, MIN_PASSWORD, NO_SUCH_ROLE, NOT_YOUR_OWN_ACCOUNT, NOT_YOUR_OWN_ROLE, ONLY_OWNER_CHANGES_ROLES, ONLY_OWNER_MAKES, ONLY_OWNER_REMOVES,
-  onlyOwnerGrants, roleLabel, STAFF,
-  type Change, type Ctx, type Member, type MemberAccount, type MemberGrant, type MemberRole, type NewAccount, type TerminalState,
+  ceoRoleStays, count, givenRole, isOwner, KeystoneError, logged, MIN_PASSWORD, NO_SUCH_ROLE, NOT_YOUR_OWN_ACCOUNT, NOT_YOUR_OWN_ROLE, ONLY_OWNER_CHANGES_ROLES, ONLY_OWNER_LINKS_CARDS, ONLY_OWNER_MAKES, ONLY_OWNER_REMOVES,
+  onlyOwnerGrants, roleLabel, shortDate, STAFF, today,
+  type Change, type Ctx, type InternsKnown, type Member, type MemberAccount, type MemberGrant, type MemberRole, type NewAccount, type TerminalState,
 } from '@keystone/core';
 
 // Who may open APG's records in the cloud, the CEO making an account for each staff member (docs/adr/0014), giving
@@ -40,9 +40,11 @@ export interface AccountDraft {
   password: string;
   /** Staff, or a role this Keystone names (docs/adr/0072). */
   role: string;
+  /** The ID number of the intern it is for (docs/adr/0083), or '' for anyone else. */
+  internId?: string;
 }
 
-export const newAccountDraft = (): AccountDraft => ({ name: '', email: '', password: '', role: STAFF });
+export const newAccountDraft = (): AccountDraft => ({ name: '', email: '', password: '', role: STAFF, internId: '' });
 
 /** One line with single spaces. */
 const clean = (x: string) => x.trim().replace(/\s+/g, ' ');
@@ -70,7 +72,16 @@ export function checkAccount(d: AccountDraft, members: MemberAccount[], ctx: Ctx
 
   if (!givenRole(roles, d.role)) throw new KeystoneError('Choose a role from the list.', 'role');
 
-  return { name, email, password: d.password, ...(d.role !== STAFF && { role: d.role }) };
+  checkCard(d.internId ?? '', members);
+
+  return { name, email, password: d.password, ...(d.role !== STAFF && { role: d.role }), ...(d.internId && { internId: d.internId }) };
+}
+
+/** Refuses an ID card another account is already for: one person, one account. */
+function checkCard(internId: string, members: readonly MemberAccount[], but?: MemberAccount): void {
+  const taken = internId && members.find((m) => m.internId === internId && m.uid !== but?.uid);
+
+  if (taken) throw new KeystoneError(`${internId} is already ${taken.name}'s account.`, 'internId');
 }
 
 /** A role in the middle of a sentence: "staff", or a named role as it is written, "HR Intern". */
@@ -236,5 +247,76 @@ export function roleChanged(s: TerminalState, m: MemberAccount, role: string, ro
     state: logged(s, TAG, `Role of ${named(m)} changed from ${roleLabel(m, roles)} to ${now}.`, ctx),
     record,
     message: `${m.name}'s role is now ${now}. It takes effect the next time they open Keystone.`,
+  };
+}
+
+// ---------- an intern's account (docs/adr/0083) ----------
+
+export const NO_CARD = 'Not an intern';
+
+/**
+ * The ID cards to pick from: "Not an intern", then the interns whose card no other account is for, newest first. A new
+ * account is offered only those still here; an account already made (`of`), those who finished too, so the CEO is
+ * reminded of one kept from before.
+ */
+export function cardOptions(known: InternsKnown, members: readonly MemberAccount[], ctx: Ctx, of?: MemberAccount): { value: string; label: string }[] {
+  const own = of?.internId ?? '';
+  const taken = new Set(members.flatMap((m) => (m.internId === own ? [] : [m.internId])));
+  // A last day still ahead is an intern still here.
+  const over = new Set(known.ended.flatMap((e) => (e.endedOn <= today(ctx) ? [e.id] : [])));
+  const cards = known.cards.filter((c) => !taken.has(c.id) && (of || !over.has(c.id)));
+  // A card taken out of the ID Maker since keeps its number here, so opening the form changes nothing.
+  const gone = own && !cards.some((c) => c.id === own) ? [{ value: own, label: own }] : [];
+
+  return [{ value: '', label: NO_CARD }, ...gone, ...cards.map((c) => ({ value: c.id, label: `${c.name} · ${c.id}${over.has(c.id) ? ' · finished' : ''}` }))];
+}
+
+/**
+ * This account's intern's last day, once it has come, or null: not an intern's, or they are still coming in. HR may set
+ * a last day ahead, and an intern past their hours still comes in until theirs. Never for the CEO.
+ */
+export function finishedOn(m: MemberAccount, known: InternsKnown | null, ctx: Ctx): string | null {
+  const on = m.internId && !isOwner(m) ? known?.ended.find((e) => e.id === m.internId)?.endedOn : undefined;
+
+  return on && on <= today(ctx) ? on : null;
+}
+
+/** "Internship finished Dec 22, 2026" */
+export const finishedNote = (endedOn: string) => `Internship finished ${shortDate(endedOn)}`;
+
+/** What reminds the CEO of accounts finished interns still have, or null with none: a title, and who and when. */
+export function finishedReminder(members: readonly MemberAccount[], known: InternsKnown | null, ctx: Ctx): { title: string; body: string } | null {
+  if (!makesAccounts(ctx)) return null;
+
+  const still = members.flatMap((m) => {
+    const on = finishedOn(m, known, ctx);
+
+    return on ? [`${m.name} finished on ${shortDate(on)}.`] : [];
+  });
+
+  if (!still.length) return null;
+
+  return {
+    title: `${count(still.length, 'finished intern')} still ${still.length === 1 ? 'has' : 'have'} an account`,
+    body: `${still.join(' ')} Remove an account from the menu on its row when they no longer need it.`,
+  };
+}
+
+/** The card to link, or null for none, or the sentence saying why not. */
+export function checkCardChange(m: MemberAccount, internId: string, members: readonly MemberAccount[], ctx: Ctx): string | null {
+  if (!makesAccounts(ctx)) throw new KeystoneError(ONLY_OWNER_LINKS_CARDS);
+  checkCard(internId, members, m);
+
+  return internId || null;
+}
+
+/** Logs which intern the CEO said an account is for. */
+export function cardChanged(s: TerminalState, m: MemberAccount, internId: string | null, ctx: Ctx): Change<MemberAccount> {
+  const { internId: _before, ...rest } = m;
+
+  return {
+    state: logged(s, TAG, internId ? `${named(m)} linked to ID card ${internId}.` : `${named(m)} is no longer linked to an ID card.`, ctx),
+    record: internId ? { ...rest, internId } : rest,
+    message: internId ? `${m.name}'s account is for ${internId}.` : `${m.name}'s account is for no intern.`,
   };
 }

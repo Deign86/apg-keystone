@@ -1,4 +1,4 @@
-import type { MemberAccount, NewAccount } from './accounts';
+import type { InternsKnown, MemberAccount, NewAccount } from './accounts';
 import type { ISODate } from './dates';
 import type { Centavos } from './money';
 import type { BankAccount, CompanyDetails, SignatureOffset, Statement, TerminalState, Tone, Voucher } from './schema';
@@ -236,6 +236,16 @@ export interface Accounts {
    * (docs/adr/0030). Only an owner may, and only a field a connector contributed. Absent where it cannot be kept.
    */
   setGrant?(uid: string, field: string, on: boolean): Promise<void>;
+  /**
+   * The interns with an ID card, and those whose internship ended (docs/adr/0083), so the CEO can say which account is
+   * whose and is reminded of one a finished intern still has. Absent where neither is kept.
+   */
+  interns?(): Promise<InternsKnown>;
+  /**
+   * Says which intern an account is for, by their ID number, or with null that it is for none (docs/adr/0083). Only an
+   * owner may. Absent where it cannot be kept.
+   */
+  linkIntern?(uid: string, internId: string | null): Promise<void>;
 }
 
 /** An intern on OJT, as HR's register names them. */

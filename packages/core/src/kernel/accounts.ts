@@ -24,6 +24,28 @@ export interface NewAccount {
   password: string;
   /** The role they start with, one this Keystone names (`MemberRole.id`, docs/adr/0072). Staff when not given. */
   role?: string;
+  /** The ID number of the intern it is for (docs/adr/0083). Not given for anyone else. */
+  internId?: string;
+}
+
+/** An intern's issued ID card, as the ID Maker keeps it (docs/adr/0025). */
+export interface InternCard {
+  /** "APG-2026-102" */
+  id: string;
+  name: string;
+}
+
+/** An intern HR gave a last day in APG Onboard (docs/adr/0083). It may still be ahead. */
+export interface InternEnded {
+  id: string;
+  /** Their last day: "2026-12-22". */
+  endedOn: string;
+}
+
+/** What the CEO needs to know about interns to keep their accounts in step: their cards, newest first, and who has finished. */
+export interface InternsKnown {
+  cards: InternCard[];
+  ended: InternEnded[];
 }
 
 /** The role every member has unless the CEO gives another: it opens every screen. */
@@ -81,10 +103,10 @@ export interface MemberGrant {
 }
 
 /** What a member document already holds; a grant is never kept under one of these. */
-export const MEMBER_FIELDS = ['role', 'name', 'email', 'bank', 'signatory'] as const;
+export const MEMBER_FIELDS = ['role', 'name', 'email', 'bank', 'signatory', 'internId'] as const;
 
 /** The same names to write by, so the platform spells none of them: `MEMBER_FIELD.role`. */
-export const MEMBER_FIELD = { role: MEMBER_FIELDS[0], name: MEMBER_FIELDS[1], email: MEMBER_FIELDS[2], bank: MEMBER_FIELDS[3], signatory: MEMBER_FIELDS[4] } as const;
+export const MEMBER_FIELD = { role: MEMBER_FIELDS[0], name: MEMBER_FIELDS[1], email: MEMBER_FIELDS[2], bank: MEMBER_FIELDS[3], signatory: MEMBER_FIELDS[4], internId: MEMBER_FIELDS[5] } as const;
 
 /**
  * A member's bank account as their member document holds it (docs/adr/0052), read leniently: absent unless it names at
@@ -116,6 +138,7 @@ export const MIN_PASSWORD = 8;
 export const ONLY_OWNER_MAKES = 'Only the CEO makes accounts.';
 export const ONLY_OWNER_REMOVES = 'Only the CEO removes accounts.';
 export const ONLY_OWNER_LINKS = 'Only the CEO links accounts to signatures.';
+export const ONLY_OWNER_LINKS_CARDS = 'Only the CEO links accounts to ID cards.';
 export const NOT_YOUR_OWN_ACCOUNT = 'You cannot remove your own account.';
 export const CANNOT_KEEP_GRANT = 'This Keystone cannot keep that.';
 export const ONLY_OWNER_CHANGES_ROLES = 'Only the CEO changes roles.';

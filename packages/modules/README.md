@@ -15,7 +15,7 @@ modules is `apps/keystone/src/modules.ts`, the only place modules are named toge
 | `activity/` | Top, after Overview | The audit trail | Nothing; its filters come from every module's `logTags` | |
 | `timekeeping/` | People, after Directory | Employees' time-ins and time-outs, the weekly grace, holidays | figure, finding, stat, log tag `DTR` | `timekeeping.employee-attendance` |
 | `payroll/` | People, after Timekeeping | Each employee's pay setup, the cut-off, the payroll sheet and payslips | figure, finding, stat, log tag `PAY` | |
-| `interns/` | People, after Payroll | HR's OJT interns by batch, their requirements and certificates, and the cleaning schedule | figure, finding, create, stat, log tag `INT` | |
+| `interns/` | Hidden (docs/adr/0082); People, after Payroll | HR's OJT interns by batch, their requirements and certificates, and the cleaning schedule | figure, finding, create, stat, log tag `INT` | |
 | `settings/` | The foot | The Settings screen: its list, and the page open beside it | Nothing; it shows the pages the others declare (`settings` on `ModuleDef`) | |
 | `device/` | Settings › You | Installing Keystone on this device, its version and updates | Nothing | |
 | `profile/` | Settings › You, and the menu under the name | The name, password, signature and bank account of whoever is signed in | log tag `PROF` | |
@@ -28,6 +28,9 @@ A module says where it sits in the rail on its `ModuleDef` (docs/adr/0075): `sec
 `foot` for pinned under the list, or `account` for the menu under the name of whoever uses Keystone; none puts it at the
 top), or `settings` (`you`, `company`, `admin`) for a page of Settings (docs/adr/0081); `order` within that, `icon`
 (a Lucide icon) and, where the title does not fit the rail, `short`. ⌘/Ctrl+0–9 open the first ten in the rail's order.
+
+`interns/` and `daily-progress/` are hidden (`HIDDEN` in `apps/keystone/src/modules.ts`, docs/adr/0082): installed, so what
+they kept is still read, saved and backed up, and opened by nobody. APG Intern Systems, on Home, does their work.
 
 Employee IDs have no module: the Alpha Premier ID Maker desktop app, the `id-maker-app` connector on Home, makes them
 (docs/adr/0079). The IDs the old screen saved stay in the records (`state.ids`).

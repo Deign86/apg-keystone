@@ -92,6 +92,22 @@ describe('registry', () => {
     expect(opensFor(mod('home'), ana)).toBe(true);
   });
 
+  // A screen nobody opens, whose work another APG system does (docs/adr/0082).
+  it('opens a hidden screen for nobody, and keeps its records, its service and its log tags known', () => {
+    const plans = { collection: 'plans', list: 'plans', key: 'no', fields: [] };
+    const provides = { 'ledger.totals': { total: () => 42 } };
+    const r = buildRegistry([mod('home'), mod('plans', { hidden: true, logTags: { PLN: 'Plans' }, documents: plans, provides })], []);
+
+    for (const who of [undefined, { uid: 'u1', name: 'Mark', role: 'owner' }, { uid: 'u2', name: 'Ana', role: 'staff' }]) {
+      expect(registryFor(r, who).modules.map((m) => m.id)).toEqual(['home']);
+      expect(providersFor(r, who).map((m) => m.id)).toEqual(['home', 'plans']);
+      // What someone saves there from a Keystone that still opens it is not told to anyone.
+      expect([...closedTags(r, who)]).toEqual(['PLN']);
+    }
+
+    expect(documentLayout(r.modules).plans).toEqual(plans);
+  });
+
   // A role besides staff, which opens only its screens (docs/adr/0072).
   const desk = { id: 'desk-intern', label: 'Desk Intern', opens: ['home', 'ledger', 'archive'] };
   const helper = { id: 'it-intern', label: 'IT Intern', opens: 'all' as const };

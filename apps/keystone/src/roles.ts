@@ -10,7 +10,8 @@ const EVERYONE = ['home', 'directory', 'settings', 'profile', 'device', 'account
 /**
  * The roles the CEO may give a member besides staff, each with the screens it opens (docs/adr/0072). The CEO and staff
  * open every screen and are not listed. To add a role, add a line; to open a screen for one, add the screen's id to
- * its line. A screen that is not installed is skipped, so removing a part needs no change here.
+ * its line. A screen that is not installed is skipped, so removing a part needs no change here; nor does a hidden one
+ * (docs/adr/0082), which opens for no role.
  *
  * The ids are saved on the member in the cloud, and the other APG systems that share Keystone's sign-in read them
  * there: renaming one is a change in those systems too.

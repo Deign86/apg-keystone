@@ -1,9 +1,9 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SERVICES } from '@keystone/core';
-import { App, buildRegistry, documentLayout, findService, KeystoneStore, type Platform } from '@keystone/kit';
+import { App, buildRegistry, documentLayout, findService, KeystoneStore, registryFor, type Platform } from '@keystone/kit';
 import { connectors } from '../connectors';
-import { builtInModules, RELEASED, shippedModules } from '../modules';
+import { builtInModules, HIDDEN, RELEASED, shippedModules } from '../modules';
 import { browserPlatform } from '../platform/browser';
 import { isBeta } from '../platform/config';
 
@@ -30,12 +30,44 @@ describe('which build is a beta', () => {
   });
 });
 
+// Interns and the Daily Progress Report (docs/adr/0082): their work is done in APG Intern Systems.
+describe.each([['a beta', true], ['a release', false]])('the hidden screens in %s', (_, beta) => {
+  const registry = buildRegistry(shippedModules(beta), connectors);
+
+  it('open for nobody, and stay installed with their records and services', () => {
+    const hidden = registry.modules.filter((m) => m.hidden).map((m) => m.id);
+
+    expect(HIDDEN).toEqual(['interns', 'daily-progress']);
+    expect(hidden).toEqual(HIDDEN);
+    expect(registryFor(registry, undefined).modules.filter((m) => HIDDEN.includes(m.id))).toEqual([]);
+    expect(documentLayout(registry.modules)).toEqual(documentLayout(builtInModules));
+    expect(findService(registry.modules, SERVICES.internRoster)).toBeDefined();
+  });
+
+  it('show nowhere, and their addresses open Home', async () => {
+    const store = await KeystoneStore.open(platform);
+
+    for (const id of HIDDEN) {
+      window.location.hash = `#${id}`;
+      const view = render(<App store={store} registry={registry} />);
+      await act(async () => {});
+
+      expect(within(screen.getByRole('navigation', { name: 'Keystone' })).getByRole('button', { current: 'page' })).toHaveTextContent('Home');
+      expect(screen.queryByText('Interns')).toBeNull();
+      expect(screen.queryByText('Daily Progress Report')).toBeNull();
+      // The way there stays.
+      expect(screen.getByRole('button', { name: 'Open Intern Systems' })).toBeInTheDocument();
+      view.unmount();
+    }
+  });
+});
+
 describe('a build that is not a beta', () => {
   const stable = buildRegistry(shippedModules(false), connectors);
 
-  it('opens Home, with the connected systems, Check Vouchers, Requests for Funds, Budget Proposals, Billing Statements, Statements of Account, Acknowledgement Receipts, the Directory, Interns, the Daily Progress Report, Settings with My Profile, This Device, Company Details, Bank Accounts and User Accounts, and nothing else', () => {
+  it('opens Home, with the connected systems, Check Vouchers, Requests for Funds, Budget Proposals, Billing Statements, Statements of Account, Acknowledgement Receipts, the Directory, Settings with My Profile, This Device, Company Details, Bank Accounts and User Accounts, and nothing else', () => {
     expect(stable.refused).toEqual([]);
-    expect(stable.modules.filter((m) => !m.soon).map((m) => m.id)).toEqual(['home', 'vouchers', 'funds', 'proposals', 'billing', 'soa', 'receipts', 'directory', 'interns', 'daily-progress', 'settings', 'profile', 'device', 'company', 'banks', 'accounts']);
+    expect(registryFor(stable, undefined).modules.filter((m) => !m.soon).map((m) => m.id)).toEqual(['home', 'vouchers', 'funds', 'proposals', 'billing', 'soa', 'receipts', 'directory', 'settings', 'profile', 'device', 'company', 'banks', 'accounts']);
     expect(stable.modules.map((m) => m.id)).toEqual(buildRegistry(builtInModules, connectors).modules.map((m) => m.id));
     expect(stable.connectors.length).toBe(connectors.length);
     expect(RELEASED.every((id) => builtInModules.some((m) => m.id === id))).toBe(true);

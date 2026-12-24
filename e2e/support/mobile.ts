@@ -6,7 +6,7 @@ import { openSettings, SETTINGS } from './rail';
 
 /** Every screen the rail lists, by its address, in rail order, then the pages of Settings (docs/adr/0081). */
 export const SCREENS = [
-  'home', 'overview', 'activity', 'vouchers', 'funds', 'proposals', 'billing', 'soa', 'receipts', 'directory', 'timekeeping', 'payroll', 'interns', 'daily-progress',
+  'home', 'overview', 'activity', 'vouchers', 'funds', 'proposals', 'billing', 'soa', 'receipts', 'directory', 'timekeeping', 'payroll',
   'settings', 'profile', 'device', 'company', 'banks', 'accounts', 'data',
 ] as const;
 

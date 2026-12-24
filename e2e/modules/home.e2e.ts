@@ -32,16 +32,14 @@ test('has a tile for each screen, in the rail\'s groups, with its figure, that o
   const finance = screen.getByRole('region', 'Finance');
   const people = screen.getByRole('region', 'People');
 
-  // One per screen on Home, Acknowledgement Receipts', Interns' and the Daily Progress Report's among them (docs/adr/0054,
-  // 0056, 0066); the ID Maker's is
-  // no longer installed (docs/adr/0046), and its desktop app stays among the connected systems. Budget Proposals' shows
+  // One per screen on Home, Acknowledgement Receipts' among them (docs/adr/0054). Interns and the Daily Progress Report
+  // are hidden (docs/adr/0082) and IDs have no screen (docs/adr/0079): their desktop apps are among the connected
+  // systems. Budget Proposals' shows
   // here, where nobody signs in; signed in, only for a member the CEO gives it to (docs/adr/0059).
   await expect(main.getByRole('listitem')).toHaveCount(2);
   await expect(finance.getByRole('listitem')).toHaveCount(6);
-  await expect(people.getByRole('listitem')).toHaveCount(5);
+  await expect(people.getByRole('listitem')).toHaveCount(3);
   await expect(finance.getByRole('button', /^Budget Proposals Your proposals 0$/)).toBeVisible();
-  await expect(people.getByRole('button', /^Daily Progress Report Logged today 0$/)).toBeVisible();
-  await expect(people.getByRole('button', /^Interns On OJT 0$/)).toBeVisible();
   await expect(finance.getByRole('button', /^Acknowledgement Receipts Issued 0$/)).toBeVisible();
   await expect(finance.getByRole('button', /^Check Vouchers Awaiting approval 1$/)).toBeVisible();
   await expect(finance.getByRole('button', /^Requests for Funds Waiting for a decision 0$/)).toBeVisible();

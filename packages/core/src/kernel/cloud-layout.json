@@ -10,6 +10,6 @@
     "bp": { "fields": ["uid"] },
     "dpr": { "fields": [] }
   },
-  "reserved": ["members", "devices", "idreg"],
+  "reserved": ["members", "devices", "idreg", "internhours", "internended"],
   "maxName": 80
 }
