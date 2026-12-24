@@ -61,8 +61,14 @@ export const INTERN_SYSTEMS = {
   },
 };
 
+/** APG List-It, which Keystone starts and never installs, so it has no release here (docs/adr/0077). */
+export const LIST_IT = {
+  key: 'APG List-It',
+  path: 'C:\\Users\\apg\\AppData\\Local\\APG List-It\\APGListIt.exe',
+};
+
 /** One of the apps above, installed at `version`. */
-export const installedAt = (app: typeof ATTENDANCE, version: string): FakeInstalled => ({ windowsUninstallKey: app.key, path: app.path, version });
+export const installedAt = (app: Pick<typeof ATTENDANCE, 'key' | 'path'>, version: string): FakeInstalled => ({ windowsUninstallKey: app.key, path: app.path, version });
 
 /** Every app above at its latest release. */
 export const LATEST: FakeRelease[] = [ATTENDANCE.release, ID_MAKER.release, STUDIO.release, INTERN_SYSTEMS.release];
@@ -72,10 +78,11 @@ export async function fakeDesktop(browser: Browser, computer: FakeDesktop) {
   await browser.addInitScript((c: FakeDesktop) => {
     const ua = navigator.userAgent.replace(/\([^)]*\)/, '(Windows NT 10.0; Win64; x64)');
     const asked: string[] = [];
+    const started: string[] = [];
 
     Object.defineProperty(navigator, 'userAgent', { get: () => ua });
 
-    type Args = { paths?: string[]; locator?: { windowsUninstallKey?: string }; repo?: string };
+    type Args = { paths?: string[]; locator?: { windowsUninstallKey?: string }; repo?: string; app?: { path?: string } };
 
     /** What the native side answers: a path, a version, a yes or no, nothing, an installed app or a release. */
     type Answer = string | boolean | null | { path: string; version: string } | { version: string; assets: { name: string; url: string; digest: string }[] };
@@ -111,8 +118,12 @@ export async function fakeDesktop(browser: Browser, computer: FakeDesktop) {
           };
         }
 
-        case 'install_from':
         case 'launch_app':
+          started.push(String(args.app?.path));
+
+          return null;
+
+        case 'install_from':
         case 'plugin:opener|open_url': return null;
         default: throw `The fake desktop has no ${cmd}.`;
       }
@@ -122,6 +133,7 @@ export async function fakeDesktop(browser: Browser, computer: FakeDesktop) {
 
     Object.assign(window, {
       __fakeDesktopAsked: asked,
+      __fakeDesktopStarted: started,
       __TAURI_INTERNALS__: {
         metadata: { currentWindow: { label: 'main' }, currentWebview: { windowLabel: 'main', label: 'main' } },
         plugins: {},
@@ -137,9 +149,14 @@ export async function fakeDesktop(browser: Browser, computer: FakeDesktop) {
 /** The repositories Keystone has asked GitHub about since the page opened. */
 export const askedGitHub = (browser: Browser) => browser.evaluate((): string[] => window.__fakeDesktopAsked ?? []);
 
+/** The apps Keystone has started since the page opened, by their path. */
+export const startedApps = (browser: Browser) => browser.evaluate((): string[] => window.__fakeDesktopStarted ?? []);
+
 declare global {
   interface Window {
     /** Set by `fakeDesktop`: the repositories asked about, in order. */
     __fakeDesktopAsked?: string[];
+    /** Set by `fakeDesktop`: the apps started, in order. */
+    __fakeDesktopStarted?: string[];
   }
 }

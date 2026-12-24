@@ -3,6 +3,7 @@ import { attendanceConnector } from '@keystone/connector-attendance';
 import { brandingStudioConnector } from '@keystone/connector-branding-studio';
 import { idMakerAppConnector } from '@keystone/connector-id-maker-app';
 import { internSystemsConnector } from '@keystone/connector-intern-systems';
+import { listItConnector } from '@keystone/connector-list-it';
 import { websiteConnector } from '@keystone/connector-website';
 
 /**
@@ -16,4 +17,5 @@ export const connectors: Connector[] = [
   brandingStudioConnector,
   websiteConnector,
   internSystemsConnector,
+  listItConnector,
 ];
