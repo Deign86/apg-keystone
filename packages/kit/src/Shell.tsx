@@ -26,11 +26,11 @@ class ModuleBoundary extends Component<{ module: ModuleDef; children: ReactNode 
     if (!this.state.error) return this.props.children;
 
     return (
-      <div role="alert" className="rounded-card border border-bad/50 bg-surface p-6">
+      <div role="alert" className="plane rounded-card p-6">
         <p className="eyebrow m-0 text-bad">{this.props.module.title}</p>
         <h1 className="mt-2 mb-0 text-xl font-bold">This screen hit a problem</h1>
         <p className="mt-2 mb-4 text-sm text-ink-2">{this.state.error.message}. The rest of Keystone is unaffected and your data is safe.</p>
-        <button type="button" className="h-9 rounded-control border border-line-bright px-3.5 text-[13px] font-semibold text-gold-bright hover:border-gold" onClick={() => this.setState({ error: null })}>
+        <button type="button" className="h-9 rounded-control bg-ink/8 px-3.5 text-[13px] font-semibold text-ink hover:bg-ink/14" onClick={() => this.setState({ error: null })}>
           Try again
         </button>
       </div>
@@ -125,7 +125,7 @@ function ShortcutsSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (
           {rows.map(([keys, does]) => (
             <tr key={keys} className="border-t border-line first:border-t-0">
               <th scope="row" className="w-24 py-2.5 pr-4 text-left align-top font-normal whitespace-nowrap">
-                <kbd className="rounded-pill border border-line bg-surface-2 px-1.5 font-body text-[12px] text-ink">{keys}</kbd>
+                <kbd className="rounded-pill bg-ink/8 px-1.5 font-body text-[12px] text-ink">{keys}</kbd>
               </th>
               <td className="py-2.5 text-ink-2">{does}</td>
             </tr>

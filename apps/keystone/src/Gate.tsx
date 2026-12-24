@@ -12,9 +12,12 @@ function Frame({ title, line, children }: { title: string; line: string; childre
       <FeedbackProvider>
         <main className="grid min-h-dvh place-items-center bg-bg p-6 text-ink">
           <div className="w-full max-w-sm">
-            <img src={keystoneMark} alt="" className="mb-5 size-10 object-contain" />
-            <h1 className="m-0 text-2xl font-bold">{title}</h1>
-            <p className="mt-1.5 mb-5 text-sm text-ink-2">{line}</p>
+            <div className="mb-8 flex items-center gap-3">
+              <img src={keystoneMark} alt="" className="h-14 w-11 object-contain" />
+              <p className="m-0 font-display text-sm leading-snug font-bold">ALPHA PREMIER<br /><span className="text-gold-bright">KEYSTONE</span></p>
+            </div>
+            <h1 className="m-0 text-[26px] leading-[1.25] font-semibold">{title}</h1>
+            <p className="mt-1 mb-5 text-sm text-ink-2">{line}</p>
             {children}
           </div>
         </main>

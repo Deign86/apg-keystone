@@ -398,6 +398,22 @@ export function markOverdue(s: TerminalState, ctx: Ctx): TerminalState {
 
 // ---------- what the billing domain tells Overview and Home ----------
 
+/** How many days before its due date a statement counts as due soon. */
+const SOON_DAYS = 7;
+
+/** What Billing's register opens on: what is late, what comes due within a week, and what was billed this month. */
+export function statementStages(s: TerminalState, ctx: Ctx): Figure[] {
+  const now = today(ctx);
+  const soon = addDays(now, SOON_DAYS);
+  const stage = (label: string, of: Statement[]) => ({ label, value: peso(sumCentavos(of, (b) => statementTotals(b).due)), caption: count(of.length, 'statement') });
+
+  return [
+    stage('Overdue', outstanding(s).filter((b) => b.status === 'Overdue' || b.due < now)),
+    stage(`Due within ${SOON_DAYS} days`, outstanding(s).filter((b) => b.status !== 'Overdue' && b.due >= now && b.due <= soon)),
+    stage('Billed this month', s.bs.filter((b) => b.status !== 'Void' && (b.invoiceDate ?? b.date).slice(0, 7) === now.slice(0, 7))),
+  ];
+}
+
 export function billingFigure(s: TerminalState, ctx: Ctx): Figure {
   const open = outstanding(s);
   // By the date too: a statement sent past its due date is marked Overdue only when Keystone next opens.

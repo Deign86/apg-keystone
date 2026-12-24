@@ -1,8 +1,8 @@
-import { EarlierPicks, Button, Checkbox, EmptyState, Field, FieldRow, FormSection, PAGE_SIZE, Panel, Register, ScreenHeader, SelectInput, StatusPill, Tabs, TextArea, TextInput, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
+import { EarlierPicks, Button, Checkbox, EmptyState, Field, FieldRow, FigureStrip, FormSection, PAGE_SIZE, Panel, Register, ScreenHeader, SelectInput, StatusPill, Tabs, TextArea, TextInput, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { companyOf, count, nameOf, peso, shortDate, type Statement, SERVICES } from '@keystone/core';
 import { FileText } from 'lucide-react';
-import { billingFigure, billingFinding, billingWaiting, EWT_RATES, markOverdue, newStatement, outstanding, outstandingTotal, overdue, statementDraftBlank, statementDraftFrom, statementDraftTitle, paidInto, payInto, earlierStatementEntries, rememberedCharges, saveStatement, setStatementStatus, setStatementsStatus, STATEMENT_STATUSES, statementDraftOf, statementLock, statementTone, statementOf, statementsNewestFirst, statementTotals, withClient, withStatementDate, statementPayments, type StatementDraft, type StatementStatus, ID, TAG, refersTo } from './rules';
+import { billingFigure, billingFinding, billingWaiting, EWT_RATES, markOverdue, newStatement, outstanding, outstandingTotal, overdue, statementDraftBlank, statementDraftFrom, statementDraftTitle, paidInto, payInto, earlierStatementEntries, rememberedCharges, saveStatement, setStatementStatus, setStatementsStatus, STATEMENT_STATUSES, statementDraftOf, statementLock, statementStages, statementTone, statementOf, statementsNewestFirst, statementTotals, withClient, withStatementDate, statementPayments, type StatementDraft, type StatementStatus, ID, TAG, refersTo } from './rules';
 import { BankAccountPicker, ESignChecks, Fills, SaveDraftButton, SavedDrafts, SignatoryPicker, useDraft, useESigns, useSavedDrafts, useKeystone, useModuleApp, type ModuleApp, type ModuleDef, FormCard, LineEditor, PaperActions, Workspace } from '@keystone/kit';
 import { STATEMENT_ESIGNS, StatementPaper } from './StatementPaper';
 
@@ -83,8 +83,8 @@ function Billing() {
     { key: 'client', header: 'Client', cell: (b) => nameOf(state, b.client) },
     { key: 'invoiced', header: 'Invoice date', width: 120, detail: true, cell: (b) => <span className="text-ink-2 tabular-nums">{shortDate(b.invoiceDate ?? b.date)}</span> },
     { key: 'due', header: 'Due', width: 104, cell: (b) => <span className="text-ink-2 tabular-nums">{shortDate(b.due)}</span> },
-    { key: 'amount', header: 'Amount due', width: 132, align: 'right', cell: (b) => <span className="font-semibold">{peso(statementTotals(b).due)}</span> },
-    { key: 'status', header: 'Status', width: 150, align: 'right', cell: (b) => <StatusPill status={b.status} tone={statementTone(b.status)} /> },
+    { key: 'amount', header: 'Amount due', width: 132, align: 'right', cell: (b) => <span className="text-sm font-semibold">{peso(statementTotals(b).due)}</span> },
+    { key: 'status', header: 'Status', width: 140, cell: (b) => <StatusPill status={b.status} tone={statementTone(b.status)} /> },
   ];
 
   return (
@@ -109,7 +109,8 @@ function Billing() {
             panel: (
               <>
               <SavedDrafts drafts={drafts} noun="statement" onOpen={() => { setError(null); setView('entry'); }} />
-              <Panel>
+              {state.bs.length > 0 && <div className="mb-3"><FigureStrip figures={statementStages(state, ctx)} /></div>}
+              <Panel className="px-2.5 sm:px-3">
                 <Register
                   label="Statements issued"
                   columns={columns}
@@ -164,7 +165,7 @@ function Billing() {
                       {!closed && <Button kind="primary" type="submit">{editing ? 'Save changes' : 'Save and mark as sent'}</Button>}
                     </>}
                   >
-                    {closed && <p className="m-0 rounded-control border border-line bg-surface-2 px-3 py-2 text-[13px] text-pretty text-ink-2">{closed}</p>}
+                    {closed && <p className="m-0 rounded-control bg-ink/6 px-3 py-2 text-[13px] text-pretty text-ink-2">{closed}</p>}
                     <FieldRow>
                       <Fills part="no">
                         <Field name="no" label="Invoice No." hint={editing ? 'Change it to renumber this statement.' : 'The next number; change it if you need to.'}>
@@ -207,7 +208,7 @@ function Billing() {
                       <p className="m-0 text-[13px] text-ink-2 tabular-nums">
                         Subtotal {peso(t.subtotal)}{draft.vat ? ` · VAT ${peso(t.vat)}` : ''}{draft.ewt ? ` · EWT (${peso(t.ewt)})` : ''}
                       </p>
-                      <p className="m-0 font-display text-lg font-semibold text-gold-bright tabular-nums">{peso(t.due)}</p>
+                      <p className="m-0 text-xl font-semibold text-ink tabular-nums">{peso(t.due)}</p>
                     </div>
                     <FormSection>Payment</FormSection>
                     <Fills part="notes">

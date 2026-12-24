@@ -239,7 +239,10 @@ export function Register<T>({
   const [ticked, setTicked] = useState<ReadonlySet<string>>(() => new Set());
   // Only rows still in the register count: one deleted or filtered away drops out of the selection.
   const selected = bulk ? rows.filter((r) => ticked.has(rowKey(r))) : [];
-  const clear = () => setTicked(new Set());
+  // On a phone the boxes stay out of the way until someone chooses to select; then a press on a row ticks it.
+  const [choosing, setChoosing] = useState(false);
+  const ticking = !!bulk && (!stacked || choosing);
+  const clear = () => { setTicked(new Set()); setChoosing(false); };
 
   const entries = entriesOf(rows, rowKey, group);
 
@@ -348,7 +351,7 @@ export function Register<T>({
   const row = (r: T, inFold: boolean) => {
     const key = rowKey(r);
     const open = key === current;
-    const openRow = onOpen && opens(r) ? onOpen : undefined;
+    const openRow = stacked && ticking ? () => tick([key], !ticked.has(key)) : onOpen && opens(r) ? onOpen : undefined;
     const mark = open && <span aria-hidden="true" className="absolute top-1.5 bottom-1.5 left-0 w-0.5 rounded-full bg-gold" />;
 
     return (
@@ -366,7 +369,7 @@ export function Register<T>({
             {c.cell(r)}
           </td>
         ))}
-        {bulk && tickCell([key], ticked.has(key), false, `Select ${rowLabel(r)}`)}
+        {ticking && tickCell([key], ticked.has(key), false, `Select ${rowLabel(r)}`)}
         {actions && (
           <td className={cn('px-1 text-right', held && cn(HELD, 'right-0', !bulk && 'border-l border-line'))} onClick={(e) => e.stopPropagation()}>
             {actions(r).length > 0 && <RowMenu label={`Actions for ${rowLabel(r)}`} actions={actions(r)} />}
@@ -404,6 +407,11 @@ export function Register<T>({
 
   return (
     <div className="min-w-0">
+    {stacked && bulk && rows.length > 0 && (
+      <div className="flex justify-end">
+        <Button size="sm" kind="quiet" aria-pressed={choosing} onClick={() => (choosing ? clear() : setChoosing(true))}>{choosing ? 'Done' : 'Select'}</Button>
+      </div>
+    )}
     {/* Relative, so the screen-reader-only caption and header scroll with the table instead of widening a phone's page. */}
     <div ref={box} className="relative overflow-x-auto">
       {/* Never narrower than its columns need, but on a phone, where each row stacks. */}
@@ -411,12 +419,12 @@ export function Register<T>({
         {caption && <caption className="sr-only">{caption}</caption>}
         <colgroup>
           {stacked ? <col /> : shown.map((c) => <col key={c.key} style={c.width ? { width: c.width } : undefined} />)}
-          {bulk && <col data-tick-col="" style={{ width: TICK_WIDTH }} />}
+          {ticking && <col data-tick-col="" style={{ width: TICK_WIDTH }} />}
           {actions && <col style={{ width: 40 }} />}
         </colgroup>
-        <thead className={cn(stacked && !bulk && 'sr-only')}>
+        <thead className={cn(stacked && !ticking && 'sr-only')}>
           <tr>
-            {stacked ? <th scope="col" className="px-2 text-left text-xs font-normal text-ink-3"><span className={cn(!bulk && 'sr-only')}>{bulk && rows.length > 0 ? 'Tick to act on several' : label}</span></th> : shown.map((c) => (
+            {stacked ? <th scope="col" className="px-2 text-left text-xs font-normal text-ink-3"><span className={cn(!ticking && 'sr-only')}>{ticking ? 'Tick to act on several' : label}</span></th> : shown.map((c) => (
               <th
                 key={c.key}
                 scope="col"
@@ -425,7 +433,7 @@ export function Register<T>({
                 {c.header}
               </th>
             ))}
-            {bulk && (
+            {ticking && (
               <th scope="col" className={cn('pl-3', held && 'sticky border-l border-line bg-surface')} style={held ? { right: actions ? MENU_WIDTH : 0 } : undefined}>
                 {rows.length > 0 && <Tick checked={all} mixed={!all && some} label={paged ? `Select every row on this page of ${label}` : `Select every row in ${label}`} onChange={(on) => tick(visible.map(rowKey), on)} />}
               </th>
@@ -462,7 +470,7 @@ export function Register<T>({
                   {!stacked && shown.slice(foldSpan).map((c) => (
                     <td key={c.key} onClick={() => unfold(e.key, !isOpen)} className={cn('cursor-pointer px-2.5 group-hover/row:bg-surface-2', c.align === 'right' && 'text-right tabular-nums')}>{group.cells?.[c.key]?.(e.rows)}</td>
                   ))}
-                  {bulk && tickCell(keys, allOn, !allOn && anyOn, `Select ${group.label(e.rows)}`)}
+                  {ticking && tickCell(keys, allOn, !allOn && anyOn, `Select ${group.label(e.rows)}`)}
                   {actions && <td className={cn(held && cn(HELD, 'right-0'))} />}
                 </tr>
                 {isOpen && e.rows.map((r) => row(r, true))}

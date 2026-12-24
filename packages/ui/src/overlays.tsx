@@ -8,7 +8,7 @@ import { Button, cn } from './primitives';
 
 // Dialogs and toasts are real overlays, so they may float.
 const POPUP = cn(
-  'fixed top-1/2 left-1/2 z-60 max-h-[calc(100dvh-32px)] w-[min(460px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-tile border border-line-bright bg-surface p-6',
+  'fixed top-1/2 left-1/2 z-60 max-h-[calc(100dvh-32px)] w-[min(460px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-tile border border-surface-3 bg-surface p-6',
   'shadow-[0_16px_48px_rgb(0_0_0/0.55)] outline-none transition-[opacity,transform] duration-150 ease-out', // taste-skill-ignore: a dialog floats
   'data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0',
 );
@@ -53,7 +53,7 @@ function ConfirmProvider({ children }: { children: ReactNode }) {
             <AlertDialog.Title className="m-0 text-base font-semibold text-ink">{request?.title}</AlertDialog.Title>
             <AlertDialog.Description className="mt-2 mb-0 text-[13px] text-ink-2">{request?.body}</AlertDialog.Description>
             {request?.danger && !request.undoable && (
-              <div className="mt-4 rounded-control border border-line px-3 py-2.5">
+              <div className="mt-4 rounded-control bg-ink/6 px-3 py-2.5">
                 <Checkbox checked={understood} onChange={setUnderstood}>{UNDERSTOOD}</Checkbox>
               </div>
             )}
@@ -243,7 +243,7 @@ export function Palette({ open, onOpenChange, title, placeholder, items, onPick,
         <Dialog.Popup
           finalFocus={() => (picked.current && focusAfter ? focusAfter() : true)}
           className={cn(
-            'fixed top-[max(16px,12dvh)] left-1/2 z-60 flex max-h-[min(520px,calc(100dvh-32px))] w-[min(520px,calc(100vw-32px))] -translate-x-1/2 flex-col overflow-hidden rounded-tile border border-line-bright bg-surface outline-none',
+            'fixed top-[max(16px,12dvh)] left-1/2 z-60 flex max-h-[min(520px,calc(100dvh-32px))] w-[min(520px,calc(100vw-32px))] -translate-x-1/2 flex-col overflow-hidden rounded-tile border border-surface-3 bg-surface outline-none',
             'shadow-[0_16px_48px_rgb(0_0_0/0.55)] transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none', // taste-skill-ignore: a dialog floats
             'data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0',
           )}

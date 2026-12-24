@@ -66,7 +66,7 @@ export function FormSection({ children }: { children: ReactNode }) {
 export function ScreenHeader({ eyebrow, title, line, actions }: { eyebrow: string; title: string; line: ReactNode; actions?: ReactNode }) {
   return (
     <header className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-      <div className="min-w-0 max-w-[84ch]">
+      <div className="min-w-0 max-w-[110ch]">
         <div className="flex flex-wrap items-baseline gap-x-3">
           <h1 className="m-0 font-body text-[26px] leading-[1.25] font-semibold break-words hyphens-auto text-ink">{title}</h1>
           <Eyebrow>{eyebrow}</Eyebrow>
@@ -136,7 +136,7 @@ export function EmptyState({ text, action }: { text: string; action?: ReactNode 
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-2.5 py-5 text-[13px] text-ink-2">
       <KeystoneMark className="h-8 w-[25px] text-surface-3" />
-      <p className="m-0">{text}</p>
+      <p className="m-0 max-w-[68ch] text-pretty">{text}</p>
       {action}
     </div>
   );

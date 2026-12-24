@@ -31,7 +31,7 @@ function Counter({ label, who, value, onChange }: { label: 'Listings' | 'Inquiri
     <div className="flex items-center gap-1.5" role="group" aria-label={`${label} for ${who}`}>
       <span className="w-[68px] text-[13px] text-ink-2">{label}</span>
       <Button size="sm" aria-label={`One ${one} fewer for ${who}`} disabled={value <= 0} onClick={() => onChange(value - 1)}>−</Button>
-      <output className="w-8 text-center font-display text-[15px] tabular-nums text-ink">{value}</output>
+      <output className="w-8 text-center text-[15px] font-semibold tabular-nums text-ink">{value}</output>
       <Button size="sm" aria-label={`One more ${one} for ${who}`} onClick={() => onChange(value + 1)}>+</Button>
     </div>
   );
@@ -115,7 +115,7 @@ function PersonCard({ date, person, onTask }: { date: ISODate; person: PersonDay
   return (
     <Panel as="section" aria-label={person.who} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="m-0 font-display text-[15px] font-semibold text-ink">
+        <h3 className="m-0 text-[15px] font-semibold text-ink">
           {person.who}{person.idNo && <span className="ml-2 text-[13px] font-normal text-ink-3 tabular-nums">{person.idNo}</span>}
         </h3>
         <div className="flex flex-wrap gap-2">
@@ -228,7 +228,7 @@ function DayView() {
         </div>
         <Button aria-label="The day after" className="w-9 px-0" onClick={() => setDate(addDays(date, 1))}><ChevronRight size={16} aria-hidden="true" /></Button>
         {date !== today(ctx) && <Button onClick={() => setDate(today(ctx))}>Today</Button>}
-        <p className="m-0 ml-1 font-display text-[15px] font-semibold text-ink">{dayLabel(date)}</p>
+        <p className="m-0 ml-1 text-[15px] font-semibold text-ink">{dayLabel(date)}</p>
       </div>
 
       <FigureStrip figures={[

@@ -65,7 +65,7 @@ function Banks() {
         line={banksLine(accounts)}
         actions={<Button kind="primary" onClick={add}>Add account</Button>}
       />
-      <Panel>
+      <Panel className="px-2.5 sm:px-3">
         <Register
           label="Bank accounts"
           columns={columns}

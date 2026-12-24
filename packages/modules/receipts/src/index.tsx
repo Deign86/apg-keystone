@@ -54,7 +54,7 @@ function Receipts() {
     { key: 'date', header: 'Date', width: 112, cell: (r) => <span className="text-ink-2 tabular-nums">{shortDate(r.date)}</span> },
     { key: 'payor', header: 'Received from', cell: (r) => <>{r.payor}{r.company && <span className="block text-xs text-ink-2">{r.company}</span>}</> },
     { key: 'mode', header: 'Mode', width: 120, cell: (r) => r.mode },
-    { key: 'amount', header: 'Amount', width: 132, align: 'right', cell: (r) => <span className="font-semibold">{peso(receiptTotal(r))}</span> },
+    { key: 'amount', header: 'Amount', width: 132, align: 'right', cell: (r) => <span className="text-sm font-semibold">{peso(receiptTotal(r))}</span> },
   ];
 
   return (
@@ -77,7 +77,7 @@ function Receipts() {
             panel: (
               <>
                 <SavedDrafts drafts={drafts} noun="receipt" onOpen={() => { setError(null); setView('entry'); }} />
-                <Panel>
+                <Panel className="px-2.5 sm:px-3">
                   <Register
                     label="Receipts issued"
                     columns={columns}
@@ -160,7 +160,7 @@ function Receipts() {
                       <LineEditor title="Particulars" lines={draft.lines} remembered={remembered} amountPlaceholder="0.00 or Pending" onChange={(lines) => set({ lines })} />
                       <p className="m-0 text-xs text-ink-2">Type an amount, or Pending for one still to be paid: it prints PENDING and is not in the total.</p>
                     </Fills>
-                    <p className="m-0 text-right font-display text-lg font-semibold text-gold-bright tabular-nums" aria-live="polite">
+                    <p className="m-0 text-right text-xl font-semibold text-ink tabular-nums" aria-live="polite">
                       <span className="sr-only">Total amount received </span>{peso(receiptTotal(live))}
                     </p>
 

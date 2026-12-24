@@ -1,5 +1,5 @@
 import {
-  Button, EmptyState, Field, FieldGroup, FieldMarks, FieldRow, FilterChips, Panel, Register, ScreenHeader, SectionLabel, SelectInput, Sheet, SheetActions, StatusPill,
+  Button, EmptyState, Field, FieldGroup, FieldMarks, FieldRow, Panel, Register, ScreenHeader, SectionLabel, SelectInput, Sheet, SheetActions, StatusPill,
   TextInput, cn, useConfirm, type Column, type Refusal, type RowAction,
 } from '@keystone/ui';
 import { useId, useRef, useState } from 'react';
@@ -244,13 +244,13 @@ function Payroll() {
       {cut.lines.length > 0 ? (
         <section ref={papers} aria-label="Payroll documents" className="scroll-mt-4">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <div className="min-w-0 flex-1 basis-[min(100%,420px)]">
-            <FilterChips
-              label="Show"
-              value={slip?.setup.emp ?? SHEET}
-              onChange={(id) => setSlipFor(id === SHEET ? null : id)}
-              options={[{ value: SHEET, label: 'Payroll sheet' }, ...cut.lines.map((l) => ({ value: l.setup.emp, label: `Payslip: ${l.name}` }))]}
-            />
+            <div className="w-[min(100%,320px)]">
+              <SelectInput
+                label="Show"
+                value={slip?.setup.emp ?? SHEET}
+                onChange={(id) => setSlipFor(id === SHEET ? null : id)}
+                options={[{ value: SHEET, label: 'Payroll sheet' }, ...cut.lines.map((l) => ({ value: l.setup.emp, label: `Payslip: ${l.name}` }))]}
+              />
             </div>
             <div className="flex gap-2">
               <Button onClick={() => paper.current && printElement(paper.current)}>Print</Button>
@@ -274,7 +274,7 @@ function Payroll() {
               />
             </div>
           </Panel>
-          <div className="mt-3 overflow-hidden rounded-card border border-line">
+          <div className="mt-3 overflow-hidden rounded-card">
             {slip
               ? <Payslip ref={paper} line={slip} cutoff={cut} company={details} signers={signers} eSigns={eSigns} />
               : <PayrollSheet ref={paper} cutoff={cut} company={details} signers={signers} eSigns={eSigns} />}

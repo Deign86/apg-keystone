@@ -104,7 +104,7 @@ export function UpdateNotice({ narrow = false, onOpen }: { narrow?: boolean; onO
   }
 
   return (
-    <div role="status" className="rounded-card border border-line-bright bg-surface p-2.5 text-ink">
+    <div role="status" className="rounded-card bg-surface-2 p-2.5 text-ink">
       <p className="m-0 text-[13px] font-semibold">Keystone {update.version} is ready.</p>
       {state.step === 'installing' && (
         <p className="m-0 mt-1 text-ink-2">

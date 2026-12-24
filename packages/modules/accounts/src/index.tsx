@@ -236,7 +236,7 @@ function Members({ accounts }: { accounts: Accounts }) {
           {owner && <Button kind="primary" disabled={!members} onClick={() => setMaking(true)}>Make account</Button>}
         </>}
       />
-      <Panel>
+      <Panel className="px-2.5 sm:px-3">
         {error && (
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <p role="alert" className="m-0 text-[13px] text-pretty text-bad">{error}</p>
@@ -318,7 +318,7 @@ function Accounts() {
     <>
       <ScreenHeader eyebrow="Settings" title="User Accounts" line={NO_SIGN_IN} />
       <Panel>
-        <p className="m-0 max-w-[68ch] text-[13px] text-pretty text-ink-2">{CLOUD_ONLY}</p>
+        <EmptyState text={CLOUD_ONLY} />
       </Panel>
     </>
   );

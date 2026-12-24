@@ -557,7 +557,7 @@ export function BankAccountPicker({ label, value, onChange, hint, noneHint, afte
         <div
           role="group"
           aria-label="New bank account"
-          className="flex flex-col gap-2.5 rounded-control border border-line p-3"
+          className="flex flex-col gap-2.5 rounded-control bg-ink/4 p-3"
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } }}
         >
           <FieldMarks refusal={error} describedBy={said}>

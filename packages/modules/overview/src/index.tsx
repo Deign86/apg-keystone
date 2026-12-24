@@ -118,8 +118,8 @@ function Overview() {
         {lead && <Lead {...lead} />}
       </div>
       {others.length > 0 && (
-        // One quiet row: a figure each, no surface of its own, each opening the screen it comes from.
-        <dl aria-label="Other figures" className="m-0 mt-5 grid grid-cols-2 gap-x-4 gap-y-2 min-[1000px]:grid-cols-[repeat(auto-fit,minmax(160px,1fr))]">
+        // One quiet row under a thin line: a figure each, no surface of its own, each opening the screen it comes from.
+        <dl aria-label="Other figures" className="m-0 mt-6 grid grid-cols-2 border-t border-line-bright/60 pt-3 gap-x-4 gap-y-2 min-[1000px]:grid-cols-[repeat(auto-fit,minmax(160px,1fr))]">
           {others.map(({ figure: f, owner }) => (
             <div key={f.label} className="relative isolate flex min-w-0 flex-col py-2.5 before:absolute before:inset-y-0 before:-inset-x-2 before:-z-10 before:rounded-control hover:before:bg-ink/6">
               <dt className="text-[13px] text-ink-2">

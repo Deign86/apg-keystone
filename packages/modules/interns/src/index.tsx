@@ -394,7 +394,7 @@ function Reviews({ onOpen }: { onOpen: (i: Intern) => void }) {
         <ul aria-label="Places to review" className="m-0 flex list-none flex-col p-0">
           {places.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-2 border-t border-line py-1.5 text-[13px]">
-              <span className="min-w-0 truncate">{p.name}{p.url && <a href={p.url} target="_blank" rel="noreferrer" className="ml-2 text-xs text-gold-bright">Open</a>}</span>
+              <span className="min-w-0 truncate">{p.name}{p.url && <a href={p.url} target="_blank" rel="noreferrer" className="ml-2 text-xs text-ink-2 underline underline-offset-2 hover:text-ink">Open</a>}</span>
               <Button size="sm" kind="quiet" aria-label={`Stop asking for ${p.name}`} onClick={() => run((s, c) => removePlace(s, p.id, c))}>Remove</Button>
             </li>
           ))}

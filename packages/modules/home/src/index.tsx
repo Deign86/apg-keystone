@@ -89,6 +89,19 @@ function Waiting() {
   );
 }
 
+/** A screen in no section of the rail (Overview, the Activity Log), as a small link: its figure is a tile's to show. */
+function SmallLink({ m }: { m: ModuleDef }) {
+  const { go } = useKeystone();
+  const Icon = m.icon ?? Square;
+
+  return (
+    <button type="button" onClick={() => go(m.id)} title={m.blurb} className="flex h-8 items-center gap-2 rounded-control px-2.5 text-[13px] font-semibold text-ink-2 transition-colors duration-150 hover:bg-ink/8 hover:text-ink">
+      <Icon size={15} strokeWidth={1.75} aria-hidden="true" /> {m.title}
+      {m.soon && <span className="text-xs font-normal text-ink-3">Coming soon</span>}
+    </button>
+  );
+}
+
 /** One screen: its picture, its name and its live figure. */
 function Tile({ m }: { m: ModuleDef }) {
   const { state, ctx, registry, go } = useKeystone();
@@ -121,7 +134,7 @@ function Home() {
   const { registry } = useKeystone();
   const { groups, account } = railOf(registry.modules);
 
-  // The screens in no section of the rail's go first, across both columns; those of one's own go with them.
+  // The screens in no section of the rail are small links under what waits; those of one's own go with them.
   const onHome = (mods: ModuleDef[]) => mods.filter((m) => m.onHome);
   const top = onHome([...groups.filter((g) => g.title === null).flatMap((g) => g.modules), ...account]);
   const sections = groups.filter((g) => g.title !== null).map((g) => ({ ...g, modules: onHome(g.modules) })).filter((g) => g.modules.length > 0);
@@ -132,11 +145,11 @@ function Home() {
       <Waiting />
 
       {top.length > 0 && (
-        <ul aria-label="Main screens" className="m-0 mt-6 grid list-none gap-2.5 p-0 min-[760px]:grid-cols-2 min-[760px]:gap-3">
-          {top.map((m) => <li key={m.id}><Tile m={m} /></li>)}
+        <ul aria-label="Main screens" className="m-0 mt-3 -ml-2.5 flex list-none flex-wrap gap-x-1 p-0">
+          {top.map((m) => <li key={m.id}><SmallLink m={m} /></li>)}
         </ul>
       )}
-      <div className="mt-6 grid items-start gap-6 min-[1280px]:grid-cols-2">
+      <div className="mt-5 grid items-start gap-6 min-[1280px]:grid-cols-2">
         {sections.map((g) => (
           <section key={g.id} aria-labelledby={`home-${g.id}`}>
             <h2 id={`home-${g.id}`} className={cn(HEADING, 'mb-2')}>{g.title}</h2>

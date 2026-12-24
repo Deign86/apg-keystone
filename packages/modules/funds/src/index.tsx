@@ -54,12 +54,12 @@ function Waiting({ request: r, onApproved }: { request: FundsRequest; onApproved
 
   return (
     <li>
-      <article aria-label={r.no} className="flex h-full flex-col gap-3 rounded-card border border-line-bright bg-surface p-4">
+      <article aria-label={r.no} className="plane flex h-full flex-col gap-3 rounded-card p-4">
         <div className="flex items-baseline justify-between gap-3">
           <span className="font-semibold text-gold-bright tabular-nums">{r.no}</span>
           <StatusPill status={r.settle === ASAP ? 'ASAP' : `By ${shortDate(r.settle)}`} tone={r.settle === ASAP ? 'warn' : 'neutral'} />
         </div>
-        <p className="m-0 font-display text-2xl text-ink tabular-nums">{amount}</p>
+        <p className="m-0 text-2xl font-semibold text-ink tabular-nums">{amount}</p>
         <p className="m-0 text-[13px] text-pretty text-ink">{r.purpose}</p>
         <ul aria-label={`Expenses on ${r.no}`} className="m-0 flex list-none flex-col gap-1 border-y border-line p-0 py-2 text-xs">
           {expensesOf(r).map((l, i) => (
@@ -189,10 +189,10 @@ function Funds() {
     // The day it was filed under its number, and who asked under what it is for, so what it is for keeps the width.
     { key: 'no', header: 'RF No.', width: 120, cell: (r) => <><span className="block font-semibold text-gold-bright tabular-nums">{r.no}</span> <span className="block text-xs text-ink-2 tabular-nums">{shortDate(r.date)}</span></> },
     { key: 'purpose', header: 'For', cell: (r) => <><span className="block truncate" title={r.purpose}>{r.purpose}</span> <span className="block truncate text-xs text-ink-2">{r.requester} · {r.pay === 'transfer' ? 'Bank transfer' : 'Check'}</span></> },
-    { key: 'amount', header: 'Amount', width: 128, align: 'right', cell: (r) => <span className="font-semibold">{peso(requestTotal(r))}</span> },
+    { key: 'amount', header: 'Amount', width: 128, align: 'right', cell: (r) => <span className="text-sm font-semibold">{peso(requestTotal(r))}</span> },
     { key: 'settle', header: 'Deadline', width: 104, detail: true, stack: 'more', cell: (r) => <span className="tabular-nums">{settleText(r)}</span> },
-    { key: 'status', header: 'Transaction state', width: 134, align: 'right', wrapHeader: true, stack: 'status', cell: (r) => <StatusPill status={transactionState(r.status)} tone={requestTone(r.status)} /> },
-    { key: 'paid', header: 'Payment status', width: 106, align: 'right', wrapHeader: true, stack: 'more', cell: (r) => {
+    { key: 'status', header: 'Transaction state', width: 128, wrapHeader: true, stack: 'status', cell: (r) => <StatusPill status={transactionState(r.status)} tone={requestTone(r.status)} /> },
+    { key: 'paid', header: 'Payment status', width: 104, wrapHeader: true, stack: 'more', cell: (r) => {
       const p = paymentStatus(r.status);
 
       return p ? <StatusPill status={p.label} tone={p.tone} /> : <span className="text-ink-2">—</span>;
@@ -233,7 +233,7 @@ function Funds() {
           {!locked && <EarlierPicks values={purposes} value={draft.purpose} onPick={(purpose) => setDraft({ ...draft, purpose })} />}
         </Fills>
         <Fills part="lines"><LineEditor title="Expenses" lines={shown.lines} remembered={remembered} onChange={(lines) => setDraft({ ...draft, lines })} /></Fills>
-        <p className="m-0 text-right font-display text-lg font-semibold text-gold-bright tabular-nums" aria-live="polite">
+        <p className="m-0 text-right text-xl font-semibold text-ink tabular-nums" aria-live="polite">
           <span className="sr-only">Total </span>{peso(requestTotal(live))}
         </p>
         <FormSection>Payment</FormSection>
@@ -337,7 +337,7 @@ function Funds() {
             panel: (
               <>
               <SavedDrafts drafts={drafts} noun="request" onOpen={() => { setError(null); setView('entry'); }} />
-              <Panel>
+              <Panel className="px-2.5 sm:px-3">
                 <Register
                   label="Requests for funds"
                   columns={columns}

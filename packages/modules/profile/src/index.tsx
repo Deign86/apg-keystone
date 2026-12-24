@@ -1,4 +1,4 @@
-import { Button, Field, FieldMarks, FieldRow, Panel, ScreenHeader, SelectInput, TextInput, useConfirm, type Refusal } from '@keystone/ui';
+import { Button, EmptyState, Field, FieldMarks, FieldRow, Panel, ScreenHeader, SelectInput, TextInput, useConfirm, type Refusal } from '@keystone/ui';
 import { useId, useState, type FormEvent } from 'react';
 import { companyOf, fieldsOf, roleLabel, sentenceOf, SERVICES, signatureOf, signedNames, type Accounts, type Member, type PayoutAccount } from '@keystone/core';
 import { useKeystone, useModuleApp, type ModuleDef } from '@keystone/kit';
@@ -41,7 +41,7 @@ function YourBank({ setBank, who }: { setBank: NonNullable<Accounts['setBank']>;
     <Panel className="mt-4 max-w-xl">
       <form className="flex flex-col gap-3.5" aria-label="Your bank account" onSubmit={(e) => { e.preventDefault(); void keep(bank); }}>
         <div>
-          <h2 className="m-0 font-display text-[15px] font-semibold">Your bank account</h2>
+          <h2 className="m-0 text-[15px] font-semibold">Your bank account</h2>
           <p className="m-0 mt-1 text-[13px] text-pretty text-ink-2">Your requests for funds paid by bank transfer start with this account. Only you and the CEO can change it.</p>
         </div>
         <FieldMarks refusal={error} describedBy={said}>
@@ -116,7 +116,7 @@ function YourSignature({ setSignatory, who }: { setSignatory: NonNullable<Accoun
     <Panel className="mt-4 max-w-xl">
       <form className="flex flex-col gap-3.5" aria-label="Your signature" onSubmit={(e) => { e.preventDefault(); void keep(picked === UNLINKED ? null : picked); }}>
         <div>
-          <h2 className="m-0 font-display text-[15px] font-semibold">Your signature</h2>
+          <h2 className="m-0 text-[15px] font-semibold">Your signature</h2>
           <p className="m-0 mt-1 text-[13px] text-pretty text-ink-2">
             Link your sign-in to your signature on Company Details. What you request, prepare or approve is then signed with its name, and with the signature itself where e-signatures are shown.
           </p>
@@ -225,7 +225,7 @@ function Profile() {
     <>
       <ScreenHeader eyebrow="Your account" title="Profile" line={LINE} />
       <Panel>
-        <p className="m-0 max-w-[68ch] text-[13px] text-pretty text-ink-2">{NO_SIGN_IN}</p>
+        <EmptyState text={NO_SIGN_IN} />
       </Panel>
     </>
   );

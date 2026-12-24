@@ -42,7 +42,7 @@ export function SignOutButton() {
   if (!platform.session) return null;
 
   return (
-    <button type="button" onClick={() => void signOut()} className="flex h-9 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-[13px] font-semibold text-ink hover:bg-surface-2">
+    <button type="button" onClick={() => void signOut()} className="flex h-9 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-[13px] font-semibold text-ink hover:bg-ink/6">
       <span aria-hidden="true" className="grid size-[22px] shrink-0 place-items-center"><LogOut size={16} strokeWidth={1.75} /></span>
       Sign out
     </button>

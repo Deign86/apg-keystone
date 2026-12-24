@@ -88,13 +88,13 @@ function Proposals() {
     { key: 'no', header: 'BP No.', width: 120, cell: (p) => <span className="font-semibold text-gold-bright tabular-nums">{p.no}</span> },
     { key: 'date', header: 'Written', width: 104, cell: (p) => <span className="text-ink-2 tabular-nums">{shortDate(p.date)}</span> },
     { key: 'title', header: 'Proposal', cell: (p) => <><span className="block truncate">{p.title}</span> <span className="block truncate text-xs text-ink-2" title={p.purpose}>{p.purpose}</span></> },
-    { key: 'amount', header: 'Budget', width: 128, align: 'right', cell: (p) => <span className="font-semibold">{peso(proposalTotal(p))}</span> },
+    { key: 'amount', header: 'Budget', width: 128, align: 'right', cell: (p) => <span className="text-sm font-semibold">{peso(proposalTotal(p))}</span> },
     { key: 'by', header: 'Needed by', width: 120, detail: true, stack: 'more', cell: (p) => <span className="tabular-nums">{p.by ? shortDate(p.by) : 'ASAP'}</span> },
     {
-      key: 'funds', header: 'Funds', width: 150, align: 'right', stack: 'status', cell: (p) => {
+      key: 'funds', header: 'Funds', width: 140, stack: 'status', cell: (p) => {
         const st = standingOf(p);
 
-        return <span className="flex flex-col items-end gap-0.5"><StatusPill status={st.status} tone={st.tone} />{p.request && <span className="text-xs text-ink-2 tabular-nums">{p.request}</span>}</span>;
+        return <span className="flex flex-col items-start"><StatusPill status={st.status} tone={st.tone} />{p.request && <span className="pl-4 text-xs text-ink-2 tabular-nums">{p.request}</span>}</span>;
       },
     },
   ];
@@ -145,7 +145,7 @@ function Proposals() {
           </Field>
         </Fills>
         <Fills part="lines"><LineEditor title="Budget" lines={shown.lines} remembered={remembered} onChange={(lines) => setDraft({ ...draft, lines })} /></Fills>
-        <p className="m-0 text-right font-display text-lg font-semibold text-gold-bright tabular-nums" aria-live="polite">
+        <p className="m-0 text-right text-xl font-semibold text-ink tabular-nums" aria-live="polite">
           <span className="sr-only">Total </span>{peso(proposalTotal(live))}
         </p>
         <FieldRow>
@@ -185,7 +185,7 @@ function Proposals() {
             panel: (
               <>
                 <SavedDrafts drafts={drafts} noun="proposal" onOpen={() => { setError(null); setView('entry'); }} />
-                <Panel>
+                <Panel className="px-2.5 sm:px-3">
                   <Register
                     label="Budget proposals"
                     columns={columns}

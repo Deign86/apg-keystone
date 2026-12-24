@@ -246,7 +246,7 @@ describe('check vouchers', () => {
     const s = state();
     expect(voucherFinding(s)).toEqual({ priority: 20, text: '1 voucher worth ₱35,000.00 waits for approval.' });
     expect(voucherWaiting(s).map((w) => w.no)).toEqual(['CV-2026-0141']);
-    expect(voucherLine(s)).toBe('1 voucher worth ₱35,000.00 waits for approval.');
+    expect(voucherLine(s)).toBe('1 voucher waits for approval, since Oct 26, 2026.');
     expect(voucherLine({ ...s, cv: s.cv.filter((v) => v.status !== 'For Approval') })).toBe('Every voucher is signed. Record a disbursement and route it for signatures.');
   });
 

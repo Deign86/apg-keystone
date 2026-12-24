@@ -153,7 +153,7 @@ function Directory() {
           </Field>
         </div>
       </FilterBar>
-      <Panel>
+      <Panel className="px-2.5 sm:px-3">
         <Register
           // A change of filter starts again from the first page.
           key={`${filter}|${q}`}

@@ -61,7 +61,7 @@ function IDMaker() {
     { key: 'pos', header: 'Position', width: 188, cell: (i) => <span className="text-ink-2">{i.pos}</span> },
     { key: 'issued', header: 'Issued', width: 104, cell: (i) => <span className="text-ink-2 tabular-nums">{shortDate(i.issued)}</span> },
     { key: 'valid', header: 'Valid until', width: 104, cell: (i) => <span className="text-ink-2 tabular-nums">{shortDate(i.valid)}</span> },
-    { key: 'status', header: 'Status', width: 150, align: 'right', cell: (i) => <StatusPill status={i.status} tone={idTone(i.status)} /> },
+    { key: 'status', header: 'Status', width: 140, cell: (i) => <StatusPill status={i.status} tone={idTone(i.status)} /> },
   ];
 
   const employees = recordsOf(state, 'Employee');

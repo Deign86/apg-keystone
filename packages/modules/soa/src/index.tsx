@@ -54,7 +54,7 @@ function Statements() {
     { key: 'property', header: 'Property', stack: 'more', cell: (a) => <span className="text-ink-2" title={a.property}>{a.property}</span> },
     { key: 'date', header: 'Prepared', width: 112, detail: true, stack: 'more', cell: (a) => <span className="text-ink-2 tabular-nums">{shortDate(a.date)}</span> },
     { key: 'rent', header: 'Monthly rent', width: 132, detail: true, stack: 'more', align: 'right', cell: (a) => peso(monthlyRent(a).net) },
-    { key: 'signing', header: 'On signing', width: 132, align: 'right', cell: (a) => <span className="font-semibold">{peso(dueOnSigning(a))}</span> },
+    { key: 'signing', header: 'On signing', width: 132, align: 'right', cell: (a) => <span className="text-sm font-semibold">{peso(dueOnSigning(a))}</span> },
   ];
 
   return (
@@ -77,7 +77,7 @@ function Statements() {
             panel: (
               <>
                 <SavedDrafts drafts={drafts} noun="statement" onOpen={() => { setError(null); setView('entry'); }} />
-                <Panel>
+                <Panel className="px-2.5 sm:px-3">
                   <Register
                     label="Statements saved"
                     columns={columns}
@@ -175,7 +175,7 @@ function Statements() {
                       <p className="m-0 text-[13px] text-ink-2 tabular-nums">
                         Base rent {peso(rent.base)}{draft.vat ? ` · VAT ${peso(rent.vat)}` : ''}{draft.ewt ? ` · EWT (${peso(rent.ewt)})` : ''}
                       </p>
-                      <p className="m-0 font-display text-lg font-semibold text-gold-bright tabular-nums">{peso(rent.net)} a month</p>
+                      <p className="m-0 text-xl font-semibold text-ink tabular-nums">{peso(rent.net)} a month</p>
                     </div>
 
                     <FormSection>2. Deposit and advance</FormSection>

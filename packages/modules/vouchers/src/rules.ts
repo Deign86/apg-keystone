@@ -507,7 +507,15 @@ export const voucherDrafts: VoucherDrafts = {
 // ---------- what the vouchers domain tells Overview and Home ----------
 
 /** The sentence under the screen's title: the vouchers waiting for approval, or that none are. */
-export const voucherLine = (s: TerminalState) => voucherFinding(s)?.text ?? `${s.cv.length ? 'Every voucher is signed.' : 'No voucher written yet.'} Record a disbursement and route it for signatures.`;
+/** The sentence under Check Vouchers' title: who waits, and since when. How much is in the total under it. */
+export function voucherLine(s: TerminalState): string {
+  const pending = awaitingApproval(s);
+
+  if (!pending.length) return `${s.cv.length ? 'Every voucher is signed.' : 'No voucher written yet.'} Record a disbursement and route it for signatures.`;
+  const oldest = shortDate(pending.reduce((a, b) => (b.date < a.date ? b : a)).date);
+
+  return pending.length === 1 ? `1 voucher waits for approval, since ${oldest}.` : `${pending.length} vouchers wait for approval, the oldest since ${oldest}.`;
+}
 
 /** Where the money in check vouchers stands: to be approved, approved and still to be released, and released this month. */
 export function voucherStages(s: TerminalState, ctx: Ctx): Figure[] {

@@ -250,7 +250,7 @@ export function EarlierPicks({ values, value, onPick, most = 3 }: { values: read
           title={v}
           aria-label={`Use earlier: ${v}`}
           onClick={() => onPick(v)}
-          className="min-h-7 max-w-full truncate rounded-control border border-line px-2 py-0.5 text-left text-ink hover:border-line-bright"
+          className="min-h-7 max-w-full truncate rounded-control bg-ink/6 px-2 py-0.5 text-left text-ink hover:bg-ink/12"
         >
           {v.split('\n')[0]}
         </button>
@@ -308,14 +308,14 @@ export function SelectInput({ value, onChange, options, label }: { value: string
       </Select.Trigger>
       <Select.Portal>
         <Select.Positioner sideOffset={4} alignItemWithTrigger={false} className="z-70 outline-none">
-          <Select.Popup className="max-h-[min(360px,var(--available-height))] min-w-[var(--anchor-width)] overflow-y-auto rounded-control border border-line-bright bg-surface-2 p-1 shadow-[0_16px_48px_rgb(0_0_0/0.55)] outline-none transition-[opacity,transform] duration-150 ease-out data-[ending-style]:opacity-0 data-[starting-style]:-translate-y-1 data-[starting-style]:opacity-0" // taste-skill-ignore: a dropdown is a real overlay
+          <Select.Popup className="max-h-[min(360px,var(--available-height))] min-w-[var(--anchor-width)] overflow-y-auto rounded-control border border-surface-3 bg-surface-2 p-1 shadow-[0_16px_48px_rgb(0_0_0/0.55)] outline-none transition-[opacity,transform] duration-150 ease-out data-[ending-style]:opacity-0 data-[starting-style]:-translate-y-1 data-[starting-style]:opacity-0" // taste-skill-ignore: a dropdown is a real overlay
           >
             <Select.List>
               {options.map((o) => (
                 <Select.Item
                   key={o.value}
                   value={o.value}
-                  className="grid cursor-default grid-cols-[16px_1fr] items-center gap-2 rounded-[4px] py-1.5 pr-3 pl-2 text-[13px] text-ink outline-none select-none data-[highlighted]:bg-gold-tint data-[highlighted]:text-gold-bright"
+                  className="grid cursor-default grid-cols-[16px_1fr] items-center gap-2 rounded-[4px] py-1.5 pr-3 pl-2 text-[13px] text-ink outline-none select-none data-[highlighted]:bg-ink/8"
                 >
                   <Select.ItemIndicator className="col-start-1">
                     <Check size={13} aria-hidden="true" />
@@ -356,7 +356,7 @@ export function FieldGroup({ legend, children }: { legend: string; children: Rea
   return (
     // The legend floats so the border stays above it instead of being struck through it, as a fieldset draws its own.
     <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 border-t border-line p-0 pt-3.5 first:border-t-0 first:pt-0">
-      <legend className="float-left mb-0.5 w-full p-0 text-[13px] font-semibold text-ink-2">{legend}</legend>
+      <legend className="float-left mb-0.5 w-full p-0 text-sm font-semibold text-ink">{legend}</legend>
       {children}
     </fieldset>
   );
