@@ -1,15 +1,14 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import {
-  asMember, createAsMember, deleteAsMember, emptyCloud, field, flag, idToken, internsAs, makeAccount, setDevice, whole, words,
+  asMember, commitAs, createAsMember, deleteAsMember, emptyCloud, field, flag, idToken, internsAs, makeAccount, setDevice, whole, words,
   type Account, type FirestoreValue,
 } from './emulators';
 
-// The register of issued employee IDs (docs/adr/0025). Keystone does not write it: the Alpha Premier ID Maker
-// (Deign86/apg-id-creator) does, over Firestore's REST API, signed in as a Keystone member. These tests ask
-// firestore.rules what that app is allowed: a member adds an ID under its own number, as themselves; the same number
-// cannot be added twice, changed or removed by anyone; a replacement goes under the card it replaces; and someone who
-// is not a member reads and writes nothing.
+// The register of issued employee IDs (docs/adr/0025, 0078). The Alpha Premier ID Maker (apg-id-creator) writes it, not
+// Keystone, over Firestore's REST API, signed in as a Keystone member. These tests ask firestore.rules what that app is
+// allowed: a member adds an ID under its own number, as themselves, and never the same number twice; edits or removes
+// one; puts a replacement under the card it replaces; and someone who is not a member reads and writes nothing.
 
 test.beforeEach(async () => {
   await emptyCloud();
@@ -62,20 +61,39 @@ test('a member issues an ID under its own number, and the same number cannot be 
   expect(await field('idreg', 'APG-2026-124', 'name')).toBe('Ana Reyes');
 });
 
-test('an issued ID cannot be changed or removed, by a member or by the CEO', async () => {
-  const owner = await makeAccount('owner', 'Mark Reyes');
+test('a member edits an issued ID, signed as themselves, and who issued it stays', async () => {
   const hr = await makeAccount('staff', 'Ana Cruz');
-  const ownerToken = await idToken(owner);
-  const hrToken = await idToken(hr);
+  const other = await makeAccount('staff', 'Ben Santos');
+  const outsider = await makeAccount();
+  const otherToken = await idToken(other);
+  const card = '/idreg/APG-2026-124';
+  const edited = (over: Record<string, FirestoreValue> = {}) => issued(hr, { name: words('Ana R. Cruz'), editedBy: words(other.uid), editedAt: words('2026-12-24T06:00:00.000Z'), ...over });
 
-  expect(await createAsMember(hrToken, '/idreg', 'APG-2026-124', issued(hr))).toBe(200);
+  expect(await createAsMember(await idToken(hr), '/idreg', 'APG-2026-124', issued(hr))).toBe(200);
 
-  // A write over it (asMember writes the document whole) is refused for whoever issued it and for the CEO.
-  expect(await asMember(hrToken, '/idreg/APG-2026-124', { name: 'Someone Else' })).toBe(403);
-  expect(await asMember(ownerToken, '/idreg/APG-2026-124', { name: 'Someone Else' })).toBe(403);
-  expect(await deleteAsMember(hrToken, '/idreg/APG-2026-124')).toBe(403);
-  expect(await deleteAsMember(ownerToken, '/idreg/APG-2026-124')).toBe(403);
+  // Not without saying who edited it, in somebody else's name, under another number, or as if somebody else issued it.
+  expect(await commitAs(otherToken, [[card, issued(hr, { name: words('Ana R. Cruz') })]])).toBe(403);
+  expect(await commitAs(otherToken, [[card, edited({ editedBy: words(hr.uid) })]])).toBe(403);
+  expect(await commitAs(otherToken, [[card, edited({ id: words('APG-2026-125') })]])).toBe(403);
+  expect(await commitAs(otherToken, [[card, edited({ by: words(other.uid) })]])).toBe(403);
+  expect(await commitAs(otherToken, [[card, edited({ name: words('') })]])).toBe(403);
+  expect(await commitAs(await idToken(outsider), [[card, edited({ editedBy: words(outsider.uid) })]])).toBe(403);
   expect(await field('idreg', 'APG-2026-124', 'name')).toBe('Ana Reyes');
+
+  expect(await commitAs(otherToken, [[card, edited()]])).toBe(200);
+  expect(await field('idreg', 'APG-2026-124', 'name')).toBe('Ana R. Cruz');
+  expect(await field('idreg', 'APG-2026-124', 'by')).toBe(hr.uid);
+});
+
+test('a member removes an issued ID, and its number can be given again; someone who is not a member cannot', async () => {
+  const hr = await makeAccount('staff', 'Ana Cruz');
+  const outsider = await makeAccount();
+  const token = await idToken(hr);
+
+  expect(await createAsMember(token, '/idreg', 'APG-2026-124', issued(hr))).toBe(200);
+  expect(await deleteAsMember(await idToken(outsider), '/idreg/APG-2026-124')).toBe(403);
+  expect(await deleteAsMember(token, '/idreg/APG-2026-124')).toBe(200);
+  expect(await createAsMember(token, '/idreg', 'APG-2026-124', issued(hr, { name: words('Ben Cruz') }))).toBe(200);
 });
 
 test('an ID is refused unless it is named by its own number and signed by whoever is asking', async () => {
@@ -128,11 +146,11 @@ test('a replacement is recorded under the card it replaces, which stays as it wa
   expect(await createAsMember(token, '/idreg/APG-2026-124/replacements', '20261201T020000000Z', again)).toBe(200);
   expect(await field('idreg', 'APG-2026-124', 'issuedAt')).toBe('2026-11-17T01:30:00.000Z');
 
-  // Only a replacement goes there, under its own number, and it too is never changed or removed.
+  // Only a replacement goes there, under its own number.
   expect(await createAsMember(token, '/idreg/APG-2026-124/replacements', '20261202T020000000Z', issued(hr))).toBe(403);
   expect(await createAsMember(token, '/idreg/APG-2026-999/replacements', '20261201T020000000Z', again)).toBe(403);
   expect(await asMember(token, '/idreg/APG-2026-124/replacements/20261201T020000000Z', { name: 'Someone Else' })).toBe(403);
-  expect(await deleteAsMember(token, '/idreg/APG-2026-124/replacements/20261201T020000000Z')).toBe(403);
+  expect(await deleteAsMember(token, '/idreg/APG-2026-124/replacements/20261201T020000000Z')).toBe(200);
 });
 
 test('someone who is not a member reads and writes nothing in the register', async () => {

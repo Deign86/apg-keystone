@@ -46,8 +46,8 @@ Interns, and the interns' Daily Progress Report (what each did each day, and the
 
 - **The attendance tracker:** starts the app. When it is not installed, Keystone fetches its installer and opens it,
   or opens its download page when it cannot. When a newer version is out, "Update to …" shows under its shortcut.
-- **The Alpha Premier ID Maker:** the same. Employee IDs are made there; Keystone's own ID Maker screen is not
-  installed (docs/adr/0046).
+- **The Alpha Premier ID Maker:** the same. Employee IDs are made, corrected and removed there; Keystone has no ID
+  screen of its own (docs/adr/0079).
 - **Alpha Branding Studio:** the same as the attendance tracker.
 - **The website:** opens its admin portal in the browser.
 
@@ -57,7 +57,7 @@ proves it on every push. Agents and co-developers start with [`AGENTS.md`](AGENT
 
 ```
 apps/keystone/        the app: lists the installed modules and connectors, the platform, the native side (src-tauri)
-packages/modules/     one package per screen, with its rules and tests: vouchers, billing, id-maker, directory, timekeeping, payroll, …
+packages/modules/     one package per screen, with its rules and tests: vouchers, billing, directory, timekeeping, payroll, …
 packages/connectors/  one package per connected system, its logo and how to open it: attendance, id-maker-app, branding-studio, website, intern-systems, list-it
 packages/kit/         the app runtime: registries, services, store, connector shortcuts, shell, shared components
 packages/core/        the shared kernel: money, dates, the saved state, the directory, contracts

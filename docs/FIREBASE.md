@@ -103,7 +103,7 @@ up Auth and Firestore, and deploy `firestore.rules`.
   included.
 - **The ID register:** the Alpha Premier ID Maker (Deign86/apg-id-creator) keeps the register of issued employee IDs
   in this project, under `keystone/apg/idreg`, and HR signs in to it with their Keystone account (docs/adr/0025).
-  Keystone does not read or write it yet. Its rules are in `firestore.rules` with the rest: deploy them (step 5) before
+  Keystone does not read or write it. A member may edit or remove a card from the ID Maker (docs/adr/0078). Its rules are in `firestore.rules` with the rest: deploy them (step 5) before
   an ID Maker release that uses them. Removing someone in User Accounts also stops them issuing IDs.
 - **A kiosk's device account:** the attendance tracker (Deign86/alpha-premier-attendance) takes new interns from the
   register with its own account, which is not a member (docs/adr/0026). To give a kiosk one: Authentication → Add

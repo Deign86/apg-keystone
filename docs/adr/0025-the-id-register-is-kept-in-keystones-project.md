@@ -1,6 +1,6 @@
 # 0025. The register of issued employee IDs is kept in Keystone's Firebase project
 
-Status: Accepted · Date: 2026-11-17
+Status: Accepted; that a card is permanent superseded by 0078 · Date: 2026-11-17
 
 ## Context
 

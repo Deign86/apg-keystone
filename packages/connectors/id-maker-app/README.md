@@ -1,7 +1,7 @@
 # Alpha Premier ID Maker
 
 The native program HR issues employee ID cards with (`Deign86/apg-id-creator`: WPF on Windows, AppKit on a Mac). This
-is the shortcut to that program. It is not the ID Maker screen inside Keystone (`packages/modules/id-maker`).
+is the shortcut to that program. Keystone has no ID screen of its own (docs/adr/0079).
 
 ## Owns
 - `src/index.ts`: the connector. Its shortcut opens the ID Maker, installs it, and offers its updates.

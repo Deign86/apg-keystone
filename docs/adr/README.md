@@ -56,7 +56,7 @@ Consequences**.
 | [0043](0043-export-pdf-is-the-print-with-its-text.md) | Export PDF is the print, with its text, on as many A4 pages as it takes | Accepted |
 | [0044](0044-a-refusal-names-the-fields-it-is-about.md) | A refusal names the fields it is about, and the form marks them | Accepted |
 | [0045](0045-signatures-trimmed-centred-resizable-and-no-empty-ewt-line.md) | Signatures are trimmed, centred and resizable, a statement prints no empty EWT line, and Enter adds a line | Accepted |
-| [0046](0046-the-id-maker-screen-is-not-installed.md) | The ID Maker screen is not installed; the ID Maker desktop app makes the IDs | Accepted |
+| [0046](0046-the-id-maker-screen-is-not-installed.md) | The ID Maker screen is not installed; the ID Maker desktop app makes the IDs | Accepted; the screen's code removed by 0079 |
 | [0047](0047-keystone-is-also-a-web-app-for-phones-and-tablets.md) | Keystone is also a web app, installable on phones and tablets, served from Vercel | Accepted |
 | [0048](0048-every-pdf-is-drawn-as-text.md) | Every PDF is text, on every platform: Keystone draws the paper as text, shapes and its real pictures | Accepted |
 | [0049](0049-live-updates-that-recover-and-say-what-arrived.md) | Live updates recover by themselves, and say what arrived and who saved it | Accepted |
@@ -87,6 +87,8 @@ Consequences**.
 | [0075](0075-the-rail-in-sections.md) | The rail in sections, each screen saying where it sits on its `ModuleDef`, with keys shown while Ctrl is held, Go to a screen, and the person's menu at its foot | Accepted |
 | [0076](0076-toasts-keep-off-what-a-person-is-working-on.md) | Toasts show at the bottom of the window and move to the top while the bottom would cover the control a person is using, or its form or panel | Accepted |
 | [0077](0077-list-it-is-a-connected-system.md) | APG List-It is a connected system: its shortcut on Home starts the app or opens its download page, and Keystone neither installs nor updates it |
+| [0078](0078-an-issued-id-can-be-edited.md) | An issued ID can be edited and removed | Accepted |
+| [0079](0079-keystone-has-no-id-screen-of-its-own.md) | Keystone has no ID screen of its own; the ID Maker desktop app makes, corrects and removes IDs, and is updated from Deign86's fork | Accepted |
 | [0080](0080-keystones-own-look.md) | Keystone's own look: layered surfaces, amounts that line up, gold only for the main action, what is selected and document numbers; Home as the hub, and Overview with two questions | Proposed |
 | [0081](0081-settings-is-one-screen.md) | Settings is one screen at the foot of the rail; each page says on its `ModuleDef` that it is one, and Settings reads them from the registry | Proposed |
 

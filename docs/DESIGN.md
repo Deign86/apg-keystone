@@ -68,7 +68,7 @@ CI fails if the two drift apart.
   one menu (`MenuButton`) or list (`SelectInput`), as Overview's New and Payroll's payslips do, not in a row of buttons.
 - **Toasts** never sit over what a person is working on. They show at the bottom of the window, centred beside the
   rail, and move to the top while the bottom would cover the control in use or its form (docs/adr/0076).
-- **Documents** (the voucher, the statement, the ID card) are drawn once. The same element is the live preview, the
+- **Documents** (the voucher, the statement, the payslip) are drawn once. The same element is the live preview, the
   print and the PDF. The voucher and the statement are laid out at the paper's width (186 mm, A4 less the print
   margins) and scaled down on screen to fit the preview column, so a narrow window never rewraps or crops them. The
   payroll sheet is a landscape A4 (273 mm), and its 22-column table, wider than that, shrinks to fit across the paper.
@@ -93,7 +93,6 @@ Some things go against a rule of the inspector on purpose, and are allowed by na
 |---|---|---|
 | Every screen | `palette-cream` | The ink `#f6f2e9` is Keystone's text colour |
 | Check Vouchers | `heavy-borders` | The printed voucher is ruled in black, as the company's cash voucher is |
-| ID Maker (not installed: docs/adr/0046) | `tiny-text` | The card is drawn at its true size, 54 mm wide |
 | Overview, Directory, Activity Log, Bank Accounts | `hero-void` | A new Keystone has little to show there (docs/adr/0018) |
 | Backup and Data, This Device, My Profile, User Accounts | `hero-void`, `unused-canvas` | One sentence and a button or two |
 

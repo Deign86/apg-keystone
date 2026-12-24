@@ -69,7 +69,7 @@ changes.
 | `settings`, `collectsSettings` | | That it is a page of Settings, and in which group (`you`, `company`, `admin`); or that it is the one screen showing those pages, read with `settingsOf` (docs/adr/0081) |
 | `onHome`, `stat` | | A tile on Home with one live figure. `stat` is given the installed modules too, so a collector such as Overview can count what they contribute (docs/adr/0021). |
 | `figure` | | A figure on Overview. The one marked `lead: true` has the panel beside Waiting on you, with a bar split as its `parts` are; the others share one quiet row under them. Leave it out where the module's `waiting` items already say it (docs/adr/0080). |
-| `finding` | | A candidate for the one sentence under Home and Overview. Highest `priority` wins: a requester's answer 40, requests for funds the owner must decide 35 (ASAP) or 25, billing 30, vouchers 20 (and IDs 10, from the ID Maker, which is not installed: docs/adr/0046). |
+| `finding` | | A candidate for the one sentence under Home and Overview. Highest `priority` wins: a requester's answer 40, requests for funds the owner must decide 35 (ASAP) or 25, billing 30, vouchers 20. |
 | `waiting`, `openWaiting` | | Records waiting on someone, listed on Overview, the most urgent on Home too (`waitingOf` in kit), and how to open one |
 | `create` | | A "New …" button on Overview |
 | `selects` | | The directory records a person picks from on its screen, by type, as a sentence names the screen (`{ Vendor: 'Requests for Funds' }`). The Directory says so when a record of that type is added |
