@@ -5,6 +5,15 @@ import type { Tone } from './schema';
 // knowing the domain exists. Overview and Home collect these from whatever modules are
 // installed; take a module out and its figures and findings simply stop appearing.
 
+/** One share of a lead figure: "Overdue", ₱91,000.00 of what is owed. */
+export interface FigurePart {
+  label: string;
+  amount: Centavos;
+  /** What the amount counts: "1 statement". */
+  caption: string;
+  tone: Tone;
+}
+
 /** One figure in a strip: label, value, and what the value counts. */
 export interface Figure {
   label: string;
@@ -12,6 +21,8 @@ export interface Figure {
   caption: string;
   /** The figure that answers the screen's question is drawn larger. */
   lead?: boolean;
+  /** What a lead figure in pesos is made of, the most urgent first: a bar splits as they do. They add up to it. */
+  parts?: FigurePart[];
 }
 
 /** The one sentence about what most needs attention. Higher priority wins. */

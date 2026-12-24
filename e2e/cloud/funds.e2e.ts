@@ -25,7 +25,7 @@ async function signInElsewhere(app: { clearState(): Promise<void>; open(path: st
 
 /** Home's Requests for Funds tile, with the number of requests the member signed in sees waiting. */
 const fundsTile = (screen: Screen, waiting: number) =>
-  screen.getByRole('main').getByRole('list').first().getByRole('button', new RegExp(`^Requests for Funds .* Waiting for a decision ${waiting}$`));
+  screen.getByRole('main').getByRole('button', new RegExp(`^Requests for Funds Waiting for a decision ${waiting}$`));
 
 test('staff ask for funds, the CEO decides from a phone, and the approved one becomes a voucher', async ({ app, screen, browser }) => {
   const owner = await makeAccount('owner', 'Mark Reyes');

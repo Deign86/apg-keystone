@@ -1,10 +1,10 @@
-import { Button, EmptyState, Field, FieldRow, FormSection, PAGE_SIZE, Panel, Register, ScreenHeader, StatusPill, Tabs, TextInput, useConfirm, type Column, type Refusal, type RowAction, type RowGroup } from '@keystone/ui';
+import { Button, EmptyState, Field, FieldRow, FigureStrip, FormSection, PAGE_SIZE, Panel, Register, ScreenHeader, StatusPill, Tabs, TextInput, useConfirm, type Column, type Refusal, type RowAction, type RowGroup } from '@keystone/ui';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { DASH, amountInWords, companyOf, count, peso, SERVICES, shortDate, sumCentavos, type Voucher } from '@keystone/core';
 import { ChevronRight, FileCheck } from 'lucide-react';
 import {
   approvesOnSave, awaitingApproval, payeeFoldLabel, payeeKey, canMoveTo, caps, clearsOn, clearVoided, copyVoucher, deleteVoucher, deleteVouchers, draftNo, freesNumber, newVoucher, payeeOf, returnsForApproval, saveVoucher, setVoucherStatus, setVouchersStatus, voucherDraftBlank, voucherDraftFrom, voucherDraftOf, voucherDrafts, voucherDraftTitle,
-  voucherFigure, voucherFinding, voucherLine, voucherLock, voucherOf, voucherRegister, VOID_KEPT_DAYS, VOUCHER_STATUSES, voucherTone, voucherTotal, voucherWaiting, type VoucherStatus, ID, TAG, refersTo, knownPayees, rememberedParticulars, withPayee,
+  voucherFinding, voucherLine, voucherLock, voucherOf, voucherRegister, voucherStages, VOID_KEPT_DAYS, VOUCHER_STATUSES, voucherTone, voucherTotal, voucherWaiting, type VoucherStatus, ID, TAG, refersTo, knownPayees, rememberedParticulars, withPayee,
 } from './rules';
 import { BankAccountPicker, Fills, SaveDraftButton, SavedDrafts, ESignChecks, SignatoryPicker, useDraft, useESigns, useSavedDrafts, useKeystone, useModuleApp, type ModuleApp, type ModuleDef, FormCard, LineEditor, PaperActions, Workspace } from '@keystone/kit';
 import { VOUCHER_ESIGNS, VoucherPaper } from './VoucherPaper';
@@ -117,13 +117,13 @@ function Vouchers() {
   };
 
   const columns: Column<Voucher>[] = [
-    { key: 'no', header: 'CV No.', width: 120, cell: (v) => <span className="font-semibold text-gold-bright tabular-nums">{v.no}</span> },
+    { key: 'no', header: 'CV No.', width: 128, cell: (v) => <span className="font-semibold text-gold-bright tabular-nums">{v.no}</span> },
     { key: 'date', header: 'Date', width: 104, cell: (v) => <span className="text-ink-2 tabular-nums">{shortDate(v.date)}</span> },
     { key: 'payee', header: 'Payee', cell: (v) => caps(payeeOf(state, v).name) },
     // The check number over its date, so the payee keeps the width at the narrowest window.
     { key: 'check', header: 'Check', width: 112, detail: true, cell: (v) => <><span className="block truncate tabular-nums">{v.check || DASH}</span> {v.checkDate && <span className="block truncate text-xs text-ink-2 tabular-nums">{shortDate(v.checkDate)}</span>}</> },
-    { key: 'amount', header: 'Amount', width: 128, align: 'right', cell: (v) => <span className="font-semibold">{peso(voucherTotal(v))}</span> },
-    { key: 'status', header: 'Status', width: 150, align: 'right', cell: (v) => <StatusPill status={v.status} tone={voucherTone(v.status)} /> },
+    { key: 'amount', header: 'Amount', width: 144, align: 'right', cell: (v) => <span className="text-sm font-semibold">{peso(voucherTotal(v))}</span> },
+    { key: 'status', header: 'Status', width: 140, cell: (v) => <StatusPill status={v.status} tone={voucherTone(v.status)} /> },
   ];
 
   // Vouchers to the same payee fold into one row that opens to show them, so a payee paid often takes one line.
@@ -138,7 +138,7 @@ function Vouchers() {
     ),
     // What is to be paid or was: a void voucher counts for nothing. What still waits shows without opening the fold.
     cells: {
-      amount: (vs) => <span className="font-semibold tabular-nums">{peso(sumCentavos(vs.filter((v) => v.status !== 'Void'), voucherTotal))}</span>,
+      amount: (vs) => <span className="text-sm font-semibold tabular-nums">{peso(sumCentavos(vs.filter((v) => v.status !== 'Void'), voucherTotal))}</span>,
       status: (vs) => {
         const waiting = vs.filter((v) => v.status === 'For Approval').length;
 
@@ -167,7 +167,8 @@ function Vouchers() {
             panel: (
               <>
               <SavedDrafts drafts={drafts} noun="voucher" onOpen={() => { setError(null); toForm(); }} />
-              <Panel>
+              {state.cv.length > 0 && <div className="mb-3"><FigureStrip figures={voucherStages(state, ctx)} /></div>}
+              <Panel className="px-2.5 sm:px-3">
                 <Register
                   label="Voucher register"
                   columns={columns}
@@ -181,22 +182,22 @@ function Vouchers() {
                   group={byPayee}
                   empty={<EmptyState text={register.earlier.length ? 'Nothing open and nothing yet this month.' : 'No vouchers yet.'} action={<Button size="sm" kind="primary" onClick={toForm}>Write {register.earlier.length ? 'one' : 'the first one'}</Button>} />}
                 />
-                {/* Earlier months' released and void vouchers, folded away, newest month first. */}
+              </Panel>
+                {/* Earlier months' released and void vouchers, folded away, newest month first, each on a surface of its own. */}
                 {register.earlier.map((m) => (
-                  <details key={m.month} className="group mt-3 border-t border-line pt-3">
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-control px-2.5 py-1 hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
+                  <details key={m.month} className="group plane mt-2.5 rounded-card px-2.5 py-2 sm:px-3">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-control px-2.5 py-1.5 hover:bg-ink/6 [&::-webkit-details-marker]:hidden">
                       <span className="flex items-center gap-1.5 font-semibold">
                         <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-ink-2 transition-transform duration-150 group-open:rotate-90" />
                         <span className="whitespace-nowrap">{m.label}</span>
                       </span>
-                      <span className="text-right text-xs text-ink-2 tabular-nums">{count(m.vouchers.length, 'voucher')} released · {peso(m.total)}</span>
+                      <span className="flex text-right text-xs text-ink-2 max-sm:flex-col-reverse sm:items-baseline sm:gap-4"><span>{count(m.vouchers.length, 'voucher')} released</span> <span className="min-w-28 text-sm font-semibold text-ink tabular-nums">{peso(m.total)}</span></span>
                     </summary>
                     <div className="mt-2">
                       <Register label={`Vouchers, ${m.label}`} columns={columns} rows={m.vouchers} rowKey={(v) => v.no} onOpen={open} actions={actions} bulk={bulk} current={draft.editing} pageSize={PAGE_SIZE} group={byPayee} empty={null} />
                     </div>
                   </details>
                 ))}
-              </Panel>
               </>
             ),
           },
@@ -266,7 +267,7 @@ function Vouchers() {
                     <fieldset disabled={!!locked} className={FIELDS}>
                       <Fills part="lines"><LineEditor title="Particulars" lines={shown.lines} remembered={particulars} onChange={(lines) => setDraft({ ...draft, lines })} /></Fills>
                       <div className="text-right" aria-live="polite">
-                        <p className="m-0 font-display text-lg font-semibold text-gold-bright tabular-nums">{peso(total)}</p>
+                        <p className="m-0 text-xl font-semibold text-ink tabular-nums">{peso(total)}</p>
                         <p className="m-0 text-[13px] text-ink-2">{amountInWords(total)}</p>
                       </div>
                       <FormSection>Signatories</FormSection>
@@ -315,7 +316,6 @@ export const vouchersModule: ModuleDef = {
   icon: FileCheck,
   onHome: true,
   stat: (s) => ['Awaiting approval', String(awaitingApproval(s).length)],
-  figure: voucherFigure,
   finding: voucherFinding,
   waiting: voucherWaiting,
   openWaiting: (no, app) => {

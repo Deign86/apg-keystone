@@ -132,7 +132,7 @@ test('a screen that cannot show its records hits its own error panel, and the ra
   await expect(screen.getByText('This screen hit a problem')).toBeHidden();
 
   await rail.getByRole('button', /Home$/).tap();
-  await expect(screen.getByRole('button', /^Check Vouchers .* Awaiting approval 1$/)).toBeVisible();
+  await expect(screen.getByRole('button', /^Check Vouchers Awaiting approval 1$/)).toBeVisible();
   await screen.getByRole('button', /^Billing Statements /).tap();
   await expect(screen.getByRole('heading', { name: 'Billing Statements', level: 1 })).toBeVisible();
   await expect(screen.getByText('This screen hit a problem')).toBeHidden();

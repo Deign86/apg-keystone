@@ -50,7 +50,7 @@ function ConfirmProvider({ children }: { children: ReactNode }) {
         <AlertDialog.Portal>
           <AlertDialog.Backdrop className={BACKDROP} />
           <AlertDialog.Popup className={POPUP}>
-            <AlertDialog.Title className="m-0 font-display text-[15px] font-semibold text-ink">{request?.title}</AlertDialog.Title>
+            <AlertDialog.Title className="m-0 text-base font-semibold text-ink">{request?.title}</AlertDialog.Title>
             <AlertDialog.Description className="mt-2 mb-0 text-[13px] text-ink-2">{request?.body}</AlertDialog.Description>
             {request?.danger && !request.undoable && (
               <div className="mt-4 rounded-control border border-line px-3 py-2.5">
@@ -90,7 +90,7 @@ export function AlertSheet({ open, title, description, initialFocus, children }:
       <AlertDialog.Portal>
         <AlertDialog.Backdrop className={BACKDROP} />
         <AlertDialog.Popup className={POPUP} initialFocus={initialFocus}>
-          <AlertDialog.Title className="m-0 font-display text-[15px] font-semibold text-ink">{title}</AlertDialog.Title>
+          <AlertDialog.Title className="m-0 text-base font-semibold text-ink">{title}</AlertDialog.Title>
           <AlertDialog.Description className="mt-2 mb-0 text-[13px] text-ink-2">{description}</AlertDialog.Description>
           <div className="mt-6 flex justify-end gap-2">{children}</div>
         </AlertDialog.Popup>
@@ -115,7 +115,7 @@ export function Sheet({ open, onOpenChange, title, description, children }: { op
         <Dialog.Backdrop className={BACKDROP} />
         <Dialog.Popup className={cn(POPUP, 'w-[min(560px,calc(100vw-32px))]')}>
           <div className="flex items-start justify-between gap-4">
-            <Dialog.Title className="m-0 font-display text-[15px] font-semibold text-ink">{title}</Dialog.Title>
+            <Dialog.Title className="m-0 text-base font-semibold text-ink">{title}</Dialog.Title>
             <Dialog.Close aria-label="Close" className="grid size-8 place-items-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink">
               <X size={16} aria-hidden="true" />
             </Dialog.Close>
@@ -139,7 +139,7 @@ export function Drawer({ open, onOpenChange, title, header, children }: { open: 
         <Dialog.Backdrop className={BACKDROP} />
         <Dialog.Popup
           className={cn(
-            'fixed inset-y-0 left-0 z-60 flex w-[min(320px,calc(100vw-48px))] flex-col border-r border-line-bright bg-bg outline-none',
+            'fixed inset-y-0 left-0 z-60 flex w-[min(320px,calc(100vw-48px))] flex-col bg-rail outline-none',
             'pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]',
             'shadow-[16px_0_48px_rgb(0_0_0/0.55)] transition-transform duration-200 ease-out motion-reduce:transition-none', // taste-skill-ignore: a drawer floats
             'data-[ending-style]:-translate-x-full data-[starting-style]:-translate-x-full',

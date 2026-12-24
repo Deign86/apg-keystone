@@ -509,10 +509,16 @@ export const voucherDrafts: VoucherDrafts = {
 /** The sentence under the screen's title: the vouchers waiting for approval, or that none are. */
 export const voucherLine = (s: TerminalState) => voucherFinding(s)?.text ?? `${s.cv.length ? 'Every voucher is signed.' : 'No voucher written yet.'} Record a disbursement and route it for signatures.`;
 
-export function voucherFigure(s: TerminalState): Figure {
-  const pending = awaitingApproval(s);
+/** Where the money in check vouchers stands: to be approved, approved and still to be released, and released this month. */
+export function voucherStages(s: TerminalState, ctx: Ctx): Figure[] {
+  const month = today(ctx).slice(0, 7);
+  const stage = (label: string, of: Voucher[]) => ({ label, value: peso(sumCentavos(of, voucherTotal)), caption: count(of.length, 'voucher') });
 
-  return { label: 'Vouchers awaiting approval', value: String(pending.length), caption: `${peso(sumCentavos(pending, voucherTotal))} pending signature` };
+  return [
+    stage('For approval', awaitingApproval(s)),
+    stage('Approved, to release', s.cv.filter((v) => v.status === 'Approved')),
+    stage('Released this month', s.cv.filter((v) => v.status === 'Released' && releasedIn(v) === month)),
+  ];
 }
 
 export function voucherFinding(s: TerminalState): Finding | null {

@@ -1,5 +1,5 @@
 import { LIVE_PAUSED, roleLabel } from '@keystone/core';
-import { KeyBadge, cn } from '@keystone/ui';
+import { KeyBadge, KeystoneMark, cn } from '@keystone/ui';
 import { AlertTriangle, ChevronDown, ChevronsUpDown, Keyboard, PanelLeftClose, PanelLeftOpen, Search, Square, UserRound } from 'lucide-react';
 import keystoneMark from '@keystone/ui/keystone-mark.png';
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -104,7 +104,7 @@ export function GoToButton({ onOpen, narrow = false }: { onOpen: () => void; nar
       aria-label={narrow ? 'Go to a screen' : undefined}
       aria-keyshortcuts={isMac() ? 'Meta+K' : 'Control+K'}
       className={cn(
-        'flex h-9 shrink-0 items-center gap-2 rounded-input border border-line bg-input text-[13px] text-ink-3 hover:border-line-bright hover:text-ink-2',
+        'flex h-9 shrink-0 items-center gap-2 rounded-input bg-ink/6 text-[13px] text-ink-3 hover:bg-ink/10 hover:text-ink-2',
         narrow ? 'w-full justify-center' : 'w-full pr-2 pl-2.5',
       )}
     >
@@ -112,7 +112,7 @@ export function GoToButton({ onOpen, narrow = false }: { onOpen: () => void; nar
       {!narrow && (
         <>
           <span className="min-w-0 flex-1 truncate text-left">Go to a screen…</span>
-          <kbd aria-hidden="true" className="hidden shrink-0 rounded-pill border border-line bg-surface-2 px-1.5 font-body text-[11px] leading-[18px] text-ink-2 md:inline">
+          <kbd aria-hidden="true" className="hidden shrink-0 rounded-pill bg-ink/8 px-1.5 font-body text-[11px] leading-[18px] text-ink-2 md:inline">
             {modKey()} K
           </kbd>
         </>
@@ -188,16 +188,18 @@ function Entry({ m, n, active, changed, waiting, keys, narrow, onGo }: {
         aria-describedby={waiting ? note : undefined}
         title={n === undefined ? m.title : `${m.title} (${shortcut(String(n))})`}
         className={cn(
-          'relative flex h-9 w-full items-center gap-2 rounded-control text-left text-[13px] font-semibold',
+          'relative flex h-9 w-full items-center gap-2.5 rounded-control text-left text-[13px]',
           narrow ? 'justify-center px-0' : 'px-2',
-          active ? 'text-gold-bright' : 'text-ink-2 hover:bg-surface hover:text-ink',
+          active ? 'bg-surface-3 font-semibold text-gold-bright' : 'font-medium text-ink-2 hover:bg-ink/6 hover:text-ink',
         )}
       >
         <span aria-hidden="true" className="relative grid size-[22px] shrink-0 place-items-center">
-          {keys && n !== undefined ? <KeyBadge n={n} active={active} /> : <Icon size={16} strokeWidth={1.75} aria-hidden="true" />}
-          {changed && !m.soon && <span className="absolute -top-0.5 -right-0.5 size-[9px] rounded-full border-2 border-bg bg-gold-bright" />}
+          {/* The one selection mark: the screen's icon in Keystone's own keystone, in gold. */}
+          {active && !(keys && n !== undefined) && <KeystoneMark className="absolute top-1/2 left-1/2 h-[30px] w-[25px] -translate-x-1/2 -translate-y-1/2 text-gold" />}
+          {keys && n !== undefined ? <KeyBadge n={n} active={active} /> : <Icon size={active ? 13 : 16} strokeWidth={active ? 2.25 : 1.75} aria-hidden="true" className={cn('relative', active && '-mt-0.5 text-gold-ink')} />}
+          {changed && !m.soon && <span className="absolute -top-0.5 -right-0.5 size-[9px] rounded-full border-2 border-rail bg-gold-bright" />}
           {narrow && waiting > 0 && (
-            <span className="absolute -top-1.5 -right-2.5 min-w-4 rounded-full bg-gold px-1 text-center text-[11px] leading-4 font-bold text-gold-ink tabular-nums">{waiting}</span>
+            <span className="absolute -top-1.5 -right-2.5 min-w-4 rounded-full bg-ink px-1 text-center text-[11px] leading-4 font-bold text-bg tabular-nums">{waiting}</span>
           )}
         </span>
         {/* A shorter name where the full one does not fit; read aloud, the full one. */}
@@ -205,10 +207,8 @@ function Entry({ m, n, active, changed, waiting, keys, narrow, onGo }: {
         <span className={cn(narrow || m.short ? 'sr-only' : 'min-w-0 flex-1 truncate')}>{m.title}</span>
         {!narrow && m.soon && <span aria-hidden="true" className="ml-auto shrink-0 rounded-pill border border-line px-1.5 text-[11px] leading-4 font-semibold text-ink-3">Soon</span>}
         {!narrow && !m.soon && waiting > 0 && (
-          <span aria-hidden="true" className="ml-auto min-w-5 shrink-0 rounded-pill bg-gold-tint px-1.5 text-center text-[11px] leading-[18px] font-semibold text-gold-bright tabular-nums">{waiting}</span>
+          <span aria-hidden="true" className="ml-auto min-w-5 shrink-0 rounded-full bg-ink/10 px-1.5 text-center text-[11px] leading-[18px] font-semibold text-ink tabular-nums">{waiting}</span>
         )}
-        {/* The one selection mark: a 1px gold line on the rail's edge. */}
-        <span aria-hidden="true" className={cn('absolute top-1.5 -right-3.5 bottom-1.5 w-px bg-gold transition-opacity duration-150 motion-reduce:transition-none', active ? 'opacity-100' : 'opacity-0')} />
       </button>
       {waiting > 0 && <span id={note} hidden>{waiting} waiting on you</span>}
     </li>
@@ -250,10 +250,10 @@ export function RailList({ layout, fresh, keys, narrow = false, folded = [], onF
                 id={heading}
                 onClick={() => onFold?.(g.id)}
                 aria-expanded={!isFolded}
-                className="mb-0.5 flex h-7 w-full items-center gap-2 rounded-control px-2 text-[11px] font-semibold tracking-[0.12em] text-ink-3 uppercase hover:text-ink" // taste-skill-ignore: the APG tracked capitals, as on every screen's eyebrow
+                className="mb-0.5 flex h-7 w-full items-center gap-2 rounded-control px-2 text-xs font-medium text-ink-3 hover:text-ink"
               >
                 <span className="flex-1 text-left">{g.title}</span>
-                {isFolded && inFold > 0 && <span className="rounded-pill bg-gold-tint px-1.5 text-[11px] leading-4 tracking-normal text-gold-bright tabular-nums">{inFold}<span className="sr-only"> waiting</span></span>}
+                {isFolded && inFold > 0 && <span className="rounded-full bg-ink/10 px-1.5 text-[11px] leading-4 text-ink tabular-nums">{inFold}<span className="sr-only"> waiting</span></span>}
                 <ChevronDown size={14} aria-hidden="true" className={cn('transition-transform duration-150 motion-reduce:transition-none', isFolded && '-rotate-90')} />
               </button>
             ))}
@@ -306,9 +306,9 @@ function useWho() {
 
 function Avatar({ initials, live, size = 32 }: { initials: string; live: boolean; size?: number }) {
   return (
-    <span aria-hidden="true" style={{ width: size, height: size }} className="relative grid shrink-0 place-items-center rounded-full border border-line bg-surface-2 font-display text-[11px] font-bold text-gold-bright">
+    <span aria-hidden="true" style={{ width: size, height: size }} className="relative grid shrink-0 place-items-center rounded-full bg-surface-3 text-[11px] font-semibold text-ink">
       {initials || <UserRound size={16} strokeWidth={1.75} className="text-ink-2" />}
-      <span className={cn('absolute -right-0.5 -bottom-0.5 size-[10px] rounded-full border-2 border-bg', live ? 'bg-good' : 'bg-warn')} />
+      <span className={cn('absolute -right-0.5 -bottom-0.5 size-[10px] rounded-full border-2 border-rail', live ? 'bg-good' : 'bg-warn')} />
     </span>
   );
 }
@@ -386,7 +386,7 @@ export function RailFoot({ layout, narrow = false, keys, onExpand, onShortcuts, 
       <InstallNotice />
       {said}
       {open && (
-        <div id={panel} className="rounded-card border border-line bg-surface p-1.5">
+        <div id={panel} className="rounded-card bg-surface-2 p-1.5">
           {layout.account.length > 0 && (
             <ul className="m-0 list-none p-0">
               {layout.account.map((m) => {
@@ -400,7 +400,7 @@ export function RailFoot({ layout, narrow = false, keys, onExpand, onShortcuts, 
                       onClick={() => { go(m.id); onGo?.(); }}
                       aria-current={active ? 'page' : undefined}
                       title={m.title}
-                      className={cn('flex h-9 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-[13px] font-semibold', active ? 'text-gold-bright' : 'text-ink hover:bg-surface-2')}
+                      className={cn('flex h-9 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-[13px] font-semibold', active ? 'text-gold-bright' : 'text-ink hover:bg-ink/6')}
                     >
                       <span aria-hidden="true" className="grid size-[22px] shrink-0 place-items-center"><Icon size={16} strokeWidth={1.75} aria-hidden="true" /></span>
                       <span className="min-w-0 flex-1 truncate">{m.title}</span>
@@ -411,7 +411,7 @@ export function RailFoot({ layout, narrow = false, keys, onExpand, onShortcuts, 
             </ul>
           )}
           {onShortcuts && (
-            <button type="button" onClick={onShortcuts} className="hidden h-9 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-[13px] font-semibold text-ink hover:bg-surface-2 md:flex">
+            <button type="button" onClick={onShortcuts} className="hidden h-9 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-[13px] font-semibold text-ink hover:bg-ink/6 md:flex">
               <span aria-hidden="true" className="grid size-[22px] shrink-0 place-items-center"><Keyboard size={16} strokeWidth={1.75} /></span>
               <span className="flex-1 truncate">Shortcuts</span>
               <span aria-hidden="true" className="text-[12px] font-normal text-ink-3">{modKey()} /</span>
@@ -432,7 +432,7 @@ export function RailFoot({ layout, narrow = false, keys, onExpand, onShortcuts, 
         // Named by the person alone; their role and whether saves arrive are said after it.
         aria-label={who.name}
         aria-describedby={`${panel}-line`}
-        className={cn('flex w-full items-center gap-2.5 rounded-card border p-2 text-left', open ? 'border-line bg-surface' : 'border-transparent hover:border-line hover:bg-surface')}
+        className={cn('flex w-full items-center gap-2.5 rounded-card p-2 text-left', open ? 'bg-surface-2' : 'hover:bg-ink/6')}
       >
         <Avatar initials={who.initials} live={who.live} />
         <span className="min-w-0 flex-1">
@@ -443,7 +443,7 @@ export function RailFoot({ layout, narrow = false, keys, onExpand, onShortcuts, 
       </button>
       {/* A phone has no keyboard to hold it on. */}
       <p className="m-0 hidden items-center gap-1.5 px-1.5 whitespace-nowrap text-ink-3 md:flex">
-        <kbd className={cn('rounded-pill border bg-surface-2 px-1.5 font-body text-[11px] leading-[18px]', keys ? 'border-gold text-gold-bright' : 'border-line text-ink-2')}>{modKey()}</kbd>
+        <kbd className={cn('rounded-pill px-1.5 font-body text-[11px] leading-[18px]', keys ? 'bg-gold text-gold-ink' : 'bg-ink/8 text-ink-2')}>{modKey()}</kbd>
         <span>{keys ? '+ a number to open' : 'Hold to show screen keys'}</span>
       </p>
     </div>
@@ -498,7 +498,7 @@ export function RailScroll({ children, className, inner }: { children: ReactNode
   }, [route]);
 
   const edge = (at: 'above' | 'below') => more[at] && (
-    <span aria-hidden="true" className={cn('pointer-events-none absolute inset-x-0 z-10 grid h-4 place-items-center border-line bg-bg text-ink-2', at === 'above' ? '-top-1 border-b' : '-bottom-1 border-t')}>
+    <span aria-hidden="true" className={cn('pointer-events-none absolute inset-x-0 z-10 grid h-4 place-items-center border-line bg-rail text-ink-2', at === 'above' ? '-top-1 border-b' : '-bottom-1 border-t')}>
       <ChevronDown size={14} className={cn(at === 'above' && 'rotate-180')} />
     </span>
   );
@@ -527,7 +527,7 @@ export function Rail({ layout, fresh, keys, collapsed, folded, onFold, onToggle,
   return (
     <nav
       aria-label="Keystone"
-      className={cn('hidden h-dvh w-[var(--size-rail)] shrink-0 flex-col gap-4 border-r border-line bg-bg pt-5 pb-4 md:flex', COLUMN, collapsed ? 'items-stretch px-3.5' : 'pr-3.5 pl-4')}
+      className={cn('hidden h-dvh w-[var(--size-rail)] shrink-0 flex-col gap-4 bg-rail pt-5 pb-4 md:flex', COLUMN, collapsed ? 'items-stretch px-3.5' : 'pr-3.5 pl-4')}
     >
       {collapsed ? (
         <div className="flex flex-col items-center gap-1.5">

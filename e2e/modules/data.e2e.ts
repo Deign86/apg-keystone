@@ -74,7 +74,7 @@ test('restores a backup only after asking, and drops what was saved since', asyn
 
   // Home and the Activity Log are back to the sample data too.
   await app.open('/');
-  await expect(screen.getByRole('button', /^Check Vouchers .* Awaiting approval 1$/)).toBeVisible();
+  await expect(screen.getByRole('button', /^Check Vouchers Awaiting approval 1$/)).toBeVisible();
   await app.open('/#activity');
   await expect(screen.getByText('6 entries. The last was on Oct 26, 2026.')).toBeVisible();
 });
@@ -108,7 +108,7 @@ test('brings the work in a backup into a Keystone that starts with no records', 
   await expect(screen.getByRole('table', 'Voucher register').getByRole('row', /^888001 Nov 2, 2026 MANILA ELECTRIC COMPANY \(MERALCO\).*₱1,250\.50 For Approval/)).toBeVisible();
 
   await app.open('/');
-  await expect(screen.getByRole('button', /^Check Vouchers .* Awaiting approval 2$/)).toBeVisible();
+  await expect(screen.getByRole('button', /^Check Vouchers Awaiting approval 2$/)).toBeVisible();
 
   await app.open('/#activity');
   const entries = screen.getByRole('region', 'Entries');

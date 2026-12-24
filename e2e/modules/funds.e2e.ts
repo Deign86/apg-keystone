@@ -257,7 +257,7 @@ test('changes a request while it waits, then withdraws it, and it stays on recor
 
   // Withdrawn, it no longer waits: Home's tile counts none.
   await app.open('/');
-  await expect(screen.getByRole('main').getByRole('list').first().getByRole('button', /^Requests for Funds .* Waiting for a decision 0$/)).toBeVisible();
+  await expect(screen.getByRole('main').getByRole('button', /^Requests for Funds Waiting for a decision 0$/)).toBeVisible();
 });
 
 test('deletes a request, or several ticked together, and never gives a deleted number out again', async ({ app, screen }) => {
@@ -302,7 +302,7 @@ test('shows a waiting request on Home and Overview, opens it from there, and log
   await expect(screen.getByRole('dialog', 'RF-2026-0001 sent to the CEO for approval.')).toBeVisible();
 
   await app.open('/');
-  await expect(screen.getByRole('main').getByRole('list').first().getByRole('button', /^Requests for Funds .* Waiting for a decision 1$/)).toBeVisible();
+  await expect(screen.getByRole('main').getByRole('button', /^Requests for Funds Waiting for a decision 1$/)).toBeVisible();
 
   await app.open('/#overview');
   await expect(screen.getByRole('definition').filter({ hasText: '₱2,450.50 waiting for a decision' })).toBeVisible();

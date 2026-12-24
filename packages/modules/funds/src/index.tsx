@@ -4,7 +4,7 @@ import { changeEach, companyOf, count, peso, SERVICES, shortDate, signerOf, toCe
 import { ESignChecks, Fills, FormCard, SignatoryPicker, useESigns, LineEditor, PaperActions, SaveDraftButton, SavedDrafts, useDraft, useKeystone, useModuleApp, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
 import { HandCoins } from 'lucide-react';
 import {
-  accountLabel, ASAP, decideRefusal, decideRequest, decides, deleteRefusal, earlierPurposes, rememberedExpenses, deleteRequest, deleteRequests, decisionLine, expensesOf, fileRequest, fundsFigure, fundsFinding,
+  accountLabel, ASAP, decideRefusal, decideRequest, decides, deleteRefusal, earlierPurposes, rememberedExpenses, deleteRequest, deleteRequests, decisionLine, expensesOf, fileRequest, fundsFinding,
   fundRequests, fundsLine, fundsWaiting, newRequest, paperReady, payeeName, payeeSuggestions, printRefusal, requestDocuments, requestDraftBlank, requestDraftFrom, requestDraftOf, requestDraftTitle, requestLock, requestOf, requestPreview, requestsNewestFirst,
   requestTone, requestTotal, paymentStatus, settleText, transactionState, waitingRequests, withdrawRequest, type FundsRequest, type TransferAccount,
   type Verdict, ID, TAG, refersTo,
@@ -400,7 +400,6 @@ export const fundsModule: ModuleDef = {
   icon: HandCoins,
   onHome: true,
   stat: (s) => ['Waiting for a decision', String(waitingRequests(s).length)],
-  figure: fundsFigure,
   finding: fundsFinding,
   waiting: fundsWaiting,
   openWaiting: (no, app) => {

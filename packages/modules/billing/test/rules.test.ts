@@ -247,7 +247,13 @@ describe('billing statements', () => {
 
   it('contributes its figure, finding and waiting items', () => {
     const s = state();
-    expect(billingFigure(s)).toMatchObject({ value: '₱677,627.50', caption: '2 statements open · 1 overdue', lead: true });
+    expect(billingFigure(s)).toEqual({
+      label: 'Receivables outstanding', value: '₱677,627.50', caption: '2 statements open · 1 overdue', lead: true,
+      parts: [
+        { label: 'Overdue', amount: 9100000, caption: '1 statement', tone: 'bad' },
+        { label: 'Not yet due', amount: 58662750, caption: '1 statement', tone: 'neutral' },
+      ],
+    });
     expect(billingFinding(s)).toEqual({ priority: 30, text: '₱91,000.00 from Dela Cruz, Maria Teresa has been overdue since Oct 10, 2026.' });
     expect(billingWaiting(s).map((w) => w.no)).toEqual(['010098-2026', '010099-2026']);
   });

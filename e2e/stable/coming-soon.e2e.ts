@@ -10,18 +10,20 @@ import { openAccountMenu } from '../support/rail';
 
 test('opens Home with every tile, those coming soon marked, and the connected systems', async ({ app, screen }) => {
   await app.open('/');
-  const tiles = screen.getByRole('main').getByRole('list').first();
+  const tiles = screen.getByRole('main');
 
   // One per screen on Home: 13 less the ID Maker's, which is no longer installed (docs/adr/0046).
-  await expect(tiles.getByRole('listitem')).toHaveCount(13);
-  await expect(tiles.getByRole('button', /^Budget Proposals .* Your proposals 0$/)).not.toContainText('Coming soon');
-  await expect(tiles.getByRole('button', /^Interns .* On OJT 0$/)).not.toContainText('Coming soon');
-  await expect(tiles.getByRole('button', /^Daily Progress Report .* Logged today 0$/)).not.toContainText('Coming soon');
-  await expect(tiles.getByRole('button', /^Acknowledgement Receipts .* Issued 0$/)).not.toContainText('Coming soon');
-  await expect(tiles.getByRole('button', /^Check Vouchers .* Awaiting approval 1$/)).toBeVisible();
-  await expect(tiles.getByRole('button', /^Requests for Funds .* Waiting for a decision 0$/)).toBeVisible();
-  await expect(tiles.getByRole('button', /^Billing Statements .* Outstanding/)).not.toContainText('Coming soon');
-  await expect(tiles.getByRole('button', /^Timekeeping Coming soon /)).toBeVisible();
+  await expect(screen.getByRole('list', 'Main screens').getByRole('listitem')).toHaveCount(2);
+  await expect(screen.getByRole('region', 'Finance').getByRole('listitem')).toHaveCount(6);
+  await expect(screen.getByRole('region', 'People').getByRole('listitem')).toHaveCount(5);
+  await expect(tiles.getByRole('button', /^Budget Proposals Your proposals 0$/)).not.toContainText('Coming soon');
+  await expect(tiles.getByRole('button', /^Interns On OJT 0$/)).not.toContainText('Coming soon');
+  await expect(tiles.getByRole('button', /^Daily Progress Report Logged today 0$/)).not.toContainText('Coming soon');
+  await expect(tiles.getByRole('button', /^Acknowledgement Receipts Issued 0$/)).not.toContainText('Coming soon');
+  await expect(tiles.getByRole('button', /^Check Vouchers Awaiting approval 1$/)).toBeVisible();
+  await expect(tiles.getByRole('button', /^Requests for Funds Waiting for a decision 0$/)).toBeVisible();
+  await expect(tiles.getByRole('button', /^Billing Statements Outstanding/)).not.toContainText('Coming soon');
+  await expect(tiles.getByRole('button', /^Timekeeping Coming soon$/)).toBeVisible();
   await expect(screen.getByText('Connected systems')).toBeVisible();
   await expect(screen.getByRole('button', 'Open Attendance Tracker')).toBeVisible();
 });

@@ -548,7 +548,7 @@ test('paying the overdue statement moves Home and Overview on to the voucher wai
   await app.open('/#overview');
   await expect(screen.getByText('1 voucher worth ₱35,000.00 waits for approval.')).toBeVisible();
   await app.open('/');
-  await expect(screen.getByRole('button', /^Billing Statements .* Outstanding ₱586,627\.50$/)).toBeVisible();
+  await expect(screen.getByRole('button', /^Billing Statements Outstanding ₱586,627\.50$/)).toBeVisible();
 
   await app.open('/#overview');
   const waiting = screen.getByRole('region', 'Waiting on you');

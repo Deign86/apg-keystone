@@ -541,10 +541,9 @@ test('returns an approved voucher for approval, and Home and Overview count it a
   await expect(screen.getByText('2 vouchers worth ₱48,150.00 wait for approval.')).toBeVisible();
 
   await app.open('/');
-  await expect(screen.getByRole('button', /^Check Vouchers .* Awaiting approval 2$/)).toBeVisible();
+  await expect(screen.getByRole('button', /^Check Vouchers Awaiting approval 2$/)).toBeVisible();
 
   await app.open('/#overview');
-  await expect(screen.getByRole('definition').filter({ hasText: '₱48,150.00 pending signature' })).toBeVisible();
   await expect(screen.getByRole('region', 'Waiting on you').getByRole('button', /^CV-2026-0140 JL Santos Printing Services · voucher ₱13,150\.00 For Approval$/)).toBeVisible();
 
   await app.open('/#activity');
@@ -861,7 +860,7 @@ test('folds vouchers to the same payee into one row that opens to show them', as
 
   await expect(fold).toHaveAttribute('aria-expanded', 'false');
   await expect(register.getByRole('row', /^888001 /)).toBeHidden();
-  await expect(fold).toContainText('₱1,200.00');
+  await expect(register.getByRole('row').filter({ hasText: '2 vouchers' })).toContainText('₱1,200.00');
 
   await fold.tap();
   await expect(register.getByRole('row', /^888001 /)).toBeVisible();

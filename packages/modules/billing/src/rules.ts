@@ -400,8 +400,19 @@ export function markOverdue(s: TerminalState, ctx: Ctx): TerminalState {
 
 export function billingFigure(s: TerminalState): Figure {
   const open = outstanding(s);
+  const late = overdue(s);
 
-  return { label: 'Receivables outstanding', value: peso(outstandingTotal(s)), caption: `${count(open.length, 'statement')} open · ${overdue(s).length} overdue`, lead: true };
+  const part = (label: string, tone: Tone, of: Statement[]) => ({
+    label, tone, amount: sumCentavos(of, (b) => statementTotals(b).due), caption: count(of.length, 'statement'),
+  });
+
+  return {
+    label: 'Receivables outstanding', value: peso(outstandingTotal(s)), caption: `${count(open.length, 'statement')} open · ${late.length} overdue`, lead: true,
+    parts: [
+      part('Overdue', 'bad', late),
+      part('Not yet due', 'neutral', open.filter((b) => b.status !== 'Overdue')),
+    ],
+  };
 }
 
 export function billingFinding(s: TerminalState): Finding | null {

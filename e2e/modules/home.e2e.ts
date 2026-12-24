@@ -1,8 +1,9 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
-// Home (packages/modules/home): the front door, with the date, the greeting, a tile per screen that is on Home, and a
-// card per connected system. Findings show on Overview and on their own screens, not here.
+// Home (packages/modules/home): the hub, with the greeting, the date and the clock, what waits on you, a tile per screen
+// that is on Home in the rail's groups, and a shortcut per connected system. Findings show on Overview and on their own
+// screens, not here.
 
 test('greets with the date and the time of day, and no finding under the greeting', async ({ app, screen }) => {
   await app.open('/');
@@ -14,28 +15,43 @@ test('greets with the date and the time of day, and no finding under the greetin
   await expect(screen.getByText('₱91,000.00 from Dela Cruz, Maria Teresa has been overdue since Oct 10, 2026.')).toBeVisible();
 });
 
-test('has a tile for each screen, with its figure, that opens it', async ({ app, screen }) => {
+test('shows what waits on you first, and opens it in its own screen', async ({ app, screen }) => {
   await app.open('/');
-  const tiles = screen.getByRole('main').getByRole('list').first();
+  const waiting = screen.getByRole('region', /^Waiting on you/);
+
+  await expect(waiting.getByRole('listitem')).toHaveCount(3);
+  await expect(waiting.getByRole('listitem').first()).toContainText('010098-2026 Overdue ₱91,000.00 Dela Cruz, Maria Teresa · due Oct 10, 2026');
+  await waiting.getByRole('button', /^CV-2026-0141 /).tap();
+
+  await expect(screen.getByRole('form', 'Editing CV-2026-0141')).toBeVisible();
+});
+
+test('has a tile for each screen, in the rail\'s groups, with its figure, that opens it', async ({ app, screen }) => {
+  await app.open('/');
+  const main = screen.getByRole('list', 'Main screens');
+  const finance = screen.getByRole('region', 'Finance');
+  const people = screen.getByRole('region', 'People');
 
   // One per screen on Home, Acknowledgement Receipts', Interns' and the Daily Progress Report's among them (docs/adr/0054,
   // 0056, 0066); the ID Maker's is
   // no longer installed (docs/adr/0046), and its desktop app stays among the connected systems. Budget Proposals' shows
   // here, where nobody signs in; signed in, only for a member the CEO gives it to (docs/adr/0059).
-  await expect(tiles.getByRole('listitem')).toHaveCount(13);
-  await expect(tiles.getByRole('button', /^Budget Proposals .* Your proposals 0$/)).toBeVisible();
-  await expect(tiles.getByRole('button', /^Daily Progress Report .* Logged today 0$/)).toBeVisible();
-  await expect(tiles.getByRole('button', /^Interns .* On OJT 0$/)).toBeVisible();
-  await expect(tiles.getByRole('button', /^Acknowledgement Receipts .* Issued 0$/)).toBeVisible();
-  await expect(tiles.getByRole('button', /^Check Vouchers .* Awaiting approval 1$/)).toBeVisible();
-  await expect(tiles.getByRole('button', /^Requests for Funds .* Waiting for a decision 0$/)).toBeVisible();
-  await expect(tiles.getByRole('button', /^Billing Statements .* Outstanding ₱677,627\.50$/)).toBeVisible();
-  await expect(tiles.getByRole('button', /^ID Maker /)).toBeHidden();
-  await expect(tiles.getByRole('button', /^Directory .* Records 11$/)).toBeVisible();
-  await expect(tiles.getByRole('button', /^Timekeeping .* In today 0 of 4$/)).toBeVisible();
-  await expect(tiles.getByRole('button', /^Payroll .* On payroll 0$/)).toBeVisible();
+  await expect(main.getByRole('listitem')).toHaveCount(2);
+  await expect(finance.getByRole('listitem')).toHaveCount(6);
+  await expect(people.getByRole('listitem')).toHaveCount(5);
+  await expect(finance.getByRole('button', /^Budget Proposals Your proposals 0$/)).toBeVisible();
+  await expect(people.getByRole('button', /^Daily Progress Report Logged today 0$/)).toBeVisible();
+  await expect(people.getByRole('button', /^Interns On OJT 0$/)).toBeVisible();
+  await expect(finance.getByRole('button', /^Acknowledgement Receipts Issued 0$/)).toBeVisible();
+  await expect(finance.getByRole('button', /^Check Vouchers Awaiting approval 1$/)).toBeVisible();
+  await expect(finance.getByRole('button', /^Requests for Funds Waiting for a decision 0$/)).toBeVisible();
+  await expect(finance.getByRole('button', /^Billing Statements Outstanding ₱677,627\.50$/)).toBeVisible();
+  await expect(people.getByRole('button', /^ID Maker /)).toBeHidden();
+  await expect(people.getByRole('button', /^Directory Records 11$/)).toBeVisible();
+  await expect(people.getByRole('button', /^Timekeeping In today 0 of 4$/)).toBeVisible();
+  await expect(people.getByRole('button', /^Payroll On payroll 0$/)).toBeVisible();
 
-  await tiles.getByRole('button', /^Billing Statements /).tap();
+  await finance.getByRole('button', /^Billing Statements /).tap();
 
   await expect(screen.getByRole('heading', { name: 'Billing Statements', level: 1 })).toBeVisible();
 });
@@ -54,15 +70,15 @@ test('a tile follows the data: a voucher saved shows in its figure', async ({ ap
 
   await app.open('/');
 
-  await expect(screen.getByRole('button', /^Check Vouchers .* Awaiting approval 2$/)).toBeVisible();
-  await expect(screen.getByRole('button', /^Activity Log .* Last entry Nov 2, 2026$/)).toBeVisible();
+  await expect(screen.getByRole('button', /^Check Vouchers Awaiting approval 2$/)).toBeVisible();
+  await expect(screen.getByRole('button', /^Activity Log Last entry Nov 2, 2026$/)).toBeVisible();
 });
 
 test('the Overview and Activity Log tiles open their screens, and the log tile shows its last entry', async ({ app, screen }) => {
   await app.open('/');
-  const tiles = screen.getByRole('main').getByRole('list').first();
+  const tiles = screen.getByRole('list', 'Main screens');
 
-  await expect(tiles.getByRole('button', /^Activity Log .* Last entry Oct 26, 2026$/)).toBeVisible();
+  await expect(tiles.getByRole('button', /^Activity Log Last entry Oct 26, 2026$/)).toBeVisible();
   await tiles.getByRole('button', /^Overview /).tap();
 
   await expect(screen.getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible();
@@ -76,7 +92,7 @@ test('the Overview and Activity Log tiles open their screens, and the log tile s
 
 test('has a shortcut to each connected system', async ({ app, screen }) => {
   await app.open('/');
-  const shortcuts = screen.getByRole('main').getByRole('list').last();
+  const shortcuts = screen.getByRole('region', 'Connected systems');
 
   await expect(screen.getByRole('heading', { name: 'Connected systems', level: 2 })).toBeVisible();
   await expect(screen.getByText('Shortcuts to the other APG apps.')).toBeVisible();

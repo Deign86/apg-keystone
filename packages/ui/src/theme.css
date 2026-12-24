@@ -62,17 +62,47 @@
   font-style: normal;
   font-display: swap;
 }
+@font-face {
+  font-family: "Keystone Figures";
+  src: url("./assets/fonts/KeystoneFigures-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Keystone Figures";
+  src: url("./assets/fonts/KeystoneFigures-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Keystone Figures";
+  src: url("./assets/fonts/KeystoneFigures-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Keystone Figures";
+  src: url("./assets/fonts/KeystoneFigures-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
 
 @theme {
   --color-bg: #0b0a08;
-  --color-surface: #151613;
-  --color-surface-2: #1d1c17;
-  --color-input: #0f100e;
+  --color-rail: #11100d;
+  --color-surface: #181713;
+  --color-surface-2: #23211b;
+  --color-surface-3: #2f2c24;
+  --color-input: #0c0b09;
   --color-ink: #f6f2e9;
-  --color-ink-2: #aaa79e;
-  --color-ink-3: #8f877a;
-  --color-line: #3a3426;
-  --color-line-bright: #66532d;
+  --color-ink-2: #b4b0a5;
+  --color-ink-3: #98917f;
+  --color-line: #2b2820;
+  --color-line-bright: #565040;
   --color-gold: #c6a254;
   --color-gold-bright: #e1c477;
   --color-gold-soft: #8d753e;
@@ -80,10 +110,13 @@
   --color-gold-tint: rgb(198 162 84 / 0.141);
   --color-good: #98d2a8;
   --color-good-soft: rgb(152 210 168 / 0.141);
-  --color-warn: #e1c477;
-  --color-warn-soft: rgb(225 196 119 / 0.141);
-  --color-bad: #efaa92;
-  --color-bad-soft: rgb(239 170 146 / 0.141);
+  --color-good-mark: #5fb37a;
+  --color-warn: #edbb6d;
+  --color-warn-soft: rgb(223 160 60 / 0.141);
+  --color-warn-mark: #dfa03c;
+  --color-bad: #f0958c;
+  --color-bad-soft: rgb(221 95 86 / 0.161);
+  --color-bad-mark: #dd5f56;
   --color-paper: #ffffff;
   --color-paper-ink: #111111;
   --color-paper-line: #9a9a9a;
@@ -98,11 +131,11 @@
   --font-display: "Orbitron", "Keystone Peso", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Poppins", "Keystone Peso", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
 
-  --radius-control: 6px;
-  --radius-input: 5px;
-  --radius-card: 8px;
-  --radius-tile: 10px;
-  --radius-pill: 4px;
+  --radius-control: 8px;
+  --radius-input: 7px;
+  --radius-card: 12px;
+  --radius-tile: 12px;
+  --radius-pill: 5px;
   --radius-id-card: 12px;
 
   --size-rail: 236px;

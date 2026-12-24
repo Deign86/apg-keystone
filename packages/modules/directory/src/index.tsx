@@ -2,7 +2,7 @@ import { Button, Checkbox, EmptyState, Field, FieldMarks, FieldRow, FilterBar, F
 import { useId, useMemo, useState } from 'react';
 import {
   changeEach, DASH, count, DIRECTORY_TAG, directoryDraftOf, newDirectoryDraft, nextCode, recordsOf, removeDirectoryRecord, RECORD_TYPES, saveDirectoryRecord, usedByCode,
-  type DirectoryDraft, type DirectoryRecord, type RecordType, type Figure, type TerminalState,
+  type DirectoryDraft, type DirectoryRecord, type RecordType,
 } from '@keystone/core';
 import { useKeystone, type ModuleDef } from '@keystone/kit';
 import { BookUser } from 'lucide-react';
@@ -191,14 +191,6 @@ function Directory() {
   );
 }
 
-/** Overview's cell for the directory. */
-function directoryFigure(s: TerminalState): Figure {
-  return {
-    label: 'Directory records', value: String(s.dir.length),
-    caption: `${count(recordsOf(s, 'Vendor').length, 'vendor')} · ${count(recordsOf(s, 'Client').length, 'client')} · ${count(recordsOf(s, 'Employee').length, 'employee')}`,
-  };
-}
-
 export const directoryModule: ModuleDef = {
   id: 'directory',
   title: 'Directory',
@@ -208,7 +200,6 @@ export const directoryModule: ModuleDef = {
   icon: BookUser,
   onHome: true,
   stat: (s) => ['Records', String(s.dir.length)],
-  figure: directoryFigure,
   logTags: { [DIRECTORY_TAG]: 'Directory' },
   Screen: Directory,
 };

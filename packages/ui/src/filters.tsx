@@ -28,12 +28,12 @@ export function FilterChips<T extends string>({ label, value, onChange, options 
             aria-pressed={on}
             onClick={() => onChange(o.value)}
             className={cn(
-              'flex h-8 shrink-0 items-center gap-2 rounded-full border px-3 text-[12.5px] font-semibold whitespace-nowrap transition-colors duration-150',
-              on ? 'border-gold bg-gold-tint text-gold-bright' : 'border-line text-ink-2 hover:border-line-bright hover:text-ink',
+              'flex h-8 shrink-0 items-center gap-2 rounded-full px-3 text-[12.5px] font-semibold whitespace-nowrap transition-colors duration-150',
+              on ? 'bg-gold-tint text-gold-bright' : 'bg-ink/6 text-ink-2 hover:bg-ink/10 hover:text-ink',
             )}
           >
             {o.label}
-            {o.count !== undefined && <span className={cn('rounded-full px-1.5 text-[11px] font-bold tabular-nums', on ? 'bg-gold text-gold-ink' : 'bg-surface-2 text-ink')}>{o.count}</span>}
+            {o.count !== undefined && <span className={cn('rounded-full px-1.5 text-[11px] font-bold tabular-nums', on ? 'bg-gold text-gold-ink' : 'bg-ink/10 text-ink')}>{o.count}</span>}
           </button>
         );
       })}

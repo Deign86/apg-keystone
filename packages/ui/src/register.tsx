@@ -2,6 +2,7 @@ import { Checkbox as BaseCheckbox } from '@base-ui/react/checkbox';
 import { Menu } from '@base-ui/react/menu';
 import { Check, ChevronRight, Minus, MoreHorizontal } from 'lucide-react';
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { MenuList } from './menu';
 import { Button, cn } from './primitives';
 
 // A register: a real <table> with gold header capitals, rows on a 45px pitch split by
@@ -377,7 +378,7 @@ export function Register<T>({
 
   /** What can be done to the rows ticked. It stays at the foot of the window however long the register is, and never moves the rows. */
   const bar = selected.length > 0 && (
-    <div role="toolbar" data-pinned-bar="" aria-label={`${label}: selected`} className="sticky bottom-3 z-10 mt-2 flex flex-wrap items-center gap-2 rounded-control border border-gold/60 bg-surface-2 px-3 py-2">
+    <div role="toolbar" data-pinned-bar="" aria-label={`${label}: selected`} className="sticky bottom-3 z-10 mt-2 flex flex-wrap items-center gap-2 rounded-control bg-surface-3 px-3 py-2 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.7)]">
       <span className="mr-auto text-[13px] font-semibold text-gold-bright tabular-nums" aria-live="polite">{selected.length} selected</span>
       {bulkActions.map((a) => (
         <button
@@ -386,8 +387,8 @@ export function Register<T>({
           disabled={a.disabled}
           onClick={a.onSelect}
           className={cn(
-            'h-7 rounded-control border px-2.5 text-[13px] font-semibold whitespace-nowrap disabled:pointer-events-none disabled:opacity-40',
-            a.danger ? 'border-bad/50 text-bad hover:bg-bad/10' : 'border-line-bright text-ink hover:border-gold hover:text-gold-bright',
+            'h-7 rounded-control px-2.5 text-[13px] font-semibold whitespace-nowrap disabled:pointer-events-none disabled:opacity-40',
+            a.danger ? 'bg-bad-soft text-bad hover:bg-bad-mark/28' : 'bg-ink/8 text-ink hover:bg-ink/14',
           )}
         >
           {a.label}
@@ -419,7 +420,7 @@ export function Register<T>({
               <th
                 key={c.key}
                 scope="col"
-                className={cn('h-9 px-2.5 text-[11px] font-bold tracking-[0.06em] text-gold uppercase', c.wrapHeader ? 'py-1.5 leading-tight' : 'whitespace-nowrap', c.align === 'right' ? 'text-right' : 'text-left')}
+                className={cn('h-8 px-2.5 text-xs font-medium text-ink-3', c.wrapHeader ? 'py-1.5 leading-tight' : 'whitespace-nowrap', c.align === 'right' ? 'text-right' : 'text-left')}
               >
                 {c.header}
               </th>
@@ -487,26 +488,7 @@ export function RowMenu({ label, actions }: { label: string; actions: RowAction[
       >
         <MoreHorizontal size={16} aria-hidden="true" />
       </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner sideOffset={4} align="end" className="z-70 outline-none">
-          <Menu.Popup className="min-w-48 rounded-control border border-line-bright bg-surface-2 p-1 shadow-[0_16px_48px_rgb(0_0_0/0.55)] outline-none transition-[opacity,transform] duration-150 ease-out data-[ending-style]:opacity-0 data-[starting-style]:-translate-y-1 data-[starting-style]:opacity-0" // taste-skill-ignore: a menu is a real overlay
-          >
-            {actions.map((a) => (
-              <Menu.Item
-                key={a.label}
-                disabled={a.disabled}
-                onClick={a.onSelect}
-                className={cn(
-                  'flex cursor-default items-center rounded-[4px] px-2.5 py-1.5 text-[13px] outline-none select-none data-[disabled]:opacity-40 data-[highlighted]:bg-gold-tint',
-                  a.danger ? 'text-bad' : 'text-ink data-[highlighted]:text-gold-bright',
-                )}
-              >
-                {a.label}
-              </Menu.Item>
-            ))}
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
+      <MenuList actions={actions} />
     </Menu.Root>
   );
 }

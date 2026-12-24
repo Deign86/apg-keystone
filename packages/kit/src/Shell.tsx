@@ -27,7 +27,7 @@ class ModuleBoundary extends Component<{ module: ModuleDef; children: ReactNode 
 
     return (
       <div role="alert" className="rounded-card border border-bad/50 bg-surface p-6">
-        <p className="eyebrow m-0 text-bad">{this.props.module.title}</p>{/* taste-skill-ignore: the APG brand eyebrow (docs/DESIGN.md) */}
+        <p className="eyebrow m-0 text-bad">{this.props.module.title}</p>
         <h1 className="mt-2 mb-0 text-xl font-bold">This screen hit a problem</h1>
         <p className="mt-2 mb-4 text-sm text-ink-2">{this.state.error.message}. The rest of Keystone is unaffected and your data is safe.</p>
         <button type="button" className="h-9 rounded-control border border-line-bright px-3.5 text-[13px] font-semibold text-gold-bright hover:border-gold" onClick={() => this.setState({ error: null })}>
@@ -84,7 +84,7 @@ function TopBar({ layout, fresh, onGoTo }: { layout: RailLayout; fresh: Readonly
   const close = () => setOpen(false);
 
   return (
-    <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line bg-bg px-4 py-2.5 md:hidden">
+    <header className="flex shrink-0 items-center justify-between gap-3 bg-rail px-4 py-2.5 md:hidden">
       <Brand />
       <Button size="sm" aria-haspopup="dialog" onClick={() => setOpen(true)}>
         <Menu size={14} aria-hidden="true" />
@@ -249,7 +249,7 @@ export function Shell() {
       {/* Relative, so what is positioned in a screen (words for screen readers) scrolls with it, not with the window. */}
       <main id="main" tabIndex={-1} className="relative min-w-0 flex-1 overflow-y-auto outline-none md:scroll-pb-24">
         {active ? (
-          <div key={active.id} className="mx-auto max-w-[var(--size-content)] px-4 pt-5 pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:px-8 md:pt-7 motion-safe:animate-[fade-in_180ms_ease-out]">
+          <div key={active.id} className="mx-auto max-w-[var(--size-content)] px-4 pt-4 pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:px-8 md:pt-6 motion-safe:animate-[fade-in_180ms_ease-out]">
             <ModuleBoundary module={active}>
               <active.Screen />
             </ModuleBoundary>

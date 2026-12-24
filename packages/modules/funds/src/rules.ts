@@ -1,7 +1,7 @@
 import {
   addDays, changeEach, companyOf, count, earlier, rememberedLines, type RememberedLine, isISODate, isJsonObject, isOwner, jsonNumber, jsonObjects, jsonText, KeystoneError, lineDraft, lineDraftOf, linesBlank, linesFromDraft, logged,
   moduleData, nameOf, newestFirst, nextNumber, parseAmount, payees, peso, recordOf, shortDate, signerOf, stamp, sumCentavos, thisYear,
-  toCentavos, toPesos, today, withModuleData, type Centavos, type Change, type Ctx, type Editing, type Figure, type Finding,
+  toCentavos, toPesos, today, withModuleData, type Centavos, type Change, type Ctx, type Editing, type Finding,
   type ISODate, type JsonObject, type JsonValue, type LineDraft, type RecordDocuments, type Reference, type TerminalState, type Tone,
   type FundRequests, type FundsAsk, type FundsStanding, type VoucherDrafts, type WaitingItem,
 } from '@keystone/core';
@@ -770,12 +770,6 @@ export function fundsFinding(s: TerminalState, ctx: Ctx): Finding | null {
 
 /** The sentence under the screen's title. */
 export const fundsLine = (s: TerminalState, ctx: Ctx) => fundsFinding(s, ctx)?.text ?? 'No request is waiting. Ask for funds here, and the CEO approves or declines.';
-
-export function fundsFigure(s: TerminalState): Figure {
-  const waiting = waitingRequests(s);
-
-  return { label: 'Requests for funds', value: String(waiting.length), caption: `${peso(sumCentavos(waiting, requestTotal))} waiting for a decision` };
-}
 
 export function fundsWaiting(s: TerminalState): WaitingItem[] {
   return waitingRequests(s).map((r) => ({

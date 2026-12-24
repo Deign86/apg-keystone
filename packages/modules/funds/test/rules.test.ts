@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { refusalOf } from '@keystone/kit/testing';
 import { CLOUD_LAYOUT, lineDraft, logged, withModuleData, type Ctx, type Member, type TerminalState, type Voucher, type VoucherDrafts } from '@keystone/core';
 import {
-  dataOf, decideRefusal, decideRequest, fileAsk, requestStanding, decisionLine, deleteRefusal, deleteRequest, deleteRequests, expensesOf, fileRequest, fundsFigure, fundsFinding, fundsLine, fundsWaiting, newRequest,
+  dataOf, decideRefusal, decideRequest, fileAsk, requestStanding, decisionLine, deleteRefusal, deleteRequest, deleteRequests, expensesOf, fileRequest, fundsFinding, fundsLine, fundsWaiting, newRequest,
   nextRequestNo, earlierPurposes, rememberedExpenses, paidLine, paymentStatus, payRequest, RECEIPTS_MOST, receiptsLock, REQUEST_STATUSES, requestDocuments, requestDraftFrom, requestDraftOf, requestDraftTitle, requestLock, requestPreview, transactionState, paperReady, payeeFrom, payeeSuggestions, printRefusal, refersTo, waitingRequests, withdrawRequest, type RequestDraft,
 } from '../src/rules';
 import { sampleState } from '@keystone/core/sample';
@@ -371,7 +371,6 @@ describe('what it tells Home and Overview', () => {
     const s = filed();
     expect(waitingRequests(s).map((r) => r.no)).toEqual(['RF-2026-0001', 'RF-2026-0002']);
     expect(fundsFinding(s, at(owner))).toEqual({ priority: 35, text: '2 requests for funds worth ₱50,450.50 wait for your decision, 1 of them ASAP.' });
-    expect(fundsFigure(s)).toMatchObject({ value: '2', caption: '₱50,450.50 waiting for a decision' });
     expect(fundsWaiting(s)).toEqual([
       { no: 'RF-2026-0001', who: 'Ana Cruz · ASAP', amount: 4800000, status: 'Pending', tone: 'warn', rank: -1 },
       { no: 'RF-2026-0002', who: 'Paolo Santos · by Nov 20, 2026', amount: 245050, status: 'Pending', tone: 'warn', rank: 5 },

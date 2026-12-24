@@ -60,7 +60,7 @@ export function LineEditor({ title, lines, onChange, pricing = 'amount', name = 
     // Narrow (a phone), a line's description takes a row of its own, its figures and its remove button the next.
     <fieldset ref={box} className="@container m-0 mt-1.5 flex flex-col gap-1.5 border-0 border-t border-line p-0 pt-3">
       <div className="flex items-center justify-between">
-        <legend className="eyebrow p-0 text-[11px]">{title}</legend>{/* taste-skill-ignore: the APG brand eyebrow (docs/DESIGN.md) */}
+        <legend className="p-0 text-sm font-semibold text-ink">{title}</legend>
         <Button size="sm" onClick={() => onChange([...lines, lineDraft()])}>Add line</Button>
       </div>
       {lines.map((l, i) => (
@@ -163,7 +163,7 @@ export function Workspace({ form, preview, previewTitle, previewNote = 'Updates 
             aria-pressed={pinned}
             title={pinned ? 'Pinned: stays in view while the form scrolls' : 'Not pinned: scrolls with the page'}
             onClick={() => setPinned(!pinned)}
-            className={cn('hidden min-[1100px]:inline-flex', pinned ? 'border-line-bright bg-surface-2' : 'text-ink-2')}
+            className={cn('hidden min-[1100px]:inline-flex', pinned ? 'bg-ink/8 text-ink' : 'text-ink-2')}
           >
             <Pin size={14} aria-hidden="true" />
             Pin preview
@@ -240,8 +240,8 @@ export function FormCard({
   return (
     <Panel as="form" id={id} aria-label={title} className="flex flex-col gap-3.5" onKeyDown={nextOnEnter} onSubmit={(e: FormEvent) => { e.preventDefault(); onSubmit(); }}>
       <div>
-        <p className="eyebrow m-0">{eyebrow}</p>{/* taste-skill-ignore: the APG brand eyebrow (docs/DESIGN.md) */}
-        <h2 className="mt-1 mb-0 font-display text-[15px] font-semibold">{title}</h2>
+        <h2 className="m-0 text-base font-semibold">{title}</h2>
+        <p className="eyebrow m-0">{eyebrow}</p>
       </div>
       <FieldMarks refusal={error} describedBy={said}>{children}</FieldMarks>
       {/* By the save button, where it is read before saving over their change. */}
@@ -275,29 +275,30 @@ export function ConnectorShortcut({ connector }: { connector: Connector }) {
   const run = (work: (say: (what: string) => void) => Promise<void>) => { setDoing(''); void work(setDoing).finally(() => setDoing(null)); };
 
   return (
-    <div role="group" aria-label={connector.name} className="flex flex-col gap-1.5">
+    <div role="group" aria-label={connector.name} className="flex h-full flex-col">
       <button
         type="button"
         aria-label={`Open ${connector.name}`}
         aria-busy={busy}
         disabled={busy}
         onClick={() => run((say) => open(connector, say))}
-        className="group flex aspect-[16/9] w-full flex-col items-center gap-2.5 overflow-hidden rounded-tile border border-line bg-surface px-4 pt-5 pb-3.5 transition-[border-color,background-color,transform] duration-200 ease-out hover:border-gold hover:bg-surface-2 disabled:cursor-progress motion-safe:hover:-translate-y-0.5"
+        className="flex w-full flex-1 items-center gap-3 rounded-control p-2 text-left transition-colors duration-150 ease-out hover:bg-ink/6 disabled:cursor-progress"
       >
         <img
           src={connector.logo}
           alt=""
           draggable={false}
-          className="pointer-events-none min-h-0 w-full flex-1 object-contain transition-transform duration-300 ease-out select-none motion-safe:group-hover:scale-[1.04]"
+          className="pointer-events-none size-9 shrink-0 object-contain select-none"
         />
-        <span className="font-display text-[13px] font-semibold text-ink" role={doing ? 'status' : undefined}>{doing || connector.name}</span>
+        <span className="min-w-0 text-[13px] leading-snug font-medium text-ink" role={doing ? 'status' : undefined}>{doing || connector.name}</span>
       </button>
       {update && !busy && (
         <button
           type="button"
           onClick={() => run((say) => update.install(say))}
-          className="self-center rounded-full border border-line bg-surface px-3 py-1 text-[12px] font-medium text-ink-2 transition-colors duration-200 hover:border-gold hover:text-ink"
+          className="mb-1 ml-[48px] flex items-center gap-1.5 self-start rounded-control px-2 py-0.5 text-xs font-medium text-ink-2 transition-colors duration-150 hover:bg-ink/8 hover:text-ink"
         >
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-good-mark" />
           Update to {update.version}
         </button>
       )}

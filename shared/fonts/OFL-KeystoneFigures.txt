@@ -1,0 +1,5 @@
+Keystone Figures is a Modified Version of Poppins (Copyright 2020 The Poppins Project Authors,
+https://github.com/itfoundry/Poppins): each weight's ten digits, unchanged, set on one width so that figures line up,
+by scripts/build-figures-font.py. Poppins has no Reserved Font Name. Keystone Figures is licensed, as Poppins is, under
+the SIL Open Font License, Version 1.1, copied in full in OFL-Poppins.txt beside this file and available with a FAQ at
+http://scripts.sil.org/OFL

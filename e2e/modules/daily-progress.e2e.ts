@@ -95,7 +95,7 @@ test('adds the interns on OJT to the day, counts their listings, and logs a task
 
   // On Home, who is logged today; on Overview, the month's listings.
   await app.open('/');
-  await expect(screen.getByRole('main').getByRole('list').first().getByRole('button', /^Daily Progress Report .* Logged today 2$/)).toBeVisible();
+  await expect(screen.getByRole('main').getByRole('button', /^Daily Progress Report Logged today 2$/)).toBeVisible();
   await app.open('/#overview');
   await expect(screen.getByRole('definition').filter({ hasText: '1 inquiry · most by Gio Sy (2)' })).toBeVisible();
   await app.open('/#activity');
