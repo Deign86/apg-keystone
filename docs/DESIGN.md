@@ -1,5 +1,9 @@
 # Keystone design
 
+> **Being replaced.** [ADR 0078](adr/0078-keystones-own-look.md) gives Keystone a look of its own, on Home, Overview and
+> Check Vouchers first. Where the two disagree, on surfaces, gold, Orbitron, statuses, table heads and page tops, the ADR
+> is right. This guide is rewritten once every screen has the new look.
+
 Keystone is an APG admin tool, so it uses the house style the other APG systems already share. Read this before
 changing how any screen looks. The values live in `shared/design/tokens.json`. `npm run sync` turns them into the
 Tailwind theme (`packages/ui/src/theme.css`), and CI fails if the two drift apart.

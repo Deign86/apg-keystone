@@ -305,7 +305,6 @@ test('shows a waiting request on Home and Overview, opens it from there, and log
   await expect(screen.getByRole('main').getByRole('button', /^Requests for Funds Waiting for a decision 1$/)).toBeVisible();
 
   await app.open('/#overview');
-  await expect(screen.getByRole('definition').filter({ hasText: '₱2,450.50 waiting for a decision' })).toBeVisible();
   const waiting = screen.getByRole('region', 'Waiting on you');
 
   await waiting.getByRole('button', 'RF-2026-0001 Paolo Santos · by Nov 20, 2026 ₱2,450.50 Pending').tap();
@@ -313,7 +312,8 @@ test('shows a waiting request on Home and Overview, opens it from there, and log
   await expect(screen.getByRole('form', 'Editing RF-2026-0001')).toBeVisible();
 
   await app.open('/#overview');
-  await screen.getByRole('button', 'New request for funds').tap();
+  await screen.getByRole('button', { name: 'New', exact: true }).tap();
+  await screen.getByRole('menuitem', 'Request for funds').tap();
   await expect(screen.getByRole('form', 'New request')).toBeVisible();
 
   await app.open('/#activity');

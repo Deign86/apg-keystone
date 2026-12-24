@@ -49,8 +49,8 @@ stay as they are, as do numbers saved with a dash after 888 (`888-112426`) (docs
 neither is entered or printed any more.
 
 ## Contributes
-- **Overview:** the "Receivables outstanding" figure (the lead), open statements in the waiting list, and the "New
-  statement" button.
+- **Overview:** the "Receivables outstanding" figure (the lead), in two parts, overdue and not yet due; open statements
+  in the waiting list; and Statement under New.
 - **Finding:** overdue money (priority 30, the most urgent).
 - **On open:** Sent statements past their due date become Overdue.
 - **Home:** a tile.

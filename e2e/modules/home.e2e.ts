@@ -17,7 +17,7 @@ test('greets with the date and the time of day, and no finding under the greetin
 
 test('shows what waits on you first, and opens it in its own screen', async ({ app, screen }) => {
   await app.open('/');
-  const waiting = screen.getByRole('region', /^Waiting on you/);
+  const waiting = screen.getByRole('region', 'Waiting on you');
 
   await expect(waiting.getByRole('listitem')).toHaveCount(3);
   await expect(waiting.getByRole('listitem').first()).toContainText('010098-2026 Overdue ₱91,000.00 Dela Cruz, Maria Teresa · due Oct 10, 2026');

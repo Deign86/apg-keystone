@@ -181,7 +181,9 @@ export function FigureStrip({ figures, lead }: { figures: Figure[]; lead?: numbe
             )}
           >
             <dt className="text-[12.5px] font-medium text-ink-2">{f.label}</dt>
-            <dd className={cn('m-0 mt-0.5 font-semibold whitespace-nowrap tabular-nums text-ink', i === lead ? 'text-[clamp(16px,11cqi,28px)]' : 'text-[clamp(16px,11cqi,22px)]')}>{f.value}</dd>
+            <dd className={cn('m-0 mt-0.5 font-semibold whitespace-nowrap tabular-nums text-ink', i === lead ? 'text-[clamp(16px,11cqi,28px)]' : 'text-[clamp(16px,11cqi,22px)]',
+              // An odd one across both columns is set no larger than the others.
+              i !== lead && oddEnd && i === figures.length - 1 && 'max-[699px]:text-[clamp(16px,4.85cqi,22px)]')}>{f.value}</dd>
             <dd className="m-0 mt-0.5 text-xs text-ink-2">{f.caption}</dd>
           </div>
         ))}

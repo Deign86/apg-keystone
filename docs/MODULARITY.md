@@ -39,9 +39,9 @@ imports nothing. Instead, each module declares what it **contributes**, and Over
 registered:
 
 ```
-module-vouchers   ──contributes──▶  figure · finding · waiting · openWaiting · create · stat · logTags
+module-vouchers   ──contributes──▶  finding · waiting · openWaiting · create · stat · logTags
 module-billing    ──contributes──▶  figure · finding · waiting · openWaiting · create · stat · logTags · onOpen
-module-directory  ──contributes──▶  figure · stat · logTags
+module-directory  ──contributes──▶  stat · logTags
 module-timekeeping ─contributes──▶  figure · finding · stat · logTags
 module-payroll    ──contributes──▶  figure · finding · stat · logTags
 module-banks      ──contributes──▶  logTags
@@ -51,7 +51,7 @@ module-overview   ──contributes──▶  stat (counting the others' waiting
                                          │
         ┌────────────────┬───────────────┴───────────┬──────────────────┐
      Overview          Home                      Activity          Rail (⌘0–⌘9)
-  figures, waiting,  tiles, finding           log filters        one entry each
+  waiting, figures,  waiting, tiles           log filters        one entry each
   finding, "New …"
 ```
 
@@ -67,9 +67,9 @@ changes.
 | `id`, `title`, `blurb`, `order`, `Screen` | yes | Identity, rail position (`order`) and the screen itself. The id is written once in the module (`ID` in its `rules.ts`) and used for its `ext` key, draft key and own `go` calls |
 | `section`, `icon`, `short` | | Where it sits in the rail and how it looks there (docs/adr/0075): under Finance, People or Settings (`RAIL_SECTIONS` in kit), in the menu under the name of whoever uses Keystone (`account`), or, with none, at the top; its Lucide icon; and a shorter title where its own does not fit. ⌘/Ctrl+0–9 follow the rail's order |
 | `onHome`, `stat` | | A tile on Home with one live figure. `stat` is given the installed modules too, so a collector such as Overview can count what they contribute (docs/adr/0021). |
-| `figure` | | A cell in Overview's figure strip. Mark the one that answers the screen's question `lead: true`. |
+| `figure` | | A figure on Overview. The one marked `lead: true` has the panel beside Waiting on you, with a bar split as its `parts` are; the others share one quiet row under them. Leave it out where the module's `waiting` items already say it (docs/adr/0078). |
 | `finding` | | A candidate for the one sentence under Home and Overview. Highest `priority` wins: a requester's answer 40, requests for funds the owner must decide 35 (ASAP) or 25, billing 30, vouchers 20 (and IDs 10, from the ID Maker, which is not installed: docs/adr/0046). |
-| `waiting`, `openWaiting` | | Records waiting on someone, listed on Overview, and how to open one |
+| `waiting`, `openWaiting` | | Records waiting on someone, listed on Overview, the most urgent on Home too (`waitingOf` in kit), and how to open one |
 | `create` | | A "New …" button on Overview |
 | `selects` | | The directory records a person picks from on its screen, by type, as a sentence names the screen (`{ Vendor: 'Requests for Funds' }`). The Directory says so when a record of that type is added |
 | `refersTo` | | The codes of the directory records its saved records name, and the tag to mark them with. The Directory asks each module once for a state and keeps a record any installed module names |

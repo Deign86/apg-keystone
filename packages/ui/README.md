@@ -1,17 +1,20 @@
 # @keystone/ui
 
-The APG design system: the look shared with the attendance tracker and the website admin, as React components.
+Keystone's design system as React components: APG's gold, black and fonts, in a look of Keystone's own (docs/adr/0078).
 
 - `src/theme.css`: **generated** from `shared/design/tokens.json` by `npm run sync` (Tailwind `@theme` plus Orbitron,
-  Poppins, and Keystone Peso, the peso sign Poppins lacks, from `scripts/build-peso-font.py`). Never edit it by
-  hand.
-- `src/styles.css`: base styles, the brand's eyebrow and input chrome, the print stylesheet, the fixed z-index
+  Poppins, and two small fonts made from Poppins: Keystone Peso, the peso sign it lacks, from
+  `scripts/build-peso-font.py`, and Keystone Figures, its digits on one width so amounts line up, from
+  `scripts/build-figures-font.py`). Never edit it by hand.
+- `src/styles.css`: base styles, `.plane` (a surface: one tone up, lit along its top edge, no outline), `.tabular-nums`
+  in Keystone Figures everywhere but on the papers, the eyebrow and input chrome, the print stylesheet, the fixed z-index
   scale, and the touch sizes: under `data-touch` every control is 44px each way, a text field's text 16px, and a box to
   tick takes a tap across 44px (docs/adr/0047).
 - `src/touch.ts`: `watchTouch` marks the page `data-touch` while its main pointer is coarse (a phone, a tablet). Tested
   in `test/touch.test.ts`.
 - `src/primitives.tsx`: `Button`, `Panel`, `ScreenHeader`, `Eyebrow`, `SectionLabel`, `KeyBadge`, `StatusPill`, `Tag`,
-  `EmptyState`, `FigureStrip`, `cn`.
+  `EmptyState`, `KeystoneMark` (the logo's keystone, only for the selected screen in the rail and empty screens),
+  `FigureStrip`, `cn`.
 - `src/fields.tsx`: `Field`, `TextInput`, `CellInput`, `TextArea`, `SelectInput`, `Checkbox`, `FieldRow`, all built
   on Base UI's `Field` so every control is labelled. `FieldMarks` marks the fields a refusal names (`Refusal`: the
   sentence and the `name`s of its fields): each turns red, is announced invalid and tied to the sentence until it is
@@ -23,8 +26,10 @@ The APG design system: the look shared with the attendance tracker and the websi
   one kind, such as vouchers to one payee, into a row that opens to show them, a page then counting folds; never
   narrower than its columns, so on a phone it scrolls sideways in its own box) and `RowMenu`. Tested in
   `test/register.test.tsx`.
-- `src/tabs.tsx`: `Tabs` (one screen split into views shown one at a time, on Base UI's `Tabs`: a row of tabs under a
-  1px line, the shown one with a gold line under it, an optional muted note after each name; every panel stays
+- `src/menu.tsx`: `MenuButton` (a button that opens a menu of actions, as Overview's New) and the list it shares with
+  `RowMenu`.
+- `src/tabs.tsx`: `Tabs` (one screen split into views shown one at a time, on Base UI's `Tabs`: a row of tabs in a
+  recess, the shown one raised in gold, an optional muted note after each name; every panel stays
   mounted while hidden, so a register's page or a half-filled form is as it was on coming back; a change of tab made
   while the page is scrolled past them brings the tabs back into view; narrower than its tabs, the row scrolls sideways).
 - `src/overlays.tsx`: `FeedbackProvider`, `useNotify` (toasts, at the bottom of the window, or at the top while the

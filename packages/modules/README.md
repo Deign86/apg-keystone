@@ -5,14 +5,14 @@ modules is `apps/keystone/src/modules.ts`, the only place modules are named toge
 
 | Package | Rail | Owns | Contributes | Provides |
 |---|---|---|---|---|
-| `home/` | Top, first | The kiosk-style front door | Nothing; it collects tiles, the finding and the connected systems' shortcuts | |
-| `overview/` | Top, after Home | Summary for the CEO | stat (Waiting on you: the others' waiting items); it collects figures, waiting items, the finding and "New …" buttons | |
-| `vouchers/` | Finance, first | Check vouchers, their rules and the voucher document | figure, finding, waiting, create, stat, log tag `CV` | `vouchers.drafts` |
-| `funds/` | Finance, after Check Vouchers | Requests for funds: filing, the CEO's decision, and the voucher an approval drafts | figure, finding, waiting, create, stat, log tag `RF`, its requests as cloud documents of their own | |
+| `home/` | Top, first | The hub of APG's systems | Nothing; it collects what waits, tiles and the connected systems' shortcuts | |
+| `overview/` | Top, after Home | Summary for the CEO | stat (Waiting on you: the others' waiting items); it collects waiting items, figures, the finding and what New makes | |
+| `vouchers/` | Finance, first | Check vouchers, their rules and the voucher document | finding, waiting, create, stat, log tag `CV` | `vouchers.drafts` |
+| `funds/` | Finance, after Check Vouchers | Requests for funds: filing, the CEO's decision, and the voucher an approval drafts | finding, waiting, create, stat, log tag `RF`, its requests as cloud documents of their own | |
 | `billing/` | Finance, after Budget Proposals | Billing statements, their rules (VAT, EWT, payments) and the statement document | figure (lead), finding, waiting, create, stat, log tag `BS`, overdue on open | `billing.statement-payments` |
 | `soa/` | Finance, after Billing | Statements of account for leases: rent from area and rate, VAT, EWT, deposit, escalation, postdated checks | create, stat, log tag `SOA` | |
 | `id-maker/` | Not installed (People, once put back) | Employee ID cards, their rules and the verification pattern | figure, finding, waiting, create, stat, log tag `ID`, expiry on open | |
-| `directory/` | People, first | The directory screen (the records themselves are shared kernel, in core) | figure, stat, log tag `DIR` | |
+| `directory/` | People, first | The directory screen (the records themselves are shared kernel, in core) | stat, log tag `DIR` | |
 | `activity/` | Top, after Overview | The audit trail | Nothing; its filters come from every module's `logTags` | |
 | `timekeeping/` | People, after Directory | Employees' time-ins and time-outs, the weekly grace, holidays | figure, finding, stat, log tag `DTR` | `timekeeping.employee-attendance` |
 | `payroll/` | People, after Timekeeping | Each employee's pay setup, the cut-off, the payroll sheet and payslips | figure, finding, stat, log tag `PAY` | |

@@ -16,8 +16,7 @@ function Waiting({ all, onAll }: { all: boolean; onAll: (all: boolean) => void }
   return (
     <Panel aria-labelledby="waiting" className="@container flex min-w-0 flex-col px-2.5 pb-2.5 sm:px-3 sm:pb-3">
       <div className="flex min-h-7 items-center gap-2 px-2.5">
-        <SectionLabel id="waiting">Waiting on you</SectionLabel>
-        {waiting.length > 0 && <span aria-hidden="true" className="text-[15px] font-medium text-ink-2">{waiting.length}</span>}
+        <SectionLabel><span id="waiting">Waiting on you</span>{waiting.length > 0 && <span className="ml-1 font-medium text-ink-2"> {waiting.length}</span>}</SectionLabel>
         {waiting.length > FIRST && (
           <button type="button" aria-expanded={all} onClick={() => onAll(!all)} className="ml-auto h-7 rounded-control px-2.5 text-[13px] font-semibold text-ink-2 hover:bg-ink/8 hover:text-ink">
             {all ? `Show the first ${FIRST}` : 'See all'}
@@ -62,7 +61,7 @@ function Lead({ figure, owner }: { figure: Figure; owner: ModuleDef }) {
   return (
     <Panel aria-labelledby="lead" className="@container flex min-w-0 flex-col">
       <div className="flex min-h-7 items-center"><SectionLabel id="lead">{figure.label}</SectionLabel></div>
-      <p className="m-0 mt-2 text-[clamp(24px,10.6cqi,40px)] leading-[1.15] font-semibold tracking-[-0.01em] whitespace-nowrap tabular-nums">{figure.value}</p>
+      <p className="m-0 mt-2 text-[clamp(24px,10.6cqi,40px)] leading-[1.15] font-semibold tracking-[0.012em] whitespace-nowrap tabular-nums">{figure.value}</p>
       <p className="m-0 mt-1 text-[13px] text-ink-2">{figure.caption}</p>
       {parts.length > 0 && (
         <>
@@ -122,10 +121,10 @@ function Overview() {
         // One quiet row: a figure each, no surface of its own, each opening the screen it comes from.
         <dl aria-label="Other figures" className="m-0 mt-5 grid grid-cols-2 gap-x-4 gap-y-2 min-[1000px]:grid-cols-[repeat(auto-fit,minmax(160px,1fr))]">
           {others.map(({ figure: f, owner }) => (
-            <div key={f.label} className="relative flex min-w-0 flex-col rounded-control px-3 py-2.5 hover:bg-ink/6">
+            <div key={f.label} className="relative isolate flex min-w-0 flex-col py-2.5 before:absolute before:inset-y-0 before:-inset-x-2 before:-z-10 before:rounded-control hover:before:bg-ink/6">
               <dt className="text-[13px] text-ink-2">
                 {/* The name is the button, and takes a press anywhere on the figure. */}
-                <button type="button" data-touch-inline="" title={`Open ${owner.title}`} onClick={() => go(owner.id)} className="text-left after:absolute after:inset-0 after:rounded-control">{f.label}</button>
+                <button type="button" data-touch-inline="" title={`Open ${owner.title}`} onClick={() => go(owner.id)} className="text-left after:absolute after:inset-y-0 after:-inset-x-2 after:rounded-control">{f.label}</button>
               </dt>
               <dd className="m-0 mt-0.5 text-lg leading-6 font-semibold">{f.value}</dd>
               <dd className="m-0 text-xs text-ink-2">{f.caption}</dd>

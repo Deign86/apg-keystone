@@ -466,10 +466,10 @@ function Toasts() {
               'shadow-[0_10px_30px_rgb(0_0_0/0.45)] transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none', // taste-skill-ignore: toasts float
               'data-[ending-style]:opacity-0 data-[starting-style]:opacity-0',
               top ? 'data-[ending-style]:-translate-y-2 data-[starting-style]:-translate-y-2' : 'data-[ending-style]:translate-y-2 data-[starting-style]:translate-y-2',
-              t.type === 'error' ? 'border border-bad/60 bg-surface-2 text-bad' : t.type === 'info' ? 'border border-line-bright bg-surface-2 text-ink' : 'border border-gold/70 bg-surface-2 text-ink',
+              t.type === 'error' ? 'bg-surface-3 text-bad' : 'bg-surface-3 text-ink',
             )}
           >
-            {t.type === 'success' && <Check size={16} strokeWidth={2.25} aria-hidden="true" className="mt-0.5 shrink-0 text-gold-bright" />}
+            {t.type === 'success' && <Check size={16} strokeWidth={2.25} aria-hidden="true" className="mt-0.5 shrink-0 text-good" />}
             <Toast.Content className="min-w-0 flex-1">
               <Toast.Title className="m-0 text-pretty" />
             </Toast.Content>

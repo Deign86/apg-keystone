@@ -47,13 +47,13 @@ export function Tabs<T extends string>({ label, value, onChange, tabs, className
             key={t.value}
             value={t.value}
             className={cn(
-              'relative flex h-8 shrink-0 items-center gap-2 rounded-[7px] px-3.5 text-[13px] font-semibold whitespace-nowrap text-ink-2',
+              'group/tab relative flex h-8 shrink-0 items-center gap-2 rounded-[7px] px-3.5 text-[13px] font-semibold whitespace-nowrap text-ink-2',
               'transition-colors duration-150 ease-out hover:text-ink',
               'data-[active]:bg-surface-3 data-[active]:text-gold-bright',
             )}
           >
             {t.label}
-            {t.note !== undefined && <span className="text-xs font-medium text-ink-3 tabular-nums">{t.note}</span>}
+            {t.note !== undefined && <span className="text-xs font-medium text-ink-3 tabular-nums group-data-[active]/tab:text-ink-2">{t.note}</span>}
           </BaseTabs.Tab>
         ))}
       </BaseTabs.List>

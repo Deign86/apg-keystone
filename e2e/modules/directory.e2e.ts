@@ -111,9 +111,6 @@ test('adds an employee, who can then be timed in and is counted on Home and Over
   await app.open('/');
   await expect(screen.getByRole('button', /^Directory Records 12$/)).toBeVisible();
   await expect(screen.getByRole('button', /^Timekeeping In today 0 of 5$/)).toBeVisible();
-
-  await app.open('/#overview');
-  await expect(screen.getByRole('definition').filter({ hasText: '4 vendors · 3 clients · 5 employees' })).toBeVisible();
 });
 
 test('starts each word of a name with a capital as it is typed, here and on the documents', async ({ app, screen }) => {
@@ -271,9 +268,6 @@ test('says what removing a record does, keeps it on cancel, and logs the removal
   await app.open('/');
   await expect(screen.getByRole('button', /^Directory Records 10$/)).toBeVisible();
 
-  await app.open('/#overview');
-  await expect(screen.getByRole('definition').filter({ hasText: '3 vendors · 3 clients · 4 employees' })).toBeVisible();
-
   await app.open('/#activity');
   const entries = await directoryLog(screen);
 
@@ -305,5 +299,5 @@ test('says when a search matches nothing, and clears it', async ({ app, screen }
 
   await screen.getByRole('button', 'Clear search').tap();
   await expect(screen.getByRole('textbox', 'Search')).toHaveValue('');
-  await expect(directory.getByRole('row')).toHaveCount(12);
+  await expect(directory.getByRole('row')).toHaveCount(11);
 });

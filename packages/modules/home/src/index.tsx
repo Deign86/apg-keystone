@@ -52,12 +52,12 @@ function Waiting() {
   const [all, setAll] = useState(false);
 
   return (
-    <section aria-labelledby="home-waiting" className="mt-6">
+    <section aria-labelledby="home-waiting" className="@container mt-6">
       <div className="mb-2 flex min-h-7 items-center justify-between gap-3">
-        <h2 id="home-waiting" className={HEADING}>Waiting on you{waiting.length > 0 && <span className="ml-2 font-medium text-ink-2">{waiting.length}</span>}</h2>
-        {waiting.length > FIRST && !all && (
-          <button type="button" onClick={() => (overview ? app.go('overview') : setAll(true))} className="flex h-7 items-center gap-1 rounded-control px-2 text-[13px] font-semibold text-ink-2 hover:bg-ink/8 hover:text-ink">
-            {overview ? <>See all on Overview <ChevronRight size={14} aria-hidden="true" /></> : 'See all'}
+        <h2 className={HEADING}><span id="home-waiting">Waiting on you</span>{waiting.length > 0 && <span className="ml-1 font-medium text-ink-2"> {waiting.length}</span>}</h2>
+        {waiting.length > FIRST && (
+          <button type="button" aria-expanded={overview ? undefined : all} onClick={() => (overview ? app.go('overview') : setAll(!all))} className="flex h-7 items-center gap-1 rounded-control px-2 text-[13px] font-semibold text-ink-2 hover:bg-ink/8 hover:text-ink">
+            {overview ? <>See all on Overview <ChevronRight size={14} aria-hidden="true" /></> : all ? `Show the first ${FIRST}` : 'See all'}
           </button>
         )}
       </div>
@@ -67,16 +67,16 @@ function Waiting() {
           <p className="m-0">Nothing is waiting on you.</p>
         </div>
       ) : (
-        <ul className="m-0 grid list-none gap-2.5 p-0 min-[760px]:grid-cols-3 min-[760px]:gap-3">
+        <ul className="m-0 grid list-none gap-2.5 p-0 @3xl:grid-cols-3 @3xl:gap-3">
           {(all ? waiting : waiting.slice(0, FIRST)).map((w) => (
             <li key={`${w.owner.id}-${w.no}`}>
               <button
                 type="button"
                 disabled={!w.owner.openWaiting}
                 onClick={() => w.owner.openWaiting?.(w.no, app)}
-                className="plane grid h-full w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 rounded-card px-4 py-3 text-left transition-colors duration-150 enabled:hover:bg-surface-2"
+                className="plane grid h-full w-full grid-cols-[minmax(0,1fr)_auto] content-start items-start gap-x-3 rounded-card px-4 py-3 text-left transition-colors duration-150 enabled:hover:bg-surface-2"
               >
-                <span className="text-[13px] font-semibold text-gold-bright tabular-nums">{w.no}</span>
+                <span className="text-[13px] font-semibold whitespace-nowrap text-gold-bright tabular-nums">{w.no}</span>
                 <StatusPill status={w.status} tone={w.tone} />
                 <span className="col-span-2 mt-1 text-[22px] leading-7 font-semibold tabular-nums">{w.amount === null ? '' : peso(w.amount)}</span>
                 <span className="col-span-2 text-[13px] text-ink-2">{w.who}</span>

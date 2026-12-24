@@ -56,8 +56,8 @@
   uploads the receipts.
 
 ## Contributes
-- **Overview:** the "Requests for funds" figure, each request waiting in the waiting list (ASAP ones first), and the
-  "New request for funds" button.
+- **Overview:** each request waiting in the waiting list (ASAP ones first), which counts them, so it gives no figure of
+  its own; and Request for funds under New. Home lists the most urgent too.
 - **Finding:** for the CEO, the requests waiting for a decision (priority 35 when one is ASAP, else 25); for a
   requester, the answer to their request for seven days (40: an approved transfer says to open it for its fund
   transfer request, and an approval says to upload the receipts), then their approved requests still waiting for
@@ -90,6 +90,6 @@
   computer files requests but never decides them.
 
 ## Removing it
-Its figure, finding, waiting items, tile, button and log filter disappear. Saved requests stay in `state.json` under
+Its finding, waiting items, tile, button and log filter disappear. Saved requests stay in `state.json` under
 `ext.funds`; in the cloud they stay in `rf`, unread, until a build with this module opens them again. Check Vouchers
 keeps every voucher an approval drafted.

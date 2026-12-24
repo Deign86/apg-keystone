@@ -398,9 +398,11 @@ export function markOverdue(s: TerminalState, ctx: Ctx): TerminalState {
 
 // ---------- what the billing domain tells Overview and Home ----------
 
-export function billingFigure(s: TerminalState): Figure {
+export function billingFigure(s: TerminalState, ctx: Ctx): Figure {
   const open = outstanding(s);
-  const late = overdue(s);
+  // By the date too: a statement sent past its due date is marked Overdue only when Keystone next opens.
+  const isLate = (b: Statement) => b.status === 'Overdue' || b.due < today(ctx);
+  const late = open.filter(isLate);
 
   const part = (label: string, tone: Tone, of: Statement[]) => ({
     label, tone, amount: sumCentavos(of, (b) => statementTotals(b).due), caption: count(of.length, 'statement'),
@@ -410,7 +412,7 @@ export function billingFigure(s: TerminalState): Figure {
     label: 'Receivables outstanding', value: peso(outstandingTotal(s)), caption: `${count(open.length, 'statement')} open · ${late.length} overdue`, lead: true,
     parts: [
       part('Overdue', 'bad', late),
-      part('Not yet due', 'neutral', open.filter((b) => b.status !== 'Overdue')),
+      part('Not yet due', 'neutral', open.filter((b) => !isLate(b))),
     ],
   };
 }
