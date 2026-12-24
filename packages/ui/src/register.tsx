@@ -49,6 +49,7 @@ const IDENTITY_ROOM = 160;
 
 /** The ⋯ menu's column. */
 const MENU_WIDTH = 40;
+
 /** The menu's column as drawn, wider where its button takes a finger (styles.css): what sticks beside it starts there. */
 const MENU_COLUMN = 'var(--menu-column)';
 
