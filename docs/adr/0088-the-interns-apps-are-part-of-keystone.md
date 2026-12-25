@@ -16,6 +16,10 @@ Status: Proposed · Date: 2026-12-25 · Adds to 0007, 0070 and 0084, and changes
 - **The apps are pages beside Keystone's own, at `/interns`.** `scripts/intern-apps.mjs` builds them from a checkout of their
   repository into `apps/keystone/public/interns` (never committed). Same address, so Firebase's session is the same one: nobody
   signs in twice, signing out of one signs out of both, and work in either counts as use (0012).
+- **What ships names one version of them.** `apps/keystone/intern-apps.json` holds a whole commit id of their repository.
+  The installers (`.github/workflows/keystone.yml`) and the website (`vercel.json`, `build:shipped`) fetch it and install its packages as its own lock
+  file names them, running none of their install scripts. A change there reaches Keystone when that id is changed here, in a pull
+  request whose `npm run test:e2e:shipped` opens their real pages in the built site.
 - **A build without them is as before.** `vite.config.ts` says whether they are there (`VITE_INTERN_APPS`). Without them, or
   with no sign-in, the three entries are hidden and the Intern Systems shortcut stays; with them, the shortcut goes.
 - **Three entries under Interns** in the rail, one package (`packages/modules/intern-apps`): they are one connected system. An
@@ -41,5 +45,7 @@ Status: Proposed · Date: 2026-12-25 · Adds to 0007, 0070 and 0084, and changes
   to type a name.
 - Letters approved before this have told nothing, so their days are not marked.
 - What waits is as fresh as the last computer that had Onboard open.
-- CI, Vercel and the installers do not build the interns' apps yet. Until they do, what ships has no Interns section.
+- A build with no Firebase project (a pull request's preview on Vercel) has no sign-in, so it goes without them.
+- A release needs their repository to be reachable: if it cannot be fetched, the build fails and nothing is released.
+- The installers and the website grow by about 9 MB.
 - The desktop app's content policy lets in Google Fonts, Firebase Storage and PDF previews, which those pages use.

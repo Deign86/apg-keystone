@@ -526,6 +526,9 @@ function checkReason(l: Letter): void {
 /** Someone with an account, as the accounts service lists them. */
 export type Known = { uid: string; name: string; signatory?: string };
 
+/** Said in place of sending a letter that would not reach everyone on it. */
+export const ACCOUNTS_UNREAD = 'Keystone could not look up the accounts of the people on this letter, so they would not see it. Check the internet and send it again.';
+
 /** The one account this name is, or nothing when none or more than one is. */
 function accountOf(name: string, known: readonly Known[]): string | undefined {
   const found = known.filter((k) => nameKey(k.name) === nameKey(name) || (k.signatory && nameKey(k.signatory) === nameKey(name)));

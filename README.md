@@ -121,6 +121,11 @@ until both installers are on it.
 variables (`VITE_FIREBASE_*`, docs/FIREBASE.md › 8). Without them a copy would open on "Administrator access" with no
 sign-in.
 
+**The interns' apps in a release** (docs/adr/0088). The installers and the website carry APG Onboard, Daily Progress and
+Certify at the version `apps/keystone/intern-apps.json` names. To ship a newer one, put its whole commit id from
+`main` of `Deign86/apg-onboarding-system` there, as a `feat` or `fix`. To try one first, before it is merged there:
+`INTERN_APPS=<folder of a checkout> npm run test:e2e:shipped`.
+
 **Beta and stable** (docs/adr/0017). A release opens only the screens listed in `apps/keystone/src/modules.ts` ›
 `RELEASED`: Home with the connected systems, Check Vouchers, Requests for Funds, Billing Statements, the Directory
 (where a statement's clients are kept), Statements of Account, and Settings with My Profile, This Device, Appearance,

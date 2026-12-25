@@ -6,7 +6,8 @@ for the owner of APG's Vercel and Firebase accounts: the steps that need those a
 
 ## What is already in the repository
 
-- `vercel.json` builds the web app (`npm ci`, then `npm run build:web`, into `apps/keystone/dist`), sends every address
+- `vercel.json` builds the web app (`npm ci`, then `npm run build:shipped`, into `apps/keystone/dist`): the interns' apps at
+  the version `apps/keystone/intern-apps.json` names (docs/adr/0088), then Keystone. It sends every address
   to `index.html`, and sets the caching: the page and `sw.js` are never kept stale (`no-cache`), the files under
   `/assets/`, named by their content, are kept for a year (`immutable`).
 - The manifest, the icons (maskable ones for Android) and the iPhone tags, so Chrome, Edge and Safari install it.
@@ -35,7 +36,7 @@ for the owner of APG's Vercel and Firebase accounts: the steps that need those a
 | `VITE_FIREBASE_APP_ID` | the web app's app id | leave unset | |
 | `VITE_FIREBASE_AUTH_DOMAIN` | `apg-keystone.firebaseapp.com` (optional, this is the default) | leave unset | |
 | `VITE_KEYSTONE_CHANNEL` | `stable` | `beta` | `stable` opens only the released screens; `beta` every screen (docs/adr/0017) |
-| `VITE_INTERN_APPS` | not set | not set | Not set: whether the interns' apps' pages are in `public/interns` decides (`npm run intern-apps <folder>`, docs/adr/0088). `1` or empty says so instead |
+| `VITE_INTERN_APPS` | not set | not set | Not set: whether the interns' apps' pages are in `public/interns` decides (`npm run intern-apps`, docs/adr/0088). `1` or empty says so instead |
 
 Set the Firebase variables for **Production only**. A preview of a pull request is then built without the Firebase
 project: it opens as the browser preview, keeping made-up records in that browser, and can never read or change APG's
