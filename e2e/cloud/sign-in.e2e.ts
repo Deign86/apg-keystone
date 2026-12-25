@@ -1,7 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { expectSignedInAs, openAccountMenu } from '../support/rail';
-import { chooseNewPassword, documentIds, emptyCloud, expectHome, keepRecordsHere, makeAccount, marker, recordsInCloud, resetCode, signIn } from './emulators';
+import { chooseNewPassword, documentIds, emptyCloud, expectHome, keepRecordsHere, makeAccount, marker, recordsInCloud, resetCode, signBackIn, signIn } from './emulators';
 
 // Signing in to a cloud build (apps/keystone/src/Gate.tsx, platform/firestore.ts), and why Keystone may refuse to
 // open the records after it: an account that is not a member (firestore.rules), or no records in the cloud yet. Then
@@ -20,7 +20,8 @@ test('asks for the account before anything else, and refuses a wrong password', 
 
   await expect(screen.getByRole('heading', { name: 'Sign in to Keystone', level: 1 })).toBeVisible();
   await expect(screen.getByRole('navigation', 'Keystone')).toBeHidden();
-  await expect(form.getByRole('button', 'Sign in')).toBeDisabled();
+  await form.getByRole('button', 'Sign in').tap();
+  await expect(form.getByText('Enter your email.')).toBeVisible();
 
   await signIn(screen, { ...owner, password: `${owner.password}-wrong` });
 
@@ -78,13 +79,18 @@ test('signs out from the rail, and asks for the account again, also after a relo
   await openAccountMenu(screen, 'Owner');
   await screen.getByRole('navigation', 'Keystone').getByRole('button', 'Sign out').tap();
 
-  await expect(screen.getByRole('heading', { name: 'Sign in to Keystone', level: 1 })).toBeVisible();
+  // It remembers whose computer this is (docs/adr/0086), and asks for the password alone.
+  await expect(screen.getByRole('heading', { name: 'Welcome back, Owner', level: 1 })).toBeVisible();
   await expect(screen.getByRole('navigation', 'Keystone')).toBeHidden();
 
   await browser.reload();
-  await expect(screen.getByRole('heading', { name: 'Sign in to Keystone', level: 1 })).toBeVisible();
+  await expect(screen.getByRole('heading', { name: 'Welcome back, Owner', level: 1 })).toBeVisible();
+  await expect(screen.getByText(owner.email)).toBeVisible();
+  await expect(screen.getByRole('textbox', 'Email')).toBeHidden();
 
-  await signIn(screen, owner);
+  await signBackIn(screen, { password: `${owner.password}-wrong` });
+  await expect(screen.getByRole('form', 'Sign in').getByText('That email and password do not match an account.')).toBeVisible();
+  await signBackIn(screen, owner);
   await expectHome(screen);
 });
 
@@ -104,10 +110,41 @@ test('asks for the account again when Keystone was last used 10 minutes ago, and
   // Closed, or the computer asleep, for 11 minutes since.
   await browser.evaluate(() => localStorage.setItem('keystone-last-used', String(Date.now() - 11 * 60_000)));
   await browser.reload();
-  await expect(screen.getByRole('heading', { name: 'Sign in to Keystone', level: 1 })).toBeVisible();
+  await expect(screen.getByRole('heading', { name: 'Welcome back, Owner', level: 1 })).toBeVisible();
 
+  await signBackIn(screen, owner);
+  await expectHome(screen);
+});
+
+test('someone else signs in after Change, and is not remembered with the box unticked', async ({ app, screen }) => {
+  const owner = await makeAccount('owner');
+  const staff = await makeAccount('staff', 'Ana Cruz');
+
+  const signOut = async (name: string) => {
+    await openAccountMenu(screen, name);
+    await screen.getByRole('navigation', 'Keystone').getByRole('button', 'Sign out').tap();
+  };
+
+  await recordsInCloud();
+  await app.open('/');
   await signIn(screen, owner);
   await expectHome(screen);
+  await signOut('Owner');
+
+  // Not the CEO this time: Change asks for the email again.
+  await expect(screen.getByRole('heading', { name: 'Welcome back, Owner', level: 1 })).toBeVisible();
+  await screen.getByRole('button', 'Change to another account').tap();
+  await expect(screen.getByRole('heading', { name: 'Sign in to Keystone', level: 1 })).toBeVisible();
+  await expect(screen.getByRole('textbox', 'Email')).toHaveValue('');
+  await screen.getByRole('checkbox', 'Remember me on this device').tap();
+  await signIn(screen, staff);
+  await expectHome(screen);
+  await expectSignedInAs(screen, 'Ana Cruz', 'Staff');
+  await signOut('Ana Cruz');
+
+  // The next person sees nobody's name or email.
+  await expect(screen.getByRole('heading', { name: 'Sign in to Keystone', level: 1 })).toBeVisible();
+  await expect(screen.getByRole('textbox', 'Email')).toHaveValue('');
 });
 
 test('a forgotten password: a link to choose a new one, then signing in with it', async ({ app, screen }) => {

@@ -533,6 +533,14 @@ export async function signIn(screen: Screen, account: Account) {
   await form.getByRole('button', 'Sign in').tap();
 }
 
+/** Signs in again where Keystone remembers who signed in last (docs/adr/0086): it asks for their password alone. */
+export async function signBackIn(screen: Screen, account: Pick<Account, 'password'>) {
+  const form = screen.getByRole('form', 'Sign in');
+
+  await form.getByLabel('Password').fill(account.password);
+  await form.getByRole('button', 'Sign in').tap();
+}
+
 /** Keystone itself, past the sign-in: Home's greeting. */
 export async function expectHome(screen: Screen) {
   await expect(screen.getByRole('heading', { name: 'Good morning', level: 1 })).toBeVisible({ timeout: 15_000 });

@@ -578,7 +578,13 @@ describe('before Keystone opens', () => {
 
     render(<SignIn signIn={signIn} />);
     const button = screen.getByRole('button', { name: 'Sign in' });
-    expect(button).toBeDisabled();
+    // Pressed too early, it says what is missing and asks nobody.
+    fireEvent.click(button);
+    expect(screen.getByText('Enter your email.')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'owner@alphapremiergroup.com' } });
+    fireEvent.click(button);
+    expect(screen.getByText('Enter your password.')).toBeInTheDocument();
+    expect(signIn).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: ' owner@alphapremiergroup.com ' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrong' } });
@@ -587,7 +593,7 @@ describe('before Keystone opens', () => {
 
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'right' } });
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-    await waitFor(() => expect(signIn).toHaveBeenLastCalledWith('owner@alphapremiergroup.com', 'right'));
+    await waitFor(() => expect(signIn).toHaveBeenLastCalledWith('owner@alphapremiergroup.com', 'right', true));
   });
 
   it('sends a link for a new password to the email typed, says the same whoever it belongs to, and goes back', async () => {

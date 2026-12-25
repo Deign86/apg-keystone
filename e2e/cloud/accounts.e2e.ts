@@ -1,7 +1,8 @@
 import { test } from '@e2e-dev/web';
 import { expect, type Screen } from 'e2e';
 import {
-  asMember, deleteAsMember, documentIds, emptyCloud, expectHome, field, flagField, idToken, makeAccount, recordsInCloud, setMember, setMemberFieldAs, signIn,
+  asMember, deleteAsMember, documentIds, emptyCloud, expectHome, field, flagField, idToken, makeAccount, recordsInCloud, setMember, setMemberFieldAs, signBackIn,
+  signIn,
 } from './emulators';
 import { expectSignedInAs, openAccountMenu, openSettings, settingsList } from '../support/rail';
 
@@ -414,9 +415,9 @@ test('staff change their own password, checked against the current one, and sign
   // Signed out, the old password no longer opens Keystone and the new one does.
   await openAccountMenu(screen, 'Ana Cruz');
   await screen.getByRole('navigation', 'Keystone').getByRole('button', 'Sign out').tap();
-  await signIn(screen, hr);
+  await signBackIn(screen, hr);
   await expect(screen.getByRole('form', 'Sign in').getByText('That email and password do not match an account.')).toBeVisible();
-  await signIn(screen, { ...hr, password: 'anas-new-password' });
+  await signBackIn(screen, { password: 'anas-new-password' });
   // Signing out kept the address, so Keystone reopens on My Profile.
   await expectSignedInAs(screen, 'Ana Cruz', 'Staff', { timeout: 15_000 });
   await expect(screen.getByRole('heading', { name: 'My Profile', level: 1 })).toBeVisible();

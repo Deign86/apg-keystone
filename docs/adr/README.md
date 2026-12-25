@@ -94,6 +94,8 @@ Consequences**.
 | [0082](0082-interns-and-daily-progress-are-hidden.md) | Interns and the Daily Progress Report are hidden: installed, opened by nobody, their records still kept and backed up; APG Intern Systems does their work | Accepted |
 | [0083](0083-two-lists-connect-the-systems-an-intern-passes-through.md) | Two short lists connect the systems an intern passes through: hours from the attendance tracker, last days from APG Onboard; the CEO is reminded of a finished intern's account | Accepted |
 | [0084](0084-excuse-letters.md) | Excuse letters, for one person or a group, answered by HR and read only by the people on them, HR and the CEO; a module may give members more to do on its screen | Accepted |
+| [0085](0085-how-keystone-looks-is-each-devices-own.md) | How Keystone looks and works is each device's own: a light theme, text and display size, contrast, motion, the first screen; kept on the device, never in the records | Proposed |
+| [0086](0086-the-sign-in-remembers-who-and-shows-where.md) | The sign-in remembers who used the device last, by name and email, and asks for their password alone; a plain form over a skyline worked out in code | Proposed |
 
 Template:
 

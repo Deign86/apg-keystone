@@ -114,7 +114,8 @@ finished intern still has.
   document changes and gives the account List-It's role from the member's `role`; it reads nothing else here, and
   Keystone reads nothing of List-It's. Not deployed yet.
 - **Passwords (docs/adr/0016):** anyone signed in changes theirs on My Profile (the `accounts` service's `changePassword`,
-  which signs in again with the current one first). The sign-in screen's Forgot password? has Firebase email a link to
+  which signs in again with the current one first). The sign-in screen remembers who used the
+  device last, unless they say not to (docs/adr/0086). Its Forgot password? has Firebase email a link to
   choose a new one (`CloudSession.sendPasswordReset`), answering the same whether or not the email has an account.
 - **On a phone:** the same web build, served from Vercel only, deployed by itself on every merge to `main`
   (`vercel.json`, `npm run build:web`, docs/WEB.md), with a top bar and a menu instead of the rail below 768px.

@@ -43,5 +43,6 @@ test('on a phone: signs in, resets a forgotten password and signs out by touch, 
   await screen.getByRole('button', 'Menu').tap();
   await openAccountMenu(screen, 'Mark Reyes');
   await screen.getByRole('navigation', 'Keystone').getByRole('button', 'Sign out').tap();
-  await expect(screen.getByRole('heading', { name: 'Sign in to Keystone', level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByRole('heading', { name: 'Welcome back, Mark', level: 1 })).toBeVisible({ timeout: 15_000 });
+  expect(await layoutProblems(browser)).toEqual([]);
 });
