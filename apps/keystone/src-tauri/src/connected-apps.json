@@ -33,5 +33,13 @@
       "APG.Intern.Systems_0.1.1_aarch64.dmg",
       "APG.Intern.Systems_0.1.1_x64.dmg"
     ]
+  },
+  "list-it": {
+    "repo": "Deign86/apg-list-it-releases",
+    "tag": "v3.0.0-beta.37",
+    "macOnly": true,
+    "installers": [
+      "APGListIt-3.0.0-beta.37.dmg"
+    ]
   }
 }

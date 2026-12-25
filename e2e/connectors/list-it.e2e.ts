@@ -21,7 +21,7 @@ test('is List-It’s icon on Home', async ({ app, screen, browser }) => {
   expect(width).toBeGreaterThan(0);
 });
 
-test('opening it in the browser preview opens its download page, and says it is a computer app', async ({ app, screen, browser }) => {
+test('opening it in the browser preview opens its download page, and says it runs on a computer', async ({ app, screen, browser }) => {
   await app.open('/');
   // Write what would open in a new tab onto the page, where the locator below waits for it.
   await browser.evaluate(() => {
@@ -35,7 +35,7 @@ test('opening it in the browser preview opens its download page, and says it is 
 
   await expect(screen.getByText('Opened https://imainzed5.github.io/apg-list-it-releases/')).toBeVisible();
 
-  await expect(screen.getByRole('region', 'Notifications').getByText('APG List-It is an app for Windows and Mac, so its download page is open. Install it on your computer.')).toBeVisible();
+  await expect(screen.getByRole('region', 'Notifications').getByText('APG List-It runs on a computer, so its download page is open. Install it there, or open it from Keystone’s desktop app.')).toBeVisible();
 });
 
 test('on the desktop, a computer without the app gets its download page', async ({ app, screen, browser }) => {

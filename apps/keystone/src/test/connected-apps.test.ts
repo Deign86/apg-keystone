@@ -11,7 +11,10 @@ import native from '../../src-tauri/src/lib.rs?raw';
 // to the connectors, and `cargo test` runs every line of it through the native functions themselves.
 
 const COMPUTERS = [['windows', undefined], ['macos', 'arm64'], ['macos', 'x64']] as const;
-const described = new Map(Object.entries(apps));
+const described = new Map<string, { repo: string; tag: string; installers: string[]; macOnly?: boolean }>(Object.entries(apps));
+
+/** Where Keystone installs an app: everywhere, but for one marked `macOnly`, whose Windows version updates itself (docs/adr/0077). */
+const computersFor = (app?: { macOnly?: boolean }) => COMPUTERS.filter(([platform]) => !app?.macOnly || platform === 'macos');
 
 /** What a connector asks of the native side on each kind of computer, when its app is not installed. */
 async function asked(connector: Connector) {
@@ -55,7 +58,7 @@ describe('what the connectors ask of the native side', () => {
     }
 
     expect(repos).toEqual([app.repo]);
-    expect(installed.map((a) => a.name), `${id} must find its installer on Windows, an Apple-silicon Mac and an Intel Mac`).toHaveLength(COMPUTERS.length);
+    expect(installed.map((a) => a.name), `${id} must find its installer on every kind of computer it is installed on`).toHaveLength(computersFor(app).length);
     expect([...new Set(installed.map((a) => a.name))].sort()).toEqual([...app.installers].sort());
   });
 
@@ -65,7 +68,7 @@ describe('what the connectors ask of the native side', () => {
     const app = described.get(id);
     const latest = app?.tag.slice(1) ?? '';
 
-    for (const [platform, arch] of COMPUTERS) {
+    for (const [platform, arch] of computersFor(app)) {
       const system: SystemBridge = {
         platform,
         arch,

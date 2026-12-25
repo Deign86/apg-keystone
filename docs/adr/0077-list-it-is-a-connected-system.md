@@ -1,6 +1,6 @@
-# 0077. List-It is a connected system, and Keystone neither installs nor updates it
+# 0077. List-It is a connected system, and Keystone installs and updates it only on a Mac
 
-Status: Accepted · Date: 2026-12-24, amended 2026-12-25 (List-It has a Mac version, and the shortcut starts it there too) · Builds on [0073](0073-list-its-server-in-keystones-firebase-project.md) · An exception to [0029](0029-keystone-installs-the-connected-apps.md) and [0035](0035-home-shows-every-connected-apps-update.md)
+Status: Accepted · Date: 2026-12-24, amended 2026-12-25 (its Mac version, below) · Builds on [0073](0073-list-its-server-in-keystones-firebase-project.md) · An exception to [0029](0029-keystone-installs-the-connected-apps.md) and [0035](0035-home-shows-every-connected-apps-update.md)
 
 ## Context
 
@@ -16,12 +16,22 @@ Status: Accepted · Date: 2026-12-24, amended 2026-12-25 (List-It has a Mac vers
 ## Decision
 
 - **One connector, `list-it`,** named APG List-It on Home, with List-It's own icon.
-  - Its shortcut starts the installed app, found on Windows by the Uninstall key `APG List-It` with `APGListIt.exe`, and
-    on a Mac by its bundle id `com.alphapremier.apglistit`.
+  - On Windows its shortcut starts the installed app, found by the Uninstall key `APG List-It` with `APGListIt.exe`.
   - Without it, and in a browser, the shortcut opens List-It's download page and says why.
-- **Keystone does not fetch its installer and offers no "Update to …".** So it is not a `desktopAppShortcut`, and it has
-  no entry in `connected-apps.json`. The list of who Keystone installs from is not widened for a shortcut.
+- **On Windows Keystone does not fetch its installer and offers no "Update to …".** The list of who Keystone installs from is not widened for a shortcut.
 - **Keystone reads nothing from it,** and keeps no password for it, as for the other connected systems (0007).
+
+## Amended 2026-12-25: its Mac version
+
+Every APG app is to have a Mac version. List-It's is built from its own repository's code and released in
+`Deign86/apg-list-it-releases`, a public repository with installers only.
+
+- **On a Mac it is a `desktopAppShortcut` like the others:** found by its bundle id `com.alphapremier.apglistit`,
+  fetched when it is missing, and offered under its shortcut when a newer one is out. That repository is Deign86's, so
+  the list of who Keystone installs from stays as it was. Its line in `connected-apps.json` is marked `macOnly`.
+- **On Windows nothing changes.** The installed copies trust the key and the address of imainzed5's releases, and no
+  other repository can update them.
+- **Cost:** a List-It version comes to the Mac only when someone releases it there, so a Mac can be behind Windows.
 
 ## Consequences
 

@@ -22,7 +22,7 @@ function computer(installed: InstalledApp | null, platform: SystemBridge['platfo
     openUrl: async (u) => { did.opened.push(u); },
     latestRelease: async (repo) => { did.asked.push(repo);
 
- return { version: '9.9.9', assets: [] }; },
+ return { version: '9.9.9', assets: [{ name: 'APGListIt-9.9.9.dmg', url: '' }] }; },
     installFrom: async (a) => { did.asked.push(a.name); },
   };
 
@@ -52,36 +52,55 @@ describe('the APG List-It shortcut', () => {
     expect(did.opened).toEqual([]);
   });
 
-  it('opens its download page on a Windows computer or a Mac without it, and says so', async () => {
-    for (const platform of ['windows', 'macos'] as const) {
-      const { system, did } = computer(null, platform);
+  it('fetches its installer on a Mac without it, Apple silicon or Intel', async () => {
+    for (const arch of ['arm64', 'x64'] as const) {
+      const { system, did } = computer(null, 'macos');
 
-      const said = await listItConnector.open({ system });
+      const said = await listItConnector.open({ system: { ...system, arch } });
 
-      expect(did.opened, platform).toEqual([LIST_IT_DOWNLOADS]);
-      expect(did.launched, platform).toEqual([]);
-      expect(said, platform).toBe('APG List-It is not on this computer, so its download page is open. Install it, then open it here again.');
+      expect(did.asked, arch).toEqual(['Deign86/apg-list-it-releases', 'APGListIt-9.9.9.dmg']);
+      expect(did.opened, arch).toEqual([]);
+      expect(said, arch).toBe('APG List-It 9.9.9 was not on this computer. Its installer is open: finish it, then open APG List-It here again.');
     }
   });
 
-  it('says it is an app for a computer in a browser, where it cannot be started', async () => {
+  it('offers a Mac the newer version, from one beta to the next', async () => {
+    const { system } = computer({ path: '/Applications/APG List-It.app', version: '3.0.0-beta.37' }, 'macos');
+    const at = (version: string) => ({ system: { ...system, latestRelease: async () => ({ version, assets: [{ name: `APGListIt-${version}.dmg`, url: '' }] }) } });
+
+    expect((await listItConnector.update?.(at('3.0.0-beta.38')))?.version).toBe('3.0.0-beta.38');
+    expect(await listItConnector.update?.(at('3.0.0-beta.37'))).toBeNull();
+  });
+
+  it('opens its download page on a Windows computer without it, and says so', async () => {
+    const { system, did } = computer(null);
+
+    const said = await listItConnector.open({ system });
+
+    expect(did.opened).toEqual([LIST_IT_DOWNLOADS]);
+    expect(did.launched).toEqual([]);
+    expect(said).toBe('APG List-It is not on this computer, so its download page is open. Install it, then open it here again.');
+  });
+
+  it('says it runs on a computer in a browser, where it cannot be started', async () => {
     const { system, did } = computer(null, 'web');
 
     const said = await listItConnector.open({ system });
 
     expect(did.located).toEqual([]);
     expect(did.opened).toEqual([LIST_IT_DOWNLOADS]);
-    expect(said).toBe('APG List-It is an app for Windows and Mac, so its download page is open. Install it on your computer.');
+    expect(said).toBe('APG List-It runs on a computer, so its download page is open. Install it there, or open it from Keystone’s desktop app.');
   });
 
-  // docs/adr/0077: its releases are not Deign86's, and the native side would refuse them. It updates itself.
-  it('never asks Keystone to fetch its installer, and offers no update', async () => {
-    const { system, did } = computer(null);
+  // docs/adr/0077: its Windows releases are not Deign86's, and the native side would refuse them. It updates itself.
+  it('never asks Keystone to fetch its installer on Windows, and offers no update there', async () => {
+    const missing = computer(null);
+    const old = computer({ path: 'C:\\APGListIt.exe', version: '0.0.1' });
 
-    await listItConnector.open({ system });
+    await listItConnector.open({ system: missing.system });
 
-    expect(did.asked).toEqual([]);
-    expect(listItConnector.update).toBeUndefined();
+    expect(await listItConnector.update?.({ system: old.system })).toBeNull();
+    expect([...missing.did.asked, ...old.did.asked]).toEqual([]);
   });
 
   it('shows its own logo', () => {
