@@ -110,7 +110,7 @@ export interface Ctx {
   now: () => Date;
   /** The member signed in to the cloud records. Absent when the records are on this computer, where nobody signs in. */
   who?: Member;
-  /** What the interns' apps share, as it is now (docs/adr/0087). Absent where nobody signs in or those apps are not built in. */
+  /** What the interns' apps share, as it is now (docs/adr/0088). Absent where nobody signs in or those apps are not built in. */
   interns?: InternsShared;
 }
 

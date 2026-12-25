@@ -2,7 +2,7 @@ import type { ISODate } from './dates';
 import type { JsonValue } from './schema';
 import { isJsonObject, jsonNumber, jsonObjects, jsonText, type JsonObject } from './state';
 
-// What the interns' apps (APG Onboard, Daily Progress and Certify, docs/adr/0087) share with the rest of Keystone, read
+// What the interns' apps (APG Onboard, Daily Progress and Certify, docs/adr/0088) share with the rest of Keystone, read
 // live from the cloud: names and counts, never a paper, an intern's hours or a reason. Each app writes its own list;
 // Keystone writes none of it, and keeps none of it in the records.
 

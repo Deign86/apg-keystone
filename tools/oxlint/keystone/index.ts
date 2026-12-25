@@ -14,7 +14,7 @@ export default eslintCompatPlugin({
             if (node.name.type !== 'JSXIdentifier' || node.name.name !== 'title' || element.type !== 'JSXOpeningElement') return;
 
             if (element.name.type === 'JSXIdentifier' && /^[a-z]/.test(element.name.name) && element.name.name !== 'iframe') {
-              context.report({ node, message: "Use Tip (@keystone/ui) in place of the browser's own tooltip (docs/adr/0088)." });
+              context.report({ node, message: "Use Tip (@keystone/ui) in place of the browser's own tooltip (docs/adr/0089)." });
             }
           },
         };

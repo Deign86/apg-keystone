@@ -22,7 +22,7 @@ Alpha Premier Group's admin app: check vouchers, requests for funds, billing sta
 activity log, excuse letters (docs/adr/0084), employee timekeeping and payroll. HR's interns and their daily progress report are hidden, since APG Intern Systems does that work (docs/adr/0082). It connects to the other APG systems: the attendance tracker (`Deign86/alpha-premier-attendance`),
 the Alpha Premier ID Maker (`Deign86/apg-id-creator`), which makes the employee IDs (docs/adr/0079), Alpha Branding
 Studio (`Deign86/Alpha_Branding`), the website (`Deign86/apg-website`), the interns' systems, APG Intern Systems
-(`Deign86/apg-onboarding-system`, docs/adr/0070; their pages open inside a Keystone built with them, docs/adr/0087), and the listings app, APG List-It (`imainzed5/apg-list-it`, docs/adr/0077). It is one Tauri 2 + React 18
+(`Deign86/apg-onboarding-system`, docs/adr/0070; their pages open inside a Keystone built with them, docs/adr/0088), and the listings app, APG List-It (`imainzed5/apg-list-it`, docs/adr/0077). It is one Tauri 2 + React 18
 + TypeScript codebase for macOS and Windows, which is also a web app for phones, tablets and browsers, served from
 Vercel (docs/adr/0047, docs/WEB.md).
 

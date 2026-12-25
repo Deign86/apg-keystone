@@ -31,7 +31,7 @@ export interface Platform extends SystemBridge {
   watchState?(onChange: (json: string) => void, onLive?: (live: boolean) => void): () => void;
 
   /**
-   * What the interns' apps share with Keystone (docs/adr/0087): calls `onChange` with it now and each time it changes, and
+   * What the interns' apps share with Keystone (docs/adr/0088): calls `onChange` with it now and each time it changes, and
    * returns the way to stop. Absent with no sign-in, or where those apps are not built in.
    */
   watchInterns?(onChange: (shared: InternsShared) => void): () => void;

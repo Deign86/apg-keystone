@@ -30,7 +30,7 @@ export const SERVICES = {
   fundRequests: 'funds.requests',
   /** Offered by the interns module: the interns on OJT, for a screen that logs their work (the Daily Progress Report). */
   internRoster: 'interns.roster',
-  /** Offered by the platform of a signed-in build that has the interns' apps beside it: opening one (docs/adr/0087). */
+  /** Offered by the platform of a signed-in build that has the interns' apps beside it: opening one (docs/adr/0088). */
   internApps: 'platform.intern-apps',
 } as const;
 

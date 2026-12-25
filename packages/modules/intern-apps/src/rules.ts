@@ -1,6 +1,6 @@
 import { today, type Ctx, type InternWaiting, type TerminalState, type WaitingItem } from '@keystone/core';
 
-// What the interns' apps bring to Keystone's own screens (docs/adr/0087), from the short lists they share
+// What the interns' apps bring to Keystone's own screens (docs/adr/0088), from the short lists they share
 // (`ctx.interns`). Names and counts only; nothing here is kept in the records.
 
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;

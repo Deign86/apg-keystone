@@ -11,7 +11,7 @@ export const ID = 'company';
 export const TAG = 'CO';
 
 /**
- * Who signs interns' certificates (docs/adr/0087): the positions APG Certify's designs name, by its own keys, each with
+ * Who signs interns' certificates (docs/adr/0088): the positions APG Certify's designs name, by its own keys, each with
  * the title it starts from. Whoever holds one is typed on the form.
  */
 export const CERTIFICATE_POSITIONS = [

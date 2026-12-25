@@ -34,7 +34,7 @@ Keystone's design system as React components: APG's gold, black and fonts, in a 
   `RowMenu`.
 - `src/tip.tsx`: `Tip` (a few words on what the pointer or the keyboard is on, in place of the browser's `title`, which lint refuses;
   `says` is `more`, `name` or `cut`: a name in full, shown only while it is cut short; `keys` sets a shortcut apart) and
-  `TipProvider`, the one tooltip they all open (docs/adr/0088). Tested in `test/tip.test.tsx`.
+  `TipProvider`, the one tooltip they all open (docs/adr/0089). Tested in `test/tip.test.tsx`.
 - `src/tabs.tsx`: `Tabs` (one screen split into views shown one at a time, on Base UI's `Tabs`: a row of tabs in a
   recess, the shown one raised in gold, an optional muted note after each name; every panel stays
   mounted while hidden, so a register's page or a half-filled form is as it was on coming back; a change of tab made

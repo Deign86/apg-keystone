@@ -17,7 +17,7 @@ const EVERYONE = ['home', 'directory', 'excuses', 'progress', 'settings', 'profi
  * HR's work (docs/adr/0084). firestore.rules name the same roles (`excuseApprover`), so change both together.
  *
  * Onboard opens for the CEO, staff, and HR's and IT's interns, since it holds interns' medical papers, and Certify with
- * it, since it works from the same records (docs/adr/0087).
+ * it, since it works from the same records (docs/adr/0088).
  * firestore.rules and storage.rules hold it (`opensOnboard`), so change them with these lines.
  *
  * The ids are saved on the member in the cloud, and the other APG systems that share Keystone's sign-in read them

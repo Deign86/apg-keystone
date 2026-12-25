@@ -1,5 +1,5 @@
 // Builds the interns' apps (Deign86/apg-onboarding-system) as pages of Keystone's, into apps/keystone/public/interns,
-// where Keystone's own build and dev server serve them at /interns (docs/adr/0087). They are built for the same Firebase
+// where Keystone's own build and dev server serve them at /interns (docs/adr/0088). They are built for the same Firebase
 // project as Keystone, from the same VITE_FIREBASE_* variables: the environment's, else apps/keystone/.env.local.
 //
 //   node scripts/intern-apps.mjs <folder of a checkout of apg-onboarding-system, with its packages installed>

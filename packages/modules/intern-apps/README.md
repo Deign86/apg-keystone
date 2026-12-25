@@ -1,6 +1,6 @@
 # The interns' apps
 
-APG Onboard, Daily Progress and Certify in Keystone's own menu, under **Interns** (docs/adr/0087). They are the apps of
+APG Onboard, Daily Progress and Certify in Keystone's own menu, under **Interns** (docs/adr/0088). They are the apps of
 `Deign86/apg-onboarding-system`, built as pages beside Keystone's own at `/interns`, with their own look, on Keystone's
 sign-in. One connected system, so one package with three entries.
 

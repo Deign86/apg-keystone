@@ -66,7 +66,7 @@ export interface ModuleDef {
   short?: string;
 
   /**
-   * It opens another app's page in Keystone's place (docs/adr/0087): the rail marks it so, and Keystone never starts on
+   * It opens another app's page in Keystone's place (docs/adr/0088): the rail marks it so, and Keystone never starts on
    * it, or coming back would leave again.
    */
   away?: true;

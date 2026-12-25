@@ -1,4 +1,4 @@
-# 0088. One tooltip of Keystone's own
+# 0089. One tooltip of Keystone's own
 
 Status: Proposed · Date: 2026-12-25 · Adds to the look in 0080
 
@@ -23,5 +23,5 @@ Status: Proposed · Date: 2026-12-25 · Adds to the look in 0080
 
 ## Consequences
 
-- The interns' apps keep their own look (docs/adr/0087), and their own tooltips.
+- The interns' apps keep their own look (docs/adr/0088), and their own tooltips.
 - A `Tip` drawn outside `FeedbackProvider`, as in one part's test, is only the element inside it.

@@ -11,7 +11,7 @@ import { partTest } from '../../vitest.shared';
  */
 const build = (process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.GITHUB_SHA ?? '').slice(0, 7) || Date.now().toString(36);
 
-/** The interns' apps' pages (docs/adr/0087), put here by scripts/intern-apps.mjs; without them Keystone's menu has none. */
+/** The interns' apps' pages (docs/adr/0088), put here by scripts/intern-apps.mjs; without them Keystone's menu has none. */
 const internApps = process.env.VITE_INTERN_APPS ?? (existsSync(new URL('./public/interns/index.html', import.meta.url)) ? '1' : '');
 
 /**

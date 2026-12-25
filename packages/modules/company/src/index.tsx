@@ -85,7 +85,7 @@ function CompanyDetailsScreen() {
           <div className="max-w-64">{signatory('signatory', 'Signatory', 'Signs statements and IDs.')}</div>
           {figure('idValidYears', 'Years an ID is valid', 'Blank: each new ID needs its end date typed.')}
         </Section>
-        {/* Certify asks for them where the interns' apps are part of this Keystone (docs/adr/0087). */}
+        {/* Certify asks for them where the interns' apps are part of this Keystone (docs/adr/0088). */}
         {app.has('certify') && (
           <Section title="Interns’ certificates" line="Who signs them. Each prints with the signature kept below for that name. Left blank, Certify uses its own.">
             {d.certificates.map((c, i) => {

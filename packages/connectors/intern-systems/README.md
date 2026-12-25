@@ -6,7 +6,7 @@ onboarding record) and **APG Certify** (their certificates). Keystone's own scre
 (docs/adr/0082). It signs in with a Keystone account and
 keeps its records in Keystone's Firebase project, so every computer with it opens the same ones (docs/adr/0070).
 
-A Keystone built with the interns' apps has them in its own menu instead (`packages/modules/intern-apps`, docs/adr/0087), and
+A Keystone built with the interns' apps has them in its own menu instead (`packages/modules/intern-apps`, docs/adr/0088), and
 this shortcut is left out there (`apps/keystone/src/connectors.ts › shippedConnectors`).
 
 ## Owns

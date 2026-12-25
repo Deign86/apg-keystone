@@ -1,6 +1,6 @@
 import type { InternApps } from '@keystone/core';
 
-// The interns' apps, pages of their own beside Keystone's at the same address (docs/adr/0087). They read Keystone's
+// The interns' apps, pages of their own beside Keystone's at the same address (docs/adr/0088). They read Keystone's
 // sign-in, and note the time they are used where Keystone does (session.ts), so nobody signs in twice or is signed out
 // while they work there.
 

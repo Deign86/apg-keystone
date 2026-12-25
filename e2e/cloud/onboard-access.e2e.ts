@@ -18,7 +18,7 @@ import {
   type Role,
 } from './emulators';
 
-// Who opens APG Onboard and APG Certify (docs/adr/0087). It holds interns' medical papers and clearances, so the rules open its records,
+// Who opens APG Onboard and APG Certify (docs/adr/0088). It holds interns' medical papers and clearances, so the rules open its records,
 // its files, interns' links and what they sent, and Certify's records and files, only to the CEO, staff, and HR's and IT's interns. Accounting's and
 // marketing's interns, and a role nobody named here, open none of it, whichever app they ask with. Daily Progress
 // stays open to every member.

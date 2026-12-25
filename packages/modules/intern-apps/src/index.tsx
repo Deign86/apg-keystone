@@ -84,5 +84,5 @@ const certifyModule: ModuleDef = {
   Screen: leavingFor('Certify', '/certify'),
 };
 
-/** The three apps, each an entry of its own in the menu: one connected system, so one package (docs/adr/0087). */
+/** The three apps, each an entry of its own in the menu: one connected system, so one package (docs/adr/0088). */
 export const internAppsModules: ModuleDef[] = [onboardModule, progressModule, certifyModule];

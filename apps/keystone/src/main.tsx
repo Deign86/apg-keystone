@@ -23,7 +23,7 @@ async function start() {
   const root = createRoot(document.getElementById('root')!);
   // A screen not released yet says "Coming soon" outside a beta build (docs/adr/0017). A member with a role sees only
   // the screens it opens (docs/adr/0072).
-  // The interns' apps are in the menu only where they are built in, and share Keystone's sign-in (docs/adr/0087).
+  // The interns' apps are in the menu only where they are built in, and share Keystone's sign-in (docs/adr/0088).
   const options = firebaseConfig(import.meta.env);
   const withInterns = !!options && hasInternApps(import.meta.env);
   const registry = buildRegistry(shippedModules(isBeta(import.meta.env), withInterns), shippedConnectors(withInterns), roles);

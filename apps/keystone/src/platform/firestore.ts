@@ -67,7 +67,7 @@ export interface CloudSession {
    * for the member `member()` answered: what they may do is decided from who they are, not from the order of calls.
    */
   accounts(who: Member): Accounts;
-  /** Hears what the interns' apps share (docs/adr/0087); Onboard's list only for whoever opens Onboard. Returns the way to stop. */
+  /** Hears what the interns' apps share (docs/adr/0088); Onboard's list only for whoever opens Onboard. Returns the way to stop. */
   watchInterns(opensOnboard: boolean, onChange: (shared: InternsShared) => void): () => void;
   /** A cloud failure as a sentence for the person. */
   explain(cause: unknown): string;
@@ -157,7 +157,7 @@ export function openFirebase(
 
   const put = (d: StateDocument) => (b: WriteBatch) => {
     b.set(doc(company, d.collection, d.id), { ...d.fields, pos: d.pos, body: d.body });
-    // What others are told of it goes in the same batch, so neither is ever there without the other (docs/adr/0087).
+    // What others are told of it goes in the same batch, so neither is ever there without the other (docs/adr/0088).
     const told = sharedOf(d, layout);
 
     if (told?.tells) b.set(doc(company, told.collection, told.id), told.tells);

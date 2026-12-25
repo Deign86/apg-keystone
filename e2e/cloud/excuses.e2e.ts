@@ -109,7 +109,7 @@ test('an intern sends a group\'s letter, HR returns it, an HR intern approves it
   await approving.getByRole('button', 'Approve').tap();
   await expect.poll(() => field('el', 'EL-2026-0001', 'status'), { timeout: 10_000 }).toBe('Approved');
 
-  // The interns' apps are told who and when, never why (docs/adr/0087).
+  // The interns' apps are told who and when, never why (docs/adr/0088).
   await expect.poll(() => documentIds('excused'), { timeout: 10_000 }).toEqual(['EL-2026-0001']);
   expect(await field('excused', 'EL-2026-0001', 'reason')).toBeNull();
 

@@ -89,7 +89,7 @@ export interface RecordDocuments {
   readAllWith?: string;
   /**
    * What other systems and members are told of a record they may not read: written beside it in the same save, under the
-   * record's id in a collection of its own (docs/adr/0087). Null tells nothing. firestore.rules hold it to the record.
+   * record's id in a collection of its own (docs/adr/0088). Null tells nothing. firestore.rules hold it to the record.
    */
   shares?: { collection: string; of: (record: JsonObject) => JsonObject | null };
 }

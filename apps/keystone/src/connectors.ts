@@ -20,5 +20,5 @@ export const connectors: Connector[] = [
   listItConnector,
 ];
 
-/** The connected systems as this build shows them: where the interns' apps are in Keystone's own menu (docs/adr/0087), not the desktop app too. */
+/** The connected systems as this build shows them: where the interns' apps are in Keystone's own menu (docs/adr/0088), not the desktop app too. */
 export const shippedConnectors = (internApps: boolean): Connector[] => (internApps ? connectors.filter((c) => c !== internSystemsConnector) : connectors);

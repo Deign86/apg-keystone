@@ -5,7 +5,7 @@ import {
   type Account, type FirestoreValue, type Role,
 } from './emulators';
 
-// The interns' apps as part of Keystone (docs/adr/0087): the menu by role, what they share on Home and in Go to a
+// The interns' apps as part of Keystone (docs/adr/0088): the menu by role, what they share on Home and in Go to a
 // screen, and firestore.rules for the short lists between them. The apps' own pages are another repository's, so
 // here an entry is followed only as far as the address it leaves for.
 

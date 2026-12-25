@@ -127,7 +127,7 @@ export const APPROVER: MemberGrant = {
  */
 export const letterDocuments: RecordDocuments = {
   collection: 'el', list: 'letters', key: 'no', fields: ['status', 'uid', 'uids', 'decision'], readBy: 'uids', readByMany: true, readAllWith: APPROVER.field,
-  // The interns' apps say who is excused and when (docs/adr/0087). Only of an approved letter, and never why.
+  // The interns' apps say who is excused and when (docs/adr/0088). Only of an approved letter, and never why.
   shares: {
     collection: 'excused',
     of: (record) => {

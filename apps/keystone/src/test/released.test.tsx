@@ -44,7 +44,7 @@ describe.each([['a beta', true], ['a release', false]])('the hidden screens in %
     const hidden = registry.modules.filter((m) => m.hidden).map((m) => m.id);
 
     expect(HIDDEN).toEqual(['interns', 'daily-progress']);
-    // And the interns' apps, in a build that does not have them (docs/adr/0087).
+    // And the interns' apps, in a build that does not have them (docs/adr/0088).
     expect(hidden).toEqual([...HIDDEN, 'onboard', 'progress', 'certify']);
     expect(registryFor(registry, undefined).modules.filter((m) => HIDDEN.includes(m.id))).toEqual([]);
     expect(documentLayout(registry.modules)).toEqual(documentLayout(builtInModules));
@@ -69,7 +69,7 @@ describe.each([['a beta', true], ['a release', false]])('the hidden screens in %
   });
 });
 
-// Built in beside Keystone's own page (docs/adr/0087), they are in the menu, and the desktop app's shortcut is not.
+// Built in beside Keystone's own page (docs/adr/0088), they are in the menu, and the desktop app's shortcut is not.
 describe('a build with the interns\' apps', () => {
   const registry = buildRegistry(shippedModules(false, true), shippedConnectors(true), roles);
   const seenBy = (role: string) => registryFor(registry, { uid: 'u', name: 'Bea Lim', role }).modules.map((m) => m.id);

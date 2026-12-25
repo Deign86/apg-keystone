@@ -212,7 +212,7 @@ export interface Defaults {
  * The company's details and what its documents start from, kept with the records and nowhere else (docs/adr/0018): in
  * the cloud an owner-only document, edited on Company Details. Nothing of it is built into Keystone.
  */
-/** Someone who signs interns' certificates in APG Certify, which reads them here (docs/adr/0087). */
+/** Someone who signs interns' certificates in APG Certify, which reads them here (docs/adr/0088). */
 export type CertificateSigner = {
   /** The position, as Certify's designs name it ("president"). */
   key: string;

@@ -55,7 +55,7 @@ export const RELEASED = ['home', 'vouchers', 'funds', 'billing', 'soa', 'receipt
  */
 export const HIDDEN = ['interns', 'daily-progress'];
 
-/** The interns' apps (docs/adr/0087): only where their pages are built in beside Keystone's own and people sign in. */
+/** The interns' apps (docs/adr/0088): only where their pages are built in beside Keystone's own and people sign in. */
 const INTERN_APPS = internAppsModules.map((m) => m.id);
 
 /** The installed screens as this build shows them: every one in a beta build, otherwise the unreleased coming soon. */
