@@ -1,6 +1,6 @@
 # 0077. List-It is a connected system, and Keystone neither installs nor updates it
 
-Status: Accepted · Date: 2026-12-24 · Builds on [0073](0073-list-its-server-in-keystones-firebase-project.md) · An exception to [0029](0029-keystone-installs-the-connected-apps.md) and [0035](0035-home-shows-every-connected-apps-update.md)
+Status: Accepted · Date: 2026-12-24, amended 2026-12-25 (List-It has a Mac version, and the shortcut starts it there too) · Builds on [0073](0073-list-its-server-in-keystones-firebase-project.md) · An exception to [0029](0029-keystone-installs-the-connected-apps.md) and [0035](0035-home-shows-every-connected-apps-update.md)
 
 ## Context
 
@@ -16,8 +16,9 @@ Status: Accepted · Date: 2026-12-24 · Builds on [0073](0073-list-its-server-in
 ## Decision
 
 - **One connector, `list-it`,** named APG List-It on Home, with List-It's own icon.
-  - On Windows its shortcut starts the installed app, found by the Uninstall key `APG List-It` with `APGListIt.exe`.
-  - Without it, and on a Mac or in a browser, the shortcut opens List-It's download page and says why.
+  - Its shortcut starts the installed app, found on Windows by the Uninstall key `APG List-It` with `APGListIt.exe`, and
+    on a Mac by its bundle id `com.alphapremier.apglistit`.
+  - Without it, and in a browser, the shortcut opens List-It's download page and says why.
 - **Keystone does not fetch its installer and offers no "Update to …".** So it is not a `desktopAppShortcut`, and it has
   no entry in `connected-apps.json`. The list of who Keystone installs from is not widened for a shortcut.
 - **Keystone reads nothing from it,** and keeps no password for it, as for the other connected systems (0007).

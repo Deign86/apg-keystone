@@ -1,13 +1,13 @@
 # APG List-It
 
-APG List-It (`imainzed5/apg-list-it`): the listings app, a Windows desktop app where the team adds, checks and looks
+APG List-It (`imainzed5/apg-list-it`): the listings app, a desktop app for Windows and Mac where the team adds, checks and looks
 after the property listings. It signs in with a Keystone account, takes each member's role from Keystone, and keeps its
 records in its own database and bucket in Keystone's Firebase project (docs/adr/0073).
 
 ## Owns
-- `src/index.ts`: the connector. Its shortcut starts the app, found by the Uninstall key `APG List-It` (with
-  `APGListIt.exe`) on Windows. On a computer without it, on a Mac and in a browser, it opens the app's download page and
-  says why. It offers no update: List-It updates itself, and its releases are not in a repository Keystone's native side
+- `src/index.ts`: the connector. Its shortcut starts the app, found by its bundle id
+  `com.alphapremier.apglistit` on macOS, and by the Uninstall key `APG List-It` (with `APGListIt.exe`) on Windows. On a
+  computer without it and in a browser, it opens the app's download page and says why. It offers no update: List-It updates itself, and its releases are not in a repository Keystone's native side
   fetches from (docs/adr/0077).
 - `src/logo.png`: List-It's own icon (from its `app/src-tauri/icons/icon.png`).
 - `test/list-it.test.ts`: against a fake computer, which app it looks for, that it starts it, the download page and what

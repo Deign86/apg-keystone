@@ -36,32 +36,42 @@ describe('the APG List-It shortcut', () => {
 
     expect(await listItConnector.open({ system })).toBeUndefined();
 
-    expect(did.located).toEqual([{ windowsUninstallKey: 'APG List-It', windowsExe: 'APGListIt.exe' }]);
+    expect(did.located).toEqual([{ macBundleId: 'com.alphapremier.apglistit', macAppName: 'APG List-It', windowsUninstallKey: 'APG List-It', windowsExe: 'APGListIt.exe' }]);
     expect(did.located[0]).toBe(LIST_IT_APP);
     expect(did.launched).toEqual([app]);
     expect(did.opened).toEqual([]);
   });
 
-  it('opens its download page on a Windows computer without it, and says so', async () => {
-    const { system, did } = computer(null);
+  it('starts it on a Mac too', async () => {
+    const app = { path: '/Applications/APG List-It.app', version: '3.0.0-beta.38' };
+    const { system, did } = computer(app, 'macos');
 
-    const said = await listItConnector.open({ system });
+    expect(await listItConnector.open({ system })).toBeUndefined();
 
-    expect(did.opened).toEqual([LIST_IT_DOWNLOADS]);
-    expect(did.launched).toEqual([]);
-    expect(said).toBe('APG List-It is not on this computer, so its download page is open. Install it, then open it here again.');
+    expect(did.launched).toEqual([app]);
+    expect(did.opened).toEqual([]);
   });
 
-  it('says it runs on Windows, on a Mac and in a browser, where it cannot be started', async () => {
-    for (const platform of ['macos', 'web'] as const) {
+  it('opens its download page on a Windows computer or a Mac without it, and says so', async () => {
+    for (const platform of ['windows', 'macos'] as const) {
       const { system, did } = computer(null, platform);
 
       const said = await listItConnector.open({ system });
 
-      expect(did.located, platform).toEqual([]);
       expect(did.opened, platform).toEqual([LIST_IT_DOWNLOADS]);
-      expect(said, platform).toBe('APG List-It runs on a Windows computer, so its download page is open. Install it there.');
+      expect(did.launched, platform).toEqual([]);
+      expect(said, platform).toBe('APG List-It is not on this computer, so its download page is open. Install it, then open it here again.');
     }
+  });
+
+  it('says it is an app for a computer in a browser, where it cannot be started', async () => {
+    const { system, did } = computer(null, 'web');
+
+    const said = await listItConnector.open({ system });
+
+    expect(did.located).toEqual([]);
+    expect(did.opened).toEqual([LIST_IT_DOWNLOADS]);
+    expect(said).toBe('APG List-It is an app for Windows and Mac, so its download page is open. Install it on your computer.');
   });
 
   // docs/adr/0077: its releases are not Deign86's, and the native side would refuse them. It updates itself.
