@@ -1,4 +1,4 @@
-import { Button, EmptyState, Field, FieldRow, Panel, Register, ScreenHeader, SelectInput, StatusPill, Tabs, TextArea, TextInput, useConfirm, type Column, type Refusal } from '@keystone/ui';
+import { Button, EmptyState, Field, FieldRow, Panel, Register, ScreenHeader, SelectInput, StatusPill, Tabs, TextArea, TextInput, Tip, useConfirm, type Column, type Refusal } from '@keystone/ui';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { companyOf, peso, SERVICES, shortDate, signerOf } from '@keystone/core';
 import { ESignChecks, Fills, FormCard, LineEditor, PaperActions, SaveDraftButton, SavedDrafts, useDraft, useESigns, useKeystone, useModuleApp, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
@@ -87,7 +87,7 @@ function Proposals() {
   const columns: Column<Proposal>[] = [
     { key: 'no', header: 'BP No.', width: 120, cell: (p) => <span className="font-semibold text-gold-bright tabular-nums">{p.no}</span> },
     { key: 'date', header: 'Written', width: 104, cell: (p) => <span className="text-ink-2 tabular-nums">{shortDate(p.date)}</span> },
-    { key: 'title', header: 'Proposal', cell: (p) => <><span className="block truncate">{p.title}</span> <span className="block truncate text-xs text-ink-2" title={p.purpose}>{p.purpose}</span></> },
+    { key: 'title', header: 'Proposal', cell: (p) => <><span className="block truncate">{p.title}</span> <Tip text={p.purpose} says="cut"><span className="block truncate text-xs text-ink-2">{p.purpose}</span></Tip></> },
     { key: 'amount', header: 'Budget', width: 128, align: 'right', cell: (p) => <span className="text-sm font-semibold">{peso(proposalTotal(p))}</span> },
     { key: 'by', header: 'Needed by', width: 120, detail: true, stack: 'more', cell: (p) => <span className="tabular-nums">{p.by ? shortDate(p.by) : 'ASAP'}</span> },
     {

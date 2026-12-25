@@ -8,6 +8,8 @@ export * from './register';
 
 export * from './menu';
 
+export * from './tip';
+
 export * from './overlays';
 
 export * from './tabs';

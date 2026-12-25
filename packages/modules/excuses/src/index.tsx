@@ -1,7 +1,4 @@
-import {
-  Button, cn, EmptyState, Field, FieldRow, FormSection, Panel, Register, ScreenHeader, SelectInput, Sheet, StatusPill, Tabs, TextArea, TextInput, useConfirm,
-  type Column, type Refusal,
-} from '@keystone/ui';
+import { Button, cn, EmptyState, Field, FieldRow, FormSection, Panel, Register, ScreenHeader, SelectInput, Sheet, StatusPill, Tabs, TextArea, TextInput, Tip, useConfirm, type Column, type Refusal } from '@keystone/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { companyOf, SERVICES, shortDate, signerOf } from '@keystone/core';
 import {
@@ -119,7 +116,7 @@ function Excuses() {
   const columns: Column<Letter>[] = [
     { key: 'no', header: 'EL No.', width: 124, cell: (l) => <><span className="block font-semibold text-gold-bright tabular-nums">{l.no}</span> <span className="block text-xs text-ink-2 tabular-nums">{shortDate(l.date)}</span></> },
     answers || !ctx.who
-      ? { key: 'who', header: 'Who', cell: (l) => <><span className="block truncate" title={names(l).join(', ')}>{whose(l)}</span> <span className="block truncate text-xs text-ink-2">{whatTheyAre(l)} · {l.department}</span></> }
+      ? { key: 'who', header: 'Who', cell: (l) => <><Tip text={names(l).join(', ')} says={isGroup(l) ? 'more' : 'cut'}><span className="block truncate">{whose(l)}</span></Tip> <span className="block truncate text-xs text-ink-2">{whatTheyAre(l)} · {l.department}</span></> }
       : { key: 'why', header: 'Reason', cell: (l) => <><span className="block truncate">{l.category}{isGroup(l) && <span className="text-ink-2"> · Group of {l.people.length}</span>}</span> <span className="block truncate text-xs text-ink-2">{l.decision?.note ? `HR: ${l.decision.note}` : reasonText(l)}</span></> },
     { key: 'when', header: 'Absent', width: 210, cell: (l) => <><span className="block tabular-nums">{whenText(l)}</span> <span className="block text-xs text-ink-2">{daysText(l)}</span></> },
     { key: 'status', header: 'Status', width: 128, stack: 'status', cell: (l) => <StatusPill status={l.status} tone={statusTone(l.status)} /> },

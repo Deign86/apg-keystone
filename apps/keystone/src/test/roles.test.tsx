@@ -144,7 +144,7 @@ describe.each(roles.map((r) => r.id))('signed in as %s', (role) => {
         const account = rail.getByRole('button', { name: 'Bea Lim', description: (d) => d.startsWith(`${roles.find((r) => r.id === role)?.label} · `) });
 
         if (account.getAttribute('aria-expanded') === 'false') fireEvent.click(account);
-        expect(rail.getAllByRole('button').filter((b) => b.title).map((b) => b.title.replace(/ \(.*/, ''))).toEqual(railTitles(seen));
+        expect(rail.getAllByRole('listitem').map((li) => within(li).getByRole('button').querySelector(':scope > span:not([aria-hidden])')?.textContent)).toEqual(railTitles(seen));
         view.unmount();
       }
 

@@ -1,4 +1,4 @@
-import { cn, KeystoneMark, StatusPill } from '@keystone/ui';
+import { cn, KeystoneMark, StatusPill, Tip } from '@keystone/ui';
 import logo from '@keystone/ui/logo.png';
 import { useEffect, useState } from 'react';
 import { clockTime, greeting, peso, weekdayLong } from '@keystone/core';
@@ -96,10 +96,12 @@ function SmallLink({ m }: { m: ModuleDef }) {
   const Icon = m.icon ?? Square;
 
   return (
-    <button type="button" onClick={() => go(m.id)} title={m.blurb} className="flex h-8 items-center gap-2 rounded-control px-2.5 text-[13px] font-semibold text-ink-2 transition-colors duration-150 hover:bg-ink/8 hover:text-ink">
-      <Icon size={15} strokeWidth={1.75} aria-hidden="true" /> {m.title}
-      {m.soon && <span className="text-xs font-normal text-ink-3">Coming soon</span>}
-    </button>
+    <Tip text={m.blurb}>
+      <button type="button" onClick={() => go(m.id)} className="flex h-8 items-center gap-2 rounded-control px-2.5 text-[13px] font-semibold text-ink-2 transition-colors duration-150 hover:bg-ink/8 hover:text-ink">
+        <Icon size={15} strokeWidth={1.75} aria-hidden="true" /> {m.title}
+        {m.soon && <span className="text-xs font-normal text-ink-3">Coming soon</span>}
+      </button>
+    </Tip>
   );
 }
 
@@ -110,22 +112,23 @@ function Tile({ m }: { m: ModuleDef }) {
   const Icon = m.icon ?? Square;
 
   return (
-    <button
-      type="button"
-      onClick={() => go(m.id)}
-      title={m.blurb}
-      className="plane flex h-full w-full items-center gap-3 rounded-tile py-2.5 pr-3.5 pl-2.5 text-left transition-colors duration-150 hover:bg-surface-2"
-    >
-      {m.logo
-        ? <img src={m.logo} alt="" className="size-10 shrink-0 rounded-control object-contain" />
-        : <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-control bg-ink/6 text-ink-2"><Icon size={19} strokeWidth={1.6} aria-hidden="true" /></span>}
-      <span className="min-w-0 flex-1">
-        <span className={cn('block text-[13.5px] leading-5 font-semibold', m.soon ? 'text-ink-2' : 'text-ink')}>{m.title}</span>
-        {m.soon ? <span className="block text-xs text-ink-3"> Coming soon</span> : label && (
-          <span className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs leading-5 text-ink-2"> {label} <b className="text-[13px] font-semibold text-ink">{value}</b></span>
-        )}
-      </span>
-    </button>
+    <Tip text={m.blurb}>
+      <button
+        type="button"
+        onClick={() => go(m.id)}
+        className="plane flex h-full w-full items-center gap-3 rounded-tile py-2.5 pr-3.5 pl-2.5 text-left transition-colors duration-150 hover:bg-surface-2"
+      >
+        {m.logo
+          ? <img src={m.logo} alt="" className="size-10 shrink-0 rounded-control object-contain" />
+          : <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-control bg-ink/6 text-ink-2"><Icon size={19} strokeWidth={1.6} aria-hidden="true" /></span>}
+        <span className="min-w-0 flex-1">
+          <span className={cn('block text-[13.5px] leading-5 font-semibold', m.soon ? 'text-ink-2' : 'text-ink')}>{m.title}</span>
+          {m.soon ? <span className="block text-xs text-ink-3"> Coming soon</span> : label && (
+            <span className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs leading-5 text-ink-2"> {label} <b className="text-[13px] font-semibold text-ink">{value}</b></span>
+          )}
+        </span>
+      </button>
+    </Tip>
   );
 }
 

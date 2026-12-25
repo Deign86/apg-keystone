@@ -1,5 +1,5 @@
 import { sentenceOf } from '@keystone/core';
-import { Button, Checkbox, Field, FeedbackProvider, initialsOf, TextInput } from '@keystone/ui';
+import { Button, Checkbox, Field, FeedbackProvider, Tip, initialsOf, TextInput } from '@keystone/ui';
 import { StrictMode, useState, type FormEvent, type ReactNode } from 'react';
 import { calledName, type LastPerson } from './last-person';
 import { SKYLINE, skyline } from './skyline';
@@ -154,7 +154,7 @@ export function SignIn({ signIn, sendReset, last = null }: {
         {known ? (
           <div className="flex items-center gap-3">
             <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-3 text-xs font-semibold">{initialsOf(known.name)}</span>
-            <span className="min-w-0 flex-1 truncate text-[13px] text-ink-2" title={known.email}>{known.email}</span>
+            <Tip text={known.email} says="cut"><span className="min-w-0 flex-1 truncate text-[13px] text-ink-2">{known.email}</span></Tip>
             <Button kind="quiet" className={`${WORDS} -mr-1.5`} aria-label="Change to another account" onClick={change}>Change</Button>
             {/* So a password manager knows whose password to fill in and to save. */}
             <input type="email" autoComplete="username" value={known.email} readOnly tabIndex={-1} aria-hidden="true" className="sr-only" />

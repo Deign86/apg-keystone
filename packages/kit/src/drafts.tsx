@@ -1,4 +1,4 @@
-import { Button, Panel, SectionLabel, StatusPill, useConfirm } from '@keystone/ui';
+import { Button, Panel, SectionLabel, StatusPill, Tip, useConfirm } from '@keystone/ui';
 import { useEffect, useRef } from 'react';
 import { count, draftSavedLine, nextDraftId, removeDraft, saveDraft, savedDrafts, type Editing, type JsonValue, type SavedDraft } from '@keystone/core';
 import { useKeystone, useRuntime } from './context';
@@ -230,7 +230,7 @@ export function SavedDrafts({ drafts, onOpen, noun }: {
           <li key={d.id} aria-label={d.title} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-line py-2.5">
             <StatusPill status="Draft" tone="neutral" />
             <div className="min-w-0 flex-1">
-              <p className="m-0 truncate font-semibold" title={d.title}>{d.title}</p>
+              <Tip text={d.title} says="cut"><p className="m-0 truncate font-semibold">{d.title}</p></Tip>
               <p className="m-0 text-xs text-ink-2 tabular-nums">{draftSavedLine(d)}</p>
             </div>
             <Button size="sm" onClick={() => { drafts.open(d); onOpen?.(d); }}>Open</Button>

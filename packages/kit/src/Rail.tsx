@@ -1,5 +1,5 @@
 import { LIVE_PAUSED, roleLabel } from '@keystone/core';
-import { KeyBadge, KeystoneMark, cn, initialsOf } from '@keystone/ui';
+import { KeyBadge, KeystoneMark, Tip, cn, initialsOf } from '@keystone/ui';
 import { AlertTriangle, ArrowUpRight, ChevronDown, ChevronsUpDown, Keyboard, PanelLeftClose, PanelLeftOpen, Search, Square, UserRound } from 'lucide-react';
 import keystoneMark from '@keystone/ui/keystone-mark.png';
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -179,37 +179,39 @@ function Entry({ m, n, active, changed, waiting, keys, narrow, onGo }: {
 
   return (
     <li className="relative">
-      <button
-        type="button"
-        onClick={onGo}
-        aria-current={active ? 'page' : undefined}
-        aria-label={named}
-        aria-describedby={waiting ? note : undefined}
-        title={n === undefined ? m.title : `${m.title} (${shortcut(String(n))})`}
-        className={cn(
-          'relative flex h-9 w-full items-center gap-2.5 rounded-control text-left text-[13px]',
-          narrow ? 'justify-center px-0' : 'px-2',
-          active ? 'bg-surface-3 font-semibold text-gold-bright' : 'font-medium text-ink-2 hover:bg-ink/6 hover:text-ink',
-        )}
-      >
-        <span aria-hidden="true" className="relative grid size-[22px] shrink-0 place-items-center">
-          {/* The one selection mark: the screen's icon in Keystone's own keystone, in gold. */}
-          {active && !(keys && n !== undefined) && <KeystoneMark className="absolute top-1/2 left-1/2 h-[30px] w-[25px] -translate-x-1/2 -translate-y-1/2 text-gold" />}
-          {keys && n !== undefined ? <KeyBadge n={n} active={active} /> : <Icon size={active ? 13 : 16} strokeWidth={active ? 2.25 : 1.75} aria-hidden="true" className={cn('relative', active && '-mt-0.5 text-gold-ink')} />}
-          {changed && !m.soon && <span className="absolute -top-0.5 -right-0.5 size-[9px] rounded-full border-2 border-rail bg-gold-bright" />}
-          {narrow && waiting > 0 && (
-            <span className="absolute -top-1.5 -right-2.5 min-w-4 rounded-full bg-ink px-1 text-center text-[11px] leading-4 font-bold text-bg tabular-nums">{waiting}</span>
+      {/* The whole name where it is not all shown, and the keys that open it. */}
+      <Tip text={m.title} says={narrow || m.short || n !== undefined ? 'name' : 'cut'} keys={n === undefined ? undefined : shortcut(String(n))} side="right">
+        <button
+          type="button"
+          onClick={onGo}
+          aria-current={active ? 'page' : undefined}
+          aria-label={named}
+          aria-describedby={waiting ? note : undefined}
+          className={cn(
+            'relative flex h-9 w-full items-center gap-2.5 rounded-control text-left text-[13px]',
+            narrow ? 'justify-center px-0' : 'px-2',
+            active ? 'bg-surface-3 font-semibold text-gold-bright' : 'font-medium text-ink-2 hover:bg-ink/6 hover:text-ink',
           )}
-        </span>
-        {/* A shorter name where the full one does not fit; read aloud, the full one. */}
-        {m.short && !narrow && <span aria-hidden="true" className="min-w-0 flex-1 truncate">{m.short}</span>}
-        <span className={cn(narrow || m.short ? 'sr-only' : 'min-w-0 flex-1 truncate')}>{m.title}</span>
-        {!narrow && m.soon && <span aria-hidden="true" className="ml-auto shrink-0 rounded-pill border border-line px-1.5 text-[11px] leading-4 font-semibold text-ink-3">Soon</span>}
-        {!narrow && !m.soon && m.away && !waiting && <ArrowUpRight size={14} aria-hidden="true" className="ml-auto shrink-0 text-ink-3" />}
-        {!narrow && !m.soon && waiting > 0 && (
-          <span aria-hidden="true" className="ml-auto min-w-5 shrink-0 rounded-full bg-ink/10 px-1.5 text-center text-[11px] leading-[18px] font-semibold text-ink tabular-nums">{waiting}</span>
-        )}
-      </button>
+        >
+          <span aria-hidden="true" className="relative grid size-[22px] shrink-0 place-items-center">
+            {/* The one selection mark: the screen's icon in Keystone's own keystone, in gold. */}
+            {active && !(keys && n !== undefined) && <KeystoneMark className="absolute top-1/2 left-1/2 h-[30px] w-[25px] -translate-x-1/2 -translate-y-1/2 text-gold" />}
+            {keys && n !== undefined ? <KeyBadge n={n} active={active} /> : <Icon size={active ? 13 : 16} strokeWidth={active ? 2.25 : 1.75} aria-hidden="true" className={cn('relative', active && '-mt-0.5 text-gold-ink')} />}
+            {changed && !m.soon && <span className="absolute -top-0.5 -right-0.5 size-[9px] rounded-full border-2 border-rail bg-gold-bright" />}
+            {narrow && waiting > 0 && (
+              <span className="absolute -top-1.5 -right-2.5 min-w-4 rounded-full bg-ink px-1 text-center text-[11px] leading-4 font-bold text-bg tabular-nums">{waiting}</span>
+            )}
+          </span>
+          {/* A shorter name where the full one does not fit; read aloud, the full one. */}
+          {m.short && !narrow && <span aria-hidden="true" className="min-w-0 flex-1 truncate">{m.short}</span>}
+          <span className={cn(narrow || m.short ? 'sr-only' : 'min-w-0 flex-1 truncate')}>{m.title}</span>
+          {!narrow && m.soon && <span aria-hidden="true" className="ml-auto shrink-0 rounded-pill border border-line px-1.5 text-[11px] leading-4 font-semibold text-ink-3">Soon</span>}
+          {!narrow && !m.soon && m.away && !waiting && <ArrowUpRight size={14} aria-hidden="true" className="ml-auto shrink-0 text-ink-3" />}
+          {!narrow && !m.soon && waiting > 0 && (
+            <span aria-hidden="true" className="ml-auto min-w-5 shrink-0 rounded-full bg-ink/10 px-1.5 text-center text-[11px] leading-[18px] font-semibold text-ink tabular-nums">{waiting}</span>
+          )}
+        </button>
+      </Tip>
       {waiting > 0 && <span id={note} hidden>{waiting} waiting on you</span>}
     </li>
   );
@@ -438,16 +440,17 @@ export function RailFoot({ layout, narrow = false, keys, onExpand, onShortcuts, 
 
                 return (
                   <li key={m.id}>
-                    <button
-                      type="button"
-                      onClick={() => openOwn(m.id)}
-                      aria-current={active ? 'page' : undefined}
-                      title={m.title}
-                      className={cn('flex h-9 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-[13px] font-semibold', active ? 'text-gold-bright' : 'text-ink hover:bg-ink/6')}
-                    >
-                      <span aria-hidden="true" className="grid size-[22px] shrink-0 place-items-center"><Icon size={16} strokeWidth={1.75} aria-hidden="true" /></span>
-                      <span className="min-w-0 flex-1 truncate">{m.title}</span>
-                    </button>
+                    <Tip text={m.title} says="cut" side="right">
+                      <button
+                        type="button"
+                        onClick={() => openOwn(m.id)}
+                        aria-current={active ? 'page' : undefined}
+                        className={cn('flex h-9 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-[13px] font-semibold', active ? 'text-gold-bright' : 'text-ink hover:bg-ink/6')}
+                      >
+                        <span aria-hidden="true" className="grid size-[22px] shrink-0 place-items-center"><Icon size={16} strokeWidth={1.75} aria-hidden="true" /></span>
+                        <span className="min-w-0 flex-1 truncate">{m.title}</span>
+                      </button>
+                    </Tip>
                   </li>
                 );
               })}

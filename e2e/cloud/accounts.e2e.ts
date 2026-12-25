@@ -91,8 +91,6 @@ test('the CEO makes a staff account, and that person signs in with it on another
   await app.open('/');
   await signIn(screen, { ...liza, uid });
   await expectHome(screen);
-  const rail = screen.getByRole('navigation', 'Keystone');
-
   await expectSignedInAs(screen, 'Liza Bautista', 'Staff');
 
   // Staff see who has an account, and make none.

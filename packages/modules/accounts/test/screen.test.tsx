@@ -450,7 +450,7 @@ describe('User Accounts', () => {
     const rail = screen.getByRole('navigation', { name: 'Keystone' });
 
     // In the rail's order, with the keys that open them.
-    expect(within(rail).getAllByRole('button').map((b) => b.title).filter((t) => /User Accounts|Ledger|Vault/.test(t))).toEqual(['Ledger (Ctrl+0)', 'User Accounts (Ctrl+1)']);
+    expect(within(rail).getAllByRole('listitem').map((li) => within(li).getByRole('button').textContent)).toEqual(['Ledger', 'User Accounts']);
     expect(within(rail).getByRole('button', { name: 'Bea Lim', description: /^Desk Intern · / })).toBeInTheDocument();
     expect(within(screen.getByRole('table', { name: 'User accounts' })).getByRole('row', { name: /^Bea Lim \(you\) bea\.lim@alphapremiergroup\.com Desk Intern$/ })).toBeInTheDocument();
     // They make no account and change no role.

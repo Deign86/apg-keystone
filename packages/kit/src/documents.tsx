@@ -1,6 +1,7 @@
 // The Group of Companies logo made for white paper, drawn in HD so it stays sharp on screen and in print.
 import companiesLogo from '@keystone/ui/logo-paper-companies.png';
 import { forwardRef, Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Tip } from '@keystone/ui';
 import { clampOffset, DASH, peso, toCentavos, type Company, type LineItem, type SignatureOffset } from '@keystone/core';
 import { FULL_PAGE, HALF_PAGE_HEIGHT, LANDSCAPE_PAGE, MARKS, TWO_UP, TWO_UP_EDGE, UPRIGHT, type PaperLayout } from './paper';
 import { useSignatureSize } from './context';
@@ -470,81 +471,82 @@ export function SignatureImage({ src, who }: { src: string; who: string }) {
     >
       <img src={shown} alt={`Signature of ${who}`} className="pointer-events-none size-full object-contain object-bottom" />
       {resize && move && (
-        <span
-          role="slider"
-          tabIndex={0}
-          aria-label={`Size of ${who}'s signature`}
-          aria-valuemin={50}
-          aria-valuemax={200}
-          aria-valuenow={Math.round(live * 100)}
-          aria-valuetext={`${Math.round(live * 100)}%${at.x || at.y ? ', moved' : ''}`}
-          title="Drag to move this signature; drag the corner to resize it. On every paper."
-          className="absolute inset-0 cursor-move touch-none outline-1 outline-offset-2 outline-paper-mark outline-dashed opacity-0 group-hover:opacity-100 focus:opacity-100 print:hidden [[data-pdf-drawing]_&]:hidden [[data-touch]_&]:opacity-100"
-          onPointerDown={(e) => {
-            const box = e.currentTarget.getBoundingClientRect();
-
-            e.currentTarget.setPointerCapture(e.pointerId);
-            // How much the preview is scaled down on screen, so the signature follows the pointer exactly.
-            setDrag({ kind: 'move', x: e.clientX, y: e.clientY, from: offset, scale: box.width / (SIGNATURE_WIDTH * size * REM), offset });
-          }}
-          onPointerMove={(e) => {
-            if (drag?.kind !== 'move') return;
-            const toRem = (px: number) => px / drag.scale / REM;
-
-            setDrag({ ...drag, offset: clampOffset({ x: drag.from.x + toRem(e.clientX - drag.x), y: drag.from.y + toRem(e.clientY - drag.y) }) });
-          }}
-          onPointerUp={() => {
-            if (drag?.kind === 'move' && (drag.offset.x !== offset.x || drag.offset.y !== offset.y)) keepPlace(drag.offset);
-            setDrag(null);
-          }}
-          onPointerCancel={() => setDrag(null)}
-          onKeyDown={(e) => {
-            const step = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
-
-            if (step && e.shiftKey) {
-              e.preventDefault();
-              const { offset: from } = now();
-
-              keepPlace({ x: from.x + step[0] * MOVE_STEP, y: from.y + step[1] * MOVE_STEP });
-            } else if (step) {
-              e.preventDefault();
-              // Up and right enlarge, down and left shrink.
-              keepSize(now().size + (step[0] + -step[1]) * SIZE_STEP);
-            }
-
-            if (e.key === 'Home') {
-              e.preventDefault();
-              keepSize(1);
-              keepPlace({ x: 0, y: 0 });
-            }
-          }}
-        >
+        <Tip text={drag ? undefined : 'Drag to move this signature; drag the corner to resize it. On every paper.'}>
           <span
-            aria-hidden="true"
-            className="absolute -top-1.5 -right-1.5 size-2.5 cursor-nesw-resize touch-none border border-paper-mark bg-paper [[data-touch]_&]:after:absolute [[data-touch]_&]:after:-inset-5 [[data-touch]_&]:after:content-['']"
+            role="slider"
+            tabIndex={0}
+            aria-label={`Size of ${who}'s signature`}
+            aria-valuemin={50}
+            aria-valuemax={200}
+            aria-valuenow={Math.round(live * 100)}
+            aria-valuetext={`${Math.round(live * 100)}%${at.x || at.y ? ', moved' : ''}`}
+            className="absolute inset-0 cursor-move touch-none outline-1 outline-offset-2 outline-paper-mark outline-dashed opacity-0 group-hover:opacity-100 focus:opacity-100 print:hidden [[data-pdf-drawing]_&]:hidden [[data-touch]_&]:opacity-100"
             onPointerDown={(e) => {
-              const box = e.currentTarget.parentElement?.getBoundingClientRect();
+              const box = e.currentTarget.getBoundingClientRect();
 
-              e.stopPropagation();
-
-              if (!box) return;
               e.currentTarget.setPointerCapture(e.pointerId);
-              setDrag({ kind: 'size', at: size, from: reach(e.clientX, e.clientY, box), size });
+              // How much the preview is scaled down on screen, so the signature follows the pointer exactly.
+              setDrag({ kind: 'move', x: e.clientX, y: e.clientY, from: offset, scale: box.width / (SIGNATURE_WIDTH * size * REM), offset });
             }}
             onPointerMove={(e) => {
-              const box = e.currentTarget.parentElement?.getBoundingClientRect();
+              if (drag?.kind !== 'move') return;
+              const toRem = (px: number) => px / drag.scale / REM;
 
-              if (drag?.kind === 'size' && box) setDrag({ ...drag, size: clampSize((drag.at * reach(e.clientX, e.clientY, box)) / drag.from) });
+              setDrag({ ...drag, offset: clampOffset({ x: drag.from.x + toRem(e.clientX - drag.x), y: drag.from.y + toRem(e.clientY - drag.y) }) });
             }}
-            onPointerUp={(e) => {
-              e.stopPropagation();
-
-              if (drag?.kind === 'size' && drag.size !== size) keepSize(drag.size);
+            onPointerUp={() => {
+              if (drag?.kind === 'move' && (drag.offset.x !== offset.x || drag.offset.y !== offset.y)) keepPlace(drag.offset);
               setDrag(null);
             }}
             onPointerCancel={() => setDrag(null)}
-          />
-        </span>
+            onKeyDown={(e) => {
+              const step = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+
+              if (step && e.shiftKey) {
+                e.preventDefault();
+                const { offset: from } = now();
+
+                keepPlace({ x: from.x + step[0] * MOVE_STEP, y: from.y + step[1] * MOVE_STEP });
+              } else if (step) {
+                e.preventDefault();
+                // Up and right enlarge, down and left shrink.
+                keepSize(now().size + (step[0] + -step[1]) * SIZE_STEP);
+              }
+
+              if (e.key === 'Home') {
+                e.preventDefault();
+                keepSize(1);
+                keepPlace({ x: 0, y: 0 });
+              }
+            }}
+          >
+            <span
+              aria-hidden="true"
+              className="absolute -top-1.5 -right-1.5 size-2.5 cursor-nesw-resize touch-none border border-paper-mark bg-paper [[data-touch]_&]:after:absolute [[data-touch]_&]:after:-inset-5 [[data-touch]_&]:after:content-['']"
+              onPointerDown={(e) => {
+                const box = e.currentTarget.parentElement?.getBoundingClientRect();
+
+                e.stopPropagation();
+
+                if (!box) return;
+                e.currentTarget.setPointerCapture(e.pointerId);
+                setDrag({ kind: 'size', at: size, from: reach(e.clientX, e.clientY, box), size });
+              }}
+              onPointerMove={(e) => {
+                const box = e.currentTarget.parentElement?.getBoundingClientRect();
+
+                if (drag?.kind === 'size' && box) setDrag({ ...drag, size: clampSize((drag.at * reach(e.clientX, e.clientY, box)) / drag.from) });
+              }}
+              onPointerUp={(e) => {
+                e.stopPropagation();
+
+                if (drag?.kind === 'size' && drag.size !== size) keepSize(drag.size);
+                setDrag(null);
+              }}
+              onPointerCancel={() => setDrag(null)}
+            />
+          </span>
+        </Tip>
       )}
     </span>
   );
