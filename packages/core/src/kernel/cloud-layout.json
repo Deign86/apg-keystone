@@ -11,6 +11,6 @@
     "el": { "fields": ["status", "uid", "uids", "decision"], "statuses": ["For Review", "Approved", "Returned", "Declined", "Withdrawn"] },
     "dpr": { "fields": [] }
   },
-  "reserved": ["members", "devices", "idreg", "internhours", "internended"],
+  "reserved": ["members", "devices", "idreg", "internhours", "internended", "excused"],
   "maxName": 80
 }

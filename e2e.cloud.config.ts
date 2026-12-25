@@ -51,6 +51,8 @@ export default {
             VITE_FIREBASE_AUTH_EMULATOR: auth,
             VITE_FIREBASE_FIRESTORE_EMULATOR: firestore,
             VITE_FIREBASE_STORAGE_EMULATOR: storage,
+            // As a signed-in Keystone ships: with the interns' apps in its menu (docs/adr/0087). Their own pages are not here.
+            VITE_INTERN_APPS: '1',
           },
           '.e2e/logs/cloud.log',
         ),

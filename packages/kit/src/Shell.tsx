@@ -1,8 +1,8 @@
 import { arrivalNotices } from '@keystone/core';
 import { Button, Drawer, Palette, Sheet, cn } from '@keystone/ui';
-import { Menu } from 'lucide-react';
+import { Menu, UserRound } from 'lucide-react';
 import { Component, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
-import { ChangedScreens, useKeystone, useRuntime } from './context';
+import { ChangedScreens, useKeystone, useModuleApp, useRuntime } from './context';
 import { RAIL_KEYS, railEntryOf, railOf, useRailPrefs, type RailLayout } from './rail-layout';
 import { Brand, COLUMN, GoToButton, modKey, Rail, RailFoot, RailList, RailPinned, RailScroll, shortcut, useHeldKeys } from './Rail';
 import type { ModuleDef } from './registry';
@@ -145,7 +145,8 @@ function ShortcutsSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (
 }
 
 export function Shell() {
-  const { registry, route, go } = useKeystone();
+  const { registry, route, go, state, ctx } = useKeystone();
+  const app = useModuleApp();
   const active = registry.modules.find((m) => m.id === route) ?? registry.modules[0];
   const layout = useMemo(() => railOf(registry.modules), [registry.modules]);
   // A page of Settings is drawn by Settings, which stays as it is from one page to the next.
@@ -220,6 +221,18 @@ export function Shell() {
     };
   }), [layout]);
 
+  // What a screen finds inside it: an intern by name, which opens their record.
+  const found = useMemo(() => (goingTo ? registry.modules.flatMap((m) => (m.soon ? [] : m.finds?.(state, ctx) ?? []).map((f) => ({
+    id: `${m.id}:${f.id}`, label: f.label, also: f.also, hint: m.title, icon: <UserRound size={16} strokeWidth={1.75} aria-hidden="true" />,
+  }))) : []), [goingTo, registry.modules, state, ctx]);
+
+  const pick = (id: string) => {
+    const at = id.indexOf(':');
+
+    if (at < 0) go(id);
+    else registry.modules.find((m) => m.id === id.slice(0, at))?.openFound?.(id.slice(at + 1), app);
+  };
+
   return (
     <UpdateCheck>
     <ChangedScreens.Provider value={fresh}>
@@ -251,10 +264,10 @@ export function Shell() {
         open={goingTo}
         onOpenChange={setGoingTo}
         title="Go to a screen"
-        placeholder="Type part of a screen’s name"
-        items={choices}
-        onPick={go}
-        empty="No screen has that name."
+        placeholder={found.length ? 'Type a screen’s or an intern’s name' : 'Type part of a screen’s name'}
+        items={[...choices, ...found]}
+        onPick={pick}
+        empty={found.length ? 'No screen or intern has that name.' : 'No screen has that name.'}
         focusAfter={() => document.getElementById('main')}
       />
       <ShortcutsSheet open={shortcuts} onOpenChange={setShortcuts} />

@@ -1,6 +1,6 @@
 import { LIVE_PAUSED, roleLabel } from '@keystone/core';
 import { KeyBadge, KeystoneMark, cn, initialsOf } from '@keystone/ui';
-import { AlertTriangle, ChevronDown, ChevronsUpDown, Keyboard, PanelLeftClose, PanelLeftOpen, Search, Square, UserRound } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, ChevronDown, ChevronsUpDown, Keyboard, PanelLeftClose, PanelLeftOpen, Search, Square, UserRound } from 'lucide-react';
 import keystoneMark from '@keystone/ui/keystone-mark.png';
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useKeystone, useRuntime } from './context';
@@ -205,6 +205,7 @@ function Entry({ m, n, active, changed, waiting, keys, narrow, onGo }: {
         {m.short && !narrow && <span aria-hidden="true" className="min-w-0 flex-1 truncate">{m.short}</span>}
         <span className={cn(narrow || m.short ? 'sr-only' : 'min-w-0 flex-1 truncate')}>{m.title}</span>
         {!narrow && m.soon && <span aria-hidden="true" className="ml-auto shrink-0 rounded-pill border border-line px-1.5 text-[11px] leading-4 font-semibold text-ink-3">Soon</span>}
+        {!narrow && !m.soon && m.away && !waiting && <ArrowUpRight size={14} aria-hidden="true" className="ml-auto shrink-0 text-ink-3" />}
         {!narrow && !m.soon && waiting > 0 && (
           <span aria-hidden="true" className="ml-auto min-w-5 shrink-0 rounded-full bg-ink/10 px-1.5 text-center text-[11px] leading-[18px] font-semibold text-ink tabular-nums">{waiting}</span>
         )}

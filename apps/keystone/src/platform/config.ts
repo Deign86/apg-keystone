@@ -31,6 +31,9 @@ export function isBeta(env: Record<string, string | boolean | undefined>): boole
   return channel ? channel === 'beta' : env.DEV === true;
 }
 
+/** Whether the interns' apps are built in beside Keystone's own page, at /interns (docs/adr/0087): vite.config.ts says so. */
+export const hasInternApps = (env: Record<string, string | boolean | undefined>): boolean => env.VITE_INTERN_APPS === '1';
+
 export interface FirebaseEmulators {
   /** `host:port` of the Auth emulator. */
   auth: string;

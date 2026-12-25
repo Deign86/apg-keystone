@@ -1,15 +1,16 @@
 import { createRoot } from 'react-dom/client';
 import { sentenceOf, SERVICES } from '@keystone/core';
-import { App, buildRegistry, documentLayout, KeystoneStore, type Platform } from '@keystone/kit';
+import { App, buildRegistry, documentLayout, KeystoneStore, opensFor, type Platform } from '@keystone/kit';
 import { watchLook, watchTouch } from '@keystone/ui';
-import { connectors } from './connectors';
+import { shippedConnectors } from './connectors';
 import { SignIn, StartFailed } from './Gate';
 import { forgetPerson, lastPersonHere, lastPersonIn, rememberPerson } from './last-person';
 import { shippedModules } from './modules';
 import { roles } from './roles';
 import { detectPlatform } from './platform';
 import { cloudPlatform } from './platform/cloud';
-import { firebaseConfig, firebaseEmulators, isBeta } from './platform/config';
+import { firebaseConfig, firebaseEmulators, hasInternApps, isBeta } from './platform/config';
+import { internApps } from './platform/intern-apps';
 import { cloudSession, unusedTooLong, webStorageLog } from './platform/session';
 import './styles.css';
 
@@ -22,7 +23,10 @@ async function start() {
   const root = createRoot(document.getElementById('root')!);
   // A screen not released yet says "Coming soon" outside a beta build (docs/adr/0017). A member with a role sees only
   // the screens it opens (docs/adr/0072).
-  const registry = buildRegistry(shippedModules(isBeta(import.meta.env)), connectors, roles);
+  // The interns' apps are in the menu only where they are built in, and share Keystone's sign-in (docs/adr/0087).
+  const options = firebaseConfig(import.meta.env);
+  const withInterns = !!options && hasInternApps(import.meta.env);
+  const registry = buildRegistry(shippedModules(isBeta(import.meta.env), withInterns), shippedConnectors(withInterns), roles);
 
   for (const r of registry.refused) console.warn(`Keystone left out ${r.id}: ${r.reason}`);
   let platform: Platform = await detectPlatform();
@@ -34,7 +38,6 @@ async function start() {
 
   // A build with a Firebase project keeps the records in the cloud, behind a sign-in (docs/adr/0009). The SDK is
   // loaded only then.
-  const options = firebaseConfig(import.meta.env);
 
   if (options) {
     const { openFirebase } = await import('./platform/firestore');
@@ -74,7 +77,9 @@ async function start() {
       const { storedFiles: _onThisComputer, ...here } = local;
 
       return {
-        ...cloudPlatform(here, cloud.remote, layout, who), session, provides: { [SERVICES.accounts]: cloud.accounts(who) },
+        ...cloudPlatform(here, cloud.remote, layout, who), session,
+        provides: { [SERVICES.accounts]: cloud.accounts(who), ...(withInterns && { [SERVICES.internApps]: internApps }) },
+        ...(withInterns && { watchInterns: (onChange) => cloud.watchInterns(opensFor({ id: 'onboard' }, who, registry.roles), onChange) }),
         ...(cloud.files && { storedFiles: cloud.files }),
       };
     };

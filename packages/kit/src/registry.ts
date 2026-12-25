@@ -45,7 +45,7 @@ export interface ModuleDef {
    */
   hidden?: true;
   /**
-   * The rail's section it sits under (docs/adr/0075): `finance` or `people`, each under its heading, in that order; with
+   * The rail's section it sits under (docs/adr/0075): `finance`, `people` or `interns`, each under its heading, in that order; with
    * none, at the top, without a heading. `foot` pins it under the list. `account` puts it in the menu under the name of
    * whoever uses Keystone, beside Sign out, instead of the rail's list.
    */
@@ -64,6 +64,18 @@ export interface ModuleDef {
   icon?: RailIcon;
   /** A shorter title for the rail where `title` does not fit its width ("Receipts"). Read aloud, the rail says `title`. */
   short?: string;
+
+  /**
+   * It opens another app's page in Keystone's place (docs/adr/0087): the rail marks it so, and Keystone never starts on
+   * it, or coming back would leave again.
+   */
+  away?: true;
+  /** That app's own icon, on its Home tile in place of `icon`. */
+  logo?: string;
+  /** What Go to a screen finds in it beside the screen itself (an intern's record), each by an id of the module's own. */
+  finds?: (state: TerminalState, ctx: Ctx) => { id: string; label: string; also?: string }[];
+  /** Opens one of what `finds` lists. */
+  openFound?: (id: string, app: ModuleApp) => void;
 
   /** Show as a tile on Home. */
   onHome?: boolean;

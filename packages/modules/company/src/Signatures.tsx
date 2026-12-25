@@ -2,10 +2,10 @@ import { Button, EmptyState, Panel, SelectInput, SettingRow, Sheet, useConfirm }
 import { useEffect, useState } from 'react';
 import { companyOf, sentenceOf, SERVICES, type MemberAccount } from '@keystone/core';
 import { SIGNATURE_PIXELS, SignatoryPicker, SignaturePad, trimSignature, useKeystone, useModuleApp } from '@keystone/kit';
-import { linkRefusal, setSignature, signatureLinked } from './rules';
+import { linkRefusal, setSignature, signatureLinked, signerName } from './rules';
 
 // Each signatory's signature, kept with the company's details (docs/adr/0038). Uploaded once, as a scan or a photo, or
-// drawn here; every voucher, statement and request then prints it above that person's name.
+// drawn here; every voucher, statement, request and intern's certificate then prints it above that person's name.
 
 /** The most room a signature takes: it is scaled down to fit, and never up. */
 const { width: WIDTH, height: HEIGHT } = SIGNATURE_PIXELS;
@@ -122,12 +122,12 @@ export function SignaturesPanel({ editable }: { editable: boolean }) {
 
   return (
     <Panel as="div" className="mt-4">
-      <SettingRow title="Signatures" line="Each person's signature prints above their name on every voucher, statement and request they sign.">
+      <SettingRow title="Signatures" line="Each person's signature prints above their name on every voucher, statement, request and intern’s certificate they sign.">
       <div className="flex flex-col gap-3.5">
       {editable && (
         <div className="flex flex-wrap items-end gap-2">
           <div className="w-64 max-w-full">
-            <SignatoryPicker anyone label="Whose signature" value={who} onChange={setWho} />
+            <SignatoryPicker anyone label="Whose signature" names={(companyOf(state).certificates ?? []).map((c) => signerName(c.name))} value={who} onChange={setWho} />
           </div>
           <Button disabled={!who.trim()} onClick={() => void upload()}>Upload signature…</Button>
           <Button disabled={!who.trim()} onClick={() => setPad(true)}>Draw signature…</Button>

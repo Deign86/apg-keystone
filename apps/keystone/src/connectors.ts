@@ -16,7 +16,9 @@ export const connectors: Connector[] = [
   idMakerAppConnector,
   brandingStudioConnector,
   websiteConnector,
-  // Trial: the interns' apps open inside Keystone, from the files beside its own.
-  { ...internSystemsConnector, update: undefined, open: async () => { location.assign('/interns/index.html?at=/onboard'); } },
+  internSystemsConnector,
   listItConnector,
 ];
+
+/** The connected systems as this build shows them: where the interns' apps are in Keystone's own menu (docs/adr/0087), not the desktop app too. */
+export const shippedConnectors = (internApps: boolean): Connector[] => (internApps ? connectors.filter((c) => c !== internSystemsConnector) : connectors);

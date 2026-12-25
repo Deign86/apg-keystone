@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { companyOf, emptyState, isJsonObject, jsonObjects, KeystoneError, moduleData, type Ctx, type JsonObject, type Member, type TerminalState } from '@keystone/core';
+import { companyOf, emptyState, isJsonObject, jsonObjects, KeystoneError, moduleData, sharedOf, toDocuments, type Ctx, type JsonObject, type Member, type TerminalState } from '@keystone/core';
 import {
-  alsoOut, answerLetter, answerRefusal, APPROVER, approves, deleteLetter, earlierLetters, ID, letterDraftBlank, letterDraftOf, letterDraftTitle, letterLock, letterOf, letterPreview,
+  alsoOut, answerLetter, answerRefusal, APPROVER, approves, deleteLetter, earlierLetters, ID, letterDraftBlank, letterDraftOf, letterDraftTitle, letterDocuments, letterLock, letterOf, letterPreview,
   lettersFinding, lettersLine, lettersOf, lettersWaiting, newLetter, nextLetterNo, officeOf, openingOf, paperReceived, prints, reasonText, saveOffice, sendLetter, whenText, whose,
   withdrawLetter, wordsOf, type LetterDraft, type Office,
 } from '../src/rules';
@@ -277,6 +277,27 @@ describe('HR\'s answer', () => {
     expect(earlierLetters(s, l)).toBe('1 approved, the last for Nov 3, 2026');
     expect(alsoOut(s, l)).toBe('Carlo Mendoza');
     expect(alsoOut(s, { ...l, from: '2026-11-06', to: '2026-11-06' })).toBe('Nobody else');
+  });
+});
+
+describe('what the interns\' apps are told', () => {
+  const told = (s: TerminalState) => toDocuments(s, { [ID]: letterDocuments }).filter((d) => d.collection === 'el').map((d) => sharedOf(d, { [ID]: letterDocuments })?.tells);
+
+  it('is nothing until HR approves, and then who and when, never why', () => {
+    const waits = send(start(), as(bianca), { from: '2026-11-05', to: '2026-11-05' }).state;
+
+    expect(told(waits)).toEqual([null]);
+    expect(told(answerLetter(waits, 'EL-2026-0001', 'Declined', 'Exams are over.', as(hr)).state)).toEqual([null]);
+    const approved = told(answerLetter(waits, 'EL-2026-0001', 'Approved', '', as(hr)).state);
+
+    expect(approved).toEqual([{ no: 'EL-2026-0001', names: ['Bianca Torres'], uids: ['u-bianca'], from: '2026-11-05', to: '2026-11-05' }]);
+    expect(JSON.stringify(approved)).not.toMatch(/thesis|Academic|Marketing/);
+  });
+
+  it('says which half of the day', () => {
+    const half = send(start(), as(bianca), { from: '2026-11-05', to: '2026-11-05', span: 'half', half: 'afternoon' }).state;
+
+    expect(told(answerLetter(half, 'EL-2026-0001', 'Approved', '', as(hr)).state)).toEqual([expect.objectContaining({ half: 'afternoon' })]);
   });
 });
 

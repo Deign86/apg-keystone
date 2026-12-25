@@ -6,8 +6,8 @@ import type { ModuleDef } from './registry';
 
 const KEPT = kept('keystone.start');
 
-/** The screens it may open on: those in the rail's list that are open to whoever is signed in. Settings and one's own pages are not. */
-export const startScreens = (modules: readonly ModuleDef[]): ModuleDef[] => railOf(modules).groups.flatMap((g) => g.modules).filter((m) => !m.soon && !m.settings);
+/** The screens it may open on: those in the rail's list that are open to whoever is signed in. Settings, one's own pages and another app's (`away`) are not. */
+export const startScreens = (modules: readonly ModuleDef[]): ModuleDef[] => railOf(modules).groups.flatMap((g) => g.modules).filter((m) => !m.soon && !m.settings && !m.away);
 
 /** The id of the first screen among these: the one chosen while it is open to them, else Home, else the first there is. */
 export function startScreenOf(modules: readonly ModuleDef[], chosen: string | null = KEPT.get()): string {

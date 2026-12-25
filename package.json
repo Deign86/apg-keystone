@@ -27,6 +27,7 @@
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "check:skills": "node scripts/check-skills.mjs",
     "check:e2e": "node scripts/check-e2e.mjs",
+    "intern-apps": "node scripts/intern-apps.mjs",
     "check:cloud": "node scripts/check-cloud-layout.mjs",
     "icons": "node scripts/build-icons.mjs",
     "lint": "oxlint",

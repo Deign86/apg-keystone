@@ -188,6 +188,7 @@ export function useRuntime() {
 export function useKeystone() {
   const { store, registry, capabilities, route, go } = useCtx();
   const state = useSyncExternalStore(store.subscribe, store.getState);
+  const ctx = useSyncExternalStore(store.subscribe, () => store.ctx);
   const notify = useNotify();
 
   const run = useCallback(<T,>(rule: (s: TerminalState, ctx: Ctx) => Change<T>): Outcome<T> => {
@@ -201,13 +202,14 @@ export function useKeystone() {
     return r;
   }, [store, notify]);
 
-  return { state, ctx: store.ctx, run, registry, route, go, notify, ...capabilities };
+  return { state, ctx, run, registry, route, go, notify, ...capabilities };
 }
 
 /** The app as a module sees it: navigation, drafts, and whether another module is installed. */
 export function useModuleApp(): ModuleApp {
   const { store, registry, providers, offered, go } = useCtx();
   const state = useSyncExternalStore(store.subscribe, store.getState);
+  const ctx = useSyncExternalStore(store.subscribe, () => store.ctx);
 
   return useMemo(() => ({
     go,
@@ -216,8 +218,8 @@ export function useModuleApp(): ModuleApp {
     // A module's first; then the platform's own (the accounts, with a sign-in).
     service: <N extends ServiceName>(name: N) => findService(providers, name) ?? offered[name],
     state,
-    ctx: store.ctx,
-  }), [go, registry, providers, offered, store, state]);
+    ctx,
+  }), [go, registry, providers, offered, store, state, ctx]);
 }
 
 /** The screens someone else changed since they were last opened here (docs/adr/0049): the shell keeps them. */

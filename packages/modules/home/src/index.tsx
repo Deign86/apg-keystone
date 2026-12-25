@@ -78,8 +78,9 @@ function Waiting() {
               >
                 <span className="text-[13px] font-semibold whitespace-nowrap text-gold-bright tabular-nums">{w.no}</span>
                 <StatusPill status={w.status} tone={w.tone} />
-                <span className="col-span-2 mt-1 text-[22px] leading-7 font-semibold tabular-nums">{w.amount === null ? '' : peso(w.amount)}</span>
-                <span className="col-span-2 text-[13px] text-ink-2">{w.who}</span>
+                {/* With no amount, who it is about takes its place: "Maria Bautista · Onboard". */}
+                <span className={cn('col-span-2 mt-1 truncate leading-7 font-semibold', w.amount === null ? 'text-[17px]' : 'text-[22px] tabular-nums')}>{w.amount === null ? w.who.split(' · ')[0] : peso(w.amount)}</span>
+                <span className="col-span-2 text-[13px] text-ink-2">{w.amount === null ? w.who.split(' · ').slice(1).join(' · ') : w.who}</span>
               </button>
             </li>
           ))}
@@ -115,7 +116,9 @@ function Tile({ m }: { m: ModuleDef }) {
       title={m.blurb}
       className="plane flex h-full w-full items-center gap-3 rounded-tile py-2.5 pr-3.5 pl-2.5 text-left transition-colors duration-150 hover:bg-surface-2"
     >
-      <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-control bg-ink/6 text-ink-2"><Icon size={19} strokeWidth={1.6} aria-hidden="true" /></span>
+      {m.logo
+        ? <img src={m.logo} alt="" className="size-10 shrink-0 rounded-control object-contain" />
+        : <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-control bg-ink/6 text-ink-2"><Icon size={19} strokeWidth={1.6} aria-hidden="true" /></span>}
       <span className="min-w-0 flex-1">
         <span className={cn('block text-[13.5px] leading-5 font-semibold', m.soon ? 'text-ink-2' : 'text-ink')}>{m.title}</span>
         {m.soon ? <span className="block text-xs text-ink-3"> Coming soon</span> : label && (
@@ -139,6 +142,8 @@ function Home() {
   const top = onHome([...groups.filter((g) => g.title === null).flatMap((g) => g.modules), ...account]);
   const sections = groups.filter((g) => g.title !== null).map((g) => ({ ...g, modules: onHome(g.modules) })).filter((g) => g.modules.length > 0);
 
+  const columns = [sections.slice(0, 1), sections.slice(1)].filter((c) => c.length > 0);
+
   return (
     <div className="mx-auto max-w-[1240px]">
       <Greeting />
@@ -151,14 +156,15 @@ function Home() {
       )}
       {/* By the room there is, not the window's width: the rail and the display size take some of it. */}
       <div className="@container mt-5"><div className="grid items-start gap-6 @min-[970px]:grid-cols-2">
-        {sections.map((g) => (
+        {/* The first section beside the rest, one under another, so a short one leaves no gap under it. */}
+        {columns.map((column) => <div key={column[0].id} className="grid gap-6">{column.map((g) => (
           <section key={g.id} aria-labelledby={`home-${g.id}`} className="@container">
             <h2 id={`home-${g.id}`} className={cn(HEADING, 'mb-2')}>{g.title}</h2>
             <ul className="m-0 grid list-none gap-2.5 p-0 @min-[440px]:grid-cols-2 @min-[690px]:grid-cols-3">
               {g.modules.map((m) => <li key={m.id}><Tile m={m} /></li>)}
             </ul>
           </section>
-        ))}
+        ))}</div>)}
       </div></div>
 
       {registry.connectors.length > 0 && (

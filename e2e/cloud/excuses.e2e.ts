@@ -2,7 +2,7 @@ import { test } from '@e2e-dev/web';
 import { expect, type Screen } from 'e2e';
 import { OUR_THESIS, pick, setOffice, sign, THESIS } from '../support/letters';
 import {
-  asMember, commitAs, deleteAsMember, emptyCloud, expectHome, field, flagField, idToken, list, makeAccount, map, record, recordsInCloud, setMemberFlagAs, signIn, whole, words, type FirestoreValue,
+  asMember, commitAs, deleteAsMember, documentIds, emptyCloud, expectHome, field, flagField, idToken, list, makeAccount, map, record, recordsInCloud, setMemberFlagAs, signIn, whole, words, type FirestoreValue,
 } from './emulators';
 
 // Excuse Letters in the cloud (docs/adr/0084): a letter is read by whoever is on it, HR and the CEO, and nobody else.
@@ -108,6 +108,10 @@ test('an intern sends a group\'s letter, HR returns it, an HR intern approves it
   await expect(approving).toContainText('You are not under “Noted by”, so your signature does not go on the letter.');
   await approving.getByRole('button', 'Approve').tap();
   await expect.poll(() => field('el', 'EL-2026-0001', 'status'), { timeout: 10_000 }).toBe('Approved');
+
+  // The interns' apps are told who and when, never why (docs/adr/0087).
+  await expect.poll(() => documentIds('excused'), { timeout: 10_000 }).toEqual(['EL-2026-0001']);
+  expect(await field('excused', 'EL-2026-0001', 'reason')).toBeNull();
 
   // Carlo, on it, sees it on his account, to print and not to change.
   await lettersAs(app, screen, carlo);
