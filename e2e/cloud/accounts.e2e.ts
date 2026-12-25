@@ -106,8 +106,8 @@ test('the CEO makes a staff account, and that person signs in with it on another
 const railEntry = (screen: Screen, title: string) => screen.getByRole('navigation', 'Keystone').getByRole('button', new RegExp(`${title}$`));
 
 /** The screens an HR Intern opens (apps/keystone/src/roles.ts), and some of those they do not: hidden ones too (docs/adr/0082). */
-const HR_OPENS = ['Home', 'Directory', 'Excuse Letters', 'Timekeeping', 'Settings'];
-const HR_CLOSED = ['Interns', 'Daily Progress Report', 'Overview', 'Check Vouchers', 'Requests for Funds', 'Billing Statements', 'Statements of Account', 'Acknowledgement Receipts', 'Activity Log', 'Payroll'];
+const HR_OPENS = ['Home', 'Directory', 'Excuse Letters', 'Timekeeping', 'Onboard', 'Daily Progress', 'Certify', 'Settings'];
+const HR_CLOSED = ['Daily Progress Report', 'Overview', 'Check Vouchers', 'Requests for Funds', 'Billing Statements', 'Statements of Account', 'Acknowledgement Receipts', 'Activity Log', 'Payroll'];
 
 /** The pages of Settings a role of one department opens (docs/adr/0081): their own, and who has an account. */
 const OWN_SETTINGS = ['My Profile', 'This Device', 'Appearance', 'Preferences', 'User Accounts'];
@@ -129,7 +129,7 @@ test('the CEO makes an HR Intern account, and that person opens only HR\'s scree
   await expect(dialog.getByText('Opens every screen.')).toBeVisible();
   await dialog.getByRole('combobox', 'Role').tap();
   await screen.getByRole('option', 'HR Intern').tap();
-  await expect(dialog.getByText('Opens only Home, Directory, Excuse Letters, Timekeeping, My Profile, This Device, Appearance, Preferences and User Accounts. Also an excuse letters approver.')).toBeVisible();
+  await expect(dialog.getByText('Opens only Home, Directory, Excuse Letters, Timekeeping, Onboard, Daily Progress, Certify, My Profile, This Device, Appearance, Preferences and User Accounts. Also an excuse letters approver.')).toBeVisible();
   await dialog.getByRole('textbox', 'Name').fill(liza.name);
   await dialog.getByRole('textbox', 'Email').fill(liza.email);
   await dialog.getByLabel('Password').fill(liza.password);
@@ -194,7 +194,7 @@ test('the CEO changes a member\'s role, and their screens follow the next time t
   await expect(dialog.getByText('Now: Staff.')).toBeVisible();
   await dialog.getByRole('combobox', 'Role').tap();
   await screen.getByRole('option', 'Marketing Intern').tap();
-  await expect(dialog.getByText('Opens only Home, Directory, Excuse Letters, My Profile, This Device, Appearance, Preferences and User Accounts.')).toBeVisible();
+  await expect(dialog.getByText('Opens only Home, Directory, Excuse Letters, Daily Progress, Certify, My Profile, This Device, Appearance, Preferences and User Accounts.')).toBeVisible();
   await dialog.getByRole('button', 'Change role').tap();
 
   await expect(screen.getByRole('dialog', 'Ana Cruz\'s role is now Marketing Intern. It takes effect the next time they open Keystone.')).toBeVisible();
@@ -215,9 +215,9 @@ test('the CEO changes a member\'s role, and their screens follow the next time t
   await expectHome(screen);
   await expectSignedInAs(screen, 'Ana Cruz', 'Marketing Intern');
 
-  for (const title of ['Home', 'Directory', 'Settings']) await expect(railEntry(screen, title)).toBeVisible();
+  for (const title of ['Home', 'Directory', 'Daily Progress', 'Certify', 'Settings']) await expect(railEntry(screen, title)).toBeVisible();
 
-  for (const title of ['Check Vouchers', 'Requests for Funds', 'Interns', 'Timekeeping', 'Payroll', 'Activity Log']) await expect(railEntry(screen, title)).toBeHidden();
+  for (const title of ['Check Vouchers', 'Requests for Funds', 'Onboard', 'Timekeeping', 'Payroll', 'Activity Log']) await expect(railEntry(screen, title)).toBeHidden();
 
   await railEntry(screen, 'Settings').tap();
   await expect(settingsList(screen)).toHaveText(OWN_SETTINGS);
