@@ -88,6 +88,8 @@ finished intern still has.
   one document per record (`toDocuments` in core), behind an email and password sign-in. `platform/cloud.ts` wraps the
   local platform: it moves a computer's records in once, writes only the documents a save changed, and keeps a copy
   in `state.json`. Firebase itself is only in `platform/firestore.ts`; setup is in `docs/FIREBASE.md`.
+- **On the device alone (docs/adr/0085):** how Keystone looks and works there, in web storage (`keystone.look`, `keystone.start`,
+  `keystone.rail`), never in the records or a backup.
 - **Live updates (docs/adr/0049):** every collection the records are read from is listened to, with the read's own
   filter, and what changes is put over what this computer knew (platform/cloud.ts, irestore.ts); the store shows it
   without saving it back, and keeps a change of its own not saved yet on top. A listener that stops listens again by
@@ -112,7 +114,8 @@ finished intern still has.
   document changes and gives the account List-It's role from the member's `role`; it reads nothing else here, and
   Keystone reads nothing of List-It's. Not deployed yet.
 - **Passwords (docs/adr/0016):** anyone signed in changes theirs on My Profile (the `accounts` service's `changePassword`,
-  which signs in again with the current one first). The sign-in screen's Forgot password? has Firebase email a link to
+  which signs in again with the current one first). The sign-in screen remembers who used the
+  device last, unless they say not to (docs/adr/0086). Its Forgot password? has Firebase email a link to
   choose a new one (`CloudSession.sendPasswordReset`), answering the same whether or not the email has an account.
 - **On a phone:** the same web build, served from Vercel only, deployed by itself on every merge to `main`
   (`vercel.json`, `npm run build:web`, docs/WEB.md), with a top bar and a menu instead of the rail below 768px.

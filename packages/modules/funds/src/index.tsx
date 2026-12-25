@@ -1,4 +1,4 @@
-import { Button, EarlierPicks, EmptyState, Field, FieldRow, FormSection, PAGE_SIZE, Panel, Register, ScreenHeader, SectionLabel, SelectInput, StatusPill, Tabs, TextArea, TextInput, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
+import { Button, EarlierPicks, EmptyState, Field, FieldRow, FormSection, Panel, Register, ScreenHeader, SectionLabel, SelectInput, StatusPill, Tabs, TextArea, TextInput, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { changeEach, companyOf, count, peso, SERVICES, shortDate, signerOf, toCentavos, type TerminalState } from '@keystone/core';
 import { ESignChecks, Fills, FormCard, SignatoryPicker, useESigns, LineEditor, PaperActions, SaveDraftButton, SavedDrafts, useDraft, useKeystone, useModuleApp, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
@@ -344,7 +344,7 @@ function Funds() {
                   rows={requestsNewestFirst(state)}
                   rowKey={(r) => r.no}
                   current={draft.editing}
-                  pageSize={PAGE_SIZE}
+                  paged
                   onOpen={(r) => { open(r.no, state); notify(`${r.no} loaded into the form.`); }}
                   actions={(r) => [
                     { label: 'Edit', disabled: !!requestLock(r, ctx), onSelect: () => { setDraft(requestDraftOf(r)); setError(null); setView('entry'); } },

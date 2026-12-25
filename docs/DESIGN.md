@@ -57,8 +57,13 @@ CI fails if the two drift apart.
   - Rows that can be acted on together have a box to tick. On a phone, and in a short list such as Bank Accounts
     (`selectFirst`), the boxes stay hidden until **Select** is pressed;
     then a press on a row ticks it, and **Done** puts the boxes away.
-  - A register that grows with use shows ten rows a page (`PAGE_SIZE`). One about money opens on its totals
+  - A register that grows with use is `paged`: ten rows a page, or as many as chosen on that device. One about money opens on its totals
     (`FigureStrip`): Check Vouchers and Billing Statements do.
+- **Light, larger, more contrast** (docs/adr/0085): each person chooses on their own device. Use the colours by their names and never a
+  value; light has its own set in `tokens.json`. Text sizes, 44px touch sizes and register columns follow by themselves. A length in the
+  window's size is `var(--window-w)` or `var(--window-h)`; what opens over the page takes `ui-scaled`; and what sits side
+  by side goes by its container (`@min-[…px]`). Look at a changed screen in light, and at 125% with large text.
+- **A few choices, one picked** (`Choice`) lie on one bar, all on view. More than about five are a list (`SelectInput`).
 - **Tabs** (`Tabs`) are one recessed strip, the selected one raised with gold text. A screen whose register and form are
   each long puts them on two, the register first, and the tab names the record open in it.
 - **Form and document:** side by side. The preview is pinned: it stays in view while the form scrolls (`Workspace`).
@@ -94,7 +99,7 @@ Some things go against a rule of the inspector on purpose, and are allowed by na
 | Every screen | `palette-cream` | The ink `#f6f2e9` is Keystone's text colour |
 | Check Vouchers | `heavy-borders` | The printed voucher is ruled in black, as the company's cash voucher is |
 | Overview, Directory, Activity Log, Bank Accounts | `hero-void` | A new Keystone has little to show there (docs/adr/0018) |
-| Backup and Data, This Device, My Profile, User Accounts | `hero-void`, `unused-canvas` | One sentence and a button or two |
+| Backup and Data, This Device, Preferences, My Profile, User Accounts | `hero-void`, `unused-canvas` | One sentence and a button or two |
 
 Look at each screen you changed empty and full, at 1440 px, in a narrow window and on a phone. `e2e/mobile/layout.e2e.ts`
 checks that nothing scrolls sideways and that every control takes a finger, at every phone and tablet size.

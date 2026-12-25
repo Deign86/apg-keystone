@@ -6,8 +6,8 @@ in changes their own name and password on My Profile.
 
 ## Owns
 - `src/index.tsx`: the screen.
-  - **Signed in to the cloud:** a register of everyone who can open the records (name, email, role; the CEO first,
-    and "(you)" beside the person signed in).
+  - **Signed in to the cloud:** a register of everyone who can open the records (their initials, name and email, then their role; the CEO first,
+    and "(you)" beside the person signed in), and over it a filter by role where people have more than one.
   - **The CEO** also gets **Make account**, a dialog with Name, Email and Password. The password is the one the
     person first signs in with: the CEO hands it over, and Keystone sends nothing. A refusal stays on the form with
     its reason, and marks the field it is about when it names one (`name`, `email`, `password`).
@@ -16,8 +16,8 @@ in changes their own name and password on My Profile.
     says the change shows the next time they open Keystone. The CEO's own row, and any CEO's, has none. The roles
     and their screens are the app's; this module names no role and no screen.
   - **The CEO** gives a staff member what an installed connected system lets a member be given, from the same menu,
-    and takes it back (`Connector.memberGrant`; today the attendance connector's, docs/adr/0030). It shows beside
-    their role. A CEO needs none. The wording is the connector's; this module names no connected system.
+    and takes it back (`Connector.memberGrant`; today the attendance connector's, docs/adr/0030). The menu
+    shows what they have, by offering to take it back; the register does not. A CEO needs none. The wording is the connector's; this module names no connected system.
   - **The CEO** removes a staff account from the ⋯ menu on its row: **Remove…** asks first, then the person can no
     longer open the records. The CEO's own row, and any CEO's, has no menu.
   - **An intern's account** (docs/adr/0083): the CEO picks their ID card when making it, which fills in the name, or

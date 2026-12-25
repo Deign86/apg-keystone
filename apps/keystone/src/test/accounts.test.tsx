@@ -72,7 +72,7 @@ describe('User Accounts with the attendance connector, as shipped', () => {
 
     // The field the kiosk reads, and firestore.rules name.
     expect(wrote).toEqual(['hr-1 attendanceAdmin true']);
-    expect(within(table).getByRole('row', { name: /^Ana Cruz ana\.cruz@keystone\.test Staff · Attendance admin$/ })).toBeInTheDocument();
+    expect(within(table).getByRole('row', { name: /^Ana Cruz ana\.cruz@keystone\.test Staff$/ })).toBeInTheDocument();
     expect(await screen.findByText('Ana Cruz can now open the attendance tracker\'s admin screens.')).toBeInTheDocument();
     expect(store.state.log[0].text).toBe('Ana Cruz (ana.cruz@keystone.test) made an attendance admin.');
 
@@ -114,7 +114,7 @@ describe('Budget Proposals, a screen of one member’s own, as shipped (docs/adr
     await act(async () => {});
 
     expect(wrote).toEqual(['hr-1 proposals true']);
-    expect(within(table).getByRole('row', { name: /^Ana Cruz ana\.cruz@keystone\.test Staff · Budget Proposals$/ })).toBeInTheDocument();
+    expect(within(table).getByRole('row', { name: /^Ana Cruz ana\.cruz@keystone\.test Staff$/ })).toBeInTheDocument();
     expect(store.state.log[0].text).toBe('Ana Cruz (ana.cruz@keystone.test) made a Budget Proposals user.');
     // The CEO is never given it (their row has no menu), and does not see it.
     expect(rail().some((t) => t.includes('Budget Proposals'))).toBe(false);

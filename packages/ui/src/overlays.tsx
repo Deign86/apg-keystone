@@ -4,11 +4,12 @@ import { Toast } from '@base-ui/react/toast';
 import { Check, Search, X } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { Checkbox } from './fields';
+import { readLook, type Look } from './look';
 import { Button, cn } from './primitives';
 
 // Dialogs and toasts are real overlays, so they may float.
 const POPUP = cn(
-  'fixed top-1/2 left-1/2 z-60 max-h-[calc(100dvh-32px)] w-[min(460px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-tile border border-surface-3 bg-surface p-6',
+  'ui-scaled fixed top-1/2 left-1/2 z-60 max-h-[calc(var(--window-h)-32px)] w-[min(460px,calc(var(--window-w)-32px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-tile border border-surface-3 bg-surface p-6',
   'shadow-[0_16px_48px_rgb(0_0_0/0.55)] outline-none transition-[opacity,transform] duration-150 ease-out', // taste-skill-ignore: a dialog floats
   'data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0',
 );
@@ -113,7 +114,7 @@ export function Sheet({ open, onOpenChange, title, description, children }: { op
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Backdrop className={BACKDROP} />
-        <Dialog.Popup className={cn(POPUP, 'w-[min(560px,calc(100vw-32px))]')}>
+        <Dialog.Popup className={cn(POPUP, 'w-[min(560px,calc(var(--window-w)-32px))]')}>
           <div className="flex items-start justify-between gap-4">
             <Dialog.Title className="m-0 text-base font-semibold text-ink">{title}</Dialog.Title>
             <Dialog.Close aria-label="Close" className="grid size-8 place-items-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink">
@@ -139,7 +140,7 @@ export function Drawer({ open, onOpenChange, title, header, children }: { open: 
         <Dialog.Backdrop className={BACKDROP} />
         <Dialog.Popup
           className={cn(
-            'fixed inset-y-0 left-0 z-60 flex w-[min(320px,calc(100vw-48px))] flex-col bg-rail outline-none',
+            'ui-scaled fixed inset-y-0 left-0 z-60 flex w-[min(320px,calc(var(--window-w)-48px))] flex-col bg-rail outline-none',
             'pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]',
             'shadow-[16px_0_48px_rgb(0_0_0/0.55)] transition-transform duration-200 ease-out motion-reduce:transition-none', // taste-skill-ignore: a drawer floats
             'data-[ending-style]:-translate-x-full data-[starting-style]:-translate-x-full',
@@ -243,7 +244,7 @@ export function Palette({ open, onOpenChange, title, placeholder, items, onPick,
         <Dialog.Popup
           finalFocus={() => (picked.current && focusAfter ? focusAfter() : true)}
           className={cn(
-            'fixed top-[max(16px,12dvh)] left-1/2 z-60 flex max-h-[min(520px,calc(100dvh-32px))] w-[min(520px,calc(100vw-32px))] -translate-x-1/2 flex-col overflow-hidden rounded-tile border border-surface-3 bg-surface outline-none',
+            'ui-scaled fixed top-[max(16px,calc(var(--window-h)*0.12))] left-1/2 z-60 flex max-h-[min(520px,calc(var(--window-h)-32px))] w-[min(520px,calc(var(--window-w)-32px))] -translate-x-1/2 flex-col overflow-hidden rounded-tile border border-surface-3 bg-surface outline-none',
             'shadow-[0_16px_48px_rgb(0_0_0/0.55)] transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none', // taste-skill-ignore: a dialog floats
             'data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0',
           )}
@@ -301,6 +302,15 @@ export function Palette({ open, onOpenChange, title, placeholder, items, onPick,
 
 // ---------- toasts ----------
 
+/** How long a message stays up, in milliseconds, as chosen on this device; 0 until it is closed. */
+export function messageTime(type: 'success' | 'error' | 'info', chosen: Look['messages']): number {
+  if (chosen === 'stay') return 0;
+
+  if (chosen === 'long') return 10_000;
+
+  return type === 'success' ? 3200 : 6000;
+}
+
 /**
  * `notify("CV-2026-0142 saved.")`, `notify(text, "error")` for a refusal, or `notify(text, "info")` for a quiet word of
  * something that happened elsewhere, which stays up a little longer, to be read.
@@ -309,7 +319,7 @@ export function useNotify() {
   const manager = Toast.useToastManager();
 
   return useCallback(
-    (text: string, type: 'success' | 'error' | 'info' = 'success') => manager.add({ title: text, type, timeout: type === 'success' ? 3200 : 6000 }),
+    (text: string, type: 'success' | 'error' | 'info' = 'success') => manager.add({ title: text, type, timeout: messageTime(type, readLook().messages) }),
     [manager],
   );
 }
@@ -457,10 +467,10 @@ function Toasts() {
       <Toast.Viewport
         ref={viewport}
         data-edge={edge}
-        style={top || !lift ? undefined : { bottom: lift + 8 }}
+        style={top || !lift ? undefined : { bottom: `calc(${lift + 8}px / var(--ui-scale))` }}
         className={cn(
           // Only the toasts themselves take a press, not the gaps between them.
-          'pointer-events-none fixed right-0 left-0 z-50 mx-auto flex w-[min(520px,calc(100vw-32px))] flex-col items-center gap-2 outline-none md:left-[var(--size-rail)] md:w-[min(520px,calc(100vw-var(--size-rail)-32px))]',
+          'ui-scaled pointer-events-none fixed right-0 left-0 z-50 mx-auto flex w-[min(520px,calc(var(--window-w)-32px))] flex-col items-center gap-2 outline-none md:left-[var(--size-rail)] md:w-[min(520px,calc(var(--window-w)-var(--size-rail)-32px))]',
           top ? 'top-[max(20px,env(safe-area-inset-top))]' : 'bottom-[max(20px,env(safe-area-inset-bottom))]',
         )}
       >

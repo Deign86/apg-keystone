@@ -7,9 +7,11 @@ export { KeystoneStore, type Outcome } from './store';
 
 export { buildRegistry, documentLayout, findService, opensFor, providersFor, registryFor, type ModuleApp, type ModuleDef, type Registry } from './registry';
 
-export { RAIL_KEYS, RAIL_SECTIONS, railOf, type RailGroup, type RailIcon, type RailLayout, type RailSection } from './rail-layout';
+export { RAIL_KEYS, RAIL_SECTIONS, railOf, useRailPrefs, type RailGroup, type RailIcon, type RailLayout, type RailSection } from './rail-layout';
 
 export { SETTINGS_GROUPS, settingsOf, type SettingsGroup, type SettingsGroupId } from './settings-layout';
+
+export { useStartScreen } from './start-screen';
 
 export { ModuleScreen } from './Shell';
 

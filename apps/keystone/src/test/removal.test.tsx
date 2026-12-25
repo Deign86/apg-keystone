@@ -73,7 +73,7 @@ it('removing the module behind a page of Settings removes its page and no other'
   const titles = (modules: ModuleDef[]) => settingsOf(buildRegistry(modules, []).modules).flatMap((g) => g.pages.map((p) => `${g.title}: ${p.title}`));
   const all = titles(builtInModules);
 
-  expect(all).toEqual(['You: My Profile', 'You: This Device', 'Company: Company Details', 'Company: Bank Accounts', 'Admin: User Accounts', 'Admin: Backup and Data']);
+  expect(all).toEqual(['You: My Profile', 'You: This Device', 'You: Appearance', 'You: Preferences', 'Company: Company Details', 'Company: Bank Accounts', 'Admin: User Accounts', 'Admin: Backup and Data']);
 
   for (const m of builtInModules.filter((x) => x.settings)) {
     expect(titles(builtInModules.filter((x) => x !== m))).toEqual(all.filter((t) => !t.endsWith(`: ${m.title}`)));

@@ -1,4 +1,4 @@
-import { Button, Checkbox, EmptyState, Field, FieldMarks, FieldRow, FilterBar, FilterChips, PAGE_SIZE, Panel, Register, ScreenHeader, SelectInput, Sheet, SheetActions, Tag, TextInput, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
+import { Button, Checkbox, EmptyState, Field, FieldMarks, FieldRow, FilterBar, FilterChips, Panel, Register, ScreenHeader, SelectInput, Sheet, SheetActions, Tag, TextInput, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
 import { useId, useMemo, useState } from 'react';
 import {
   changeEach, DASH, count, DIRECTORY_TAG, directoryDraftOf, newDirectoryDraft, nextCode, recordsOf, removeDirectoryRecord, RECORD_TYPES, saveDirectoryRecord, usedByCode,
@@ -158,7 +158,7 @@ function Directory() {
           // A change of filter starts again from the first page.
           key={`${filter}|${q}`}
           label="Directory"
-          pageSize={PAGE_SIZE}
+          paged
           current={last}
           columns={columns}
           rows={rows}

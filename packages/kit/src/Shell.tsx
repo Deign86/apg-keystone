@@ -1,9 +1,9 @@
 import { arrivalNotices } from '@keystone/core';
 import { Button, Drawer, Palette, Sheet, cn } from '@keystone/ui';
 import { Menu } from 'lucide-react';
-import { Component, useCallback, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
+import { Component, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
 import { ChangedScreens, useKeystone, useRuntime } from './context';
-import { RAIL_KEYS, railEntryOf, railOf, readRailPrefs, writeRailPrefs, type RailLayout, type RailPrefs } from './rail-layout';
+import { RAIL_KEYS, railEntryOf, railOf, useRailPrefs, type RailLayout } from './rail-layout';
 import { Brand, COLUMN, GoToButton, modKey, Rail, RailFoot, RailList, RailPinned, RailScroll, shortcut, useHeldKeys } from './Rail';
 import type { ModuleDef } from './registry';
 import { IdleSignOut } from './Session';
@@ -144,27 +144,6 @@ function ShortcutsSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (
   );
 }
 
-/** The rail as it was left on this computer: narrowed or not, which sections are folded. */
-function useRailPrefs() {
-  const [prefs, setPrefs] = useState<RailPrefs>(readRailPrefs);
-
-  const change = useCallback((next: (p: RailPrefs) => RailPrefs) => {
-    setPrefs((p) => {
-      const n = next(p);
-
-      writeRailPrefs(n);
-
-      return n;
-    });
-  }, []);
-
-  return {
-    ...prefs,
-    toggle: useCallback(() => change((p) => ({ ...p, collapsed: !p.collapsed })), [change]),
-    fold: useCallback((section: string) => change((p) => ({ ...p, folded: p.folded.includes(section) ? p.folded.filter((f) => f !== section) : [...p.folded, section] })), [change]),
-  };
-}
-
 export function Shell() {
   const { registry, route, go } = useKeystone();
   const active = registry.modules.find((m) => m.id === route) ?? registry.modules[0];
@@ -245,7 +224,7 @@ export function Shell() {
     <UpdateCheck>
     <ChangedScreens.Provider value={fresh}>
     {/* Installed on a phone or tablet, Keystone runs under the status bar and round the notch: it keeps clear of them. */}
-    <div className="flex h-dvh flex-col overflow-hidden pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:flex-row">
+    <div className="flex h-[var(--window-h)] flex-col overflow-hidden pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:flex-row">
       <TopBar layout={layout} fresh={fresh} onGoTo={() => setGoingTo(true)} />
       <Rail
         layout={layout}

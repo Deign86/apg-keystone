@@ -38,7 +38,8 @@ test('the CEO gives one member Budget Proposals; she writes one and asks for its
   await screen.getByRole('button', 'Actions for Jean Ramos').tap();
   await screen.getByRole('menuitem', 'Give Budget Proposals…').tap();
   await screen.getByRole('alertdialog', 'Give Jean Ramos Budget Proposals?').getByRole('button', 'Give Budget Proposals').tap();
-  await expect(screen.getByRole('table', 'User accounts').getByRole('row', /^Jean Ramos .* Staff · Budget Proposals Actions for Jean Ramos$/)).toBeVisible();
+  await expect(screen.getByRole('dialog', 'Jean Ramos can now open Budget Proposals.')).toBeVisible();
+  await expect(screen.getByRole('table', 'User accounts').getByRole('row', /^Jean Ramos .* Staff Actions for Jean Ramos$/)).toBeVisible();
   await expect.poll(() => flagField('members', jean.uid, 'proposals'), { timeout: 10_000 }).toBe(true);
 
   // She keeps a bank account on My Profile, which her requests for funds are paid to.

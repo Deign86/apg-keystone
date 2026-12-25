@@ -112,14 +112,16 @@ function Overview() {
         line={topFinding(mods.map((m) => m.finding?.(state, ctx)))}
         actions={creators.length > 0 && <MenuButton label="New" kind="primary" actions={creators} />}
       />
-      {/* Side by side the two end level; once every record shows, the figure stays as tall as it is. */}
-      <div className={cn('grid gap-4', lead && 'min-[1000px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]', all && 'items-start')}>
+      {/* Laid out by the room there is, not the window's width: the rail and the display size take some of it.
+          Side by side the two end level; once every record shows, the figure stays as tall as it is. */}
+      <div className="@container">
+      <div className={cn('grid gap-4', lead && '@min-[690px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]', all && 'items-start')}>
         <Waiting all={all} onAll={setAll} />
         {lead && <Lead {...lead} />}
       </div>
       {others.length > 0 && (
         // One quiet row under a thin line: a figure each, no surface of its own, each opening the screen it comes from.
-        <dl aria-label="Other figures" className="m-0 mt-6 grid grid-cols-2 gap-x-4 gap-y-1 border-t border-line-bright/60 pt-2 min-[1000px]:grid-cols-[repeat(auto-fit,minmax(160px,1fr))]">
+        <dl aria-label="Other figures" className="m-0 mt-6 grid grid-cols-2 gap-x-4 gap-y-1 border-t border-line-bright/60 pt-2 @min-[690px]:grid-cols-[repeat(auto-fit,minmax(160px,1fr))]">
           {others.map(({ figure: f, owner }) => (
             <div key={f.label} className="relative isolate flex min-w-0 flex-col pt-3.5 pb-2 before:absolute before:inset-y-0 before:-inset-x-2 before:-z-10 before:rounded-control hover:before:bg-ink/6">
               <dt className="text-[13px] text-ink-2">
@@ -132,6 +134,7 @@ function Overview() {
           ))}
         </dl>
       )}
+      </div>
     </>
   );
 }

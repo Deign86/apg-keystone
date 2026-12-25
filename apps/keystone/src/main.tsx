@@ -1,9 +1,10 @@
 import { createRoot } from 'react-dom/client';
 import { sentenceOf, SERVICES } from '@keystone/core';
 import { App, buildRegistry, documentLayout, KeystoneStore, type Platform } from '@keystone/kit';
-import { watchTouch } from '@keystone/ui';
+import { watchLook, watchTouch } from '@keystone/ui';
 import { connectors } from './connectors';
 import { SignIn, StartFailed } from './Gate';
+import { forgetPerson, lastPersonHere, lastPersonIn, rememberPerson } from './last-person';
 import { shippedModules } from './modules';
 import { roles } from './roles';
 import { detectPlatform } from './platform';
@@ -16,6 +17,8 @@ import './styles.css';
 async function start() {
   // A phone or tablet gets controls a finger can hit, the sign-in screen too.
   watchTouch();
+  // In the theme, sizes and contrast chosen on this device (docs/adr/0085).
+  watchLook();
   const root = createRoot(document.getElementById('root')!);
   // A screen not released yet says "Coming soon" outside a beta build (docs/adr/0017). A member with a role sees only
   // the screens it opens (docs/adr/0072).
@@ -26,6 +29,8 @@ async function start() {
   let explain: (cause: unknown) => string = sentenceOf;
   let signOut: (() => void) | undefined;
   let signedInAs: (() => Promise<Platform>) | undefined;
+  // The email just signed in with, when this device is to remember whose it is (docs/adr/0086).
+  let toRemember: string | undefined;
 
   // A build with a Firebase project keeps the records in the cloud, behind a sign-in (docs/adr/0009). The SDK is
   // loaded only then.
@@ -46,8 +51,12 @@ async function start() {
 
     if (!(await cloud.signedIn())) {
       await new Promise<void>((signedIn) => root.render(<SignIn
-        signIn={async (email, password) => {
+        last={lastPersonIn(lastPersonHere.get())}
+        signIn={async (email, password, remember) => {
           await cloud.signIn(email, password);
+
+          if (remember) toRemember = email;
+          else forgetPerson();
           session.used(Date.now());
           signedIn();
         }}
@@ -85,6 +94,9 @@ async function start() {
 
     return;
   }
+
+  // Only once Keystone has opened for them: an account the records refuse is not one to welcome back.
+  if (toRemember && platform.who) rememberPerson({ name: platform.who.name, email: toRemember });
 
   // A change is written 250 ms after it is made. Hiding or leaving the page (a reload, closing the window) writes it
   // at once, so a save made just before is not lost. In the cloud, a save the page closed on before the cloud confirmed

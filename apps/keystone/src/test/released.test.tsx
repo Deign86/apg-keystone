@@ -65,9 +65,9 @@ describe.each([['a beta', true], ['a release', false]])('the hidden screens in %
 describe('a build that is not a beta', () => {
   const stable = buildRegistry(shippedModules(false), connectors);
 
-  it('opens Home, with the connected systems, Check Vouchers, Requests for Funds, Budget Proposals, Billing Statements, Statements of Account, Acknowledgement Receipts, the Directory, Settings with My Profile, This Device, Company Details, Bank Accounts and User Accounts, and nothing else', () => {
+  it('opens Home, with the connected systems, Check Vouchers, Requests for Funds, Budget Proposals, Billing Statements, Statements of Account, Acknowledgement Receipts, the Directory, Settings with My Profile, This Device, Appearance, Preferences, Company Details, Bank Accounts and User Accounts, and nothing else', () => {
     expect(stable.refused).toEqual([]);
-    expect(registryFor(stable, undefined).modules.filter((m) => !m.soon).map((m) => m.id)).toEqual(['home', 'vouchers', 'funds', 'proposals', 'billing', 'soa', 'receipts', 'directory', 'excuses', 'settings', 'profile', 'device', 'company', 'banks', 'accounts']);
+    expect(registryFor(stable, undefined).modules.filter((m) => !m.soon).map((m) => m.id)).toEqual(['home', 'vouchers', 'funds', 'proposals', 'billing', 'soa', 'receipts', 'directory', 'excuses', 'settings', 'profile', 'device', 'appearance', 'preferences', 'company', 'banks', 'accounts']);
     expect(stable.modules.map((m) => m.id)).toEqual(buildRegistry(builtInModules, connectors).modules.map((m) => m.id));
     expect(stable.connectors.length).toBe(connectors.length);
     expect(RELEASED.every((id) => builtInModules.some((m) => m.id === id))).toBe(true);

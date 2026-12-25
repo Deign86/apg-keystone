@@ -3,7 +3,7 @@ import { FeedbackProvider } from '@keystone/ui';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KeystoneProvider } from '../src/context';
-import { RAIL_KEYS, railEntryOf, railOf, readRailPrefs, writeRailPrefs } from '../src/rail-layout';
+import { RAIL_KEYS, railEntryOf, railOf, railPrefsIn } from '../src/rail-layout';
 import { buildRegistry, type ModuleDef } from '../src/registry';
 import { Shell } from '../src/Shell';
 import { KeystoneStore } from '../src/store';
@@ -100,21 +100,24 @@ describe('railOf', () => {
 });
 
 describe('what the rail keeps on this computer', () => {
-  it('reads back what was written', () => {
-    writeRailPrefs({ collapsed: true, folded: ['finance'] });
-    expect(readRailPrefs()).toEqual({ collapsed: true, folded: ['finance'] });
+  it('reads back what a person did to it: narrowed, a section folded', async () => {
+    const rail = await mount();
+
+    fireEvent.click(rail.getByRole('button', { name: 'Finance' }));
+    fireEvent.click(rail.getByRole('button', { name: 'Narrow the rail to its icons' }));
+    expect(railPrefsIn(localStorage.getItem('keystone.rail'))).toEqual({ collapsed: true, folded: ['finance'] });
   });
 
   it('opens as first seen when nothing is kept, or what is kept is not its own', () => {
-    expect(readRailPrefs()).toEqual({ collapsed: false, folded: [] });
+    expect(railPrefsIn(localStorage.getItem('keystone.rail'))).toEqual({ collapsed: false, folded: [] });
 
     for (const kept of ['{not json', '[1,2]', '"narrow"', '{"collapsed":"yes","folded":"finance"}']) {
       localStorage.setItem('keystone.rail', kept);
-      expect(readRailPrefs()).toEqual({ collapsed: false, folded: [] });
+      expect(railPrefsIn(localStorage.getItem('keystone.rail'))).toEqual({ collapsed: false, folded: [] });
     }
 
     localStorage.setItem('keystone.rail', '{"collapsed":true,"folded":["people",3,null,""]}');
-    expect(readRailPrefs()).toEqual({ collapsed: true, folded: ['people'] });
+    expect(railPrefsIn(localStorage.getItem('keystone.rail'))).toEqual({ collapsed: true, folded: ['people'] });
   });
 });
 

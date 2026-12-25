@@ -1,4 +1,4 @@
-import { EarlierPicks, Button, CellInput, Checkbox, EmptyState, Field, FieldRow, FormSection, PAGE_SIZE, Panel, Register, ScreenHeader, Tabs, TextArea, TextInput, useConfirm, type Column, type Refusal } from '@keystone/ui';
+import { EarlierPicks, Button, CellInput, Checkbox, EmptyState, Field, FieldRow, FormSection, Panel, Register, ScreenHeader, Tabs, TextArea, TextInput, useConfirm, type Column, type Refusal } from '@keystone/ui';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { companyOf, peso, shortDate } from '@keystone/core';
 import { Fills, FormCard, PaperActions, SaveDraftButton, SavedDrafts, useDraft, useKeystone, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
@@ -85,7 +85,7 @@ function Statements() {
                     rowKey={(a) => a.no}
                     onOpen={(a) => { load(a); notify(`${a.no} loaded into the form.`); }}
                     current={draft.editing}
-                    pageSize={PAGE_SIZE}
+                    paged
                     actions={(a) => [{
                       label: 'Remove…', danger: true,
                       onSelect: () => confirm({

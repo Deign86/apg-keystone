@@ -10,3 +10,58 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+/*
+  The sign-in's skyline (skyline.ts, docs/adr/0086): night in dark, day in light. A picture's own colours, as a paper has
+  its own; nothing else in Keystone uses them.
+*/
+.skyline {
+  --concrete-left: #4f4838;
+  --concrete-right: #776d57;
+  --concrete-edge: #353025;
+  --window: #1b1913;
+  --glass: #0d0c0a;
+  --pane: #26241d;
+  --pane-bright: #34312a;
+  --far: #1a1813;
+  --nearer: #211e17;
+  --trees: #15140f;
+  --trees-near: #0d0c09;
+  --lit: var(--color-gold);
+  --lit-bright: var(--color-gold-hover);
+}
+:root[data-theme="light"] .skyline {
+  --concrete-left: #ded6c5;
+  --concrete-right: #fbf9f4;
+  --concrete-edge: #c4baa3;
+  --window: #8d8269;
+  --glass: #4e4738;
+  --pane: #6e654f;
+  --pane-bright: #8a806a;
+  --far: #e0d9c8;
+  --nearer: #d6cdb8;
+  --trees: #b9b18f;
+  --trees-near: #a59d7a;
+  --lit: #c9a558;
+  --lit-bright: #c9a558;
+}
+.skyline .far { fill: var(--far); }
+.skyline .nearer { fill: var(--nearer); }
+.skyline .wall-left-near { fill: var(--concrete-left); }
+.skyline .wall-right-near { fill: var(--concrete-right); }
+.skyline .wall-left-away { fill: color-mix(in srgb, var(--concrete-left) 80%, var(--color-bg)); }
+.skyline .wall-right-away { fill: color-mix(in srgb, var(--concrete-right) 78%, var(--color-bg)); }
+.skyline :is(.edge-near, .edge-away) { fill: var(--concrete-edge); }
+.skyline .window { fill: var(--window); }
+.skyline .glass { fill: var(--glass); }
+.skyline .pane { fill: var(--pane); }
+.skyline .pane-bright { fill: var(--pane-bright); }
+.skyline .lit { fill: var(--lit); }
+.skyline .lit-bright { fill: var(--lit-bright); }
+.skyline .glow { fill: var(--lit); opacity: 0.13; }
+.skyline .glow-near { fill: var(--lit); opacity: 0.28; }
+.skyline .lamp { fill: var(--lit-bright); opacity: 0.9; }
+.skyline .trees { fill: var(--trees); }
+.skyline .trees-near { fill: var(--trees-near); }
+/* The lamps are on at night only. */
+:root[data-theme="light"] .skyline :is(.glow, .glow-near, .lamp) { display: none; }

@@ -123,7 +123,7 @@ function Settings() {
     <div ref={root} tabIndex={-1} className="outline-none">
       {!page && <ScreenHeader title="Settings" line="Your own, the company's, and who may use Keystone." />}
       {pages.length === 0 && <Panel><EmptyState text="No part installed here has settings." /></Panel>}
-      <div className={cn(beside && 'flex min-h-[calc(100dvh-6rem)]')}>
+      <div className={cn(beside && 'flex min-h-[calc(var(--window-h)-6rem)]')}>
         {pages.length > 0 && (beside || !page) && <List groups={groups} open={page?.id} beside={beside} />}
         {page && (
           <div key={page.id} className={cn('min-w-0 flex-1 motion-safe:animate-[fade-in_180ms_ease-out]', beside && 'border-l border-line pl-8')}>

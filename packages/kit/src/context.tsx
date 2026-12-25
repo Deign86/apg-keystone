@@ -5,6 +5,7 @@ import {
 import { changedElsewhere, companyOf, DEADLINES, SERVICES, signatureOf, signatureOffsetOf, signatureSizeOf, type Change, type SignatureOffset, type Connector, type ConnectorEnv, type ConnectorUpdate, type Ctx, type ServiceName, type ServiceProviders, type SystemBridge, type TerminalState } from '@keystone/core';
 import type { Platform, StoredFiles } from './platform';
 import { closedTags, findService, providersFor, registryFor, type ModuleApp, type ModuleDef, type Registry } from './registry';
+import { startScreenOf } from './start-screen';
 import type { KeystoneStore, Outcome } from './store';
 
 /** Asking the person where to save a file, or for one to open. */
@@ -134,12 +135,11 @@ export function KeystoneProvider({ store, registry: installed, children }: { sto
   const untold = useMemo(() => closedTags(installed, store.ctx.who), [installed, store]);
   // The route lives in the address (#vouchers), so screens can be linked to and reloads keep their place.
   const known = useCallback((id: string) => registry.modules.some((m) => m.id === id), [registry]);
-  const start = registry.modules.some((m) => m.id === 'home') ? 'home' : registry.modules[0]?.id ?? '';
 
   const [route, setRoute] = useState(() => {
     const fromHash = location.hash.slice(1);
 
-    return known(fromHash) ? fromHash : start;
+    return known(fromHash) ? fromHash : startScreenOf(registry.modules);
   });
 
   const go = useCallback((id: string) => {

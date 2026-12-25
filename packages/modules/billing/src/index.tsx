@@ -1,4 +1,4 @@
-import { EarlierPicks, Button, Checkbox, EmptyState, Field, FieldRow, FigureStrip, FormSection, PAGE_SIZE, Panel, Register, ScreenHeader, SelectInput, StatusPill, Tabs, TextArea, TextInput, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
+import { EarlierPicks, Button, Checkbox, EmptyState, Field, FieldRow, FigureStrip, FormSection, Panel, Register, ScreenHeader, SelectInput, StatusPill, Tabs, TextArea, TextInput, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { companyOf, count, nameOf, peso, shortDate, type Statement, SERVICES } from '@keystone/core';
 import { FileText } from 'lucide-react';
@@ -118,7 +118,7 @@ function Billing() {
                   rowKey={(b) => b.no}
                   onOpen={(b) => { load(b); notify(`${b.no} loaded into the form.`); }}
                   current={draft.editing}
-                  pageSize={PAGE_SIZE}
+                  paged
                   actions={(b) => [
                     ...STATEMENT_STATUSES.filter((s) => s !== 'Void').map((s) => ({ label: `Mark ${s.toLowerCase()}`, disabled: b.status === s || b.status === 'Void', onSelect: () => run((st, c) => setStatementStatus(st, b.no, s, c)) })),
                     { label: 'Void statement…', danger: true, disabled: b.status === 'Void', onSelect: () => confirm({ title: `Void ${b.no}?`, body: `${peso(statementTotals(b).due)} billed to ${nameOf(state, b.client)}. A void statement stays in the register and cannot be reopened.`, confirm: 'Void statement', danger: true, onConfirm: () => run((st, c) => setStatementStatus(st, b.no, 'Void', c)) }) },

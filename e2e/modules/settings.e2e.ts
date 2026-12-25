@@ -17,7 +17,7 @@ test('is one entry at the foot of the rail, and opens on its first page beside t
   await expect(screen.getByRole('heading', { name: 'My Profile', level: 1 })).toBeVisible();
   const list = screen.getByRole('navigation', 'Settings');
 
-  await expect(list.getByRole('region', 'You').getByRole('button')).toHaveText(['My Profile', 'This Device']);
+  await expect(list.getByRole('region', 'You').getByRole('button')).toHaveText(['My Profile', 'This Device', 'Appearance', 'Preferences']);
   await expect(list.getByRole('region', 'Company').getByRole('button')).toHaveText(['Company Details', 'Bank Accounts']);
   await expect(list.getByRole('region', 'Admin').getByRole('button')).toHaveText(['User Accounts', 'Backup and Data']);
 });

@@ -30,7 +30,7 @@ function Greeting() {
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
       <div className="flex items-center gap-3.5">
         <span className="plane grid size-12 shrink-0 place-items-center rounded-full">
-          <img src={logo} alt="Alpha Premier phoenix" className="size-10 object-contain" />
+          <img src={logo} alt="Alpha Premier phoenix" className="on-black size-10 object-contain" />
         </span>
         <h1 className="m-0 font-display text-[clamp(22px,2.6vw,30px)] leading-tight font-semibold">{greeting(now)}</h1>
       </div>
@@ -149,16 +149,17 @@ function Home() {
           {top.map((m) => <li key={m.id}><SmallLink m={m} /></li>)}
         </ul>
       )}
-      <div className="mt-5 grid items-start gap-6 min-[1280px]:grid-cols-2">
+      {/* By the room there is, not the window's width: the rail and the display size take some of it. */}
+      <div className="@container mt-5"><div className="grid items-start gap-6 @min-[970px]:grid-cols-2">
         {sections.map((g) => (
-          <section key={g.id} aria-labelledby={`home-${g.id}`}>
+          <section key={g.id} aria-labelledby={`home-${g.id}`} className="@container">
             <h2 id={`home-${g.id}`} className={cn(HEADING, 'mb-2')}>{g.title}</h2>
-            <ul className="m-0 grid list-none gap-2.5 p-0 min-[560px]:grid-cols-2 min-[1000px]:grid-cols-3 min-[1280px]:grid-cols-2">
+            <ul className="m-0 grid list-none gap-2.5 p-0 @min-[440px]:grid-cols-2 @min-[690px]:grid-cols-3">
               {g.modules.map((m) => <li key={m.id}><Tile m={m} /></li>)}
             </ul>
           </section>
         ))}
-      </div>
+      </div></div>
 
       {registry.connectors.length > 0 && (
         <section aria-labelledby="home-connected" className="@container mt-6">

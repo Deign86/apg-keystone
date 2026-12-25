@@ -17,7 +17,7 @@ const platform: Platform = { ...browserPlatform, loadState: async () => null, sa
 const registry = buildRegistry(builtInModules, connectors, roles);
 
 /** What every role opens. */
-const everyone = ['home', 'directory', 'excuses', 'settings', 'profile', 'device', 'accounts'];
+const everyone = ['home', 'directory', 'excuses', 'settings', 'profile', 'device', 'appearance', 'preferences', 'accounts'];
 
 const opens = {
   'accounting-intern': [...everyone, 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'banks', 'payroll'],
@@ -80,7 +80,7 @@ describe('the roles as shipped', () => {
     }
   });
 
-  it('let every role change its own password and read who has an account: Settings, My Profile, This Device and User Accounts open for each', () => {
+  it('let every role change its own password and read who has an account: Settings, My Profile, This Device, Appearance, Preferences and User Accounts open for each', () => {
     for (const r of registry.roles) {
       const ids = registryFor(registry, member(r.id)).modules.map((m) => m.id);
 

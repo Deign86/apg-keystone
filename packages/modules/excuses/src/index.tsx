@@ -1,5 +1,5 @@
 import {
-  Button, cn, EmptyState, Field, FieldRow, FormSection, PAGE_SIZE, Panel, Register, ScreenHeader, SelectInput, Sheet, StatusPill, Tabs, TextArea, TextInput, useConfirm,
+  Button, cn, EmptyState, Field, FieldRow, FormSection, Panel, Register, ScreenHeader, SelectInput, Sheet, StatusPill, Tabs, TextArea, TextInput, useConfirm,
   type Column, type Refusal,
 } from '@keystone/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -226,7 +226,7 @@ function Excuses() {
                 <SavedDrafts drafts={drafts} noun="letter" onOpen={() => { setError(null); setView('entry'); }} />
                 <Panel className="px-2.5 sm:px-3">
                   <Register
-                    label="Excuse letters" columns={columns} rows={letters} rowKey={(l) => l.no} rowLabel={(l) => `${l.no}, ${whose(l)}`} current={draft.editing} pageSize={PAGE_SIZE} onOpen={open}
+                    label="Excuse letters" columns={columns} rows={letters} rowKey={(l) => l.no} rowLabel={(l) => `${l.no}, ${whose(l)}`} current={draft.editing} paged onOpen={open}
                     actions={(l) => [
                       { label: letterLock(l, ctx) ? 'View' : 'Edit', onSelect: () => open(l) },
                       { label: 'Withdraw…', danger: true, disabled: !!letterLock(l, ctx), onSelect: () => withdraw(l) },

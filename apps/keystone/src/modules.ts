@@ -1,6 +1,7 @@
 import { comingSoon, type ModuleDef } from '@keystone/kit';
 import { accountsModule } from '@keystone/module-accounts';
 import { activityModule } from '@keystone/module-activity';
+import { appearanceModule } from '@keystone/module-appearance';
 import { banksModule } from '@keystone/module-banks';
 import { billingModule } from '@keystone/module-billing';
 import { companyModule } from '@keystone/module-company';
@@ -14,6 +15,7 @@ import { homeModule } from '@keystone/module-home';
 import { internsModule } from '@keystone/module-interns';
 import { overviewModule } from '@keystone/module-overview';
 import { payrollModule } from '@keystone/module-payroll';
+import { preferencesModule } from '@keystone/module-preferences';
 import { profileModule } from '@keystone/module-profile';
 import { proposalsModule } from '@keystone/module-proposals';
 import { receiptsModule } from '@keystone/module-receipts';
@@ -29,7 +31,7 @@ import { vouchersModule } from '@keystone/module-vouchers';
  */
 export const builtInModules: ModuleDef[] = [
   homeModule, overviewModule, vouchersModule, fundsModule, proposalsModule, billingModule, soaModule, receiptsModule, directoryModule, activityModule, timekeepingModule, excusesModule,
-  payrollModule, internsModule, dailyProgressModule, settingsModule, profileModule, deviceModule, companyModule, banksModule, accountsModule, dataModule,
+  payrollModule, internsModule, dailyProgressModule, settingsModule, profileModule, deviceModule, appearanceModule, preferencesModule, companyModule, banksModule, accountsModule, dataModule,
 ];
 
 /**
@@ -37,13 +39,13 @@ export const builtInModules: ModuleDef[] = [
  * for Funds, where staff list expenses for the CEO to approve (docs/adr/0011, 0021), Billing Statements, with the
  * Directory its clients are picked from (a statement can bill no one without it), Statements of Account for leases
  * (docs/adr/0040), Settings (docs/adr/0081) with My Profile, where whoever is signed in changes their name (docs/adr/0020)
- * and password, This Device, User Accounts, where the
+ * and password, This Device, Appearance and Preferences (docs/adr/0085), User Accounts, where the
  * CEO makes the staff's sign-ins, and Bank Accounts and Company Details, which vouchers print from now that nothing is
  * built in (docs/adr/0018), Interns (docs/adr/0056), the Daily Progress Report of the interns' work (docs/adr/0066), Budget Proposals, which opens only for a member the CEO gives
  * it to (docs/adr/0059), and Excuse Letters (docs/adr/0084). The others show behind "Coming soon" except in a beta build (docs/adr/0017, 0019). To release
  * one, add its id here.
  */
-export const RELEASED = ['home', 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'directory', 'settings', 'profile', 'device', 'accounts', 'banks', 'company', 'interns', 'daily-progress', 'proposals', 'excuses'];
+export const RELEASED = ['home', 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'directory', 'settings', 'profile', 'device', 'appearance', 'preferences', 'accounts', 'banks', 'company', 'interns', 'daily-progress', 'proposals', 'excuses'];
 
 /**
  * The installed screens nobody opens, in any build (docs/adr/0082): APG Intern Systems, on Home, does the work of
