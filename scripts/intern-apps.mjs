@@ -2,18 +2,22 @@
 // where Keystone's own build and dev server serve them at /interns (docs/adr/0088). They are built for the same Firebase
 // project as Keystone, from the same VITE_FIREBASE_* variables: the environment's, else apps/keystone/.env.local.
 //
-//   node scripts/intern-apps.mjs <folder of a checkout of apg-onboarding-system, with its packages installed>
-//   node scripts/intern-apps.mjs --remove     Keystone without them, as before
+//   npm run intern-apps -- --shipped   the version apps/keystone/intern-apps.json names, fetched from GitHub: what the
+//                                      installers and the website ship. A build with no Firebase project has no
+//                                      sign-in, so it goes without them.
+//   npm run intern-apps -- <folder>    a checkout of apg-onboarding-system on this computer, with its packages installed
+//   npm run intern-apps -- --remove    Keystone without them, as before
 
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const [from] = process.argv.slice(2);
 const to = resolve('apps/keystone/public/interns');
 
 if (!from) {
-  console.error('Say where the interns\' apps are: node scripts/intern-apps.mjs <folder>, or --remove.');
+  console.error('Say which interns\' apps: npm run intern-apps -- --shipped, <folder> or --remove.');
   process.exit(1);
 }
 
@@ -22,14 +26,6 @@ rmSync(to, { recursive: true, force: true });
 if (from === '--remove') {
   console.log('Keystone is built without the interns\' apps from now on.');
   process.exit(0);
-}
-
-const client = resolve(from, 'client');
-const vite = [join(client, 'node_modules/vite/bin/vite.js'), resolve(from, 'node_modules/vite/bin/vite.js')].find(existsSync);
-
-if (!existsSync(join(client, 'vite.desktop.config.ts')) || !vite) {
-  console.error(`${from} is not a checkout of apg-onboarding-system with its packages installed (npm ci there first).`);
-  process.exit(1);
 }
 
 const kept = 'apps/keystone/.env.local';
@@ -43,12 +39,47 @@ const local = Object.fromEntries((existsSync(kept) ? readFileSync(kept, 'utf8') 
 const env = { ...local, ...process.env, VITE_INSIDE_KEYSTONE: '1' };
 
 if (!env.VITE_FIREBASE_PROJECT_ID) {
-  console.error('No Firebase project is named (VITE_FIREBASE_*), so the interns\' apps would open nothing.');
-  process.exit(1);
+  console.log('No Firebase project is named (VITE_FIREBASE_*), so this Keystone has no sign-in and goes without the interns\' apps.');
+  process.exit(from === '--shipped' ? 0 : 1);
 }
 
-execFileSync(process.execPath, [vite, 'build', '--config', 'vite.desktop.config.ts'], { cwd: client, env, stdio: ['ignore', 'ignore', 'inherit'] });
+/** The version Keystone ships, in a folder of its own, with its packages installed as its own lock file names them. */
+function fetchShipped(folder) {
+  const { repository, commit } = JSON.parse(readFileSync('apps/keystone/intern-apps.json', 'utf8'));
 
-cpSync(join(client, 'dist-keystone'), to, { recursive: true });
+  // A whole commit id names one version for good; a branch or a tag could change under a release.
+  if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error(`apps/keystone/intern-apps.json must name a whole commit id, not "${commit}".`);
+
+  if (!process.env.npm_execpath) throw new Error('Run it with npm: npm run intern-apps -- --shipped.');
+  const run = (program, ...args) => execFileSync(program, args, { cwd: folder, stdio: ['ignore', 'ignore', 'inherit'] });
+
+  run('git', 'init', '--quiet');
+  run('git', 'fetch', '--quiet', '--depth', '1', repository, commit);
+  run('git', '-c', 'advice.detachedHead=false', 'checkout', '--quiet', 'FETCH_HEAD');
+  run(process.execPath, process.env.npm_execpath, 'ci', '--include=dev', '--ignore-scripts', '--no-audit', '--no-fund');
+}
+
+/** Builds the pages of the checkout in `folder` and puts them beside Keystone's own. */
+function build(folder) {
+  const client = resolve(folder, 'client');
+  const vite = [join(client, 'node_modules/vite/bin/vite.js'), resolve(folder, 'node_modules/vite/bin/vite.js')].find(existsSync);
+
+  if (!existsSync(join(client, 'vite.desktop.config.ts')) || !vite) throw new Error(`${folder} is not a checkout of apg-onboarding-system with its packages installed (npm ci there first).`);
+  execFileSync(process.execPath, [vite, 'build', '--config', 'vite.desktop.config.ts'], { cwd: client, env, stdio: ['ignore', 'ignore', 'inherit'] });
+  cpSync(join(client, 'dist-keystone'), to, { recursive: true });
+
+  if (!existsSync(join(to, 'index.html'))) throw new Error('The interns\' apps were built without their page.');
+}
+
+if (from === '--shipped') {
+  const folder = mkdtempSync(join(tmpdir(), 'intern-apps-'));
+
+  try {
+    fetchShipped(folder);
+    build(folder);
+  } finally {
+    rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
+  }
+} else build(from);
 
 console.log(`The interns' apps are in Keystone, for the Firebase project ${env.VITE_FIREBASE_PROJECT_ID}.`);

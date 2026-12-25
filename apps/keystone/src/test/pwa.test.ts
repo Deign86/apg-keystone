@@ -221,12 +221,17 @@ describe('how the web app is served', () => {
       .filter((h: { key: string }) => h.key === key)
       .map((h: { value: string }) => h.value);
 
-    expect(vercel).toMatchObject({ buildCommand: 'npm run build:web', outputDirectory: 'apps/keystone/dist' });
+    expect(vercel).toMatchObject({ buildCommand: 'npm run build:shipped', outputDirectory: 'apps/keystone/dist' });
     expect(vercel.rewrites).toEqual([expect.objectContaining({ destination: '/index.html' })]);
     expect(headerOf('/index.html', 'Cache-Control')).toEqual(['no-cache']);
     expect(headerOf('/', 'Cache-Control')).toEqual(['no-cache']);
     expect(headerOf('/sw.js', 'Cache-Control')).toEqual(['no-cache, no-store, must-revalidate']);
     expect(headerOf('/assets/index-3f9a.js', 'Cache-Control')).toEqual(['public, max-age=31536000, immutable']);
+    // The interns' apps' own files, named by their content too; a missing one is missing, not Keystone's page.
+    expect(headerOf('/interns/assets/index-3f9a.js', 'Cache-Control')).toEqual(['public, max-age=31536000, immutable']);
+    expect(headerOf('/interns/index.html', 'Cache-Control')).toEqual(['no-cache']);
+    expect(new RegExp(`^${vercel.rewrites[0].source}$`).test('/interns/assets/index-3f9a.js')).toBe(false);
+    expect(new RegExp(`^${vercel.rewrites[0].source}$`).test('/interns/onboard/interns/3')).toBe(true);
     expect(headerOf('/manifest.webmanifest', 'Content-Type')).toEqual(['application/manifest+json']);
   });
 });
