@@ -3,7 +3,7 @@ import { refusalOf } from '@keystone/kit/testing';
 import { ONLY_OWNER_LINKS_CARDS, ONLY_OWNER_MAKES, ONLY_OWNER_REMOVES, type Ctx, type InternsKnown, type Member, type MemberAccount, type MemberGrant, type MemberRole } from '@keystone/core';
 import {
   accountMade, accountRemoved, accountsLine, cardOptions, checkAccount, checkCardChange, checkRoleChange, finishedOn, finishedReminder, grantAction, grantQuestion, grantRefusal, grantSet, grantTitle, checkRemoval, makesAccounts, membersInOrder,
-  newAccountDraft, NO_SIGN_IN, removalQuestion, removeRefusal, roleChanged, roleLine, roleOpens, roleOptions, roleRefusal,
+  newAccountDraft, NO_SIGN_IN, removalQuestion, removeRefusal, roleChanged, roleFilters, roleOpens, roleOptions, roleRefusal,
 } from '../src/rules';
 import { sampleState } from '@keystone/core/sample';
 
@@ -176,19 +176,12 @@ describe('who opens the attendance tracker\'s admin screens', () => {
     expect(made.message).toBe('Ana Cruz can now open the attendance tracker\'s admin screens.');
     expect(made.state.log[0]).toEqual({ when: '2026-10-30 09:05', mod: 'ACCT', text: 'Ana Cruz (ana.cruz@alphapremiergroup.com) made an attendance admin.', by: 'Mark Reyes' });
     expect(made.state.log.slice(1)).toEqual(s.log);
-    expect(roleLine(made.record, [admin])).toBe('Staff · Attendance admin');
-    // Without the connected system installed, nothing is said of it.
-    expect(roleLine(made.record)).toBe('Staff');
 
     const stopped = grantSet(s, made.record, admin, false, asOwner);
 
     expect(stopped.record.grants).toEqual([]);
     expect(stopped.message).toBe('Ana Cruz no longer opens the attendance tracker\'s admin screens.');
     expect(stopped.state.log[0].text).toBe('Ana Cruz (ana.cruz@alphapremiergroup.com) is no longer an attendance admin.');
-    expect(roleLine(stopped.record, [admin])).toBe('Staff');
-    expect(roleLine(ana, [admin])).toBe('Staff');
-    // A CEO's line never changes, whatever the document holds.
-    expect(roleLine({ ...ceo, grants: ['attendanceAdmin'] }, [admin])).toBe('CEO');
   });
 
   const made = (): MemberAccount => ({ ...ana, grants: ['attendanceAdmin'] });
@@ -248,14 +241,21 @@ describe('a member\'s role (docs/adr/0072)', () => {
     expect(refusalOf(() => checkAccount({ ...draft, role: 'desk-intern' }, members, asOwner))).toEqual({ error: 'Choose a role from the list.', fields: ['role'] });
   });
 
-  it('logs an account made with a role by the role\'s name, and lists it under that name', () => {
+  it('logs an account made with a role by the role\'s name', () => {
     const made: MemberAccount = { uid: 'new-1', name: 'Liza Bautista', email: 'liza.bautista@alphapremiergroup.com', role: 'desk-intern' };
 
     expect(accountMade(sampleState(), made, asOwner, roles).state.log[0].text).toBe('Account made for Liza Bautista (liza.bautista@alphapremiergroup.com), Desk Intern.');
-    expect(roleLine(made, [admin], roles)).toBe('Desk Intern');
-    expect(roleLine({ ...made, grants: ['attendanceAdmin'] }, [admin], roles)).toBe('Desk Intern · Attendance admin');
+  });
+
+  it('filters the list by the roles people have, staff first, and offers nothing to choose with one kind', () => {
+    const liza: MemberAccount = { uid: 'new-1', name: 'Liza Bautista', email: 'liza.bautista@alphapremiergroup.com', role: 'desk-intern' };
+
+    expect(roleFilters([...members, liza], roles)).toEqual([
+      { value: 'all', label: 'Everyone', count: 4 }, { value: 'staff', label: 'Staff', count: 2 }, { value: 'desk-intern', label: 'Desk Intern', count: 1 },
+    ]);
+    expect(roleFilters(members, roles)).toEqual([]);
     // A Keystone that does not name the role shows what it opens there: staff.
-    expect(roleLine(made, [admin])).toBe('Staff');
+    expect(roleFilters([...members, liza])).toEqual([]);
   });
 
   it('is changed by the CEO only, never their own and never a CEO\'s', () => {

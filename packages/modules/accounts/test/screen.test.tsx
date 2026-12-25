@@ -197,7 +197,7 @@ describe('User Accounts', () => {
     const table = screen.getByRole('table', { name: 'User accounts' });
 
     expect(within(table).getAllByRole('row').map((r) => r.textContent)).toEqual([
-      'NameEmailRole', 'Mark Reyesmark@alphapremiergroup.comCEO', 'Ana Cruz (you)ana.cruz@alphapremiergroup.comStaff',
+      'PersonRole', 'MRMark Reyes mark@alphapremiergroup.comCEO', 'ACAna Cruz (you) ana.cruz@alphapremiergroup.comStaff',
     ]);
     expect(screen.getByText('2 people can open APG\'s records. Only the CEO makes accounts.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Make account' })).toBeNull();
@@ -308,7 +308,7 @@ describe('User Accounts', () => {
     await act(async () => {});
 
     expect(accounts.setGrant).toHaveBeenCalledWith('hr-1', 'attendanceAdmin', true);
-    expect(within(table).getByRole('row', { name: /^Ana Cruz ana\.cruz@alphapremiergroup\.com Staff · Attendance admin$/ })).toBeInTheDocument();
+    expect(within(table).getByRole('row', { name: /^Ana Cruz ana\.cruz@alphapremiergroup\.com Staff$/ })).toBeInTheDocument();
     expect(store.state.log[0].text).toBe('Ana Cruz (ana.cruz@alphapremiergroup.com) made an attendance admin.');
 
     fireEvent.click(screen.getByRole('button', { name: 'Actions for Ana Cruz' }));

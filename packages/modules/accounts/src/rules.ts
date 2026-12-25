@@ -24,6 +24,26 @@ export const makesAccounts = (ctx: Ctx) => isOwner(ctx.who);
 export const membersInOrder = (members: MemberAccount[]) =>
   [...members].sort((a, b) => Number(isOwner(b)) - Number(isOwner(a)) || a.name.localeCompare(b.name));
 
+/** Every member, for the filter over the register. */
+export const EVERYONE = 'all';
+
+/**
+ * The filter over the register: everyone, then each role someone has but the CEO's, by its name and how many have it, staff
+ * first and the rest in the order this Keystone names them. With one kind of member there is nothing to choose.
+ */
+export function roleFilters(members: MemberAccount[], roles: readonly MemberRole[] = []): { value: string; label: string; count: number }[] {
+  const named = [STAFF, ...roles.map((r) => r.id)].flatMap((id) => {
+    const of = members.filter((m) => filterOf(m, roles) === id);
+
+    return of.length ? [{ value: id, label: roleLabel(of[0], roles), count: of.length }] : [];
+  });
+
+  return named.length > 1 ? [{ value: EVERYONE, label: 'Everyone', count: members.length }, ...named] : [];
+}
+
+/** The filter a member is under: their role, staff for one this Keystone does not name, and none but everyone's for a CEO. */
+export const filterOf = (m: MemberAccount, roles: readonly MemberRole[] = []): string => (isOwner(m) ? EVERYONE : roles.find((r) => r.id === m.role)?.id ?? STAFF);
+
 /** The line under the screen's title. `members` is null until they have been read. */
 export function accountsLine(members: MemberAccount[] | null, ctx: Ctx): string {
   if (!ctx.who) return NO_SIGN_IN;
@@ -138,10 +158,6 @@ export function accountRemoved(s: TerminalState, m: MemberAccount, ctx: Ctx): Ch
 
 /** Whether the member has what this grant gives. */
 export const hasGrant = (m: MemberAccount, g: MemberGrant) => m.grants?.includes(g.field) ?? false;
-
-/** What the role column says: the role and, for anyone but the CEO, the label of each thing the CEO has given them, joined with " · ". */
-export const roleLine = (m: MemberAccount, grants: readonly MemberGrant[] = [], roles: readonly MemberRole[] = []) =>
-  [roleLabel(m, roles), ...(isOwner(m) ? [] : grants.flatMap((g) => (hasGrant(m, g) ? [g.label] : [])))].join(' · ');
 
 /**
  * Why the CEO may not change this here, or null when they may. A CEO opens everything a grant opens already, so there

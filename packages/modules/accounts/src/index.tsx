@@ -1,11 +1,11 @@
-import { Button, EmptyState, Field, FieldMarks, Panel, Register, ScreenHeader, SelectInput, Sheet, SheetActions, TextInput, useConfirm, type Column, type Refusal } from '@keystone/ui';
+import { Button, cn, EmptyState, Field, FieldMarks, FilterBar, FilterChips, initialsOf, Panel, Register, ScreenHeader, SelectInput, Sheet, SheetActions, TextInput, useConfirm, type Column, type Refusal } from '@keystone/ui';
 import { CANNOT_KEEP_GRANT, DASH, fieldsOf, MIN_PASSWORD, NO_SUCH_ROLE, roleLabel, sentenceOf, SERVICES, type Accounts, type InternsKnown, type MemberAccount, type MemberGrant } from '@keystone/core';
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { useKeystone, useModuleApp, type ModuleDef, type Registry } from '@keystone/kit';
 import { Users } from 'lucide-react';
 import {
-  accountMade, accountRemoved, accountsLine, cardChanged, cardOptions, checkAccount, checkCardChange, checkRoleChange, finishedNote, finishedOn, finishedReminder, grantAction, grantQuestion, grantRefusal, grantSet, grantTitle, hasGrant, checkRemoval, CLOUD_ONLY, makesAccounts,
-  membersInOrder, newAccountDraft, NO_SIGN_IN, removalQuestion, removeRefusal, roleChanged, roleLine, roleOpens, roleOptions, roleRefusal, TAG, ID,
+  accountMade, accountRemoved, EVERYONE, filterOf, accountsLine, cardChanged, cardOptions, checkAccount, checkCardChange, checkRoleChange, finishedNote, finishedOn, finishedReminder, grantAction, grantQuestion, grantRefusal, grantSet, grantTitle, hasGrant, checkRemoval, CLOUD_ONLY, makesAccounts,
+  membersInOrder, newAccountDraft, NO_SIGN_IN, removalQuestion, removeRefusal, roleChanged, roleFilters, roleOpens, roleOptions, roleRefusal, TAG, ID,
 } from './rules';
 
 /** What a role can be said to open: every screen but the one that only frames others' pages (Settings, docs/adr/0081). */
@@ -195,6 +195,7 @@ function Members({ accounts }: { accounts: Accounts }) {
   const [known, setKnown] = useState<InternsKnown | null>(null);
   // The member whose ID card the CEO is picking, while the form for it is open.
   const [cardOf, setCardOf] = useState<MemberAccount | null>(null);
+  const [role, setRole] = useState(EVERYONE);
   const owner = makesAccounts(ctx);
 
   const read = useCallback(async () => {
@@ -213,6 +214,10 @@ function Members({ accounts }: { accounts: Accounts }) {
     if (owner) accounts.interns?.().then(setKnown, () => {});
   }, [accounts, owner]);
 
+  const inOrder = membersInOrder(members ?? []);
+  const filters = roleFilters(inOrder, roles);
+  // The last one with a role gone, its filter goes too, and everyone shows again.
+  const shown = filters.some((f) => f.value === role) ? role : EVERYONE;
   const reminder = finishedReminder(members ?? [], known, ctx);
 
   const remove = async (m: MemberAccount) => {
@@ -242,16 +247,24 @@ function Members({ accounts }: { accounts: Accounts }) {
 
   const columns: Column<MemberAccount>[] = [
     {
-      key: 'name', header: 'Name',
-      cell: (m) => <span title={m.name}>{m.name}{m.uid === ctx.who?.uid && <span className="text-ink-2"> (you)</span>}</span>,
+      key: 'name', header: 'Person',
+      // The person in one cell, so on a phone the row is still who it is, then their role.
+      cell: (m) => (
+        <span className="flex min-w-0 items-center gap-3 py-1">
+          <span aria-hidden="true" className={cn('grid size-9 shrink-0 place-items-center rounded-full bg-surface-3 text-xs font-semibold', m.uid === ctx.who?.uid ? 'text-gold-bright' : 'text-ink-2')}>{initialsOf(m.name)}</span>
+          <span className="min-w-0 flex-1">
+            <span title={m.name} className="block truncate font-semibold text-ink">{m.name}{m.uid === ctx.who?.uid && <span className="font-normal text-ink-2"> (you)</span>}</span>{' '}
+            {m.email ? <span title={m.email} className="block truncate text-xs text-ink-2">{m.email}</span> : <span className="block text-xs text-ink-3">{DASH}</span>}
+          </span>
+        </span>
+      ),
     },
-    { key: 'email', header: 'Email', cell: (m) => (m.email ? <span title={m.email}>{m.email}</span> : <span className="text-ink-3">{DASH}</span>) },
     {
-      key: 'role', header: 'Role', width: 220,
+      key: 'role', header: 'Role', width: 200, stack: 'status',
       cell: (m) => {
         const on = owner ? finishedOn(m, known, ctx) : null;
 
-        return <>{roleLine(m, grants, roles)}{on && <span className="block text-xs text-warn">{finishedNote(on)}</span>}</>;
+        return <>{roleLabel(m, roles)}{on && <span className="block text-xs text-warn">{finishedNote(on)}</span>}</>;
       },
     },
   ];
@@ -271,6 +284,7 @@ function Members({ accounts }: { accounts: Accounts }) {
           </p>
         </Panel>
       )}
+      {filters.length > 0 && <FilterBar chips={<FilterChips label="Role" value={shown} onChange={setRole} options={filters} />} />}
       <Panel className="px-2.5 sm:px-3">
         {error && (
           <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -281,7 +295,7 @@ function Members({ accounts }: { accounts: Accounts }) {
         <Register
           label="User accounts"
           columns={columns}
-          rows={membersInOrder(members ?? [])}
+          rows={shown === EVERYONE ? inOrder : inOrder.filter((m) => filterOf(m, roles) === shown)}
           rowKey={(m) => m.uid}
           rowLabel={(m) => m.name}
           // The CEO removes staff accounts from a row's menu; owners and their own account have none.

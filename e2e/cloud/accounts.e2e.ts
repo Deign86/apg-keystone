@@ -109,7 +109,7 @@ const HR_OPENS = ['Home', 'Directory', 'Excuse Letters', 'Timekeeping', 'Setting
 const HR_CLOSED = ['Interns', 'Daily Progress Report', 'Overview', 'Check Vouchers', 'Requests for Funds', 'Billing Statements', 'Statements of Account', 'Acknowledgement Receipts', 'Activity Log', 'Payroll'];
 
 /** The pages of Settings a role of one department opens (docs/adr/0081): their own, and who has an account. */
-const OWN_SETTINGS = ['My Profile', 'This Device', 'User Accounts'];
+const OWN_SETTINGS = ['My Profile', 'This Device', 'Appearance', 'Preferences', 'User Accounts'];
 
 test('the CEO makes an HR Intern account, and that person opens only HR\'s screens (docs/adr/0072)', async ({ app, screen, browser }) => {
   const owner = await makeAccount('owner', 'Mark Reyes');
@@ -128,7 +128,7 @@ test('the CEO makes an HR Intern account, and that person opens only HR\'s scree
   await expect(dialog.getByText('Opens every screen.')).toBeVisible();
   await dialog.getByRole('combobox', 'Role').tap();
   await screen.getByRole('option', 'HR Intern').tap();
-  await expect(dialog.getByText('Opens only Home, Directory, Excuse Letters, Timekeeping, My Profile, This Device and User Accounts. Also an excuse letters approver.')).toBeVisible();
+  await expect(dialog.getByText('Opens only Home, Directory, Excuse Letters, Timekeeping, My Profile, This Device, Appearance, Preferences and User Accounts. Also an excuse letters approver.')).toBeVisible();
   await dialog.getByRole('textbox', 'Name').fill(liza.name);
   await dialog.getByRole('textbox', 'Email').fill(liza.email);
   await dialog.getByLabel('Password').fill(liza.password);
@@ -193,7 +193,7 @@ test('the CEO changes a member\'s role, and their screens follow the next time t
   await expect(dialog.getByText('Now: Staff.')).toBeVisible();
   await dialog.getByRole('combobox', 'Role').tap();
   await screen.getByRole('option', 'Marketing Intern').tap();
-  await expect(dialog.getByText('Opens only Home, Directory, Excuse Letters, My Profile, This Device and User Accounts.')).toBeVisible();
+  await expect(dialog.getByText('Opens only Home, Directory, Excuse Letters, My Profile, This Device, Appearance, Preferences and User Accounts.')).toBeVisible();
   await dialog.getByRole('button', 'Change role').tap();
 
   await expect(screen.getByRole('dialog', 'Ana Cruz\'s role is now Marketing Intern. It takes effect the next time they open Keystone.')).toBeVisible();
@@ -306,7 +306,9 @@ test('the CEO makes a staff member an attendance admin, and takes it back', asyn
   await expect(question.getByText(/will open the attendance tracker's admin screens with their own email and password/)).toBeVisible();
   await question.getByRole('button', 'Make attendance admin').tap();
 
-  await expect(table.getByRole('row', /^Ana Cruz — Staff · Attendance admin Actions for Ana Cruz$/)).toBeVisible();
+  // Said once it is written. The register does not list it (docs/adr/0085): the menu does, by offering to take it back.
+  await expect(screen.getByRole('dialog', 'Ana Cruz can now open the attendance tracker\'s admin screens.')).toBeVisible();
+  await expect(table.getByRole('row', /^Ana Cruz — Staff Actions for Ana Cruz$/)).toBeVisible();
   expect(await flagField('members', hr.uid, 'attendanceAdmin')).toBe(true);
   // Their role and name are as they were: only the one field was written.
   expect(await field('members', hr.uid, 'role')).toBe('staff');
@@ -316,6 +318,7 @@ test('the CEO makes a staff member an attendance admin, and takes it back', asyn
   await screen.getByRole('menuitem', 'Remove as attendance admin…').tap();
   await screen.getByRole('alertdialog', 'Remove Ana Cruz as attendance admin?').getByRole('button', 'Remove as attendance admin').tap();
 
+  await expect(screen.getByRole('dialog', 'Ana Cruz no longer opens the attendance tracker\'s admin screens.')).toBeVisible();
   await expect(table.getByRole('row', /^Ana Cruz — Staff Actions for Ana Cruz$/)).toBeVisible();
   expect(await flagField('members', hr.uid, 'attendanceAdmin')).toBe(false);
 });
