@@ -1,7 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import {
-  asMember, commitAs, createAsMember, deleteAsMember, emptyCloud, field, flag, idToken, internsAs, makeAccount, setDevice, whole, words,
+  asMember, commitAs, createAsMember, deleteAsMember, emptyCloud, field, flag, idToken, internsAs, list, makeAccount, map, setDevice, whole, words,
   type Account, type FirestoreValue,
 } from './emulators';
 
@@ -83,6 +83,33 @@ test('a member edits an issued ID, signed as themselves, and who issued it stays
   expect(await commitAs(otherToken, [[card, edited()]])).toBe(200);
   expect(await field('idreg', 'APG-2026-124', 'name')).toBe('Ana R. Cruz');
   expect(await field('idreg', 'APG-2026-124', 'by')).toBe(hr.uid);
+});
+
+test('what an ID said before each edit stays with it: an edit adds its own entry, and changes no earlier one', async () => {
+  const hr = await makeAccount('staff', 'Ana Cruz');
+  const other = await makeAccount('staff', 'Ben Santos');
+  const token = await idToken(other);
+  const card = '/idreg/APG-2026-124';
+  const entry = (by: Account, at: string, was: string, now: string): FirestoreValue => map({ at: words(at), by: words(by.uid), was: map({ name: words(was) }), now: map({ name: words(now) }) });
+  const edited = (name: string, at: string, over: Record<string, FirestoreValue> = {}) => issued(hr, { name: words(name), editedBy: words(other.uid), editedAt: words(at), ...over });
+  const [one, two] = ['2026-12-25T06:00:00.000Z', '2026-12-25T07:00:00.000Z'];
+  const first = entry(other, one, 'Ana Reyes', 'Ana Cruz');
+  const second = entry(other, two, 'Ana Cruz', 'Ana Santos');
+
+  expect(await createAsMember(await idToken(hr), '/idreg', 'APG-2026-124', issued(hr))).toBe(200);
+  // Not in somebody else's name, at another time, two at once, or as anything but a list.
+  expect(await commitAs(token, [[card, edited('Ana Cruz', one, { edits: list([entry(hr, one, 'Ana Reyes', 'Ana Cruz')]) })]])).toBe(403);
+  expect(await commitAs(token, [[card, edited('Ana Cruz', one, { edits: list([entry(other, two, 'Ana Reyes', 'Ana Cruz')]) })]])).toBe(403);
+  expect(await commitAs(token, [[card, edited('Ana Cruz', one, { edits: list([first, first]) })]])).toBe(403);
+  expect(await commitAs(token, [[card, edited('Ana Cruz', one, { edits: words('none') })]])).toBe(403);
+  expect(await commitAs(token, [[card, edited('Ana Cruz', one, { edits: list([first]) })]])).toBe(200);
+
+  // The next edit keeps the first entry as it was. An ID Maker from before this (2.2.0) sends the list back as it found it.
+  expect(await commitAs(token, [[card, edited('Ana Santos', two)]])).toBe(403);
+  expect(await commitAs(token, [[card, edited('Ana Santos', two, { edits: list([second]) })]])).toBe(403);
+  expect(await commitAs(token, [[card, edited('Ana Santos', two, { edits: list([entry(other, one, 'Somebody', 'Ana Cruz'), second]) })]])).toBe(403);
+  expect(await commitAs(token, [[card, edited('Ana Santos', two, { edits: list([first, second]) })]])).toBe(200);
+  expect(await commitAs(token, [[card, edited('Ana Lim', '2026-12-25T08:00:00.000Z', { edits: list([first, second]) })]])).toBe(200);
 });
 
 test('a member removes an issued ID, and its number can be given again; someone who is not a member cannot', async () => {
