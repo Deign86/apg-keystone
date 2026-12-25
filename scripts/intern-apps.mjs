@@ -9,7 +9,7 @@
 //   npm run intern-apps -- --remove    Keystone without them, as before
 
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -43,6 +43,12 @@ if (!env.VITE_FIREBASE_PROJECT_ID) {
   process.exit(from === '--shipped' ? 0 : 1);
 }
 
+/**
+ * A folder by its one full name. Windows may also call it by a short one (C:\Users\RUNNER~1), and their build, which
+ * tells its own files by their paths, would then not know them.
+ */
+const fullName = (folder) => realpathSync.native(folder);
+
 /** The version Keystone ships, in a folder of its own, with its packages installed as its own lock file names them. */
 function fetchShipped(folder) {
   const { repository, commit } = JSON.parse(readFileSync('apps/keystone/intern-apps.json', 'utf8'));
@@ -72,7 +78,8 @@ function build(folder) {
 }
 
 if (from === '--shipped') {
-  const folder = mkdtempSync(join(tmpdir(), 'intern-apps-'));
+  // On GitHub, its own temporary folder: on Windows that is a faster disk.
+  const folder = fullName(mkdtempSync(join(process.env.RUNNER_TEMP ?? tmpdir(), 'intern-apps-')));
 
   try {
     fetchShipped(folder);
@@ -80,6 +87,6 @@ if (from === '--shipped') {
   } finally {
     rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
   }
-} else build(from);
+} else build(fullName(from));
 
 console.log(`The interns' apps are in Keystone, for the Firebase project ${env.VITE_FIREBASE_PROJECT_ID}.`);
