@@ -79,12 +79,13 @@ describe('a build with the interns\' apps', () => {
     expect(registry.connectors.map((c) => c.id)).toEqual(connectors.map((c) => c.id).filter((id) => id !== 'intern-systems'));
   });
 
-  it('shows Onboard to the CEO, staff, and HR\'s and IT\'s interns, and to nobody else, as firestore.rules do', () => {
-    for (const role of ['owner', 'staff', 'hr-intern', 'it-intern']) expect(seenBy(role)).toContain('onboard');
+  it('shows Onboard and Certify to the CEO, staff, and HR\'s and IT\'s interns, and to nobody else, as firestore.rules do', () => {
+    for (const role of ['owner', 'staff', 'hr-intern', 'it-intern']) expect(seenBy(role)).toEqual(expect.arrayContaining(['onboard', 'progress', 'certify']));
 
     for (const role of ['accounting-intern', 'marketing-intern']) {
       expect(seenBy(role)).not.toContain('onboard');
-      expect(seenBy(role)).toEqual(expect.arrayContaining(['progress', 'certify']));
+      expect(seenBy(role)).not.toContain('certify');
+      expect(seenBy(role)).toContain('progress');
     }
 
     const named = [...`${rules}${storageRules}`.matchAll(/function opensOnboard\(company\) \{[^}]*data\.role in (\[[^\]]*\])/g)].map((m) => m[1]);

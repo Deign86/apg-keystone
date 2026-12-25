@@ -14,7 +14,7 @@ rules_version = '2';
 // Medical certificates and clearances are sensitive personal information (RA 10173): nothing here is public. The one file
 // anyone else puts here is an intern's, from their own link while it is open, signed in with the email address the
 // link's document names (firestore.rules); they can never read it back, and only the members who open APG
-// Onboard read or remove it, as they do Onboard's own files (docs/adr/0087).
+// Onboard read or remove it, as they do Onboard's and Certify's own files (docs/adr/0087).
 service firebase.storage {
   match /b/{bucket}/o {
     function member(company) {
@@ -22,7 +22,7 @@ service firebase.storage {
         && firestore.exists(/databases/(default)/documents/keystone/$(company)/members/$(request.auth.uid));
     }
 
-    // Who opens APG Onboard's files, interns' medical papers and clearances among them (docs/adr/0087): the same roles as
+    // Who opens APG Onboard's files, interns' medical papers and clearances among them, and APG Certify's (docs/adr/0087): the same roles as
     // firestore.rules › opensOnboard.
     function opensOnboard(company) {
       return member(company)
@@ -35,8 +35,8 @@ service firebase.storage {
     }
 
     match /keystone/{company}/files/{module}/{path=**} {
-      allow read, delete: if member(company) && (module != 'isys-onboard' || opensOnboard(company));
-      allow create, update: if member(company) && (module != 'isys-onboard' || opensOnboard(company))
+      allow read, delete: if member(company) && (!(module in ['isys-onboard', 'isys-certify']) || opensOnboard(company));
+      allow create, update: if member(company) && (!(module in ['isys-onboard', 'isys-certify']) || opensOnboard(company))
         && module.matches('[a-z][a-z0-9-]*') && keptFile();
     }
 

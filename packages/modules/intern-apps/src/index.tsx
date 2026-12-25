@@ -63,6 +63,7 @@ const progressModule: ModuleDef = {
   Screen: leavingFor('Daily Progress', '/progress'),
 };
 
+/** APG Certify, for the same members as Onboard: it makes certificates from the same records. */
 const certifyModule: ModuleDef = {
   id: 'certify',
   title: 'Certify',

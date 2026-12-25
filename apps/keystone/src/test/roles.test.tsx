@@ -17,11 +17,11 @@ const platform: Platform = { ...browserPlatform, loadState: async () => null, sa
 const registry = buildRegistry(builtInModules, connectors, roles);
 
 /** What every role opens. */
-const everyone = ['home', 'directory', 'excuses', 'progress', 'certify', 'settings', 'profile', 'device', 'appearance', 'preferences', 'accounts'];
+const everyone = ['home', 'directory', 'excuses', 'progress', 'settings', 'profile', 'device', 'appearance', 'preferences', 'accounts'];
 
 const opens = {
   'accounting-intern': [...everyone, 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'banks', 'payroll'],
-  'hr-intern': [...everyone, 'interns', 'daily-progress', 'onboard', 'timekeeping'],
+  'hr-intern': [...everyone, 'interns', 'daily-progress', 'onboard', 'certify', 'timekeeping'],
   'marketing-intern': everyone,
   'it-intern': 'all',
 } satisfies Record<string, readonly string[] | 'all'>;

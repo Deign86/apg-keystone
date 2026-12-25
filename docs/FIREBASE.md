@@ -125,7 +125,7 @@ up Auth and Firestore, and deploy `firestore.rules`.
   `isys_progress/head` and the parts of its text (docs/adr/0070), with each task also saved on its own under
   `isys_progress_tasks` as it changes, stamped with the server's time and never deleted (docs/adr/0074); APG Onboard's
   and APG Certify's are `isys_onboard` and `isys_certify` with their files under Storage `files/isys-…`
-  (docs/adr/0071). Any member reads and saves them, except Onboard's and the interns' links: only the CEO, staff, and
+  (docs/adr/0071). Any member reads and saves them, except Onboard's, Certify's and the interns' links: only the CEO, staff, and
   HR's and IT's interns (docs/adr/0087). Keystone reads none of them, only the short lists the apps share, `isys_shared`:
   names and counts. An approved excuse letter tells them its days in `excused/<no>`, never the reason. Until the rule for `isys_progress_tasks` is
   published, Daily Progress saves its records whole, as before.

@@ -7,7 +7,7 @@ Status: Proposed · Date: 2026-12-25 · Adds to 0007, 0070 and 0084, and changes
 - APG Onboard, Daily Progress and Certify (`Deign86/apg-onboarding-system`) already sign in with a Keystone account and keep
   their records in Keystone's Firebase project, but as a desktop app of their own: a second install, a second sign-in, and
   nothing in Keystone says what waits there.
-- Any member could open Onboard, which holds interns' medical papers.
+- Any member could open Onboard, which holds interns' medical papers, and Certify, which works from the same records.
 - The owner wants one connected system, and the interns' apps to keep their own look. A trial with made-up accounts worked in a
   browser and in the Windows desktop app.
 
@@ -20,8 +20,9 @@ Status: Proposed · Date: 2026-12-25 · Adds to 0007, 0070 and 0084, and changes
   with no sign-in, the three entries are hidden and the Intern Systems shortcut stays; with them, the shortcut goes.
 - **Three entries under Interns** in the rail, one package (`packages/modules/intern-apps`): they are one connected system. An
   entry leaves Keystone for the app's page (`away` on `ModuleDef`), through `SERVICES.internApps`, which the platform offers.
-- **Onboard opens for the CEO, staff, and HR's and IT's interns.** `firestore.rules` and `storage.rules` hold it
-  (`opensOnboard`), `roles.ts` shows it. Daily Progress and Certify stay open to every member.
+- **Onboard and Certify open for the CEO, staff, and HR's and IT's interns.** `firestore.rules` and `storage.rules` hold it
+  (`opensOnboard`), `roles.ts` shows it. Certify first stayed open to everyone; the owner closed it the same day, as the two
+  are one job on the same records. Daily Progress stays open to every member.
 - **They share short lists, not records.** `isys_shared` holds `roster` (names, for Daily Progress), `onboard` (what waits on
   HR, read only by those who open Onboard) and `progress` (how many are in today). Names and counts: never a paper, an
   intern's hours or a reason. Keystone hears them live (`Platform.watchInterns`), hands them to parts as `ctx.interns`, and
@@ -34,12 +35,11 @@ Status: Proposed · Date: 2026-12-25 · Adds to 0007, 0070 and 0084, and changes
 
 ## Consequences
 
-- **The rules must be published before a build with the apps ships,** and publishing them closes Onboard to accounting and
+- **The rules must be published before a build with the apps ships,** and publishing them closes Onboard and Certify to accounting and
   marketing interns at once, in the desktop app too.
 - Until a build of the interns' apps that shares the roster has opened Onboard once, Daily Progress asks people outside Onboard
   to type a name.
 - Letters approved before this have told nothing, so their days are not marked.
-- Certify has no list of interns for whoever cannot open Onboard: they type the name.
 - What waits is as fresh as the last computer that had Onboard open.
 - CI, Vercel and the installers do not build the interns' apps yet. Until they do, what ships has no Interns section.
 - The desktop app's content policy lets in Google Fonts, Firebase Storage and PDF previews, which those pages use.

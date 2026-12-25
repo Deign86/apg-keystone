@@ -65,8 +65,8 @@ rules_version = '2';
 //
 // APG Intern Systems (Deign86/apg-onboarding-system), the interns' systems as a desktop app, signs in with a Keystone
 // account and keeps its records under isys_…, as the attendance kiosk keeps its own under att_… (docs/adr/0070). Any
-// member reads and writes Daily Progress's and Certify's; APG Onboard's, which name interns' medical papers and
-// clearances, only the CEO, staff, and HR's and IT's interns do (docs/adr/0087). A save names its member, and never removes the head. Daily Progress also saves each
+// member reads and writes Daily Progress's; APG Onboard's, which name interns' medical papers and clearances, and APG
+// Certify's, made from them, only the CEO, staff, and HR's and IT's interns do (docs/adr/0087). A save names its member, and never removes the head. Daily Progress also saves each
 // task on its own as it changes, stamped with the time the server took it, and never removes one (docs/adr/0074).
 // Keystone reads only the short lists they share, isys_shared (docs/adr/0087).
 //
@@ -199,8 +199,8 @@ service cloud.firestore {
         && d.body is string && d.body.size() < 900000 && d.uid is string;
     }
 
-    // Who opens APG Onboard (docs/adr/0087): the CEO, staff, and HR's and IT's interns, by their role. It holds interns'
-    // medical papers and clearances, so a role not named here opens none of it. storage.rules name the same roles for
+    // Who opens APG Onboard, and APG Certify with it, which makes certificates from its records (docs/adr/0087): the CEO,
+    // staff, and HR's and IT's interns, by their role. Onboard holds interns' medical papers and clearances, so a role not named here opens none of either. storage.rules name the same roles for
     // its files, and apps/keystone/src/roles.ts for Keystone's menu: change all three together.
     function opensOnboard(company) {
       return member(company)
@@ -440,7 +440,7 @@ service cloud.firestore {
       }
 
       // APG Onboard's and APG Certify's databases in APG Intern Systems (docs/adr/0071): the same, with the parts as bytes.
-      // Onboard's opens only for the roles that open Onboard (docs/adr/0087).
+      // Both open only for the roles that open Onboard (docs/adr/0087).
       match /isys_onboard/{id} {
         allow read: if opensOnboard(company);
         allow create, update: if opensOnboard(company) && databaseSave(id);
@@ -448,9 +448,9 @@ service cloud.firestore {
       }
 
       match /isys_certify/{id} {
-        allow read: if member(company);
-        allow create, update: if member(company) && databaseSave(id);
-        allow delete: if member(company) && id != 'head';
+        allow read: if opensOnboard(company);
+        allow create, update: if opensOnboard(company) && databaseSave(id);
+        allow delete: if opensOnboard(company) && id != 'head';
       }
 
       // What those apps share with everyone else (docs/adr/0087), so nobody needs Onboard's own records for a name: any

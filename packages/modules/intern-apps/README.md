@@ -23,7 +23,7 @@ counts only, never a paper, its kind, an intern's hours or a reason.
 - `SERVICES.internApps` and `ctx.interns`, from the platform of a signed-in build that has the apps built in
   (`scripts/intern-apps.mjs`). `apps/keystone/src/modules.ts` hides all three in any other build, and the Intern Systems
   shortcut on Home stays instead.
-- Who opens Onboard is `apps/keystone/src/roles.ts`, held by `firestore.rules` and `storage.rules` (`opensOnboard`).
+- Who opens Onboard and Certify is `apps/keystone/src/roles.ts`, held by `firestore.rules` and `storage.rules` (`opensOnboard`).
 
 ## Removing it
 Delete its line in `apps/keystone/src/modules.ts` (and `INTERN_APPS` there), its entry in `apps/keystone/package.json` and

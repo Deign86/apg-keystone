@@ -65,7 +65,7 @@ test('HR sees the interns\' apps in the menu and what waits in them on Home, and
 });
 
 for (const role of ['accounting-intern', 'marketing-intern'] satisfies Role[]) {
-  test(`${role} has Daily Progress and Certify in the menu, no Onboard, and is told nothing of it`, async ({ app, screen }) => {
+  test(`${role} has Daily Progress in the menu, no Onboard or Certify, and is told nothing of them`, async ({ app, screen }) => {
     const hr = await makeAccount('staff', 'Ana Cruz');
     const other = await makeAccount(role, 'Bianca Torres');
 
@@ -78,8 +78,8 @@ for (const role of ['accounting-intern', 'marketing-intern'] satisfies Role[]) {
     const rail = screen.getByRole('navigation', 'Keystone');
 
     await expect(rail.getByRole('button', 'Daily Progress')).toBeVisible();
-    await expect(rail.getByRole('button', 'Certify')).toBeVisible();
     await expect(rail.getByRole('button', 'Onboard')).toHaveCount(0);
+    await expect(rail.getByRole('button', 'Certify')).toHaveCount(0);
     await expect(screen.getByText('Maria Bautista')).toHaveCount(0);
     await expect(screen.getByText('Certificate ready')).toHaveCount(0);
   });

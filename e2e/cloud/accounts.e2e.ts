@@ -192,7 +192,7 @@ test('the CEO changes a member\'s role, and their screens follow the next time t
   await expect(dialog.getByText('Now: Staff.')).toBeVisible();
   await dialog.getByRole('combobox', 'Role').tap();
   await screen.getByRole('option', 'Marketing Intern').tap();
-  await expect(dialog.getByText('Opens only Home, Directory, Excuse Letters, Daily Progress, Certify, My Profile, This Device, Appearance, Preferences and User Accounts.')).toBeVisible();
+  await expect(dialog.getByText('Opens only Home, Directory, Excuse Letters, Daily Progress, My Profile, This Device, Appearance, Preferences and User Accounts.')).toBeVisible();
   await dialog.getByRole('button', 'Change role').tap();
 
   await expect(screen.getByRole('dialog', 'Ana Cruz\'s role is now Marketing Intern. It takes effect the next time they open Keystone.')).toBeVisible();
@@ -213,9 +213,9 @@ test('the CEO changes a member\'s role, and their screens follow the next time t
   await expectHome(screen);
   await expectSignedInAs(screen, 'Ana Cruz', 'Marketing Intern');
 
-  for (const title of ['Home', 'Directory', 'Daily Progress', 'Certify', 'Settings']) await expect(railEntry(screen, title)).toBeVisible();
+  for (const title of ['Home', 'Directory', 'Daily Progress', 'Settings']) await expect(railEntry(screen, title)).toBeVisible();
 
-  for (const title of ['Check Vouchers', 'Requests for Funds', 'Onboard', 'Timekeeping', 'Payroll', 'Activity Log']) await expect(railEntry(screen, title)).toBeHidden();
+  for (const title of ['Check Vouchers', 'Requests for Funds', 'Onboard', 'Certify', 'Timekeeping', 'Payroll', 'Activity Log']) await expect(railEntry(screen, title)).toBeHidden();
 
   await railEntry(screen, 'Settings').tap();
   await expect(settingsList(screen)).toHaveText(OWN_SETTINGS);

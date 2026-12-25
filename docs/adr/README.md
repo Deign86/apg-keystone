@@ -96,7 +96,7 @@ Consequences**.
 | [0084](0084-excuse-letters.md) | Excuse letters, for one person or a group, answered by HR and read only by the people on them, HR and the CEO; a module may give members more to do on its screen | Accepted |
 | [0085](0085-how-keystone-looks-is-each-devices-own.md) | How Keystone looks and works is each device's own: a light theme, text and display size, contrast, motion, the first screen; kept on the device, never in the records | Proposed |
 | [0086](0086-the-sign-in-remembers-who-and-shows-where.md) | The sign-in remembers who used the device last, by name and email, and asks for their password alone; a plain form over a skyline worked out in code | Proposed |
-| [0087](0087-the-interns-apps-are-part-of-keystone.md) | The interns' apps open inside Keystone, on its sign-in: their own menu section, what waits on Home, excused days and certificate signatories shared; Onboard only for the CEO, staff, and HR's and IT's interns | Proposed |
+| [0087](0087-the-interns-apps-are-part-of-keystone.md) | The interns' apps open inside Keystone, on its sign-in: their own menu section, what waits on Home, excused days and certificate signatories shared; Onboard and Certify only for the CEO, staff, and HR's and IT's interns | Proposed |
 | [0088](0088-one-tooltip-of-keystones-own.md) | One tooltip of Keystone's own in place of the browser's: a name in full only while it is cut short, keys set apart, for the keyboard too; lint refuses `title` | Proposed |
 
 Template:
