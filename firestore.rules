@@ -26,6 +26,8 @@ rules_version = '2';
 //   keystone/{company}/isys_onboard/head        APG Onboard's database in APG Intern Systems, as for isys_progress (docs/adr/0071)
 //   keystone/{company}/isys_onboard/v{n}p{i}    part i of version n of that SQLite file, gzipped: { data } (bytes) (docs/adr/0071)
 //   keystone/{company}/isys_certify/…           APG Certify's database, the same way (docs/adr/0071)
+//   keystone/{company}/isys_shared/{list}       what those apps share: `roster`, the interns' names, `onboard`, what waits on HR, and `progress`, how many are in today (docs/adr/0088)
+//   keystone/{company}/excused/{no}             the days an approved excuse letter covers, and whose, never why: { no, names, uids, from, to, half? } (docs/adr/0088)
 //   keystone/{company}/isys_links/{token}       what an intern's link to APG Onboard shows: { view, email, expiresAt, updatedAt, received?, refused? } (docs/adr/0071)
 //   keystone/{company}/isys_links/{token}/inbox/{id}   a request the intern made on it: { kind, path, body, files, at } (docs/adr/0071)
 //
@@ -63,9 +65,10 @@ rules_version = '2';
 //
 // APG Intern Systems (Deign86/apg-onboarding-system), the interns' systems as a desktop app, signs in with a Keystone
 // account and keeps its records under isys_…, as the attendance kiosk keeps its own under att_… (docs/adr/0070). Any
-// member reads and writes them; a save names its member, and never removes the head. Daily Progress also saves each
+// member reads and writes Daily Progress's; APG Onboard's, which name interns' medical papers and clearances, and APG
+// Certify's, made from them, only the CEO, staff, and HR's and IT's interns do (docs/adr/0088). A save names its member, and never removes the head. Daily Progress also saves each
 // task on its own as it changes, stamped with the time the server took it, and never removes one (docs/adr/0074).
-// Keystone never reads them.
+// Keystone reads only the short lists they share, isys_shared (docs/adr/0088).
 //
 // The one thing anyone else reaches is an intern's link to APG Onboard (docs/adr/0071). The random token in the link's
 // address names its document, and the intern opens it signed in with the email address on their record (an emailed
@@ -206,6 +209,14 @@ service cloud.firestore {
         && d.body is string && d.body.size() < 900000 && d.uid is string;
     }
 
+    // Who opens APG Onboard, and APG Certify with it, which makes certificates from its records (docs/adr/0088): the CEO,
+    // staff, and HR's and IT's interns, by their role. Onboard holds interns' medical papers and clearances, so a role not named here opens none of either. storage.rules name the same roles for
+    // its files, and apps/keystone/src/roles.ts for Keystone's menu: change all three together.
+    function opensOnboard(company) {
+      return member(company)
+        && get(/databases/$(database)/documents/keystone/$(company)/members/$(request.auth.uid)).data.role in ['owner', 'staff', 'hr-intern', 'it-intern'];
+    }
+
     // Who answers excuse letters (docs/adr/0084): a member the CEO made an approver, and HR's interns, by their role. The
     // roles are the ones apps/keystone/src/roles.ts says come with it.
     function excuseApprover(company) {
@@ -295,6 +306,36 @@ service cloud.firestore {
           && d.savedAt is string && d.savedAt.size() <= 40 && d.savedBy is string && d.savedBy.size() <= 200
           && d.uid == request.auth.uid)
         || (id.matches('^v[0-9]+p[0-9]+$') && d.keys().hasOnly(['data']) && d.data is bytes && d.data.size() <= 1000000);
+    }
+
+    // What APG Onboard shares with the rest of Keystone (docs/adr/0088), as the member whose app wrote it: the interns'
+    // names, or what waits on HR. Never a paper, hours or a reason.
+    function onboardShares(id) {
+      let d = request.resource.data;
+      return d.uid == request.auth.uid && d.version is int && d.on is string && d.on.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && ((id == 'roster' && d.keys().hasOnly(['interns', 'version', 'on', 'uid']) && d.interns is list && d.interns.size() <= 2000)
+          || (id == 'onboard' && d.keys().hasOnly(['waiting', 'current', 'version', 'on', 'uid'])
+            && d.waiting is list && d.waiting.size() <= 2000 && d.current is list && d.current.size() <= 2000));
+    }
+
+    // How many interns are in today, which Daily Progress shares for Keystone's Home (docs/adr/0088).
+    function progressShares() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['date', 'present', 'of', 'uid']) && d.uid == request.auth.uid
+        && d.date is string && d.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && d.present is int && d.present >= 0 && d.present <= 2000 && d.of is int && d.of >= 0 && d.of <= 2000;
+    }
+
+    // The days an approved excuse letter covers (docs/adr/0088), written with the letter by whoever approves it: they must
+    // be the letter's own number and accounts, and the letter approved, and nothing else of it is told.
+    function excusedDays(company, no) {
+      let d = request.resource.data;
+      let letter = getAfter(/databases/$(database)/documents/keystone/$(company)/el/$(no)).data;
+      return d.keys().hasOnly(['no', 'names', 'uids', 'from', 'to', 'half']) && d.no == no
+        && letter.status == 'Approved' && d.uids == letter.get('uids', [])
+        && d.names is list && d.names.size() > 0 && d.names.size() <= 6
+        && d.from is string && d.from.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && d.to is string && d.to.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && (!('half' in d) || d.half in ['morning', 'afternoon']);
     }
 
     // The intern an intern's link is for (docs/adr/0071): signed in with the link's email address, which Firebase has
@@ -389,8 +430,8 @@ service cloud.firestore {
       // it back when HR does. The kiosk reads them, to turn their cards off.
       match /internended/{no} {
         allow read: if member(company) || device(company);
-        allow create, update: if member(company) && internEnded(no);
-        allow delete: if member(company);
+        allow create, update: if opensOnboard(company) && internEnded(no);
+        allow delete: if opensOnboard(company);
       }
 
       // APG Intern Systems' Daily Progress records (docs/adr/0070): any member reads and saves them, and removes the
@@ -409,30 +450,45 @@ service cloud.firestore {
       }
 
       // APG Onboard's and APG Certify's databases in APG Intern Systems (docs/adr/0071): the same, with the parts as bytes.
+      // Both open only for the roles that open Onboard (docs/adr/0088).
       match /isys_onboard/{id} {
-        allow read: if member(company);
-        allow create, update: if member(company) && databaseSave(id);
-        allow delete: if member(company) && id != 'head';
+        allow read: if opensOnboard(company);
+        allow create, update: if opensOnboard(company) && databaseSave(id);
+        allow delete: if opensOnboard(company) && id != 'head';
       }
 
       match /isys_certify/{id} {
+        allow read: if opensOnboard(company);
+        allow create, update: if opensOnboard(company) && databaseSave(id);
+        allow delete: if opensOnboard(company) && id != 'head';
+      }
+
+      // What those apps share with everyone else (docs/adr/0088), so nobody needs Onboard's own records for a name: any
+      // member reads the roster and how many are in today; what waits on HR, only those who open Onboard.
+      match /isys_shared/{id} {
+        allow read: if (id in ['roster', 'progress'] && member(company)) || (id == 'onboard' && opensOnboard(company));
+        allow create, update: if (opensOnboard(company) && onboardShares(id)) || (id == 'progress' && member(company) && progressShares());
+      }
+
+      // The days HR excused (docs/adr/0088): any member reads who and when; the letter itself stays as private as it is.
+      match /excused/{no} {
         allow read: if member(company);
-        allow create, update: if member(company) && databaseSave(id);
-        allow delete: if member(company) && id != 'head';
+        allow create, update: if (owner(company) || excuseApprover(company)) && excusedDays(company, no);
+        allow delete: if owner(company);
       }
 
       // Interns' links (docs/adr/0071): the intern a link is for, signed in, reads its document while it is open;
-      // members publish, list and remove them.
+      // the members who open Onboard publish, list and remove them.
       match /isys_links/{token} {
         allow get: if token.matches('[A-Za-z0-9_-]{20,64}') && resource.data.expiresAt > request.time && linkHolder(company, resource.data);
-        allow read: if member(company);
-        allow create, update: if member(company) && token.matches('[A-Za-z0-9_-]{20,64}') && linkSave();
-        allow delete: if member(company);
+        allow read: if opensOnboard(company);
+        allow create, update: if opensOnboard(company) && token.matches('[A-Za-z0-9_-]{20,64}') && linkSave();
+        allow delete: if opensOnboard(company);
 
-        // What the intern sent: added by the signed-in intern while it is open, read, claimed and removed by members.
+        // What the intern sent: added by the signed-in intern while it is open, read, claimed and removed by those members.
         match /inbox/{item} {
           allow create: if linkOpen(company, token) && inboxItem(token);
-          allow read, update, delete: if member(company);
+          allow read, update, delete: if opensOnboard(company);
         }
       }
 

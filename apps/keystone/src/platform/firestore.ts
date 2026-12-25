@@ -1,7 +1,7 @@
 import {
   ceoRoleStays, COLLECTIONS, isOwner, jsonText, LIVE_REREAD_MS, memberRoleOf, NOT_YOUR_OWN_ACCOUNT, ONLY_OWNER_CHANGES_ROLES, ONLY_OWNER_MAKES, MEMBER_FIELD, ONLY_OWNER_LINKS, ONLY_OWNER_LINKS_CARDS, ONLY_OWNER_REMOVES, onlyOwnerGrants,
-  payoutAccountOf, roleGives, sentenceOf,
-  type Accounts, type DocumentChanges, type DocumentLayout, type JsonObject, type JsonValue, type Member, type MemberAccount, type MemberGrant,
+  onboardSharedFrom, payoutAccountOf, progressSharedFrom, roleGives, sentenceOf, sharedOf,
+  type Accounts, type DocumentChanges, type DocumentLayout, type DocumentRef, type InternsShared, type JsonObject, type JsonValue, type Member, type MemberAccount, type MemberGrant,
   type MemberRole, type StateDocument,
 } from '@keystone/core';
 import { deleteApp, FirebaseError, initializeApp, type FirebaseOptions } from 'firebase/app';
@@ -67,6 +67,8 @@ export interface CloudSession {
    * for the member `member()` answered: what they may do is decided from who they are, not from the order of calls.
    */
   accounts(who: Member): Accounts;
+  /** Hears what the interns' apps share (docs/adr/0088); Onboard's list only for whoever opens Onboard. Returns the way to stop. */
+  watchInterns(opensOnboard: boolean, onChange: (shared: InternsShared) => void): () => void;
   /** A cloud failure as a sentence for the person. */
   explain(cause: unknown): string;
 }
@@ -153,7 +155,22 @@ export function openFirebase(
     return Promise.all(batches).then(() => {});
   }
 
-  const put = (d: StateDocument) => (b: WriteBatch) => { b.set(doc(company, d.collection, d.id), { ...d.fields, pos: d.pos, body: d.body }); };
+  const put = (d: StateDocument) => (b: WriteBatch) => {
+    b.set(doc(company, d.collection, d.id), { ...d.fields, pos: d.pos, body: d.body });
+    // What others are told of it goes in the same batch, so neither is ever there without the other (docs/adr/0088).
+    const told = sharedOf(d, layout);
+
+    if (told?.tells) b.set(doc(company, told.collection, told.id), told.tells);
+    // Only an owner puts back what a record no longer tells: restoring a backup from before it was approved.
+    else if (told && owner) b.delete(doc(company, told.collection, told.id));
+  };
+
+  const takeOut = (r: DocumentRef) => (b: WriteBatch) => {
+    b.delete(doc(company, r.collection, r.id));
+    const shares = Object.values(layout).find((l) => l.collection === r.collection)?.shares;
+
+    if (shares && owner) b.delete(doc(company, shares.collection, r.id));
+  };
 
   /**
    * The documents of one collection. A module's own list that only some may read (RecordDocuments.readBy) is asked for
@@ -277,7 +294,7 @@ export function openFirebase(
     write(change: DocumentChanges) {
       return commit([
         ...change.set.map(put),
-        ...change.remove.map((r) => (b: WriteBatch) => { b.delete(doc(company, r.collection, r.id)); }),
+        ...change.remove.map(takeOut),
       ]);
     },
   };
@@ -522,6 +539,21 @@ export function openFirebase(
       }
     },
     signOut: () => signOut(auth),
+    watchInterns(opensOnboard, onChange) {
+      let shared: InternsShared = {};
+
+      const hear = (id: string, read: (v: JsonValue | undefined) => InternsShared) => onSnapshot(doc(company, 'isys_shared', id), (found) => {
+        shared = { ...shared, ...read(found.data()) };
+        onChange(shared);
+      }, (cause) => console.warn(`Keystone could not hear what the interns' apps share (${id}).`, cause));
+
+      const stops = [
+        hear('progress', (v) => ({ progress: progressSharedFrom(v) })),
+        ...(opensOnboard ? [hear('onboard', (v) => ({ onboard: onboardSharedFrom(v) }))] : []),
+      ];
+
+      return () => stops.forEach((stop) => stop());
+    },
     member: async () => {
       const uid = me();
       const found = uid ? await getDoc(doc(members, uid)) : null;

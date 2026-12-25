@@ -35,6 +35,7 @@ export class KeystoneStore {
   private base: TerminalState;
   /** Stops the live updates, where the platform has them. */
   private unwatch: (() => void) | undefined;
+  private unwatchInterns: (() => void) | undefined;
   /**
    * Where the state's last change came from: a rule run here, or someone else's save that arrived (receive). A form
    * that holds a record reads it to tell its own saves from others' (useChangedElsewhere).
@@ -92,6 +93,11 @@ export class KeystoneStore {
     if (tidied !== state) store.commit(tidied);
     // Where others save to the same records (the cloud), their changes show here as they are made.
     store.unwatch = platform.watchState?.((json) => store.receive(json), (live) => store.setLive(live));
+    // What the interns' apps share is not a record: the rules' context carries it, and nothing is saved.
+    store.unwatchInterns = platform.watchInterns?.((interns) => {
+      store.ctx = { ...store.ctx, interns };
+      store.listeners.forEach((fn) => fn());
+    });
 
     return store;
   }
@@ -152,6 +158,8 @@ export class KeystoneStore {
   close() {
     this.unwatch?.();
     this.unwatch = undefined;
+    this.unwatchInterns?.();
+    this.unwatchInterns = undefined;
   }
 
   subscribe = (fn: () => void) => {

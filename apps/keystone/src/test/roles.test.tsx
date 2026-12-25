@@ -17,11 +17,11 @@ const platform: Platform = { ...browserPlatform, loadState: async () => null, sa
 const registry = buildRegistry(builtInModules, connectors, roles);
 
 /** What every role opens. */
-const everyone = ['home', 'directory', 'excuses', 'settings', 'profile', 'device', 'appearance', 'preferences', 'accounts'];
+const everyone = ['home', 'directory', 'excuses', 'progress', 'settings', 'profile', 'device', 'appearance', 'preferences', 'accounts'];
 
 const opens = {
   'accounting-intern': [...everyone, 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'banks', 'payroll'],
-  'hr-intern': [...everyone, 'interns', 'daily-progress', 'timekeeping'],
+  'hr-intern': [...everyone, 'interns', 'daily-progress', 'onboard', 'certify', 'timekeeping'],
   'marketing-intern': everyone,
   'it-intern': 'all',
 } satisfies Record<string, readonly string[] | 'all'>;
@@ -144,7 +144,7 @@ describe.each(roles.map((r) => r.id))('signed in as %s', (role) => {
         const account = rail.getByRole('button', { name: 'Bea Lim', description: (d) => d.startsWith(`${roles.find((r) => r.id === role)?.label} · `) });
 
         if (account.getAttribute('aria-expanded') === 'false') fireEvent.click(account);
-        expect(rail.getAllByRole('button').filter((b) => b.title).map((b) => b.title.replace(/ \(.*/, ''))).toEqual(railTitles(seen));
+        expect(rail.getAllByRole('listitem').map((li) => within(li).getByRole('button').querySelector(':scope > span:not([aria-hidden])')?.textContent)).toEqual(railTitles(seen));
         view.unmount();
       }
 

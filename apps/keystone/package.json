@@ -38,6 +38,7 @@
     "@keystone/module-excuses": "*",
     "@keystone/module-funds": "*",
     "@keystone/module-home": "*",
+    "@keystone/module-intern-apps": "*",
     "@keystone/module-interns": "*",
     "@keystone/module-overview": "*",
     "@keystone/module-payroll": "*",

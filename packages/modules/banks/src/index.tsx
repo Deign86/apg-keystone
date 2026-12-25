@@ -1,4 +1,4 @@
-import { Button, EmptyState, Field, FieldMarks, FieldRow, Panel, Register, ScreenHeader, Sheet, SheetActions, TextInput, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
+import { Button, EmptyState, Field, FieldMarks, FieldRow, Panel, Register, ScreenHeader, Sheet, SheetActions, TextInput, Tip, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
 import { useId, useState } from 'react';
 import { changeEach, count, DASH, SERVICES, type BankAccount } from '@keystone/core';
 import { useKeystone, type ModuleDef } from '@keystone/kit';
@@ -51,9 +51,9 @@ function Banks() {
 
   const columns: Column<BankAccount>[] = [
     { key: 'id', header: 'No.', width: 64, cell: (a) => <span className="font-semibold text-gold-bright tabular-nums">{a.id}</span> },
-    { key: 'bank', header: 'Bank', width: 120, stack: 'lead', cell: (a) => <span title={a.bank}>{a.bank}</span> },
-    { key: 'branch', header: 'Branch', width: 120, detail: true, stack: 'more', cell: (a) => (a.branch ? <span className="text-ink-2" title={a.branch}>{a.branch}</span> : <span className="text-ink-3">{DASH}</span>) },
-    { key: 'name', header: 'Account name', cell: (a) => <span title={a.name}>{a.name}</span> },
+    { key: 'bank', header: 'Bank', width: 120, stack: 'lead', cell: (a) => <Tip text={a.bank} says="cut"><span>{a.bank}</span></Tip> },
+    { key: 'branch', header: 'Branch', width: 120, detail: true, stack: 'more', cell: (a) => (a.branch ? <Tip text={a.branch} says="cut"><span className="text-ink-2">{a.branch}</span></Tip> : <span className="text-ink-3">{DASH}</span>) },
+    { key: 'name', header: 'Account name', cell: (a) => <Tip text={a.name} says="cut"><span>{a.name}</span></Tip> },
     { key: 'number', header: 'Account number', width: 144, stack: 'figure', cell: (a) => <span className="tabular-nums">{a.number}</span> },
   ];
 

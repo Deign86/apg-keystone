@@ -1,11 +1,17 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SERVICES } from '@keystone/core';
-import { App, buildRegistry, documentLayout, findService, KeystoneStore, registryFor, type Platform } from '@keystone/kit';
-import { connectors } from '../connectors';
+import { App, buildRegistry, documentLayout, findService, KeystoneStore, railOf, registryFor, startScreenOf, type Platform } from '@keystone/kit';
+import { connectors, shippedConnectors } from '../connectors';
 import { builtInModules, HIDDEN, RELEASED, shippedModules } from '../modules';
 import { browserPlatform } from '../platform/browser';
 import { isBeta } from '../platform/config';
+import { roles } from '../roles';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const rules = readFileSync(resolve(import.meta.dirname, '../../../../firestore.rules'), 'utf8');
+const storageRules = readFileSync(resolve(import.meta.dirname, '../../../../storage.rules'), 'utf8');
 
 // Outside a beta build only the released screens open, and the others say "Coming soon" (docs/adr/0017). A screen
 // coming soon must still keep its records where they are, in the cloud too, and keep what it does for the screens that
@@ -38,7 +44,8 @@ describe.each([['a beta', true], ['a release', false]])('the hidden screens in %
     const hidden = registry.modules.filter((m) => m.hidden).map((m) => m.id);
 
     expect(HIDDEN).toEqual(['interns', 'daily-progress']);
-    expect(hidden).toEqual(HIDDEN);
+    // And the interns' apps, in a build that does not have them (docs/adr/0088).
+    expect(hidden).toEqual([...HIDDEN, 'onboard', 'progress', 'certify']);
     expect(registryFor(registry, undefined).modules.filter((m) => HIDDEN.includes(m.id))).toEqual([]);
     expect(documentLayout(registry.modules)).toEqual(documentLayout(builtInModules));
     expect(findService(registry.modules, SERVICES.internRoster)).toBeDefined();
@@ -59,6 +66,35 @@ describe.each([['a beta', true], ['a release', false]])('the hidden screens in %
       expect(screen.getByRole('button', { name: 'Open Intern Systems' })).toBeInTheDocument();
       view.unmount();
     }
+  });
+});
+
+// Built in beside Keystone's own page (docs/adr/0088), they are in the menu, and the desktop app's shortcut is not.
+describe('a build with the interns\' apps', () => {
+  const registry = buildRegistry(shippedModules(false, true), shippedConnectors(true), roles);
+  const seenBy = (role: string) => registryFor(registry, { uid: 'u', name: 'Bea Lim', role }).modules.map((m) => m.id);
+
+  it('has all three in the menu under Interns, and no shortcut to the desktop app', () => {
+    expect(railOf(registryFor(registry, undefined).modules).groups.find((g) => g.id === 'interns')?.modules.map((m) => m.title)).toEqual(['Onboard', 'Daily Progress', 'Certify']);
+    expect(registry.connectors.map((c) => c.id)).toEqual(connectors.map((c) => c.id).filter((id) => id !== 'intern-systems'));
+  });
+
+  it('shows Onboard and Certify to the CEO, staff, and HR\'s and IT\'s interns, and to nobody else, as firestore.rules do', () => {
+    for (const role of ['owner', 'staff', 'hr-intern', 'it-intern']) expect(seenBy(role)).toEqual(expect.arrayContaining(['onboard', 'progress', 'certify']));
+
+    for (const role of ['accounting-intern', 'marketing-intern']) {
+      expect(seenBy(role)).not.toContain('onboard');
+      expect(seenBy(role)).not.toContain('certify');
+      expect(seenBy(role)).toContain('progress');
+    }
+
+    const named = [...`${rules}${storageRules}`.matchAll(/function opensOnboard\(company\) \{[^}]*data\.role in (\[[^\]]*\])/g)].map((m) => m[1]);
+
+    expect(named).toEqual(["['owner', 'staff', 'hr-intern', 'it-intern']", "['owner', 'staff', 'hr-intern', 'it-intern']"]);
+  });
+
+  it('never starts on one of them, or coming back would leave again', () => {
+    expect(startScreenOf(registry.modules, 'onboard')).toBe('home');
   });
 });
 

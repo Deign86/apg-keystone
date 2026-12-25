@@ -1,4 +1,4 @@
-import { Button, EarlierPicks, EmptyState, Field, FieldRow, FormSection, Panel, Register, ScreenHeader, SectionLabel, SelectInput, StatusPill, Tabs, TextArea, TextInput, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
+import { Button, EarlierPicks, EmptyState, Field, FieldRow, FormSection, Panel, Register, ScreenHeader, SectionLabel, SelectInput, StatusPill, Tabs, TextArea, TextInput, Tip, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { changeEach, companyOf, count, peso, SERVICES, shortDate, signerOf, toCentavos, type TerminalState } from '@keystone/core';
 import { ESignChecks, Fills, FormCard, SignatoryPicker, useESigns, LineEditor, PaperActions, SaveDraftButton, SavedDrafts, useDraft, useKeystone, useModuleApp, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
@@ -188,7 +188,7 @@ function Funds() {
   const columns: Column<FundsRequest>[] = [
     // The day it was filed under its number, and who asked under what it is for, so what it is for keeps the width.
     { key: 'no', header: 'RF No.', width: 120, cell: (r) => <><span className="block font-semibold text-gold-bright tabular-nums">{r.no}</span> <span className="block text-xs text-ink-2 tabular-nums">{shortDate(r.date)}</span></> },
-    { key: 'purpose', header: 'For', cell: (r) => <><span className="block truncate" title={r.purpose}>{r.purpose}</span> <span className="block truncate text-xs text-ink-2">{r.requester} · {r.pay === 'transfer' ? 'Bank transfer' : 'Check'}</span></> },
+    { key: 'purpose', header: 'For', cell: (r) => <><Tip text={r.purpose} says="cut"><span className="block truncate">{r.purpose}</span></Tip> <span className="block truncate text-xs text-ink-2">{r.requester} · {r.pay === 'transfer' ? 'Bank transfer' : 'Check'}</span></> },
     { key: 'amount', header: 'Amount', width: 128, align: 'right', cell: (r) => <span className="text-sm font-semibold">{peso(requestTotal(r))}</span> },
     { key: 'settle', header: 'Deadline', width: 104, detail: true, stack: 'more', cell: (r) => <span className="tabular-nums">{settleText(r)}</span> },
     { key: 'status', header: 'Transaction state', width: 128, wrapHeader: true, stack: 'status', cell: (r) => <StatusPill status={transactionState(r.status)} tone={requestTone(r.status)} /> },

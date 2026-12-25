@@ -87,6 +87,19 @@ export interface RecordDocuments {
   readByMany?: true;
   /** With `readBy`: what the CEO gives a member (`MemberGrant.field`) so they read every record, as an owner does (docs/adr/0084). */
   readAllWith?: string;
+  /**
+   * What other systems and members are told of a record they may not read: written beside it in the same save, under the
+   * record's id in a collection of its own (docs/adr/0088). Null tells nothing. firestore.rules hold it to the record.
+   */
+  shares?: { collection: string; of: (record: JsonObject) => JsonObject | null };
+}
+
+/** What is told of a module's record (`RecordDocuments.shares`), or null: nothing is, or it is not a module's own. */
+export function sharedOf(d: StateDocument, layout: DocumentLayout): { collection: string; id: string; tells: JsonObject | null } | null {
+  const own = Object.values(layout).find((l) => l.collection === d.collection);
+  const body = own?.shares && parseBody(d.body);
+
+  return own?.shares ? { collection: own.shares.collection, id: d.id, tells: body ? own.shares.of(withFields(body, own, d.fields)) : null } : null;
 }
 
 /** The lists kept as documents of their own, by module id: the installed modules' `documents`. */

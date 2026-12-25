@@ -1,7 +1,4 @@
-import {
-  Button, EmptyState, Field, FieldMarks, FieldRow, Panel, Register, ScreenHeader, SectionLabel, SelectInput, Sheet, SheetActions, StatusPill,
-  TextInput, useConfirm, type Column, type Refusal, type RowAction, type Tone,
-} from '@keystone/ui';
+import { Button, EmptyState, Field, FieldMarks, FieldRow, Panel, Register, ScreenHeader, SectionLabel, SelectInput, Sheet, SheetActions, StatusPill, TextInput, Tip, useConfirm, type Column, type Refusal, type RowAction, type Tone } from '@keystone/ui';
 import { useId, useState } from 'react';
 import {
   changeEach, DASH, count, halfMonthOf, halfMonthsTo, periodLabel, recordsOf, SERVICES, shortDate, today, weekdayLong, weekdayOf,
@@ -134,7 +131,7 @@ function Timekeeping() {
       : `${inNow.length} of ${count(board.length, 'employee')} timed in today.${notIn.length ? ` Not in yet: ${notIn.map((r) => r.name).join(', ')}.` : ''}`;
 
   const boardColumns: Column<TodayRow>[] = [
-    { key: 'name', header: 'Employee', cell: (r) => <span title={r.position}>{r.name} <span className="text-ink-3">· {r.position}</span></span> },
+    { key: 'name', header: 'Employee', cell: (r) => <Tip text={`${r.name} · ${r.position}`} says="cut"><span>{r.name} <span className="text-ink-3">· {r.position}</span></span></Tip> },
     { key: 'in', header: 'Time in', width: 96, cell: (r) => <span className="tabular-nums">{clock12(r.day.record?.in ?? '')}</span> },
     { key: 'out', header: 'Time out', width: 96, cell: (r) => <span className="tabular-nums">{clock12(r.day.record?.out ?? '')}</span> },
     { key: 'status', header: 'Status', width: 180, cell: (r) => <Status day={r.day} /> },
@@ -158,7 +155,7 @@ function Timekeeping() {
     { key: 'out', header: 'Out', width: 84, cell: (d) => <span className="tabular-nums">{clock12(d.record?.out ?? '')}</span> },
     { key: 'status', header: 'Status', width: 172, cell: (d) => <Status day={d} /> },
     { key: 'ot', header: 'OT', width: 56, stack: 'more', align: 'right', cell: (d) => (d.record?.ot ? `${d.record.ot} hr` : DASH) },
-    { key: 'remarks', header: 'Remarks', stack: 'more', cell: (d) => <span className="text-ink-2" title={remarks(d)}>{remarks(d) || DASH}</span> },
+    { key: 'remarks', header: 'Remarks', stack: 'more', cell: (d) => <Tip text={remarks(d)} says="cut"><span className="text-ink-2">{remarks(d) || DASH}</span></Tip> },
   ];
 
   const holidayColumns: Column<Holiday>[] = [

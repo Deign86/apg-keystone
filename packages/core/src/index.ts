@@ -32,6 +32,9 @@ export * from './kernel/connectors';
 
 export * from './kernel/services';
 
+// What the interns' apps share with Keystone, and opening them (docs/adr/0088).
+export * from './kernel/intern-apps';
+
 // Members of the records in the cloud, what the CEO may give them, and the one test of "is this the CEO".
 export * from './kernel/accounts';
 

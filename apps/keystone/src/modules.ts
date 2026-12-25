@@ -12,6 +12,7 @@ import { directoryModule } from '@keystone/module-directory';
 import { excusesModule } from '@keystone/module-excuses';
 import { fundsModule } from '@keystone/module-funds';
 import { homeModule } from '@keystone/module-home';
+import { internAppsModules } from '@keystone/module-intern-apps';
 import { internsModule } from '@keystone/module-interns';
 import { overviewModule } from '@keystone/module-overview';
 import { payrollModule } from '@keystone/module-payroll';
@@ -31,7 +32,7 @@ import { vouchersModule } from '@keystone/module-vouchers';
  */
 export const builtInModules: ModuleDef[] = [
   homeModule, overviewModule, vouchersModule, fundsModule, proposalsModule, billingModule, soaModule, receiptsModule, directoryModule, activityModule, timekeepingModule, excusesModule,
-  payrollModule, internsModule, dailyProgressModule, settingsModule, profileModule, deviceModule, appearanceModule, preferencesModule, companyModule, banksModule, accountsModule, dataModule,
+  payrollModule, internsModule, dailyProgressModule, settingsModule, profileModule, deviceModule, appearanceModule, preferencesModule, companyModule, banksModule, accountsModule, dataModule, ...internAppsModules,
 ];
 
 /**
@@ -45,7 +46,7 @@ export const builtInModules: ModuleDef[] = [
  * it to (docs/adr/0059), and Excuse Letters (docs/adr/0084). The others show behind "Coming soon" except in a beta build (docs/adr/0017, 0019). To release
  * one, add its id here.
  */
-export const RELEASED = ['home', 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'directory', 'settings', 'profile', 'device', 'appearance', 'preferences', 'accounts', 'banks', 'company', 'interns', 'daily-progress', 'proposals', 'excuses'];
+export const RELEASED = ['home', 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'directory', 'settings', 'profile', 'device', 'appearance', 'preferences', 'accounts', 'banks', 'company', 'interns', 'daily-progress', 'proposals', 'excuses', 'onboard', 'progress', 'certify'];
 
 /**
  * The installed screens nobody opens, in any build (docs/adr/0082): APG Intern Systems, on Home, does the work of
@@ -54,10 +55,13 @@ export const RELEASED = ['home', 'vouchers', 'funds', 'billing', 'soa', 'receipt
  */
 export const HIDDEN = ['interns', 'daily-progress'];
 
+/** The interns' apps (docs/adr/0088): only where their pages are built in beside Keystone's own and people sign in. */
+const INTERN_APPS = internAppsModules.map((m) => m.id);
+
 /** The installed screens as this build shows them: every one in a beta build, otherwise the unreleased coming soon. */
-export function shippedModules(beta: boolean): ModuleDef[] {
+export function shippedModules(beta: boolean, internApps = false): ModuleDef[] {
   return builtInModules.map((m) => {
-    if (HIDDEN.includes(m.id)) return { ...m, hidden: true };
+    if (HIDDEN.includes(m.id) || (!internApps && INTERN_APPS.includes(m.id))) return { ...m, hidden: true };
 
     return beta || RELEASED.includes(m.id) ? m : comingSoon(m);
   });

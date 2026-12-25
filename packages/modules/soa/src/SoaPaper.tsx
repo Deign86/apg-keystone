@@ -1,4 +1,5 @@
 import { forwardRef, Fragment, useState, type ReactNode } from 'react';
+import { Tip } from '@keystone/ui';
 import { DASH, longDate, peso, shortDate, sumCentavos, toCentavos, type Company } from '@keystone/core';
 import {
   depositLines, dueOnSigning, EWT_RATE, leaseSchedule, monthlyRent, monthName, pdcSchedule, sqmFigure, topDetails, VAT_RATE, type Soa,
@@ -91,9 +92,11 @@ function CheckNumber({ no, value, onChange }: { no: number; value: string; onCha
 
   return (
     // Named by the number it shows, so the row reads as it prints; what a click does is its description.
-    <button type="button" title={`Change check ${no}’s number`} className="w-full cursor-text text-left hover:bg-paper-tint" onClick={() => setEditing(true)}>
-      {orDash(value)}
-    </button>
+    <Tip text={`Change check ${no}’s number`}>
+      <button type="button" className="w-full cursor-text text-left hover:bg-paper-tint" onClick={() => setEditing(true)}>
+        {orDash(value)}
+      </button>
+    </Tip>
   );
 }
 

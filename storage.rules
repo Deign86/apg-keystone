@@ -5,20 +5,28 @@ rules_version = '2';
 //
 //   keystone/{company}/files/{module}/{path}   a file a part keeps for a record: an intern's scanned papers, documents
 //                                              and review screenshots (interns/IN-0001/medical-k3x9.pdf)
-//   keystone/{company}/intake/{token}/{name}   a file an intern sent from their link to APG Onboard, waiting for a
-//                                              member's app to take it in (docs/adr/0071)
+//   keystone/{company}/intake/{token}/{name}   a file an intern sent from their link to APG Onboard, waiting for the
+//                                              app of a member who opens Onboard to take it in (docs/adr/0071)
 //
 // Only members open or keep anything: the same member document firestore.rules reads decides, so removing someone in
 // User Accounts also closes the files to them. A file is a PDF, a Word file or a picture of at most 15 MB, which is what
 // Keystone takes. Keystone reads bytes through the SDK, so these rules decide every read; it never hands out a link.
 // Medical certificates and clearances are sensitive personal information (RA 10173): nothing here is public. The one file
 // anyone else puts here is an intern's, from their own link while it is open, signed in with the email address the
-// link's document names (firestore.rules); they can never read it back, and only members read or remove it.
+// link's document names (firestore.rules); they can never read it back, and only the members who open APG
+// Onboard read or remove it, as they do Onboard's and Certify's own files (docs/adr/0088).
 service firebase.storage {
   match /b/{bucket}/o {
     function member(company) {
       return request.auth != null
         && firestore.exists(/databases/(default)/documents/keystone/$(company)/members/$(request.auth.uid));
+    }
+
+    // Who opens APG Onboard's files, interns' medical papers and clearances among them, and APG Certify's (docs/adr/0088): the same roles as
+    // firestore.rules › opensOnboard.
+    function opensOnboard(company) {
+      return member(company)
+        && firestore.get(/databases/(default)/documents/keystone/$(company)/members/$(request.auth.uid)).data.role in ['owner', 'staff', 'hr-intern', 'it-intern'];
     }
 
     function keptFile() {
@@ -27,14 +35,15 @@ service firebase.storage {
     }
 
     match /keystone/{company}/files/{module}/{path=**} {
-      allow read, delete: if member(company);
-      allow create, update: if member(company) && module.matches('[a-z][a-z0-9-]*') && keptFile();
+      allow read, delete: if member(company) && (!(module in ['isys-onboard', 'isys-certify']) || opensOnboard(company));
+      allow create, update: if member(company) && (!(module in ['isys-onboard', 'isys-certify']) || opensOnboard(company))
+        && module.matches('[a-z][a-z0-9-]*') && keptFile();
     }
 
     // A file sent from an intern's link (docs/adr/0071): written once, under that link's token, as a PDF or a picture, by
     // the intern it is for, signed in with its verified email address (and no member: firestore.rules › linkHolder).
     match /keystone/{company}/intake/{token}/{name} {
-      allow read, delete: if member(company);
+      allow read, delete: if opensOnboard(company);
       allow create: if resource == null && name.matches('[A-Za-z0-9]{20}-[0-9]{1,2}[.](pdf|jpg|png|webp)')
         && request.resource.size > 0 && request.resource.size <= 15 * 1024 * 1024
         && request.resource.contentType.matches('application/pdf|image/(jpeg|png|webp)')

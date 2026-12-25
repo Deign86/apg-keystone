@@ -1,4 +1,4 @@
-import { EarlierPicks, Button, CellInput, Checkbox, EmptyState, Field, FieldRow, FormSection, Panel, Register, ScreenHeader, Tabs, TextArea, TextInput, useConfirm, type Column, type Refusal } from '@keystone/ui';
+import { EarlierPicks, Button, CellInput, Checkbox, EmptyState, Field, FieldRow, FormSection, Panel, Register, ScreenHeader, Tabs, TextArea, TextInput, Tip, useConfirm, type Column, type Refusal } from '@keystone/ui';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { companyOf, peso, shortDate } from '@keystone/core';
 import { Fills, FormCard, PaperActions, SaveDraftButton, SavedDrafts, useDraft, useKeystone, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
@@ -50,8 +50,8 @@ function Statements() {
 
   const columns: Column<Soa>[] = [
     { key: 'no', header: 'No.', width: 128, cell: (a) => <span className="font-semibold text-gold-bright tabular-nums">{a.no}</span> },
-    { key: 'client', header: 'Client', cell: (a) => <span title={a.client}>{a.client}</span> },
-    { key: 'property', header: 'Property', stack: 'more', cell: (a) => <span className="text-ink-2" title={a.property}>{a.property}</span> },
+    { key: 'client', header: 'Client', cell: (a) => <Tip text={a.client} says="cut"><span>{a.client}</span></Tip> },
+    { key: 'property', header: 'Property', stack: 'more', cell: (a) => <Tip text={a.property} says="cut"><span className="text-ink-2">{a.property}</span></Tip> },
     { key: 'date', header: 'Prepared', width: 112, detail: true, stack: 'more', cell: (a) => <span className="text-ink-2 tabular-nums">{shortDate(a.date)}</span> },
     { key: 'rent', header: 'Monthly rent', width: 132, detail: true, stack: 'more', align: 'right', cell: (a) => peso(monthlyRent(a).net) },
     { key: 'signing', header: 'On signing', width: 132, align: 'right', cell: (a) => <span className="text-sm font-semibold">{peso(dueOnSigning(a))}</span> },

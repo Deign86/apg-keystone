@@ -1,4 +1,4 @@
-import { Button, CellInput, Checkbox, EmptyState, Field, FieldMarks, FieldRow, MarkNote, Panel, SectionLabel, SelectInput, Tag, TextInput, cn, useConfirm, type Refusal } from '@keystone/ui';
+import { Button, CellInput, Checkbox, EmptyState, Field, FieldMarks, FieldRow, MarkNote, Panel, SectionLabel, SelectInput, Tag, TextInput, Tip, cn, useConfirm, type Refusal } from '@keystone/ui';
 import { Pin, X } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type FormEvent, type KeyboardEvent as KeyEvent, type ReactNode, type RefObject } from 'react';
 import { companyOf, lineDraft, SERVICES, shortDate, signatoryNames, signatureOf, signedNames, signerOf, withLineDesc, type BankAccount, type Connector, type LineDraft, type LinePricing, type LogEntry, type RememberedLine } from '@keystone/core';
@@ -159,17 +159,18 @@ export function Workspace({ form, preview, previewTitle, previewNote = 'Updates 
           <SectionLabel>{previewTitle}</SectionLabel>
           <span className="ml-auto text-xs text-ink-2">{previewNote}</span>
           {/* Pinning only means something side by side; stacked, the preview is under the form either way. */}
-          <Button
-            size="sm"
-            kind="quiet"
-            aria-pressed={pinned}
-            title={pinned ? 'Pinned: stays in view while the form scrolls' : 'Not pinned: scrolls with the page'}
-            onClick={() => setPinned(!pinned)}
-            className={cn('hidden @min-[780px]:inline-flex', pinned ? 'bg-ink/8 text-ink' : 'text-ink-2')}
-          >
-            <Pin size={14} aria-hidden="true" />
-            Pin preview
-          </Button>
+          <Tip text={pinned ? 'Pinned: stays in view while the form scrolls' : 'Not pinned: scrolls with the page'}>
+            <Button
+              size="sm"
+              kind="quiet"
+              aria-pressed={pinned}
+              onClick={() => setPinned(!pinned)}
+              className={cn('hidden @min-[780px]:inline-flex', pinned ? 'bg-ink/8 text-ink' : 'text-ink-2')}
+            >
+              <Pin size={14} aria-hidden="true" />
+              Pin preview
+            </Button>
+          </Tip>
         </div>
         <ActivePart.Provider value={active}>{preview}</ActivePart.Provider>
       </section>

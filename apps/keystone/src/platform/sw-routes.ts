@@ -44,6 +44,9 @@ export function routeFor(request: RequestLike, origin: string, shell: ReadonlySe
 
   if (url.pathname.startsWith('/__/')) return 'network';
 
+  // The interns' apps, kept beside Keystone at the same address, are pages of their own.
+  if (url.pathname.startsWith('/interns/')) return 'network';
+
   if (request.mode === 'navigate') return 'page';
 
   return shell.has(url.pathname) ? 'shell' : 'network';

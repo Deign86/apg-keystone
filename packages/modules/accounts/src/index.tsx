@@ -1,4 +1,4 @@
-import { Button, cn, EmptyState, Field, FieldMarks, FilterBar, FilterChips, initialsOf, Panel, Register, ScreenHeader, SelectInput, Sheet, SheetActions, TextInput, useConfirm, type Column, type Refusal } from '@keystone/ui';
+import { Button, cn, EmptyState, Field, FieldMarks, FilterBar, FilterChips, Tip, initialsOf, Panel, Register, ScreenHeader, SelectInput, Sheet, SheetActions, TextInput, useConfirm, type Column, type Refusal } from '@keystone/ui';
 import { CANNOT_KEEP_GRANT, DASH, fieldsOf, MIN_PASSWORD, NO_SUCH_ROLE, roleLabel, sentenceOf, SERVICES, type Accounts, type InternsKnown, type MemberAccount, type MemberGrant } from '@keystone/core';
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { useKeystone, useModuleApp, type ModuleDef, type Registry } from '@keystone/kit';
@@ -253,8 +253,8 @@ function Members({ accounts }: { accounts: Accounts }) {
         <span className="flex min-w-0 items-center gap-3 py-1">
           <span aria-hidden="true" className={cn('grid size-9 shrink-0 place-items-center rounded-full bg-surface-3 text-xs font-semibold', m.uid === ctx.who?.uid ? 'text-gold-bright' : 'text-ink-2')}>{initialsOf(m.name)}</span>
           <span className="min-w-0 flex-1">
-            <span title={m.name} className="block truncate font-semibold text-ink">{m.name}{m.uid === ctx.who?.uid && <span className="font-normal text-ink-2"> (you)</span>}</span>{' '}
-            {m.email ? <span title={m.email} className="block truncate text-xs text-ink-2">{m.email}</span> : <span className="block text-xs text-ink-3">{DASH}</span>}
+            <Tip text={m.name} says="cut"><span className="block truncate font-semibold text-ink">{m.name}{m.uid === ctx.who?.uid && <span className="font-normal text-ink-2"> (you)</span>}</span></Tip>{' '}
+            {m.email ? <Tip text={m.email} says="cut"><span className="block truncate text-xs text-ink-2">{m.email}</span></Tip> : <span className="block text-xs text-ink-3">{DASH}</span>}
           </span>
         </span>
       ),

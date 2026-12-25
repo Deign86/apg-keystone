@@ -294,6 +294,24 @@ test('keeps a save made just before the page reloads', async ({ app, screen, bro
   await expect(screen.getByRole('table', 'Voucher register').getByRole('row', /^888001 .* For Approval/)).toBeVisible();
 });
 
+// Keystone's own tooltip (docs/adr/0089), never the browser's.
+test('says what a screen on the rail is and its keys as the pointer rests on it, one at a time', async ({ app, screen }) => {
+  await app.open('/');
+  const rail = screen.getByRole('navigation', 'Keystone');
+
+  await rail.getByRole('button', /Check Vouchers$/).hover();
+  await expect(screen.getByText('Check VouchersCtrl+3')).toBeVisible();
+
+  await rail.getByRole('button', /Directory$/).hover();
+  await expect(screen.getByText('DirectoryCtrl+9')).toBeVisible();
+  await expect(screen.getByText('Check VouchersCtrl+3')).toBeHidden();
+
+  // A press opens the screen and takes the words away.
+  await rail.getByRole('button', /Directory$/).tap();
+  await expect(screen.getByRole('heading', { name: 'Directory', level: 1 })).toBeVisible();
+  await expect(screen.getByText('DirectoryCtrl+9')).toBeHidden();
+});
+
 test('keeps saved work after a reload', async ({ app, screen, browser }) => {
   await app.open('/#vouchers');
   // The form is on its own tab, beside the register.

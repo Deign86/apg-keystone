@@ -1,6 +1,7 @@
 import { localDate, type ISODate } from './dates';
 import { shortDate, stamp, DASH } from './format';
-import type { Company, CompanyDetails, JsonValue, ModuleTag, SignatureOffset, TerminalState } from './schema';
+import type { InternsShared } from './intern-apps';
+import type { CertificateSigner, Company, CompanyDetails, JsonValue, ModuleTag, SignatureOffset, TerminalState } from './schema';
 
 // What every domain builds on: the refusal type, the context a rule runs in, the shape
 // of a change, the activity log, numbering, and loading a saved state. Nothing here
@@ -109,6 +110,8 @@ export interface Ctx {
   now: () => Date;
   /** The member signed in to the cloud records. Absent when the records are on this computer, where nobody signs in. */
   who?: Member;
+  /** What the interns' apps share, as it is now (docs/adr/0088). Absent where nobody signs in or those apps are not built in. */
+  interns?: InternsShared;
 }
 
 /** A rule's result: the new state, the record it touched, the sentence to show. */
@@ -218,10 +221,18 @@ function companyDetails(raw: JsonObject): CompanyDetails {
     billingEmail: text('billingEmail'), preparedBy: text('preparedBy'), checkedBy: text('checkedBy'), approvedBy: text('approvedBy'),
     paymentInstructions: text('paymentInstructions'), billingNote: text('billingNote'), signatory: text('signatory'),
     billingTerms: text('billingTerms'), dueInDays: whole('dueInDays'), idValidYears: whole('idValidYears'),
+    ...certificatesOf(raw.certificates),
     ...signaturesOf(raw.signatures),
     ...signatureSizesOf(raw.signatureSizes),
     ...signatureOffsetsOf(raw.signatureOffsets),
   };
+}
+
+/** Who signs certificates, read back: only rows with a position. */
+function certificatesOf(raw: JsonValue | undefined): Pick<CompanyDetails, 'certificates'> {
+  const kept: CertificateSigner[] = jsonObjects(raw).map((r) => ({ key: jsonText(r.key), name: jsonText(r.name), title: jsonText(r.title) })).filter((r) => r.key && r.name);
+
+  return kept.length ? { certificates: kept } : {};
 }
 
 /** Signature offsets read back: only pairs of numbers within the signatory's area, under the names they were kept for. */

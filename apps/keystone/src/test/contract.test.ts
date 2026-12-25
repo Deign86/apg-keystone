@@ -130,8 +130,8 @@ describe('across the installed modules', () => {
     expect(where('Employee')).toEqual([]);
   });
 
-  it('every published service has a provider: a module, or for the accounts the platform of a build that signs in', () => {
-    const platforms: string[] = [SERVICES.accounts];
+  it('every published service has a provider: a module, or the platform of a build that signs in', () => {
+    const platforms: string[] = [SERVICES.accounts, SERVICES.internApps];
 
     for (const name of published) expect(registry.modules.some((m) => m.provides && name in m.provides) || platforms.includes(name), name).toBe(true);
 

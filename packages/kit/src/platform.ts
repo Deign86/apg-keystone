@@ -1,4 +1,4 @@
-import type { FileFilter, Member, ServiceProviders, SystemBridge } from '@keystone/core';
+import type { FileFilter, InternsShared, Member, ServiceProviders, SystemBridge } from '@keystone/core';
 
 /**
  * Everything Keystone needs from the machine, implemented once for Tauri and once for the browser, so the same code
@@ -29,6 +29,12 @@ export interface Platform extends SystemBridge {
    * time (false), each time that changes (docs/adr/0049). Absent where nobody else saves.
    */
   watchState?(onChange: (json: string) => void, onLive?: (live: boolean) => void): () => void;
+
+  /**
+   * What the interns' apps share with Keystone (docs/adr/0088): calls `onChange` with it now and each time it changes, and
+   * returns the way to stop. Absent with no sign-in, or where those apps are not built in.
+   */
+  watchInterns?(onChange: (shared: InternsShared) => void): () => void;
 
   /** Card photos, kept beside the saved state. */
   putPhoto(name: string, bytes: Uint8Array): Promise<void>;

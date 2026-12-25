@@ -35,6 +35,7 @@ for the owner of APG's Vercel and Firebase accounts: the steps that need those a
 | `VITE_FIREBASE_APP_ID` | the web app's app id | leave unset | |
 | `VITE_FIREBASE_AUTH_DOMAIN` | `apg-keystone.firebaseapp.com` (optional, this is the default) | leave unset | |
 | `VITE_KEYSTONE_CHANNEL` | `stable` | `beta` | `stable` opens only the released screens; `beta` every screen (docs/adr/0017) |
+| `VITE_INTERN_APPS` | not set | not set | Not set: whether the interns' apps' pages are in `public/interns` decides (`npm run intern-apps <folder>`, docs/adr/0088). `1` or empty says so instead |
 
 Set the Firebase variables for **Production only**. A preview of a pull request is then built without the Firebase
 project: it opens as the browser preview, keeping made-up records in that browser, and can never read or change APG's

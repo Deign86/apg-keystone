@@ -1,7 +1,4 @@
-import {
-  Button, EmptyState, Field, FieldGroup, FieldMarks, FieldRow, Panel, Register, ScreenHeader, SectionLabel, SelectInput, Sheet, SheetActions, StatusPill,
-  TextInput, cn, useConfirm, type Column, type Refusal, type RowAction,
-} from '@keystone/ui';
+import { Button, EmptyState, Field, FieldGroup, FieldMarks, FieldRow, Panel, Register, ScreenHeader, SectionLabel, SelectInput, Sheet, SheetActions, StatusPill, TextInput, Tip, cn, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
 import { useId, useRef, useState } from 'react';
 import {
   changeEach, DASH, companyOf, count, halfMonthsTo, peso, periodLabel, recordOf, recordsOf, SERVICES, toCentavos, today,
@@ -107,7 +104,7 @@ function Payroll() {
 
   const setupColumns: Column<DirectoryRecord>[] = [
     { key: 'no', header: 'Employee no.', width: 124, cell: (e) => <span className="font-semibold text-gold-bright tabular-nums">{setupFor(state, e.code)?.empNo || DASH}</span> },
-    { key: 'name', header: 'Employee', cell: (e) => <span title={e.detail}>{e.name} <span className="text-ink-3">· {e.detail}</span></span> },
+    { key: 'name', header: 'Employee', cell: (e) => <Tip text={`${e.name} · ${e.detail}`} says="cut"><span>{e.name} <span className="text-ink-3">· {e.detail}</span></span></Tip> },
     {
       key: 'daily', header: 'Daily rate', width: 116, stack: 'more', align: 'right', cell: (e) => {
         const x = setupFor(state, e.code);
@@ -131,7 +128,7 @@ function Payroll() {
 
         if (!x) return DASH;
 
-        return <span title="SSS, PhilHealth, Pag-IBIG and salary advance, this cut-off">{peso(setupSummary(x, period).deductions)}</span>;
+        return <Tip text="SSS, PhilHealth, Pag-IBIG and salary advance, this cut-off"><span>{peso(setupSummary(x, period).deductions)}</span></Tip>;
       },
     },
     { key: 'bank', header: 'Paid by', width: 96, cell: (e) => <span className="text-ink-2">{setupFor(state, e.code) ? setupFor(state, e.code)?.bank || 'Cash' : DASH}</span> },
@@ -144,7 +141,7 @@ function Payroll() {
   // What adds up to Gross is a breakdown: in a narrow window the cut-off keeps Gross, Deductions and Net pay whole and
   // leaves the breakdown to the payroll sheet below and the payslips.
   const cutColumns: Column<PayLine>[] = [
-    { key: 'name', header: 'Employee', cell: (l) => <span title={l.name}>{l.name}</span> },
+    { key: 'name', header: 'Employee', cell: (l) => <Tip text={l.name} says="cut"><span>{l.name}</span></Tip> },
     { key: 'days', header: 'Days', width: 64, align: 'right', cell: (l) => `${l.pay.paidDays}/${l.pay.scheduled}` },
     { ...money('comp', 'Compensation', (l) => l.pay.compensation), detail: true },
     { ...money('allow', 'Allowances', (l) => l.pay.allowances), detail: true },

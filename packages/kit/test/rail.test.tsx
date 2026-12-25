@@ -127,7 +127,7 @@ describe('the rail', () => {
 
     expect(rail.getByRole('group', { name: 'Main screens' })).toBeInTheDocument();
     expect(rail.getAllByRole('button', { expanded: true }).map((b) => b.textContent)).toEqual(['Finance', 'People']);
-    expect(within(rail.getByRole('group', { name: 'Finance' })).getAllByRole('button').map((b) => b.title).filter(Boolean)).toEqual(['Ledger (Ctrl+2)', 'Acknowledgement Receipts (Ctrl+3)']);
+    expect(within(rail.getByRole('group', { name: 'Finance' })).getAllByRole('listitem').map((li) => within(li).getByRole('button').getAttribute('aria-description'))).toEqual(['Ctrl+2', 'Ctrl+3']);
     expect(rail.queryByRole('button', { name: 'Profile' })).toBeNull();
 
     fireEvent.click(rail.getByRole('button', { name: 'Administrator', expanded: false }));
@@ -182,7 +182,7 @@ describe('the keys', () => {
   it('shows each screen\'s number while ⌘/Ctrl is held a moment, and not for a quick press or another shortcut', async () => {
     vi.useFakeTimers();
     const rail = await mount();
-    const numbers = () => rail.getAllByRole('button').filter((b) => b.title).map((b) => b.textContent?.match(/^\d/)?.[0] ?? '');
+    const numbers = () => rail.getAllByRole('listitem').map((li) => within(li).getByRole('button').textContent?.match(/^\d/)?.[0] ?? '');
 
     fireEvent.keyDown(window, { key: 'Control', ctrlKey: true });
     await act(() => vi.advanceTimersByTimeAsync(200));
@@ -219,8 +219,8 @@ describe('the keys', () => {
     const many = Array.from({ length: 12 }, (_, i) => screenOf(`s${i}`, `Screen ${i}`, i));
     const rail = await mount(many);
 
-    expect(rail.getByRole('button', { name: 'Screen 9' })).toHaveAttribute('title', 'Screen 9 (Ctrl+9)');
-    expect(rail.getByRole('button', { name: 'Screen 10' })).toHaveAttribute('title', 'Screen 10');
+    expect(rail.getByRole('button', { name: 'Screen 9' })).toHaveAttribute('aria-description', 'Ctrl+9');
+    expect(rail.getByRole('button', { name: 'Screen 10' })).not.toHaveAttribute('aria-description');
     expect(RAIL_KEYS).toBe(10);
   });
 

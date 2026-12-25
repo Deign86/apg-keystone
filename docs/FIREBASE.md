@@ -125,13 +125,15 @@ up Auth and Firestore, and deploy `firestore.rules`.
   `isys_progress/head` and the parts of its text (docs/adr/0070), with each task also saved on its own under
   `isys_progress_tasks` as it changes, stamped with the server's time and never deleted (docs/adr/0074); APG Onboard's
   and APG Certify's are `isys_onboard` and `isys_certify` with their files under Storage `files/isys-…`
-  (docs/adr/0071). Any member reads and saves them; Keystone never does. Until the rule for `isys_progress_tasks` is
+  (docs/adr/0071). Any member reads and saves them, except Onboard's, Certify's and the interns' links: only the CEO, staff, and
+  HR's and IT's interns (docs/adr/0088). Keystone reads none of them, only the short lists the apps share, `isys_shared`:
+  names and counts. An approved excuse letter tells them its days in `excused/<no>`, never the reason. Until the rule for `isys_progress_tasks` is
   published, Daily Progress saves its records whole, as before.
 - **Interns' links:** the one thing anyone else reaches. An intern's link from the desktop app opens a page on the
   project's Firebase Hosting. The intern signs in there with the email address on their record, from a link Firebase
   emails them (Authentication › Sign-in method › Email/Password › **Email link** must be on). Then the page reads
   `isys_links/<token>` while it is open and adds the intern's requests to its inbox, with files under Storage
-  `intake/<token>/` (docs/adr/0071). The link alone opens nothing; only members list links or read what was sent.
+  `intake/<token>/` (docs/adr/0071). The link alone opens nothing; only members who open Onboard list links or read what was sent.
   The app's own `release.yml` needs the same `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_PROJECT_ID` and
   `VITE_FIREBASE_APP_ID` as Actions variables of its repository.
 - **List-It's server:** List-It (imainzed5/apg-list-it) is moving its server into this project, sharing the sign-in

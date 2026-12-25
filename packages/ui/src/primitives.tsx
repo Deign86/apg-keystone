@@ -19,7 +19,8 @@ const BUTTON = {
   danger: 'bg-bad-soft text-bad hover:bg-bad-mark/28',
 } as const;
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+/** No `title`: words on hover are a `Tip`'s, never the browser's own. */
+export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'title'> {
   kind?: keyof typeof BUTTON;
   size?: 'md' | 'sm';
 }

@@ -4,7 +4,7 @@ import { startEmpty } from '../support/sample-records';
 import { pickSignatory, typeSignatory } from '../support/signatory';
 import { openSettings } from '../support/rail';
 
-// Company Details (packages/modules/company): what each new voucher, statement and ID starts from, kept with the
+// Company Details (packages/modules/company): what each new voucher, statement, ID and certificate starts from, kept with the
 // records (docs/adr/0018). The company itself, its name, address and contacts, is built in (docs/adr/0023), so it is
 // on every document, in the sidebar, and the same on a computer that saved nothing.
 
@@ -15,7 +15,7 @@ test('is a page of Settings, and shows what documents start from, a card for eac
   await openSettings(screen, 'Company Details');
 
   await expect(screen.getByRole('heading', { name: 'Company Details', level: 1 })).toBeVisible();
-  await expect(screen.getByText('What each new voucher, statement and ID starts from. The company\'s name, address and contacts are built in.')).toBeVisible();
+  await expect(screen.getByText('What each new voucher, statement, ID and certificate starts from. The company\'s name, address and contacts are built in.')).toBeVisible();
   const form = screen.getByRole('form', 'Company details');
 
   for (const kind of ['Check vouchers', 'Billing statements', 'Employee IDs']) await expect(form.getByRole('region', kind)).toBeVisible();

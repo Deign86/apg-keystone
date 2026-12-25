@@ -1,6 +1,6 @@
 # Company Details
 
-What each new voucher, statement and ID starts from. The company itself, its name, address and contacts, is built in
+What each new voucher, statement, ID and certificate starts from. The company itself, its name, address and contacts, is built in
 (core's `COMPANY`, docs/adr/0023) and isn't typed here. A page of Settings, under Company (docs/adr/0018,
 0081).
 
