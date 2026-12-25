@@ -10,10 +10,10 @@ function Frame({ title, line, children }: { title: string; line: string; childre
   return (
     <StrictMode>
       <FeedbackProvider>
-        <main className="grid min-h-dvh place-items-center bg-bg p-6 text-ink">
+        <main className="grid min-h-[var(--window-h)] place-items-center bg-bg p-6 text-ink">
           <div className="w-full max-w-sm">
             <div className="mb-8 flex items-center gap-3">
-              <img src={keystoneMark} alt="" className="h-14 w-11 object-contain" />
+              <img src={keystoneMark} alt="" className="on-black h-14 w-11 object-contain" />
               <p className="m-0 font-display text-sm leading-snug font-bold">ALPHA PREMIER<br /><span className="text-gold-bright">KEYSTONE</span></p>
             </div>
             <h1 className="m-0 text-[26px] leading-[1.25] font-semibold">{title}</h1>

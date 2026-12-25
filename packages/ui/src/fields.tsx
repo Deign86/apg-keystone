@@ -3,6 +3,7 @@ import { Field as BaseField } from '@base-ui/react/field';
 import { Select } from '@base-ui/react/select';
 import { Check, ChevronDown, Eye, EyeOff } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { keepsStill } from './look';
 import { cn } from './primitives';
 
 // Labelled controls. Base UI's Field wires the label, description and error to the
@@ -56,7 +57,7 @@ export function FieldMarks({ refusal, describedBy, children }: { refusal: Refusa
 
     if (!control) return;
     control.focus({ preventScroll: true });
-    control.scrollIntoView?.({ block: 'center', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    control.scrollIntoView?.({ block: 'center', behavior: keepsStill() ? 'auto' : 'smooth' });
   }, [named]);
 
   return <MarksContext.Provider value={named ? { error: named.error, describedBy, marked, edited, place } : null}>{children}</MarksContext.Provider>;
@@ -309,7 +310,7 @@ export function SelectInput({ value, onChange, options, label }: { value: string
       </Select.Trigger>
       <Select.Portal>
         <Select.Positioner sideOffset={4} alignItemWithTrigger={false} className="z-70 outline-none">
-          <Select.Popup className="max-h-[min(360px,var(--available-height))] min-w-[var(--anchor-width)] overflow-y-auto rounded-control border border-surface-3 bg-surface-2 p-1 shadow-[0_16px_48px_rgb(0_0_0/0.55)] outline-none transition-[opacity,transform] duration-150 ease-out data-[ending-style]:opacity-0 data-[starting-style]:-translate-y-1 data-[starting-style]:opacity-0" // taste-skill-ignore: a dropdown is a real overlay
+          <Select.Popup className="ui-scaled max-h-[min(360px,calc(var(--available-height)/var(--ui-scale)))] min-w-[calc(var(--anchor-width)/var(--ui-scale))] overflow-y-auto rounded-control border border-surface-3 bg-surface-2 p-1 shadow-[0_16px_48px_rgb(0_0_0/0.55)] outline-none transition-[opacity,transform] duration-150 ease-out data-[ending-style]:opacity-0 data-[starting-style]:-translate-y-1 data-[starting-style]:opacity-0" // taste-skill-ignore: a dropdown is a real overlay
           >
             <Select.List>
               {options.map((o) => (

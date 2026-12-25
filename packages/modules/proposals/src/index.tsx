@@ -1,4 +1,4 @@
-import { Button, EmptyState, Field, FieldRow, PAGE_SIZE, Panel, Register, ScreenHeader, SelectInput, StatusPill, Tabs, TextArea, TextInput, useConfirm, type Column, type Refusal } from '@keystone/ui';
+import { Button, EmptyState, Field, FieldRow, Panel, Register, ScreenHeader, SelectInput, StatusPill, Tabs, TextArea, TextInput, useConfirm, type Column, type Refusal } from '@keystone/ui';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { companyOf, peso, SERVICES, shortDate, signerOf } from '@keystone/core';
 import { ESignChecks, Fills, FormCard, LineEditor, PaperActions, SaveDraftButton, SavedDrafts, useDraft, useESigns, useKeystone, useModuleApp, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
@@ -194,7 +194,7 @@ function Proposals() {
                     rowLabel={(p) => `${p.no}, ${p.title}`}
                     onOpen={open}
                     current={draft.editing}
-                    pageSize={PAGE_SIZE}
+                    paged
                     actions={(p) => [
                       { label: proposalLock(state, p, ctx, funds) ? 'View' : 'Edit', onSelect: () => open(p) },
                       { label: 'Ask for funds…', disabled: !!askRefusal(state, p, ctx, funds), onSelect: () => ask(p) },

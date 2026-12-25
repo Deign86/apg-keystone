@@ -1,10 +1,10 @@
-import { Button, EmptyState, Field, FilterBar, FilterChips, Pager, pageOf, Panel, ScreenHeader, TextInput } from '@keystone/ui';
+import { Button, EmptyState, Field, FilterBar, FilterChips, Pager, pageOf, Panel, ScreenHeader, TextInput, useLook } from '@keystone/ui';
 import { useState } from 'react';
 import { count, lastEntryDate } from '@keystone/core';
 import { useKeystone, Feed, type ModuleDef } from '@keystone/kit';
 import { History } from 'lucide-react';
 
-/** Entries a page of the log holds. */
+/** The fewest entries a page of the log holds: each is one line, so it shows more than a register does. */
 const PAGE = 25;
 
 function Activity() {
@@ -27,7 +27,7 @@ function Activity() {
 
   const q = query.trim().toLowerCase();
   const shown = state.log.filter((e) => (mod === 'all' || e.mod === mod || (mod === 'other' && !(e.mod in known))) && (!q || e.text.toLowerCase().includes(q)));
-  const at = pageOf(shown.length, PAGE, page);
+  const at = pageOf(shown.length, Math.max(PAGE, Number(useLook().rows)), page);
   const picked = filters.find((f) => f.value === mod)?.label;
 
   // Another choice or search starts from its first page.

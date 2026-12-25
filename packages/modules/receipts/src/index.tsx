@@ -1,4 +1,4 @@
-import { Button, EarlierPicks, EmptyState, Field, FieldRow, FormSection, PAGE_SIZE, Panel, Register, ScreenHeader, SelectInput, Tabs, TextArea, TextInput, useConfirm, type Column, type Refusal } from '@keystone/ui';
+import { Button, EarlierPicks, EmptyState, Field, FieldRow, FormSection, Panel, Register, ScreenHeader, SelectInput, Tabs, TextArea, TextInput, useConfirm, type Column, type Refusal } from '@keystone/ui';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { companyOf, peso, shortDate } from '@keystone/core';
 import { Fills, FormCard, LineEditor, PaperActions, SaveDraftButton, SavedDrafts, SignatoryPicker, useDraft, useESigns, ESignChecks, useKeystone, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
@@ -85,7 +85,7 @@ function Receipts() {
                     rowKey={(r) => r.no}
                     onOpen={(r) => { load(r); notify(`${r.no} loaded into the form.`); }}
                     current={draft.editing}
-                    pageSize={PAGE_SIZE}
+                    paged
                     actions={(r) => [{
                       label: 'Remove…', danger: true,
                       onSelect: () => confirm({

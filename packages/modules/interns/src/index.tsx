@@ -1,5 +1,5 @@
 import {
-  Button, Checkbox, cn, EmptyState, Field, FieldMarks, FieldRow, FilterBar, FilterChips, FormSection, PAGE_SIZE, Panel, Register, ScreenHeader, SectionLabel, SelectInput, Sheet, SheetActions, StatusPill, Tabs, TextArea,
+  Button, Checkbox, cn, EmptyState, Field, FieldMarks, FieldRow, FilterBar, FilterChips, FormSection, Panel, Register, ScreenHeader, SectionLabel, SelectInput, Sheet, SheetActions, StatusPill, Tabs, TextArea,
   TextInput, useConfirm, type Column, type Refusal, type RowAction,
 } from '@keystone/ui';
 import { useId, useMemo, useState } from 'react';
@@ -281,7 +281,7 @@ function InternRegister({ onOpen, onEdit, onAdd, lastOpened }: { onOpen: (i: Int
           rowLabel={(i) => `${i.name}, ${batchLabel(i.batch)}`}
           onOpen={onOpen}
           actions={actions}
-          pageSize={PAGE_SIZE}
+          paged
           current={lastOpened}
           empty={<EmptyState text={all.length ? 'No intern matches.' : 'No interns yet. Add the first one.'} action={q || show !== 'All' || batch !== 'All' ? <Button size="sm" onClick={() => setFilter({ picked: 'All', batch: 'All', query: '' })}>Show all</Button> : <Button size="sm" kind="primary" onClick={onAdd}>Add an intern</Button>} />}
         />
@@ -321,7 +321,7 @@ function Requirements({ onOpen, onEdit }: { onOpen: (i: Intern) => void; onEdit:
           { label: 'Open record', onSelect: () => onOpen(i) },
           { label: 'Edit…', onSelect: () => onEdit(i) },
         ]}
-        pageSize={PAGE_SIZE}
+        paged
         empty={<EmptyState text="Every intern on OJT has handed in their requirements." />}
       />
     </Panel>

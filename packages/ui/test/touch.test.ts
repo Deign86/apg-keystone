@@ -71,12 +71,12 @@ describe('watchTouch', () => {
 describe('touch sizes (styles.css)', () => {
   const css = readFileSync(createRequire(import.meta.url).resolve('@keystone/ui/styles.css'), 'utf8');
 
-  it('makes every control at least 44px each way and text fields 16px under the mark', () => {
-    expect(css).toMatch(/\[data-touch\] :is\(button, \[role="button"\][^{]*\{\s*min-height: 44px;\s*min-width: 44px;/);
-    expect(css).toMatch(/\[data-touch\] :is\(\.input-chrome[^{]*\{\s*min-height: 44px;\s*font-size: 16px;/);
+  it('makes every control at least 44px each way and text fields 16px under the mark, at a smaller display size too', () => {
+    expect(css).toMatch(/\[data-touch\] :is\(button, \[role="button"\][^{]*\{\s*min-height: calc\(44px \/ min\(1, var\(--ui-scale\)\)\);\s*min-width: calc\(44px \/ min\(1, var\(--ui-scale\)\)\);/);
+    expect(css).toMatch(/\[data-touch\] :is\(\.input-chrome[^{]*\{\s*min-height: calc\(44px \/ min\(1, var\(--ui-scale\)\)\);\s*font-size: calc\(16px \/ min\(1, var\(--ui-scale\)\)\);/);
   });
 
   it('gives a box to tick a 44px area that takes the tap', () => {
-    expect(css).toMatch(/\[data-touch\] \[role="checkbox"\][^{]*::after\s*\{\s*content: "";\s*position: absolute;\s*inset: -15px;/);
+    expect(css).toMatch(/\[data-touch\] \[role="checkbox"\][^{]*::after\s*\{\s*content: "";\s*position: absolute;\s*inset: calc\(\(14px - 44px \/ min\(1, var\(--ui-scale\)\)\) \/ 2\);/);
   });
 });

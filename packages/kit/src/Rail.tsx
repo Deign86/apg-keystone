@@ -1,5 +1,5 @@
 import { LIVE_PAUSED, roleLabel } from '@keystone/core';
-import { KeyBadge, KeystoneMark, cn } from '@keystone/ui';
+import { KeyBadge, KeystoneMark, cn, initialsOf } from '@keystone/ui';
 import { AlertTriangle, ChevronDown, ChevronsUpDown, Keyboard, PanelLeftClose, PanelLeftOpen, Search, Square, UserRound } from 'lucide-react';
 import keystoneMark from '@keystone/ui/keystone-mark.png';
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -82,7 +82,7 @@ export function Brand({ onGo, markOnly = false }: { onGo?: () => void; markOnly?
       aria-label={markOnly ? 'ALPHA PREMIER KEYSTONE' : undefined}
       className={cn('flex min-w-0 items-center gap-2.5 rounded-control text-left', markOnly && 'size-11 justify-center')}
     >
-      <img src={keystoneMark} alt="" className={cn('shrink-0 object-contain', markOnly ? 'size-[34px]' : 'size-[38px]')} />
+      <img src={keystoneMark} alt="" className={cn('on-black shrink-0 object-contain', markOnly ? 'size-[34px]' : 'size-[38px]')} />
       {!markOnly && (
         <span className="min-w-0">
           <span className="block font-display text-[11px] leading-tight font-bold text-ink">
@@ -327,7 +327,7 @@ function useWho() {
   return {
     live,
     name: who ? who.name : 'Administrator',
-    initials: who ? who.name.split(/\s+/).filter(Boolean).map((w) => w[0]).filter((c) => /\p{L}/u.test(c)).slice(0, 2).join('').toUpperCase() : '',
+    initials: who ? initialsOf(who.name) : '',
     line: who ? `${roleLabel(who, registry.roles)} · ${live ? 'Synced' : 'Updates paused'}` : kind === 'desktop' ? 'On this computer' : 'In this browser',
     where: who ? 'Saved in APG\'s records in the cloud' : kind === 'desktop' ? 'Saved on this computer' : 'Browser preview · saved in this browser',
   };
@@ -569,7 +569,7 @@ export function Rail({ layout, fresh, keys, collapsed, folded, onFold, onToggle,
   return (
     <nav
       aria-label="Keystone"
-      className={cn('hidden h-dvh w-[var(--size-rail)] shrink-0 flex-col gap-4 bg-rail pt-5 pb-4 md:flex', COLUMN, collapsed ? 'items-stretch px-3.5' : 'pr-3.5 pl-4')}
+      className={cn('hidden h-[var(--window-h)] w-[var(--size-rail)] shrink-0 flex-col gap-4 bg-rail pt-5 pb-4 md:flex', COLUMN, collapsed ? 'items-stretch px-3.5' : 'pr-3.5 pl-4')}
     >
       {collapsed ? (
         <div className="flex flex-col items-center gap-1.5">

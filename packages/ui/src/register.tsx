@@ -2,6 +2,7 @@ import { Checkbox as BaseCheckbox } from '@base-ui/react/checkbox';
 import { Menu } from '@base-ui/react/menu';
 import { Check, ChevronRight, Minus, MoreHorizontal } from 'lucide-react';
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { TEXT_SCALE, useLook } from './look';
 import { MenuList } from './menu';
 import { Button, cn } from './primitives';
 
@@ -170,9 +171,6 @@ function Tick({ checked, mixed, label, onChange }: { checked: boolean; mixed?: b
 /** The box column. */
 const TICK_WIDTH = 36;
 
-/** Rows a page holds, for a register that shows its rows a page at a time. */
-export const PAGE_SIZE = 10;
-
 /**
  * Page `page` (counted from 0, kept within the pages there are) of `total` rows, `size` to a page: which page it is,
  * how many there are, and the rows it shows, from `first` up to but not including `end`.
@@ -205,7 +203,7 @@ export function Pager({ label, at, total, onPage }: { label: string; at: ReturnT
 }
 
 export function Register<T>({
-  label, columns, rows, rowKey, rowLabel = rowKey, onOpen, opens = () => true, actions, bulk, selectFirst, empty, caption, current, pageSize, group,
+  label, columns, rows, rowKey, rowLabel = rowKey, onOpen, opens = () => true, actions, bulk, selectFirst, empty, caption, current, paged = false, pageSize: fixed, group,
 }: {
   label: string;
   columns: Column<T>[];
@@ -229,13 +227,19 @@ export function Register<T>({
   caption?: string;
   /** The key of the row open elsewhere on the screen, such as in the form beside the register: marked, and announced as current. */
   current?: string;
-  /** Given, a register longer than this shows that many rows at a time, with Previous and Next under it (PAGE_SIZE suits most). */
+  /** For a register that grows with use: a page of rows at a time, as many as chosen on this device, with Previous and Next under it. */
+  paged?: boolean;
+  /** As `paged`, but always this many rows. */
   pageSize?: number;
   /** Given, rows of the same kind fold into one that opens to show them; a page then counts folds, not the rows in them. */
   group?: RowGroup<T>;
 }) {
+  const look = useLook();
+  const pageSize = fixed ?? (paged ? Number(look.rows) : undefined);
+  // Larger words need wider columns; smaller ones leave them as they are.
+  const wider = Math.max(1, TEXT_SCALE[look.text]);
   const main = columns.filter((c) => !c.detail);
-  const widthOf = (cs: Column<T>[]) => cs.reduce((sum, c) => sum + (c.width ?? IDENTITY_ROOM), (actions ? MENU_WIDTH : 0) + (bulk ? TICK_WIDTH : 0));
+  const widthOf = (cs: Column<T>[]) => cs.reduce((sum, c) => sum + (c.width ?? IDENTITY_ROOM) * wider, (actions ? MENU_WIDTH : 0) + (bulk ? TICK_WIDTH : 0));
   const [box, fit] = useFit(widthOf(columns), widthOf(main));
   const stacked = fit === 'stack';
   const held = fit === 'scroll';
@@ -301,10 +305,10 @@ export function Register<T>({
     if (f && !opened.has(f)) setOpened(new Set([...opened, f]));
   }
 
-  const paged = pageSize !== undefined && entries.length > pageSize;
+  const long = pageSize !== undefined && entries.length > pageSize;
   const at = pageOf(entries.length, pageSize ?? Math.max(1, entries.length), page);
 
-  const shownEntries = paged ? entries.slice(at.first, at.end) : entries;
+  const shownEntries = long ? entries.slice(at.first, at.end) : entries;
   const visible = shownEntries.flatMap((e) => e.rows);
   // The box over the rows ticks those on view: the page shown, or every row when there is one page.
   const all = visible.length > 0 && visible.every((r) => ticked.has(rowKey(r)));
@@ -429,7 +433,7 @@ export function Register<T>({
       <table className="w-full border-collapse text-[13px]" style={stacked ? undefined : { minWidth: widthOf(shown) }} aria-label={label}>
         {caption && <caption className="sr-only">{caption}</caption>}
         <colgroup>
-          {stacked ? <col /> : shown.map((c) => <col key={c.key} style={c.width ? { width: c.width } : undefined} />)}
+          {stacked ? <col /> : shown.map((c) => <col key={c.key} style={c.width ? { width: c.width * wider } : undefined} />)}
           {ticking && <col data-tick-col="" style={{ width: TICK_WIDTH }} />}
           {actions && <col style={{ width: MENU_COLUMN }} />}
         </colgroup>
@@ -446,7 +450,7 @@ export function Register<T>({
             ))}
             {ticking && (
               <th scope="col" className={cn('pl-3', held && 'sticky border-l border-line bg-surface')} style={held ? { right: actions ? MENU_COLUMN : 0 } : undefined}>
-                {rows.length > 0 && <Tick checked={all} mixed={!all && some} label={paged ? `Select every row on this page of ${label}` : `Select every row in ${label}`} onChange={(on) => tick(visible.map(rowKey), on)} />}
+                {rows.length > 0 && <Tick checked={all} mixed={!all && some} label={long ? `Select every row on this page of ${label}` : `Select every row in ${label}`} onChange={(on) => tick(visible.map(rowKey), on)} />}
               </th>
             )}
             {actions && <th scope="col" className={cn(held && 'sticky right-0 bg-surface', held && !bulk && 'border-l border-line')}><span className="sr-only">Actions</span></th>}
@@ -493,7 +497,7 @@ export function Register<T>({
     </div>
       {rows.length === 0 && empty}
       {bar}
-      {paged && <Pager label={label} at={at} total={entries.length} onPage={setPage} />}
+      {long && <Pager label={label} at={at} total={entries.length} onPage={setPage} />}
     </div>
   );
 }

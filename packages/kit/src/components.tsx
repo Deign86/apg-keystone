@@ -101,8 +101,9 @@ export function LineEditor({ title, lines, onChange, pricing = 'amount', name = 
 const PINNED = 'workspace.pinned';
 
 /**
- * The form on the left, the document it produces on the right; stacked under 1100px. Stacked, the one column is as wide
- * as the screen, never as wide as the paper, so the paper scales down to fit a phone.
+ * The form on the left, the document it produces on the right; stacked where the screen has no room for both (780px: a
+ * window under 1100px with the rail open, or a wider one at a larger display size). Stacked, the one column is as wide as
+ * the screen, never as wide as the paper, so the paper scales down to fit a phone.
  *
  * Side by side, the preview is pinned by default: it stays in view at the right while the form scrolls, and is never
  * taller than the window, so a paper taller than that (a full A4 statement, a two-up voucher in a wide or short window)
@@ -142,7 +143,8 @@ export function Workspace({ form, preview, previewTitle, previewNote = 'Updates 
   }, [active]);
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 min-[1100px]:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+    <div className="@container">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @min-[780px]:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       {/* Takes no room, so the form is still the grid's first column. */}
       <div ref={fields} className="contents" onFocus={onFocus} onBlur={() => setActive(null)}>{form}</div>
       <section
@@ -151,7 +153,7 @@ export function Workspace({ form, preview, previewTitle, previewNote = 'Updates 
         // A box that scrolls on its own takes focus, so the arrow keys scroll it.
         tabIndex={pinned ? 0 : undefined}
         // The scrollbar's room is kept even when the paper fits, so its coming and going never rescales the paper.
-        className={cn(pinned && 'min-[1100px]:sticky min-[1100px]:top-4 min-[1100px]:max-h-[calc(100dvh-2rem)] min-[1100px]:overflow-y-auto min-[1100px]:[scrollbar-gutter:stable]')}
+        className={cn(pinned && '@min-[780px]:sticky @min-[780px]:top-4 @min-[780px]:max-h-[calc(var(--window-h)-2rem)] @min-[780px]:overflow-y-auto @min-[780px]:[scrollbar-gutter:stable]')}
       >
         <div className="mb-2 flex items-center justify-between gap-3">
           <SectionLabel>{previewTitle}</SectionLabel>
@@ -163,7 +165,7 @@ export function Workspace({ form, preview, previewTitle, previewNote = 'Updates 
             aria-pressed={pinned}
             title={pinned ? 'Pinned: stays in view while the form scrolls' : 'Not pinned: scrolls with the page'}
             onClick={() => setPinned(!pinned)}
-            className={cn('hidden min-[1100px]:inline-flex', pinned ? 'bg-ink/8 text-ink' : 'text-ink-2')}
+            className={cn('hidden @min-[780px]:inline-flex', pinned ? 'bg-ink/8 text-ink' : 'text-ink-2')}
           >
             <Pin size={14} aria-hidden="true" />
             Pin preview
@@ -171,6 +173,7 @@ export function Workspace({ form, preview, previewTitle, previewNote = 'Updates 
         </div>
         <ActivePart.Provider value={active}>{preview}</ActivePart.Provider>
       </section>
+    </div>
     </div>
   );
 }
@@ -302,7 +305,7 @@ export function ConnectorShortcut({ connector }: { connector: Connector }) {
           src={connector.logo}
           alt=""
           draggable={false}
-          className="pointer-events-none size-9 shrink-0 object-contain select-none"
+          className="on-black-tile pointer-events-none size-9 shrink-0 object-contain select-none"
         />
         <span className="min-w-0 text-[13px] leading-snug font-medium text-ink" role={doing ? 'status' : undefined}>{doing || connector.name}</span>
       </button>

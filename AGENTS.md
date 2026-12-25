@@ -219,7 +219,7 @@ UI changes also go through the design checks in `docs/DESIGN.md`:
 - **Skills to load:** the vendored `ui-skills` (`baseline-ui`, `fixing-accessibility`, `fixing-motion-performance`)
   in `.claude/skills/`, and the Taste Skill (`design-taste-frontend`) in `.agents/skills/`.
 - **Inspector:** run `inspect.mjs --app` on the screens you changed and look at the screenshots.
-- **Look:** follow the APG house style; it lives in `shared/design/tokens.json`.
+- **Look:** follow the APG house style; it lives in `shared/design/tokens.json`, dark and light (docs/adr/0085). Colours by name, never a value.
 - **Fingers:** a screen works on a 320px phone and by touch. Use the shared controls, which are 44px under `data-touch`
   (docs/adr/0047); a new screen joins `e2e/mobile/layout.e2e.ts` by being on the rail (add its address to
   `e2e/support/mobile.ts › SCREENS`).

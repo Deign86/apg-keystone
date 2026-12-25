@@ -26,6 +26,20 @@ test('every screen fits and takes a finger at every phone and tablet size, uprig
   expect(problems).toEqual([]);
 });
 
+// Larger than the phone draws it, where there is least room (docs/adr/0085); and smaller, where a finger still needs 44px.
+for (const [look, name] of [['{"size":"125","text":"large","theme":"light"}', 'at the largest sizes'], ['{"size":"90","text":"small"}', 'at the smallest sizes']] as const) {
+  test(`the open screen fits and takes a finger, ${name}, on this device`, { timeout: 120_000 }, async ({ app, browser }) => {
+    await app.open('/');
+    await browser.evaluate((kept: string) => localStorage.setItem('keystone.look', kept), look);
+
+    for (const id of SCREENS) {
+      await app.open(`/?${id}#${id}`);
+
+      expect(await layoutProblems(browser)).toEqual([]);
+    }
+  });
+}
+
 test('the open screen fits and takes a finger, on this device', async ({ app, browser }) => {
   for (const id of SCREENS) {
     await app.open(`/#${id}`);

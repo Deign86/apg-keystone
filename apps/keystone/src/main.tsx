@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { sentenceOf, SERVICES } from '@keystone/core';
 import { App, buildRegistry, documentLayout, KeystoneStore, type Platform } from '@keystone/kit';
-import { watchTouch } from '@keystone/ui';
+import { watchLook, watchTouch } from '@keystone/ui';
 import { connectors } from './connectors';
 import { SignIn, StartFailed } from './Gate';
 import { shippedModules } from './modules';
@@ -16,6 +16,8 @@ import './styles.css';
 async function start() {
   // A phone or tablet gets controls a finger can hit, the sign-in screen too.
   watchTouch();
+  // In the theme, sizes and contrast chosen on this device (docs/adr/0085).
+  watchLook();
   const root = createRoot(document.getElementById('root')!);
   // A screen not released yet says "Coming soon" outside a beta build (docs/adr/0017). A member with a role sees only
   // the screens it opens (docs/adr/0072).

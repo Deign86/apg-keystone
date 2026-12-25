@@ -88,6 +88,8 @@ finished intern still has.
   one document per record (`toDocuments` in core), behind an email and password sign-in. `platform/cloud.ts` wraps the
   local platform: it moves a computer's records in once, writes only the documents a save changed, and keeps a copy
   in `state.json`. Firebase itself is only in `platform/firestore.ts`; setup is in `docs/FIREBASE.md`.
+- **On the device alone (docs/adr/0085):** how Keystone looks and works there, in web storage (`keystone.look`, `keystone.start`,
+  `keystone.rail`), never in the records or a backup.
 - **Live updates (docs/adr/0049):** every collection the records are read from is listened to, with the read's own
   filter, and what changes is put over what this computer knew (platform/cloud.ts, irestore.ts); the store shows it
   without saving it back, and keeps a change of its own not saved yet on top. A listener that stops listens again by

@@ -5,12 +5,15 @@ import { forwardRef, useId, type ButtonHTMLAttributes, type CSSProperties, type 
 
 export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
 
+/** The first letters of a person's first two names, for the disc that stands for them: "AC". */
+export const initialsOf = (name: string): string => name.split(/\s+/).map((w) => w[0] ?? '').filter((c) => /\p{L}/u.test(c)).slice(0, 2).join('').toUpperCase();
+
 export type Tone = 'good' | 'warn' | 'bad' | 'neutral';
 
 // ---------- buttons ----------
 
 const BUTTON = {
-  primary: 'bg-gold text-gold-ink hover:bg-gold-bright',
+  primary: 'bg-gold text-gold-ink hover:bg-gold-hover',
   secondary: 'bg-ink/8 text-ink hover:bg-ink/14',
   quiet: 'bg-transparent text-ink-2 hover:bg-ink/8 hover:text-ink',
   danger: 'bg-bad-soft text-bad hover:bg-bad-mark/28',

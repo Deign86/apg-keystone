@@ -19,7 +19,7 @@ export async function openAccountMenu(screen: Screen, name = 'Administrator') {
 }
 
 /** The pages of Settings by their names (docs/adr/0081), in its list's order, for whoever opens every one. */
-export const SETTINGS = ['My Profile', 'This Device', 'Company Details', 'Bank Accounts', 'User Accounts', 'Backup and Data'];
+export const SETTINGS = ['My Profile', 'This Device', 'Appearance', 'Preferences', 'Company Details', 'Bank Accounts', 'User Accounts', 'Backup and Data'];
 
 /** The list of pages in Settings, beside the page that is open or, on a phone, alone. */
 export const settingsList = (screen: Screen) => screen.getByRole('navigation', 'Settings').getByRole('listitem').getByRole('button');

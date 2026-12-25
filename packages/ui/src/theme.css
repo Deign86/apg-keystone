@@ -105,6 +105,7 @@
   --color-line-bright: #565040;
   --color-gold: #c6a254;
   --color-gold-bright: #e1c477;
+  --color-gold-hover: #e1c477;
   --color-gold-soft: #8d753e;
   --color-gold-ink: #1a1407;
   --color-gold-tint: rgb(198 162 84 / 0.141);
@@ -143,4 +144,78 @@
   --size-paper: 595px;
   --size-card-w: 216px;
   --size-card-h: 341px;
+}
+
+/* The light theme, and a small picture of each theme whichever is on (docs/adr/0085). */
+:root[data-theme="light"],
+[data-picture="light"] {
+  --color-bg: #eeebe3;
+  --color-rail: #f7f5f0;
+  --color-surface: #fdfcfa;
+  --color-surface-2: #f1eee6;
+  --color-surface-3: #e6e1d4;
+  --color-input: #ffffff;
+  --color-ink: #1d1a13;
+  --color-ink-2: #58533f;
+  --color-ink-3: #645e4a;
+  --color-line: #e2ddd0;
+  --color-line-bright: #8a826b;
+  --color-gold: #b88a2e;
+  --color-gold-bright: #75560f;
+  --color-gold-hover: #c99b3f;
+  --color-gold-soft: #e8d6a4;
+  --color-gold-tint: rgb(184 138 46 / 0.161);
+  --color-good: #1d683a;
+  --color-good-soft: rgb(47 140 80 / 0.141);
+  --color-good-mark: #2f8c50;
+  --color-warn: #7d4f00;
+  --color-warn-soft: rgb(208 137 20 / 0.169);
+  --color-warn-mark: #bf7a10;
+  --color-bad: #a4302a;
+  --color-bad-soft: rgb(201 69 59 / 0.122);
+  --color-bad-mark: #c9453b;
+}
+
+[data-picture="dark"] {
+  --color-bg: #0b0a08;
+  --color-rail: #11100d;
+  --color-surface: #181713;
+  --color-surface-2: #23211b;
+  --color-surface-3: #2f2c24;
+  --color-input: #0c0b09;
+  --color-ink: #f6f2e9;
+  --color-ink-2: #b4b0a5;
+  --color-ink-3: #98917f;
+  --color-line: #2b2820;
+  --color-line-bright: #565040;
+  --color-gold: #c6a254;
+  --color-gold-bright: #e1c477;
+  --color-gold-hover: #e1c477;
+  --color-gold-soft: #8d753e;
+  --color-gold-tint: rgb(198 162 84 / 0.141);
+  --color-good: #98d2a8;
+  --color-good-soft: rgb(152 210 168 / 0.141);
+  --color-good-mark: #5fb37a;
+  --color-warn: #edbb6d;
+  --color-warn-soft: rgb(223 160 60 / 0.141);
+  --color-warn-mark: #dfa03c;
+  --color-bad: #f0958c;
+  --color-bad-soft: rgb(221 95 86 / 0.161);
+  --color-bad-mark: #dd5f56;
+}
+
+/* More contrast, when a person asks for it. */
+:root[data-contrast="more"] {
+  --color-ink-2: #dcd8cd;
+  --color-ink-3: #c4bdab;
+  --color-line: #4b4638;
+  --color-line-bright: #9a917a;
+}
+
+:root[data-theme="light"][data-contrast="more"] {
+  --color-ink: #000000;
+  --color-ink-2: #37331f;
+  --color-ink-3: #454028;
+  --color-line: #b4ad9a;
+  --color-line-bright: #5c553f;
 }

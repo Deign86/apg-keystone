@@ -1,4 +1,4 @@
-import { Button, EmptyState, Field, FieldRow, FigureStrip, FormSection, PAGE_SIZE, Panel, Register, ScreenHeader, StatusPill, Tabs, TextInput, useConfirm, type Column, type Refusal, type RowAction, type RowGroup } from '@keystone/ui';
+import { Button, EmptyState, Field, FieldRow, FigureStrip, FormSection, Panel, Register, ScreenHeader, StatusPill, Tabs, TextInput, useConfirm, type Column, type Refusal, type RowAction, type RowGroup } from '@keystone/ui';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { DASH, amountInWords, companyOf, count, peso, SERVICES, shortDate, sumCentavos, type Voucher } from '@keystone/core';
 import { ChevronRight, FileCheck } from 'lucide-react';
@@ -178,7 +178,7 @@ function Vouchers() {
                   actions={actions}
                   bulk={bulk}
                   current={draft.editing}
-                  pageSize={PAGE_SIZE}
+                  paged
                   group={byPayee}
                   empty={<EmptyState text={register.earlier.length ? 'Nothing open and nothing yet this month.' : 'No vouchers yet.'} action={<Button size="sm" kind="primary" onClick={toForm}>Write {register.earlier.length ? 'one' : 'the first one'}</Button>} />}
                 />
@@ -191,10 +191,10 @@ function Vouchers() {
                         <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-ink-2 transition-transform duration-150 group-open:rotate-90" />
                         <span className="whitespace-nowrap">{m.label}</span>
                       </span>
-                      <span className="flex text-right text-xs text-ink-2 max-sm:flex-col-reverse sm:items-baseline sm:gap-4"><span>{count(m.vouchers.length, 'voucher')} released</span> <span className="min-w-28 text-sm font-semibold text-ink tabular-nums">{peso(m.total)}</span></span>
+                      <span className="flex flex-wrap-reverse items-baseline justify-end gap-x-4 text-right text-xs text-ink-2"><span>{count(m.vouchers.length, 'voucher')} released</span> <span className="min-w-28 text-sm font-semibold text-ink tabular-nums">{peso(m.total)}</span></span>
                     </summary>
                     <div className="mt-2">
-                      <Register label={`Vouchers, ${m.label}`} columns={columns} rows={m.vouchers} rowKey={(v) => v.no} onOpen={open} actions={actions} bulk={bulk} current={draft.editing} pageSize={PAGE_SIZE} group={byPayee} empty={null} />
+                      <Register label={`Vouchers, ${m.label}`} columns={columns} rows={m.vouchers} rowKey={(v) => v.no} onOpen={open} actions={actions} bulk={bulk} current={draft.editing} paged group={byPayee} empty={null} />
                     </div>
                   </details>
                 ))}

@@ -1,5 +1,6 @@
+import { kept, useKept } from '@keystone/ui';
 import { isJsonObject, jsonText, type JsonValue } from '@keystone/core';
-import type { ComponentType } from 'react';
+import { useMemo, type ComponentType } from 'react';
 import type { ModuleDef } from './registry';
 import { settingsOf } from './settings-layout';
 
@@ -89,15 +90,16 @@ export interface RailPrefs {
   folded: string[];
 }
 
-const PREFS_KEY = 'keystone.rail';
+/** Where they are kept: this device, never the records. */
+const RAIL_KEPT = kept('keystone.rail');
 
-/** The rail as it was left on this computer, or open with every section unfolded. Kept in the browser, never in the records. */
-export function readRailPrefs(): RailPrefs {
+/** The rail as it was left on this computer, or open with every section unfolded. */
+export function railPrefsIn(text: string | null): RailPrefs {
   let saved: JsonValue = null;
 
   try {
-    saved = JSON.parse(localStorage.getItem(PREFS_KEY) ?? 'null');
-  } catch { /* no storage here, or something else's: the rail opens as it is first seen */ }
+    saved = JSON.parse(text ?? 'null');
+  } catch { /* something else's: the rail opens as it is first seen */ }
 
   if (!isJsonObject(saved)) return { collapsed: false, folded: [] };
 
@@ -107,8 +109,19 @@ export function readRailPrefs(): RailPrefs {
   };
 }
 
-export function writeRailPrefs(prefs: RailPrefs): void {
-  try {
-    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
-  } catch { /* private mode, or full: the choice lasts until Keystone closes */ }
+/** The rail as it is on this device, drawn again as it changes, and the ways to change it: its button, ⌘/Ctrl+B, and Preferences. */
+export function useRailPrefs() {
+  const text = useKept(RAIL_KEPT);
+  const prefs = useMemo(() => railPrefsIn(text), [text]);
+
+  return useMemo(() => ({ ...prefs, ...RAIL_CHANGES }), [prefs]);
 }
+
+const changeRail = (next: (p: RailPrefs) => RailPrefs) => RAIL_KEPT.set(JSON.stringify(next(railPrefsIn(RAIL_KEPT.get()))));
+
+const RAIL_CHANGES = {
+  /** Narrows it to its icons, or opens it. */
+  narrow: (collapsed: boolean) => changeRail((p) => ({ ...p, collapsed })),
+  toggle: () => changeRail((p) => ({ ...p, collapsed: !p.collapsed })),
+  fold: (section: string) => changeRail((p) => ({ ...p, folded: p.folded.includes(section) ? p.folded.filter((f) => f !== section) : [...p.folded, section] })),
+};

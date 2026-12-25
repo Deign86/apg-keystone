@@ -5,6 +5,27 @@
 @source "./";
 
 /*
+  Sizes (docs/adr/0085). Every text size is multiplied by the one chosen on this device (`--text-scale`), here and in
+  each class that sets one, so no screen thinks of it; nothing goes under 11px. `--ui-scale` enlarges everything: the page
+  and each thing that opens over it is zoomed on its own (`ui-scaled`), as zooming them together would open a menu away
+  from its button. A length in the window's own size is then `--window-w` or `--window-h`, never vw or dvh. packages/ui/src/look.ts sets both.
+*/
+@theme inline {
+  --text-xs: max(11px, 12px * var(--text-scale));
+  --text-sm: calc(14px * var(--text-scale));
+  --text-base: calc(16px * var(--text-scale));
+  --text-lg: calc(18px * var(--text-scale));
+  --text-xl: calc(20px * var(--text-scale));
+  --text-2xl: calc(24px * var(--text-scale));
+}
+@utility text-* {
+  font-size: max(11px, calc(--value([length]) * var(--text-scale)));
+}
+@utility ui-scaled {
+  zoom: var(--ui-scale);
+}
+
+/*
   Keystone's look (docs/adr/0080): an official ledger. Warm black, layered surfaces lit from above in place of
   outlines, amounts that line up. Gold is for the main action, what is selected and document numbers; a status is a
   coloured dot beside its word. Orbitron is for the logo, the greeting and the clock, Poppins for everything else. The
@@ -18,18 +39,36 @@
 @layer base {
   :root {
     color-scheme: dark;
+    --text-scale: 1;
+    --ui-scale: 1;
+    --window-w: calc(100vw / var(--ui-scale));
+    --window-h: calc(100dvh / var(--ui-scale));
+    --lit: rgb(246 242 233 / 0.07);
+    --cast: 0 10px 28px -14px rgb(0 0 0 / 0.7);
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --lit: rgb(255 255 255);
+    --cast: 0 0 0 1px rgb(29 26 19 / 0.05), 0 10px 24px -18px rgb(29 26 19 / 0.4);
+  }
+  /* A paper keeps its own text sizes. */
+  [data-ui="document"] {
+    --text-scale: 1;
   }
   html,
   body,
   #root {
     height: 100%;
   }
+  #root {
+    zoom: var(--ui-scale);
+  }
   body {
     margin: 0;
     background: var(--color-bg);
     color: var(--color-ink);
     font-family: var(--font-body);
-    font-size: 14px;
+    font-size: calc(14px * var(--text-scale));
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
@@ -56,14 +95,14 @@
 @layer components {
   /* What a title belongs to ("Disbursements", beside "Check Vouchers"): small, grey, said once. */
   .eyebrow {
-    font-size: 12px;
+    font-size: max(11px, 12px * var(--text-scale));
     font-weight: 500;
     color: var(--color-ink-3);
   }
   /* A surface lying on the ground: one tone up, lit along its top edge, with a soft shadow in place of an outline. */
   .plane {
     background: var(--color-surface);
-    box-shadow: inset 0 1px 0 rgb(246 242 233 / 0.07), 0 10px 28px -14px rgb(0 0 0 / 0.7); /* taste-skill-ignore: Keystone's surfaces are layered, not outlined (docs/adr/0080) */
+    box-shadow: inset 0 1px 0 var(--lit), var(--cast); /* taste-skill-ignore: Keystone's surfaces are layered, not outlined (docs/adr/0080) */
   }
   /*
     Figures line up under each other. Poppins has no tabular digits, so a figure takes Keystone Figures, its own digits
@@ -72,7 +111,7 @@
   .tabular-nums:not([data-ui="document"], [data-ui="document"] *) {
     font-family: "Keystone Figures", var(--font-body);
   }
-  /* Inputs share one chrome: dark well, 1px line, gold when focused. */
+  /* Inputs share one chrome: a well, 1px line, gold when focused. */
   .input-chrome {
     width: 100%;
     min-width: 0;
@@ -83,7 +122,7 @@
     background: var(--color-input);
     color: var(--color-ink);
     font-family: "Keystone Figures", var(--font-body);
-    font-size: 13px;
+    font-size: calc(13px * var(--text-scale));
     transition: border-color 120ms ease-out;
   }
   .input-chrome:hover {
@@ -102,7 +141,7 @@
   .input-chrome::placeholder {
     color: var(--color-ink-3);
   }
-  /* Drawn light already, by the dark colour scheme. */
+  /* Drawn to suit the theme already, by the colour scheme. */
   .input-chrome[type="date"]::-webkit-calendar-picker-indicator {
     opacity: 0.6;
     cursor: pointer;
@@ -121,6 +160,30 @@
   }
 }
 
+/* A logo drawn in gold for a black ground, deepened so it shows on the light theme's. */
+:root[data-theme="light"] .on-black {
+  filter: brightness(0.7) saturate(1.3) contrast(1.1);
+}
+/* A connected system's logo, made for a black ground too, but not ours to recolour: it gets that ground. */
+:root[data-theme="light"] .on-black-tile {
+  border-radius: var(--radius-control);
+  background: var(--color-card-bg);
+}
+/* Installed on an iPhone, the clock and battery are drawn white over the page's top: they keep a dark strip. */
+:root[data-theme="light"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 10;
+  height: env(safe-area-inset-top);
+  background: var(--color-card-bg);
+}
+
+/* Larger words need a little more room in the rail. */
+html[data-text="large"] {
+  --size-rail: 256px;
+}
+
 /*
   The rail narrowed to its icons (docs/adr/0075): the kit marks the page `data-rail="narrow"`, and the rail and whatever
   sits beside it (the toasts) take its width.
@@ -135,39 +198,39 @@ html[data-rail="narrow"] {
   into the page as the field is tapped. A min- size overrides a control's own height, so nothing else changes. A box to
   tick keeps its look and gets a 44px area around it that takes the tap.
 */
-[data-touch] :is(button, [role="button"], [role="tab"], [role="combobox"], [role="menuitem"], [role="option"], summary, a[href]):not([data-touch-inline]) {
-  min-height: 44px;
-  min-width: 44px;
+[data-touch] :is(button, [role="button"], [role="tab"], [role="combobox"], [role="menuitem"], [role="option"], [role="radio"], summary, a[href]):not([data-touch-inline]) {
+  min-height: calc(44px / min(1, var(--ui-scale)));
+  min-width: calc(44px / min(1, var(--ui-scale)));
 }
 [data-touch] :is(.input-chrome, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [aria-hidden="true"]), select, textarea) {
-  min-height: 44px;
-  font-size: 16px;
+  min-height: calc(44px / min(1, var(--ui-scale)));
+  font-size: calc(16px / min(1, var(--ui-scale)));
 }
 [data-touch] label:has([role="checkbox"]) {
-  min-height: 44px;
+  min-height: calc(44px / min(1, var(--ui-scale)));
 }
 [data-touch] [role="checkbox"] {
   position: relative;
 }
-/* 15px past a 14px box inside its 1px border: 44px across, centred on it. */
+/* 15px past a 14px box inside its 1px border: 44px across, centred on it, and more where everything is drawn smaller. */
 [data-touch] [role="checkbox"]::after {
   content: "";
   position: absolute;
-  inset: -15px;
+  inset: calc((14px - 44px / min(1, var(--ui-scale))) / 2);
 }
 /* A register's menu column: its 32px button and 8px beside it, or 44px and 8px. */
 :root {
   --menu-column: 40px;
 }
 [data-touch] {
-  --menu-column: 52px;
+  --menu-column: calc(44px / min(1, var(--ui-scale)) + 8px);
 }
 /* A register's box column and heading row make room for that area. */
 [data-touch] [data-tick-col] {
-  width: 48px !important; /* over the column's own width, set where the register lays out its columns */
+  width: calc(44px / min(1, var(--ui-scale)) + 4px) !important; /* over the column's own width, set where the register lays out its columns */
 }
 [data-touch] thead th {
-  height: 44px;
+  height: calc(44px / min(1, var(--ui-scale)));
 }
 
 /* A field whose label is read by screen readers but not shown (search boxes). */
@@ -187,6 +250,13 @@ html[data-rail="narrow"] {
     transition-duration: 1ms !important;
     animation-duration: 1ms !important;
   }
+}
+/* The same, asked for in Keystone alone. */
+/* One that repeats stops too. */
+:root[data-motion="less"] :is(*, *::before, *::after) {
+  transition-duration: 1ms !important;
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
 }
 
 /* The part of a paper the field being typed in fills (kit's Workspace): a ring around it, as a focused control has, in
@@ -219,8 +289,11 @@ html[data-rail="narrow"] {
   }
 }
 
-/* Printing a document prints the paper only. */
+/* Printing a document prints the paper only, at its own size whatever this device shows it at. */
 @media print {
+  :root {
+    --ui-scale: 1 !important; /* over the size look.ts sets on the page itself */
+  }
   body * {
     visibility: hidden;
   }

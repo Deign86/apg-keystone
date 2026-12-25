@@ -12,17 +12,21 @@ Keystone's design system as React components: APG's gold, black and fonts, in a 
   tick takes a tap across 44px (docs/adr/0047).
 - `src/touch.ts`: `watchTouch` marks the page `data-touch` while its main pointer is coarse (a phone, a tablet). Tested
   in `test/touch.test.ts`.
+- `src/look.ts`: how it all looks and works on this device (docs/adr/0085): theme, sizes, contrast, motion, rows a page, how long a
+  message stays. `watchLook` draws the page in it, `useLook` and `changeLook` read and change it. `src/kept.ts` keeps one text on
+  the device, never in the records. Tested in `test/look.test.tsx`, with the contrast of every theme.
+- `src/choice.tsx`: `Choice` (a few choices on one bar, one picked, or each under a picture; radio buttons to the keyboard).
 - `src/primitives.tsx`: `Button`, `Panel`, `ScreenHeader`, `SettingRow`, `Eyebrow`, `SectionLabel`, `KeyBadge`, `StatusPill`, `Tag`,
   `EmptyState`, `KeystoneMark` (the logo's keystone, only for the selected screen in the rail and empty screens),
-  `FigureStrip`, `cn`.
+  `FigureStrip`, `initialsOf`, `cn`.
 - `src/fields.tsx`: `Field`, `TextInput`, `CellInput`, `TextArea`, `SelectInput`, `Checkbox`, `FieldRow`, all built
   on Base UI's `Field` so every control is labelled. `FieldMarks` marks the fields a refusal names (`Refusal`: the
   sentence and the `name`s of its fields): each turns red, is announced invalid and tied to the sentence until it is
   edited, and the first takes the focus and scrolls into view (docs/adr/0044).
 - `src/register.tsx`: `Register` (a real table with keyboard-openable rows; a column marked `detail`, a breakdown it
   can do without, is left out while the table is too narrow to show every column whole; `current` marks the row open
-  in the form beside it, `aria-current` and a tint; `pageSize`, `PAGE_SIZE` for most, shows a long
-  register a page at a time with Previous and Next, on the page of the current row; `group` folds two or more rows of
+  in the form beside it, `aria-current` and a tint; `paged` shows a long
+  register a page at a time, as many rows as chosen on this device, with Previous and Next, on the page of the current row; `group` folds two or more rows of
   one kind, such as vouchers to one payee, into a row that opens to show them, a page then counting folds; on a
   phone each row stacks, and the boxes to tick stay hidden until Select is pressed) and `RowMenu`. Tested in
   `test/register.test.tsx`.

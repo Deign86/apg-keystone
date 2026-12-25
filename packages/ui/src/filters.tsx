@@ -43,11 +43,11 @@ export function FilterChips<T extends string>({ label, value, onChange, options 
 
 /**
  * What stands over a register: the choices (`FilterChips`) at the left, and at the right what narrows it further, a
- * search or a list (`children`). On a phone the search comes first, as wide as the screen, with the choices under it.
+ * search or a list (`children`), or under them where there is no room for both. On a phone the search comes first, as wide as the screen, with the choices under it.
  */
 export function FilterBar({ chips, children }: { chips: ReactNode; children?: ReactNode }) {
   return (
-    <div className="mb-3 flex gap-x-3 gap-y-2.5 max-md:flex-col-reverse md:items-start md:justify-between">
+    <div className="mb-3 flex gap-x-3 gap-y-2.5 max-md:flex-col-reverse md:flex-wrap md:items-start md:justify-between md:[&>:first-child]:flex-[1_1_180px]">
       {chips}
       {children && <div className="flex shrink-0 flex-wrap gap-2 max-md:[&>*]:w-full">{children}</div>}
     </div>

@@ -7,7 +7,7 @@ import { openSettings, SETTINGS } from './rail';
 /** Every screen the rail lists, by its address, in rail order, then the pages of Settings (docs/adr/0081). */
 export const SCREENS = [
   'home', 'overview', 'activity', 'vouchers', 'funds', 'proposals', 'billing', 'soa', 'receipts', 'directory', 'excuses', 'timekeeping', 'payroll',
-  'settings', 'profile', 'device', 'company', 'banks', 'accounts', 'data',
+  'settings', 'profile', 'device', 'appearance', 'preferences', 'company', 'banks', 'accounts', 'data',
 ] as const;
 
 /** Whether the page is narrower than 768px, where the rail is behind the Menu button. */
