@@ -16,6 +16,7 @@ export const connectors: Connector[] = [
   idMakerAppConnector,
   brandingStudioConnector,
   websiteConnector,
-  internSystemsConnector,
+  // Trial: the interns' apps open inside Keystone, from the files beside its own.
+  { ...internSystemsConnector, update: undefined, open: async () => { location.assign('/interns/index.html?at=/onboard'); } },
   listItConnector,
 ];
