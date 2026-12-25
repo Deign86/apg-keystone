@@ -12,7 +12,7 @@ rules_version = '2';
 //   keystone/{company}/el/{no}           an excuse letter, for whoever is on it, HR and the CEO: { pos, body, status, uid, uids, decision } (docs/adr/0084)
 //   keystone/{company}/dpr/{date}        a day of the Daily Progress Report, every intern's tasks on it: { pos, body } (docs/adr/0066)
 //   keystone/{company}/idreg/{no}        an issued employee ID, named by its number: { id, year, seq, name, …, kind, by }, and once edited
-//                                        { editedBy, editedAt } (docs/adr/0025, 0078)
+//                                        { editedBy, editedAt, edits } (docs/adr/0025, 0078, 0087)
 //   keystone/{company}/idreg/{no}/replacements/{at}   a replacement card for that number (docs/adr/0025)
 //   keystone/{company}/devices/{uid}     a kiosk's own account, which reads the ID register: { name } (docs/adr/0026)
 //   keystone/{company}/att_{table}/{id}  the attendance kiosk's records, one per row (docs/adr/0027, 0028)
@@ -116,13 +116,14 @@ service cloud.firestore {
     function cardShape(no, more) {
       let d = request.resource.data;
       return no.matches('^APG-[0-9]{4}-[0-9]{3,6}$')
-        && d.keys().hasOnly(['id', 'year', 'seq', 'name', 'title', 'issuedAt', 'replacement', 'last', 'first', 'middle', 'suffix', 'role1', 'role2', 'kind', 'by', 'byEmail'].concat(more))
+        && d.keys().hasOnly(['id', 'year', 'seq', 'name', 'title', 'issuedAt', 'replacement', 'last', 'first', 'middle', 'suffix', 'role1', 'role2', 'kind', 'by', 'byEmail', 'edits'].concat(more))
         && d.keys().hasAll(['id', 'year', 'seq', 'name', 'issuedAt', 'replacement', 'by'].concat(more))
         && d.id == no && d.year is int && d.seq is int && d.seq > 0
         && d.name is string && d.name.size() > 0 && d.name.size() <= 200
         && d.issuedAt is string && d.issuedAt.size() <= 40
         && d.replacement is bool
-        && (!('kind' in d) || d.kind in ['intern', 'employee']);
+        && (!('kind' in d) || d.kind in ['intern', 'employee'])
+        && d.get('edits', []) is list;
     }
 
     // A card being issued: signed by whoever is asking.
@@ -136,7 +137,16 @@ service cloud.firestore {
       return cardShape(no, ['editedBy', 'editedAt'])
         && d.by == resource.data.by && d.get('byEmail', '') == resource.data.get('byEmail', '')
         && d.editedBy == request.auth.uid
-        && d.editedAt is string && d.editedAt.size() > 0 && d.editedAt.size() <= 40;
+        && d.editedAt is string && d.editedAt.size() > 0 && d.editedAt.size() <= 40
+        && keepsEdits(resource.data.get('edits', []), d.get('edits', []), d.editedAt);
+    }
+
+    // What an ID said before each edit stays with it (docs/adr/0087): earlier entries are kept as they were, and an edit
+    // adds at most one, its own. The ID Maker 2.2.0 adds none.
+    function keepsEdits(old, now, at) {
+      return now == old || (now.size() == old.size() + 1
+        && (old.size() == 0 || now[0:old.size()] == old) // an empty slice is an error
+        && now[old.size()].by == request.auth.uid && now[old.size()].at == at);
     }
 
     // An intern's hours as the kiosk reads them from the INTERN DTR sheet (docs/adr/0083), or when it last read it.

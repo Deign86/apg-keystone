@@ -96,6 +96,7 @@ Consequences**.
 | [0084](0084-excuse-letters.md) | Excuse letters, for one person or a group, answered by HR and read only by the people on them, HR and the CEO; a module may give members more to do on its screen | Accepted |
 | [0085](0085-how-keystone-looks-is-each-devices-own.md) | How Keystone looks and works is each device's own: a light theme, text and display size, contrast, motion, the first screen; kept on the device, never in the records | Proposed |
 | [0086](0086-the-sign-in-remembers-who-and-shows-where.md) | The sign-in remembers who used the device last, by name and email, and asks for their password alone; a plain form over a skyline worked out in code | Proposed |
+| [0087](0087-an-edited-id-keeps-what-it-said.md) | An edited ID keeps what it said before each edit | Accepted |
 
 Template:
 
