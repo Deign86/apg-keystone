@@ -91,7 +91,7 @@ COMPOSITION (the only place that knows the full list)
    `apps/keystone/src/platform/`. Opening is time-limited and caught; a failure is a message on screen and nothing
    else. Every desktop app's connector is `desktopAppShortcut`, so its newer version shows on Home whether or not it
    also updates itself (docs/adr/0035); a failed check rejects and changes nothing on screen. The one exception is
-   List-It on Windows, whose releases there are not in a repository the native side allows (docs/adr/0077). The native side, not
+   List-It on Windows, which Keystone leaves to update itself (docs/adr/0077). The native side, not
    the page, decides which repositories and files are allowed.
 9. **The saved state keeps the prototype's schema.**
    - `state.json` keeps the keys `dir`, `cv`, `bs`, `ids`, `log`.

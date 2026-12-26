@@ -58,7 +58,7 @@ describe('the APG List-It shortcut', () => {
 
       const said = await listItConnector.open({ system: { ...system, arch } });
 
-      expect(did.asked, arch).toEqual(['Deign86/apg-list-it-releases', 'APGListIt-9.9.9.dmg']);
+      expect(did.asked, arch).toEqual(['imainzed5/apg-list-it-releases', 'APGListIt-9.9.9.dmg']);
       expect(did.opened, arch).toEqual([]);
       expect(said, arch).toBe('APG List-It 9.9.9 was not on this computer. Its installer is open: finish it, then open APG List-It here again.');
     }
@@ -92,7 +92,7 @@ describe('the APG List-It shortcut', () => {
     expect(said).toBe('APG List-It runs on a computer, so its download page is open. Install it there, or open it from Keystone’s desktop app.');
   });
 
-  // docs/adr/0077: its Windows releases are not Deign86's, and the native side would refuse them. It updates itself.
+  // docs/adr/0077: on Windows it updates itself, and Keystone leaves it to that.
   it('never asks Keystone to fetch its installer on Windows, and offers no update there', async () => {
     const missing = computer(null);
     const old = computer({ path: 'C:\\APGListIt.exe', version: '0.0.1' });

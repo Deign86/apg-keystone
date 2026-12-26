@@ -7,9 +7,9 @@ records in its own database and bucket in Keystone's Firebase project (docs/adr/
 ## Owns
 - `src/index.ts`: the connector. Its shortcut starts the app, found by its bundle id `com.alphapremier.apglistit` on
   macOS, and by the Uninstall key `APG List-It` (with `APGListIt.exe`) on Windows. A Mac without it gets its installer
-  from `Deign86/apg-list-it-releases`, and is offered its newer versions. On Windows without it, and in a browser, the
-  shortcut opens the app's download page and says why: the Windows version updates itself, and its releases are not in a
-  repository Keystone's native side fetches from (docs/adr/0077).
+  from its latest release in `imainzed5/apg-list-it-releases`, and is offered its newer versions. On Windows without it,
+  and in a browser, the shortcut opens the app's download page and says why: the Windows version updates itself
+  (docs/adr/0077).
 - `src/logo.png`: List-It's own icon (from its `app/src-tauri/icons/icon.png`).
 - `test/list-it.test.ts`: against a fake computer, which app it looks for, that it starts it, the download page and what
   it says on each kind of computer, that a Mac gets its installer and its updates, and that Windows never asks for either.

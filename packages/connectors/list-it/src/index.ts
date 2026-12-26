@@ -7,10 +7,8 @@ import logo from './logo.png';
 // com.alphapremier.apglistit on macOS ("APG List-It.app"), and on Windows by the Uninstall registry key "APG List-It"
 // that its NSIS installer writes, with APGListIt.exe.
 //
-// Its two versions come from two places (docs/adr/0077). The Mac's is released in Deign86's repository, so on a Mac it
-// is a `desktopAppShortcut` like the others: Keystone fetches it and offers its newer versions. The Windows one is in
-// imainzed5's, which the native side does not fetch from: a computer without it gets its download page, and it updates
-// itself.
+// On a Mac it is a `desktopAppShortcut` like the others: Keystone fetches it and offers its newer versions. On Windows a
+// computer without it gets its download page, and it updates itself (docs/adr/0077).
 
 export const LIST_IT_APP: AppLocator = {
   macBundleId: 'com.alphapremier.apglistit',
@@ -26,7 +24,7 @@ export const LIST_IT_DOWNLOADS = 'https://imainzed5.github.io/apg-list-it-releas
 const ON_A_MAC = desktopAppShortcut({
   name: 'APG List-It',
   locator: LIST_IT_APP,
-  repo: 'Deign86/apg-list-it-releases',
+  repo: 'imainzed5/apg-list-it-releases',
   installers: { macArm: /^APGListIt-.+\.dmg$/, macIntel: /^APGListIt-.+\.dmg$/ },
 } satisfies DesktopApp);
 

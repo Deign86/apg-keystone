@@ -120,7 +120,7 @@ export interface DesktopApp {
   locator: AppLocator;
   /**
    * Its GitHub repository, whose latest release holds the installers: "Deign86/alpha-premier-attendance". The native
-   * side refuses any other owner's (apps/keystone/src/test/connected-apps.test.ts holds every connector to that).
+   * side refuses any other owner's but List-It's releases (apps/keystone/src/test/connected-apps.test.ts holds every connector to that).
    */
   repo: string;
   /** Which file of a release is the installer for each computer, by its name: /_x64-setup\.exe$/, /_aarch64\.dmg$/. */

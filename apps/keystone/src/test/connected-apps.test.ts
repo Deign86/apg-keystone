@@ -94,15 +94,18 @@ describe('what the connectors ask of the native side', () => {
 
   // The same two decisions as allowed_repo and allowed_installer, read from the Rust source, so `npm run check` fails
   // before `cargo test` does. The native functions stay the judge.
-  it('names only the owner and the installer types the native side allows', () => {
+  it('names only the repositories and the installer types the native side allows', () => {
     const owner = /const OWNER: &str = "([^"]+)";/.exec(native)?.[1];
     const types = /const INSTALLER_TYPES: \[&str; \d+\] = \[([^\]]+)\];/.exec(native)?.[1].match(/[a-z0-9]+/g);
 
+    const listIt = /const LIST_IT_RELEASES: &str = "([^"]+)";/.exec(native)?.[1];
+
     expect(owner).toBeTruthy();
+    expect(listIt).toBeTruthy();
     expect(types?.length).toBeGreaterThan(0);
 
     for (const [id, app] of described) {
-      expect(app.repo.split('/')[0], id).toBe(owner);
+      if (app.repo !== listIt) expect(app.repo.split('/')[0], id).toBe(owner);
 
       for (const name of app.installers) expect(types, `${id}: ${name}`).toContain(name.slice(name.lastIndexOf('.') + 1).toLowerCase());
     }
