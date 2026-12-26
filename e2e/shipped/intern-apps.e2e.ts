@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test } from '@e2e-dev/web';
 import { expect, type Screen } from 'e2e';
 import { emptyCloud, emptyFiles, expectHome, makeAccount, recordsInCloud, signIn, type Role } from '../cloud/emulators';
@@ -70,3 +71,28 @@ for (const role of ['accounting-intern', 'marketing-intern'] satisfies Role[]) {
     await expectHome(screen);
   });
 }
+
+test('the progress report downloads from inside Keystone, as a PDF and as a Word file', { timeout: 120_000 }, async ({ app, screen, browser }) => {
+  const hr = await makeAccount('hr-intern', 'Liza Bautista');
+
+  await recordsInCloud();
+  await app.open('/');
+  await signIn(screen, hr);
+  await expectHome(screen);
+  await app.open('/interns/progress');
+  await startProgress(screen);
+
+  await screen.getByRole('button', 'Add intern present today').first().tap();
+  await screen.getByLabel('Find an intern').fill('MARIA');
+  await screen.getByRole('button', { name: 'Add Maria', exact: true }).tap();
+  await expect(screen.getByText('Look for listing and inquiries').first()).toBeVisible();
+  await screen.getByRole('button', 'Download Report').tap();
+
+  // Its writers and fonts load only now, from Keystone's own address. A PDF starts with %PDF, a Word file with PK.
+  for (const [button, ending, starts] of [['Download PDF', '.pdf', '%PDF'], ['Download Word', '.docx', 'PK']]) {
+    const file = await browser.waitForDownload(() => screen.getByRole('button', button).tap(), { timeout: 30_000 });
+
+    expect(file.suggestedFilename).toBe(`APG-Daily_Progress_Report-2026-11-02${ending}`);
+    expect(readFileSync(file.absolutePath).toString('latin1', 0, starts.length)).toBe(starts);
+  }
+});
