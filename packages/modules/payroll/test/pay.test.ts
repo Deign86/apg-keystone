@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { toCentavos, type AttendanceTally, type Period } from '@keystone/core';
 import {
-  basisOf, deductionsOf, fullAttendance, halfOf, monthlyPay, pagibigMonthly, philhealthMonthly, price, setupSummary,
+  basisOf, dayCosts, deductionsOf, EDITABLE, fullAttendance, halfOf, monthlyPay, pagibigMonthly, philhealthMonthly, price, setupSummary,
   sharesFor, sssCredit, sssMonthly, tableShares, type Pay, type PaySetup, type Shares,
 } from '../src/pay';
 
@@ -45,7 +45,21 @@ const GOLDEN: Golden[] = [
     },
   },
   {
-    name: 'the regression cut-off: Juan, Oct 16–31, 2026, with every kind of day',
+    name: 'the regression cut-off: Juan, Oct 16–31, 2026, with every kind of day, late and undertime by the started hour',
+    setup: { daily: 760, incentive: 1000, special: 150 },
+    tally: {
+      scheduled: 11, worked: 9, halfDays: 1, absent: 1, regularHolidaysOff: 1, specialHolidaysWorked: 1, shortMinutes: 180,
+      lateMinutes: 120, halfDayMinutes: 240, overtimeHours: 2,
+    },
+    shares: { sss: 412.5, philhealth: 206.62, pagibig: 100 },
+    expect: {
+      paidDays: 10, basic: 7600, specialHoliday: 228, compensation: 7828, allowances: 2350, lateness: 190, undertime: 95, late: 285,
+      halfDay: 380, shortfall: 665, overtime: 237.5, earnings: 10415.5, gross: 9750.5, deductions: 719.12, totalDeductions: 1384.12,
+      net: 9031.38,
+    },
+  },
+  {
+    name: 'the same cut-off closed before docs/adr/0090, by the minute: it keeps the pay it was closed with',
     setup: { daily: 760, incentive: 1000, special: 150 },
     tally: {
       scheduled: 11, worked: 9, halfDays: 1, absent: 1, regularHolidaysOff: 1, specialHolidaysWorked: 1, shortMinutes: 55,
@@ -66,7 +80,14 @@ const GOLDEN: Golden[] = [
     expect: { paidDays: 11, basic: 8360, gross: 8360, net: 8360 },
   },
   {
-    name: 'nothing worked: only the allowances paid once a cut-off, less the deductions',
+    name: 'nothing worked: nothing is paid and nothing is taken off',
+    setup: { daily: 760, incentive: 1000, housing: 500, special: 150, advance: 300 },
+    tally: { worked: 0, absent: 11, lateMinutes: 0, halfDayMinutes: 0 },
+    shares: { sss: 412.5, philhealth: 206.63, pagibig: 100 },
+    expect: { basic: 0, allowances: 0, absentAmount: 8360, gross: 0, deductions: 0, net: 0 },
+  },
+  {
+    name: 'nothing worked, in a cut-off closed before docs/adr/0090: the allowances paid once a cut-off, less the deductions',
     setup: { daily: 760, incentive: 1000, housing: 500, special: 150, advance: 300 },
     tally: { worked: 0, absent: 11 },
     shares: { sss: 412.5, philhealth: 206.63, pagibig: 100 },
@@ -119,6 +140,7 @@ const DAILIES = [0.01, 500, 610, 733.33, 760, 1250.5, 4999.99];
 
 const TALLIES: Partial<AttendanceTally>[] = [
   {}, { worked: 0, absent: 11 }, { worked: 9, halfDays: 3, shortMinutes: 121 }, { overtimeHours: 7.5 },
+  { worked: 10, halfDays: 1, shortMinutes: 180, lateMinutes: 120, halfDayMinutes: 300 }, { worked: 0, absent: 11, lateMinutes: 0, halfDayMinutes: 0 },
   { worked: 10, regularHolidaysOff: 1, regularHolidaysWorked: 1, specialHolidaysWorked: 2 }, { dayMinutes: 0, shortMinutes: 9 },
 ];
 
@@ -233,5 +255,42 @@ describe('the 2026 contribution tables', () => {
     expect(fullAttendance(first)).toMatchObject({ scheduled: 11, worked: 11, absent: 0, dayMinutes: 0 });
     expect(fullAttendance({ from: '2026-11-16', to: '2026-11-30' })).toMatchObject({ scheduled: 11, worked: 11 });
     expect(fullAttendance({ from: '2028-02-16', to: '2028-02-29' })).toMatchObject({ scheduled: 10 });
+  });
+});
+
+describe('HR\'s own amounts', () => {
+  it('replace what is worked out and keep every total the sum of its parts, for any of them', () => {
+    for (const { s, t, sh } of CASES) {
+      for (const field of EDITABLE) {
+        for (const adjustment of [0, 250.5, -99.99]) {
+          const p = price(s, t, sh, { amounts: { [field]: 123.45 }, adjustment, reason: 'x' });
+
+          expect(p[field]).toBe(12_345);
+          expect(p.late).toBe(p.lateness + p.undertime);
+          expect(p.earnings).toBe(p.compensation + p.allowances + p.overtime + Math.max(0, p.adjustment));
+          expect(p.net).toBe(p.earnings - p.totalDeductions);
+          expect(p.net).toBe(p.compensation + p.allowances + p.overtime - p.shortfall - p.sss - p.philhealth - p.pagibig - p.advance + p.adjustment);
+        }
+      }
+    }
+  });
+
+  it('change nothing when there are none', () => {
+    for (const { s, t, sh } of CASES) expect(price(s, t, sh, { amounts: {}, adjustment: 0, reason: '' })).toEqual(price(s, t, sh));
+  });
+});
+
+describe('the day-by-day breakdown', () => {
+  it('comes to what late, undertime, half days and absences cost', () => {
+    const notes = [
+      { date: '2026-10-20', kind: 'Late' as const, minutes: 120, text: '' }, { date: '2026-10-22', kind: 'Half day' as const, minutes: 240, text: '' },
+      { date: '2026-10-23', kind: 'Absent' as const, minutes: 480, text: '' }, { date: '2026-10-26', kind: 'Undertime' as const, minutes: 60, text: '' },
+    ];
+
+    const t = tally({ worked: 10, absent: 1, halfDays: 1, shortMinutes: 180, lateMinutes: 120, halfDayMinutes: 240, notes });
+    const p = price(setup({ daily: 760 }), t, none);
+
+    expect(dayCosts({ daily: 760 }, t).map((c) => c.amount)).toEqual([19_000, 38_000, 76_000, 9_500]);
+    expect(dayCosts({ daily: 760 }, t).reduce((sum, c) => sum + c.amount, 0)).toBe(p.shortfall + p.absentAmount);
   });
 });

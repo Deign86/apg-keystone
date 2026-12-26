@@ -27,7 +27,7 @@ const figure = (c: Centavos) => (c ? peso(c).replace('₱', '') : DASH);
 
 interface SheetColumn { header: string; cell: (l: PayLine) => ReactNode; total?: PayKey }
 
-// 22 columns, wider than even a landscape A4 at their narrowest: the sheet is printed on its side, and the table shrinks
+// 24 columns, wider than even a landscape A4 at their narrowest: the sheet is printed on its side, and the table shrinks
 // to fit across it (FitWidth), on screen as on paper. Each row keeps to one line, so a long payroll still fits one page.
 const COLUMNS: SheetColumn[] = [
   { header: 'Employee no.', cell: (l) => orDash(l.setup.empNo) },
@@ -44,10 +44,12 @@ const COLUMNS: SheetColumn[] = [
   { header: 'HRA', cell: (l) => figure(l.pay.housing), total: 'housing' },
   { header: 'Special allowance', cell: (l) => figure(l.pay.specialAllowance), total: 'specialAllowance' },
   { header: 'Total allowance', cell: (l) => figure(l.pay.allowances), total: 'allowances' },
-  { header: 'Late / undertime', cell: (l) => figure(l.pay.late), total: 'late' },
+  { header: 'Late', cell: (l) => figure(l.pay.lateness), total: 'lateness' },
+  { header: 'Undertime', cell: (l) => figure(l.pay.undertime), total: 'undertime' },
   { header: 'Half day', cell: (l) => figure(l.pay.halfDay), total: 'halfDay' },
   { header: 'Absent', cell: (l) => figure(l.pay.absentAmount), total: 'absentAmount' },
   { header: 'Overtime', cell: (l) => figure(l.pay.overtime), total: 'overtime' },
+  { header: 'Adjustment', cell: (l) => figure(l.pay.adjustment), total: 'adjustment' },
   { header: 'Gross compensation', cell: (l) => figure(l.pay.gross), total: 'gross' },
   { header: 'Deductions', cell: (l) => figure(l.pay.deductions), total: 'deductions' },
   { header: 'Net pay', cell: (l) => figure(l.pay.net), total: 'net' },
@@ -123,6 +125,7 @@ function Rows({ title, rows, total, pad }: { title: string; rows: [string, Centa
 export const Payslip = forwardRef<HTMLDivElement, { line: PayLine; cutoff: Cutoff } & Signed>(function Payslip({ line, cutoff, company, signers = NO_SIGNERS, eSigns = PAYROLL_ESIGNS }, ref) {
   const p = line.pay;
   const label = periodLabel(cutoff.period);
+  const adjusted = (amount: Centavos): [string, Centavos] => [`Adjustment: ${line.edit?.reason ?? ''}`, amount];
 
   return (
     <Sheet ref={ref} label={`Payslip, ${line.name}, ${label}`}>
@@ -141,18 +144,20 @@ export const Payslip = forwardRef<HTMLDivElement, { line: PayLine; cutoff: Cutof
           rows={[
             ['Basic', p.basic], ['HRA', p.housing], ['Incentives allowance', p.incentive], ['Special allowance', p.specialAllowance],
             ['Regular holiday', p.regularHoliday], ['Special holiday', p.specialHoliday], ['Overtime pay', p.overtime],
+            ...(p.adjustment > 0 ? [adjusted(p.adjustment)] : []),
           ]}
           total={['Total earnings', p.earnings]}
-          pad={7}
+          pad={p.adjustment ? 8 : 7}
         />
         <Rows
           title="Deductions"
           rows={[
             ['SSS employee share', p.sss], ['PhilHealth employee share', p.philhealth], ['Pag-IBIG employee share', p.pagibig],
-            ['Salary advance', p.advance], ['Late / undertime', p.late], ['Half day', p.halfDay],
+            ['Salary advance', p.advance], ['Late', p.lateness], ['Undertime', p.undertime], ['Half day', p.halfDay],
+            ...(p.adjustment < 0 ? [adjusted(-p.adjustment)] : []),
           ]}
           total={['Total deductions', p.totalDeductions]}
-          pad={7}
+          pad={p.adjustment ? 8 : 7}
         />
       </div>
       <div className="mt-4 flex items-baseline justify-between border border-paper-ink bg-paper-tint px-2.5 py-2.5">

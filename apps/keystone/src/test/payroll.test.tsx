@@ -64,32 +64,32 @@ describe('the regression cut-off, as shipped', () => {
     const row = await openPayroll(builtInModules);
 
     // Days · compensation · allowances · late and half day · overtime · gross · deductions · net.
-    expect(cells(row)).toEqual(['Juan Miguel P. Reyes', '10/11', '₱7,828.00', '₱2,350.00', '-₱467.08', '₱237.50', '₱9,948.42', '-₱719.12', '₱9,229.30']);
-    expect(screen.getByText('Oct 16–31, 2026: 1 employee, ₱9,229.30 net so far.')).toBeInTheDocument();
+    expect(cells(row)).toEqual(['Juan Miguel P. Reyes', '10/11', '₱7,828.00', '₱2,350.00', '-₱665.00', '₱237.50', '₱9,750.50', '-₱719.12', '₱9,031.38', '']);
+    expect(screen.getByText('Oct 16–31, 2026: 1 employee, ₱9,031.38 net so far.')).toBeInTheDocument();
   });
 
   it('prints the same figures on the payroll sheet and the payslip', async () => {
     const row = await openPayroll(builtInModules);
     const sheet = screen.getByRole('article', { name: 'Payroll sheet, Oct 16–31, 2026' });
 
-    for (const amount of ['8,360.00', '7,600.00', '228.00', '7,828.00', '2,350.00', '87.08', '380.00', '760.00', '237.50', '9,948.42', '719.12', '9,229.30']) {
+    for (const amount of ['8,360.00', '7,600.00', '228.00', '7,828.00', '2,350.00', '190.00', '95.00', '380.00', '760.00', '237.50', '9,750.50', '719.12', '9,031.38']) {
       expect(sheet).toHaveTextContent(amount);
     }
 
     fireEvent.click(row);
     const slip = screen.getByRole('article', { name: 'Payslip, Juan Miguel P. Reyes, Oct 16–31, 2026' });
 
-    // Earnings 10,415.50 less deductions 1,186.20 (shares 719.12, late 87.08, half day 380) is the same 9,229.30.
+    // Earnings 10,415.50 less deductions 1,384.12 (shares 719.12, late 190, undertime 95, half day 380) is the same 9,031.38.
     expect(slip).toHaveTextContent('Total earnings₱10,415.50');
-    expect(slip).toHaveTextContent('Total deductions₱1,186.20');
+    expect(slip).toHaveTextContent('Total deductions₱1,384.12');
     expect(slip).toHaveTextContent('PhilHealth employee share206.62');
-    expect(slip).toHaveTextContent('₱9,229.30');
+    expect(slip).toHaveTextContent('₱9,031.38');
   });
 
   it('pays every weekday in full when Timekeeping is taken out, and says so', async () => {
     const row = await openPayroll(builtInModules.filter((m) => m.id !== 'timekeeping'));
 
-    expect(cells(row)).toEqual(['Juan Miguel P. Reyes', '11/11', '₱8,360.00', '₱2,650.00', '₱0.00', '₱0.00', '₱11,010.00', '-₱719.12', '₱10,290.88']);
+    expect(cells(row)).toEqual(['Juan Miguel P. Reyes', '11/11', '₱8,360.00', '₱2,650.00', '₱0.00', '₱0.00', '₱11,010.00', '-₱719.12', '₱10,290.88', '']);
     expect(screen.getByText('Timekeeping is not installed, so every weekday of the cut-off is paid in full.')).toBeInTheDocument();
   });
 });

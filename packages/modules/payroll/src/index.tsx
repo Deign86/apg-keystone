@@ -1,17 +1,17 @@
 import { Button, EmptyState, Field, FieldGroup, FieldMarks, FieldRow, Panel, Register, ScreenHeader, SectionLabel, SelectInput, Sheet, SheetActions, StatusPill, TextInput, Tip, cn, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
 import { useId, useRef, useState } from 'react';
 import {
-  changeEach, DASH, companyOf, count, halfMonthsTo, peso, periodLabel, recordOf, recordsOf, SERVICES, toCentavos, today,
+  changeEach, DASH, companyOf, count, halfMonthsTo, peso, periodLabel, recordOf, recordsOf, SERVICES, shortDate, toCentavos, today,
   type DirectoryRecord, type Period,
 } from '@keystone/core';
 import { ESignChecks, printElement, savePdf, SignatoryPicker, useDraft, useESigns, useKeystone, useModuleApp, type ModuleDef } from '@keystone/kit';
 import { Banknote } from 'lucide-react';
-import { setupSummary } from './pay';
+import { dayCosts, EDITABLE, setupSummary, type EditField } from './pay';
 import { PAYROLL_ESIGNS, Payslip, PayrollSheet, type PayrollSigners } from './PayrollPapers';
 import {
-  AMOUNT_LABEL, closeCutoff, cutoffOf, lastCutoff, payrollFigure, payrollFinding, payrollStat, removeSetup,
-  reopenCutoff, saveSetup, setupDraftOf, setupFor, SHARES, TAG, totalOf, workedOut, type AmountField, type PayLine,
-  type SetupDraft, ID, refersTo,
+  AMOUNT_LABEL, closeCutoff, cutoffOf, EDIT_LABEL, editDraftOf, editPreview, history, ID, lastCutoff, payDocuments, payrollFigure, payrollFinding,
+  payrollStat, PAYROLL_USER, refersTo, removeSetup, reopenCutoff, saveEdit, saveSetup, setupDraftOf, setupFor, SHARES, TAG, totalOf, workedOut,
+  type AmountField, type EditDraft, type PayLine, type SetupDraft,
 } from './rules';
 
 function Amount({ field, d, set, placeholder = '0.00' }: { field: AmountField; d: SetupDraft; set: (d: SetupDraft) => void; placeholder?: string }) {
@@ -21,6 +21,9 @@ function Amount({ field, d, set, placeholder = '0.00' }: { field: AmountField; d
     </Field>
   );
 }
+
+/** A closed cut-off in the list of them. */
+type Past = ReturnType<typeof history>[number];
 
 /** The payroll sheet's place among the papers to show; the others are payslips, by employee. */
 const SHEET = 'sheet';
@@ -77,14 +80,92 @@ function SetupForm({ draft, period, onDone }: { draft: SetupDraft; period: Perio
   );
 }
 
+/** The two halves of the Edit pay form, as on the payslip. */
+const EARNED: readonly EditField[] = ['basic', 'incentive', 'housing', 'specialAllowance', 'regularHoliday', 'specialHoliday', 'overtime'];
+const TAKEN = EDITABLE.filter((f) => !EARNED.includes(f));
+
+/** Changes one person's pay for one cut-off: any amount of their own, and an adjustment with its reason. */
+function EditForm({ line, period, onDone }: { line: PayLine; period: Period; onDone: () => void }) {
+  const { run } = useKeystone();
+  const [d, setD] = useState<EditDraft>(() => editDraftOf(line));
+  const [error, setError] = useState<Refusal | null>(null);
+  const said = useId();
+  const worked = editPreview(line, { ...editDraftOf({ ...line, edit: undefined }) });
+  const now = editPreview(line, d);
+
+  const save = () => {
+    const r = run((s, c) => saveEdit(s, period, d, c));
+
+    if (r.ok) onDone(); else setError(r);
+  };
+
+  const amounts = (fields: readonly EditField[]) => fields.map((f) => (
+    <Field key={f} name={f} label={EDIT_LABEL[f]}>
+      <TextInput align="right" placeholder={(worked[f] / 100).toFixed(2)} value={d[f]} onChange={(v) => setD({ ...d, [f]: v })} />
+    </Field>
+  ));
+
+  return (
+    <form aria-label={`Pay of ${line.name}`} className="flex flex-col gap-3.5" onSubmit={(ev) => { ev.preventDefault(); save(); }}>
+      <FieldMarks refusal={error} describedBy={said}>
+        <p className="m-0 text-[13px] text-ink-2">Empty fields are worked out from their days and pay setup (shown in grey). Type an amount, 0 included, to use it for this cut-off only.</p>
+        <FieldGroup legend="Earnings"><FieldRow min={130}>{amounts(EARNED)}</FieldRow></FieldGroup>
+        <FieldGroup legend="Deductions"><FieldRow min={130}>{amounts(TAKEN)}</FieldRow></FieldGroup>
+        <FieldGroup legend="Adjustment">
+          <FieldRow min={130}>
+            <Field name="adjustment" label="Amount" hint="With a minus to take it off."><TextInput align="right" placeholder="0.00" value={d.adjustment} onChange={(adjustment) => setD({ ...d, adjustment })} /></Field>
+            <Field name="reason" label="Reason"><TextInput value={d.reason} onChange={(reason) => setD({ ...d, reason })} /></Field>
+          </FieldRow>
+        </FieldGroup>
+      </FieldMarks>
+      <p className="m-0 text-[13px] text-ink-2 tabular-nums" aria-live="polite">{`Earnings ${peso(now.earnings)} · deductions ${peso(now.totalDeductions)} · net ${peso(now.net)}`}</p>
+      <SheetActions>
+        {error && <p id={said} role="alert" className="m-0 mr-auto max-w-[36ch] text-[13px] text-bad">{error.error}</p>}
+        <Button onClick={onDone}>Cancel</Button>
+        <Button kind="primary" type="submit">Save changes</Button>
+      </SheetActions>
+    </form>
+  );
+}
+
+/** Why a person's days cost what they do in one cut-off, day by day. */
+function Breakdown({ line }: { line: PayLine }) {
+  const costs = dayCosts(line.setup, line.tally);
+  const changed = EDITABLE.filter((f) => line.edit?.amounts[f] !== undefined);
+
+  return (
+    <div className="flex flex-col gap-3 text-[13px]">
+      <p className="m-0 text-ink-2 tabular-nums">{`${line.pay.worked} of ${count(line.pay.scheduled, 'working day')} worked at ${peso(line.pay.daily)} a day.`}</p>
+      {costs.length ? (
+        <ul aria-label="Days" className="m-0 flex list-none flex-col p-0">
+          {costs.map((c) => (
+            <li key={`${c.date} ${c.kind}`} className="flex items-baseline justify-between gap-3 border-b border-line py-2">
+              <span className="min-w-0"><span className="font-semibold tabular-nums">{shortDate(c.date)} · {c.kind}</span><span className="block text-pretty text-ink-2">{c.text}</span></span>
+              <span className="shrink-0 tabular-nums">{peso(-c.amount)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="m-0 text-ink-2">No late arrival, undertime or absence to explain.</p>}
+      {changed.length > 0 && <p className="m-0 text-pretty text-ink-2">{`Set by HR for this cut-off: ${changed.map((f) => `${EDIT_LABEL[f]} ${peso(line.pay[f])}`).join(', ')}.`}</p>}
+      {line.pay.adjustment !== 0 && <p className="m-0 text-pretty text-ink-2">{`Adjustment ${peso(line.pay.adjustment)}: ${line.edit?.reason ?? ''}`}</p>}
+      <p className="m-0 font-semibold tabular-nums">{`Net pay ${peso(line.pay.net)}`}</p>
+    </div>
+  );
+}
+
 function Payroll() {
   const { state, ctx, run, files, notify } = useKeystone();
   const app = useModuleApp();
   const attendance = app.service(SERVICES.employeeAttendance);
   const confirm = useConfirm();
-  const periods = halfMonthsTo(today(ctx), 6);
+  const past = history(state);
+  // A year of cut-offs, and any closed before that.
+  const recent = halfMonthsTo(today(ctx), 24);
+  const periods = [...recent, ...past.map((h) => h.period).filter((p) => !recent.some((x) => x.from === p.from))];
   const [from, setFrom] = useState(() => lastCutoff(ctx).from);
   const [editing, setEditing] = useState<SetupDraft | null>(null);
+  const [changing, setChanging] = useState<string | null>(null);
+  const [explained, setExplained] = useState<string | null>(null);
   const [slipFor, setSlipFor] = useState<string | null>(null);
   const paper = useRef<HTMLDivElement>(null);
   // Who signs the sheet and payslips, starting with Company Details' signatories, kept while Keystone is open.
@@ -96,7 +177,12 @@ function Payroll() {
   const cut = cutoffOf(state, period, attendance, ctx);
   const label = periodLabel(period);
   const employees = recordsOf(state, 'Employee');
-  const slip = cut.lines.find((l) => l.setup.emp === slipFor);
+  const lineOf = (emp: string | null) => cut.lines.find((l) => l.setup.emp === emp);
+  const slip = lineOf(slipFor);
+  const changed = lineOf(changing);
+  const why = lineOf(explained);
+  const closed = cut.lines.filter((l) => l.closed);
+  const untimed = cut.lines.filter((l) => !l.closed && l.tally.notes?.some((n) => n.kind === 'No time-out'));
 
   const line = !cut.lines.length && !cut.closed
     ? 'No employee has a pay setup yet, so there is no payroll to run.'
@@ -141,7 +227,7 @@ function Payroll() {
   // What adds up to Gross is a breakdown: in a narrow window the cut-off keeps Gross, Deductions and Net pay whole and
   // leaves the breakdown to the payroll sheet below and the payslips.
   const cutColumns: Column<PayLine>[] = [
-    { key: 'name', header: 'Employee', cell: (l) => <Tip text={l.name} says="cut"><span>{l.name}</span></Tip> },
+    { key: 'name', header: 'Employee', cell: (l) => <Tip text={l.name} says="cut"><span>{l.name}{l.edit && <span className="text-ink-3"> · changed</span>}{l.closed && !cut.closed && <span className="text-ink-3"> · closed</span>}</span></Tip> },
     { key: 'days', header: 'Days', width: 64, align: 'right', cell: (l) => `${l.pay.paidDays}/${l.pay.scheduled}` },
     { ...money('comp', 'Compensation', (l) => l.pay.compensation), detail: true },
     { ...money('allow', 'Allowances', (l) => l.pay.allowances), detail: true },
@@ -150,6 +236,15 @@ function Payroll() {
     money('gross', 'Gross', (l) => l.pay.gross),
     money('ded', 'Deductions', (l) => -l.pay.deductions),
     money('net', 'Net pay', (l) => l.pay.net, true),
+  ];
+
+  const total = (key: 'gross' | 'deductions' | 'net', header: string): Column<Past> => ({ key, header, width: 128, align: 'right', cell: (h) => peso(h[key]) });
+
+  const pastColumns: Column<Past>[] = [
+    { key: 'period', header: 'Cut-off', cell: (h) => <span className="tabular-nums">{periodLabel(h.period)}{h.partial && <span className="text-ink-3"> · partly closed</span>}</span> },
+    { key: 'closed', header: 'Closed', width: 124, stack: 'more', cell: (h) => <span className="text-ink-2 tabular-nums">{shortDate(h.closed.slice(0, 10))}</span> },
+    { key: 'employees', header: 'Employees', width: 96, stack: 'more', align: 'right', cell: (h) => h.employees },
+    { ...total('gross', 'Gross'), detail: true }, { ...total('deductions', 'Deductions'), detail: true }, total('net', 'Net pay'),
   ];
 
   // Opening an employee in the cut-off shows their payslip: it is brought into view, under the figures it came from.
@@ -164,7 +259,7 @@ function Payroll() {
       <Panel className={cn(cut.lines.length ? 'mt-4' : 'mb-4')}>
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <SectionLabel>Pay setup</SectionLabel>
-          <span className="text-[13px] text-ink-2">Set by HR for each employee. Open one to change it.</span>
+          <span className="text-[13px] text-ink-2">Set by HR for each employee, and read only by the CEO and whoever has Payroll. Open one to change it.</span>
         </div>
         <Register
           label="Pay setup"
@@ -205,6 +300,7 @@ function Payroll() {
           <div className="flex items-center gap-3">
             <SectionLabel>Cut-off</SectionLabel>
             <StatusPill status={cut.closed ? 'Closed' : 'Open'} tone={cut.closed ? 'good' : 'warn'} />
+            {!cut.closed && closed.length > 0 && <span className="text-[13px] text-ink-2">{`${closed.length} of ${cut.lines.length} closed`}</span>}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="w-48"><SelectInput label="Cut-off" value={period.from} onChange={(f) => { setFrom(f); setSlipFor(null); }} options={periods.map((p) => ({ value: p.from, label: periodLabel(p) }))} /></div>
@@ -220,6 +316,7 @@ function Payroll() {
               ? 'Timekeeping is not installed, so every weekday of the cut-off is paid in full.'
               : 'Open: days come from Timekeeping and follow its corrections until the cut-off is closed.'}
         </p>
+        {untimed.length > 0 && <p className="m-0 mb-2 text-[13px] text-pretty text-bad">{`Not paid for a day with no time out: ${untimed.map((l) => l.name).join(', ')}. Add it in Timekeeping before closing.`}</p>}
         <Register
           label="Cut-off"
           caption={label}
@@ -228,6 +325,22 @@ function Payroll() {
           rowKey={(l) => l.setup.emp}
           onOpen={(l) => openSlip(l.setup.emp)}
           current={slip?.setup.emp}
+          rowLabel={(l) => l.name}
+          actions={(l) => [
+            { label: 'Show payslip', onSelect: () => openSlip(l.setup.emp) },
+            { label: 'Breakdown…', onSelect: () => setExplained(l.setup.emp) },
+            { label: 'Edit pay for this cut-off…', disabled: !!l.closed, onSelect: () => setChanging(l.setup.emp) },
+          ]}
+          selectFirst
+          bulk={(picked, clear): RowAction[] => {
+            const open = picked.filter((l) => !l.closed).map((l) => l.setup.emp);
+            const shut = picked.filter((l) => l.closed).map((l) => l.setup.emp);
+
+            return [
+              { label: `Close (${open.length})`, disabled: !open.length, onSelect: () => { if (run((s, c) => closeCutoff(s, period, attendance, c, open)).ok) clear(); } },
+              { label: `Reopen (${shut.length})`, disabled: !shut.length, onSelect: () => { if (run((s, c) => reopenCutoff(s, period, c, shut)).ok) clear(); } },
+            ];
+          }}
           empty={<EmptyState text={cut.closed ? 'No one was paid in this cut-off.' : 'No one has a pay setup yet.'} action={!cut.closed && employees[0] ? <Button size="sm" onClick={() => setEditing(setupDraftOf(state, employees[0].code))}>Set up pay</Button> : undefined} />}
         />
         {cut.lines.length > 0 && (
@@ -285,11 +398,36 @@ function Payroll() {
       )}
       {cut.lines.length > 0 && setups}
 
+      {past.length > 0 && (
+        <Panel className="mt-4">
+          <SectionLabel className="mb-2">All cut-offs</SectionLabel>
+          <Register
+            label="All cut-offs"
+            columns={pastColumns}
+            rows={past}
+            rowKey={(h) => h.period.from}
+            rowLabel={(h) => periodLabel(h.period)}
+            onOpen={(h) => { setFrom(h.period.from); setSlipFor(null); window.scrollTo?.({ top: 0 }); }}
+            current={period.from}
+            paged
+            empty={<EmptyState text="No cut-off closed yet." />}
+          />
+        </Panel>
+      )}
+
+      <Sheet open={!!changed} onOpenChange={(o) => !o && setChanging(null)} title={changed ? `Pay of ${changed.name}` : 'Pay'} description={`${label} only. Their pay setup stays as it is.`}>
+        {changed && <EditForm key={changed.setup.emp} line={changed} period={period} onDone={() => setChanging(null)} />}
+      </Sheet>
+
+      <Sheet open={!!why} onOpenChange={(o) => !o && setExplained(null)} title={why ? `Breakdown: ${why.name}` : 'Breakdown'} description={label}>
+        {why && <Breakdown line={why} />}
+      </Sheet>
+
       <Sheet
         open={editing !== null}
         onOpenChange={(o) => !o && setEditing(null)}
         title={editing ? `Pay setup: ${recordOf(state, editing.emp)?.name ?? editing.emp}` : 'Pay setup'}
-        description={`${editing ? [recordOf(state, editing.emp)?.detail, recordOf(state, editing.emp)?.dept].filter(Boolean).join(' · ') + '. ' : ''}Each change is written to the Activity log.`}
+        description={`${editing ? [recordOf(state, editing.emp)?.detail, recordOf(state, editing.emp)?.dept].filter(Boolean).join(' · ') + '. ' : ''}The Activity log says it changed, never the amounts.`}
       >
         {editing && <SetupForm key={editing.emp} draft={editing} period={period} onDone={() => setEditing(null)} />}
       </Sheet>
@@ -308,6 +446,8 @@ export const payrollModule: ModuleDef = {
   stat: payrollStat,
   figure: payrollFigure,
   finding: payrollFinding,
+  documents: payDocuments,
+  grant: PAYROLL_USER,
   refersTo,
   logTags: { [TAG]: 'Payroll' },
   Screen: Payroll,

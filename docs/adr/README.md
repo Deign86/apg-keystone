@@ -99,6 +99,7 @@ Consequences**.
 | [0087](0087-an-edited-id-keeps-what-it-said.md) | An edited ID keeps what it said before each edit | Accepted |
 | [0088](0088-the-interns-apps-are-part-of-keystone.md) | The interns' apps open inside Keystone, on its sign-in: their own menu section, what waits on Home, excused days and certificate signatories shared; Onboard and Certify only for the CEO, staff, and HR's and IT's interns | Proposed |
 | [0089](0089-one-tooltip-of-keystones-own.md) | One tooltip of Keystone's own in place of the browser's: a name in full only while it is cut short, keys set apart, for the keyboard too; lint refuses `title` | Proposed |
+| [0090](0090-employees-attendance-and-payroll-as-the-attendance-app-has-them.md) | Timekeeping and Payroll do for employees what the attendance app does for interns: ID cards, late by the started hour after one weekly grace, pay HR can change for one cut-off; pay read only by the CEO and whoever has Payroll | Accepted |
 
 Template:
 

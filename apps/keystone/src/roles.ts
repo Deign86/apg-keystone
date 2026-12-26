@@ -24,7 +24,7 @@ const EVERYONE = ['home', 'directory', 'excuses', 'progress', 'settings', 'profi
  * there: renaming one is a change in those systems too.
  */
 export const roles: MemberRole[] = [
-  { id: 'accounting-intern', label: 'Accounting Intern', opens: [...EVERYONE, 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'banks', 'payroll'] },
+  { id: 'accounting-intern', label: 'Accounting Intern', opens: [...EVERYONE, 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'banks'] },
   { id: 'hr-intern', label: 'HR Intern', opens: [...EVERYONE, 'interns', 'daily-progress', 'onboard', 'certify', 'timekeeping'], gives: ['excuseApprover'] },
   { id: 'marketing-intern', label: 'Marketing Intern', opens: EVERYONE },
   { id: 'it-intern', label: 'IT Intern', opens: 'all' },

@@ -43,10 +43,10 @@ export const builtInModules: ModuleDef[] = [
  * and password, This Device, Appearance and Preferences (docs/adr/0085), User Accounts, where the
  * CEO makes the staff's sign-ins, and Bank Accounts and Company Details, which vouchers print from now that nothing is
  * built in (docs/adr/0018), Interns (docs/adr/0056), the Daily Progress Report of the interns' work (docs/adr/0066), Budget Proposals, which opens only for a member the CEO gives
- * it to (docs/adr/0059), and Excuse Letters (docs/adr/0084). The others show behind "Coming soon" except in a beta build (docs/adr/0017, 0019). To release
+ * it to (docs/adr/0059), Excuse Letters (docs/adr/0084), and Timekeeping and Payroll for employees, Payroll only for the CEO and a member the CEO gives it to (docs/adr/0090). The others show behind "Coming soon" except in a beta build (docs/adr/0017, 0019). To release
  * one, add its id here.
  */
-export const RELEASED = ['home', 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'directory', 'settings', 'profile', 'device', 'appearance', 'preferences', 'accounts', 'banks', 'company', 'interns', 'daily-progress', 'proposals', 'excuses', 'onboard', 'progress', 'certify'];
+export const RELEASED = ['home', 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'directory', 'settings', 'profile', 'device', 'appearance', 'preferences', 'accounts', 'banks', 'company', 'interns', 'daily-progress', 'proposals', 'excuses', 'timekeeping', 'payroll', 'onboard', 'progress', 'certify'];
 
 /**
  * The installed screens nobody opens, in any build (docs/adr/0082): APG Intern Systems, on Home, does the work of

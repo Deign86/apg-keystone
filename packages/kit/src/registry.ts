@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 import type { RailIcon, RailSection } from './rail-layout';
 import type { SettingsGroupId } from './settings-layout';
 import {
-  CLOUD_LAYOUT, COLLECTIONS, DRAFT_DOCUMENTS, grantProblem, roleProblem, validateConnector, type Connector, type Ctx, type DocumentLayout, type Figure, type Finding, type Member, type MemberGrant, type MemberRole, type RecordDocuments, type Reference,
+  CLOUD_LAYOUT, COLLECTIONS, DRAFT_DOCUMENTS, grantProblem, isOwner, roleProblem, validateConnector, type Connector, type Ctx, type DocumentLayout, type Figure, type Finding, type Member, type MemberGrant, type MemberRole, type RecordDocuments, type Reference,
   type RecordType, type ServiceContracts, type ServiceName, type ServiceProviders, type TerminalState, type WaitingItem,
 } from '@keystone/core';
 
@@ -286,13 +286,14 @@ export function buildRegistry(builtIn: ModuleDef[], installed: Connector[], name
 
 /**
  * Whether a screen opens for whoever is signed in. With nobody signed in, every screen opens. One given to members
- * (`ModuleDef.grant`, docs/adr/0059) opens only for a member holding it, whatever their role. Any other opens for the
+ * (`ModuleDef.grant`, docs/adr/0059) opens only for a member holding it, whatever their role, and for the CEO unless it
+ * is a member's own (`MemberGrant.personal`). Any other opens for the
  * CEO, for staff, and for a member whose role (`roles`, docs/adr/0072) opens it.
  */
 export function opensFor(m: Pick<ModuleDef, 'id' | 'grant'>, who: Member | undefined, roles: readonly MemberRole[] = []): boolean {
   if (!who) return true;
 
-  if (m.grant) return who.grants?.includes(m.grant.field) ?? false;
+  if (m.grant) return (!m.grant.personal && isOwner(who)) || (who.grants?.includes(m.grant.field) ?? false);
   const role = roles.find((r) => r.id === who.role);
 
   return !role || role.opens === 'all' || role.opens.includes(m.id);

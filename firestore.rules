@@ -11,6 +11,8 @@ rules_version = '2';
 //   keystone/{company}/bp/{no}           a budget proposal, its author's own: { pos, body, uid } (docs/adr/0059)
 //   keystone/{company}/el/{no}           an excuse letter, for whoever is on it, HR and the CEO: { pos, body, status, uid, uids, decision } (docs/adr/0084)
 //   keystone/{company}/dpr/{date}        a day of the Daily Progress Report, every intern's tasks on it: { pos, body } (docs/adr/0066)
+//   keystone/{company}/dtr/{id}          an employee's day, named by who and when: { pos, body } (docs/adr/0090)
+//   keystone/{company}/pay/{id}          an employee's pay setup, a change to their cut-off, or a closed cut-off: { pos, body, uid? } (docs/adr/0090)
 //   keystone/{company}/idreg/{no}        an issued employee ID, named by its number: { id, year, seq, name, …, kind, by }, and once edited
 //                                        { editedBy, editedAt, edits } (docs/adr/0025, 0078, 0087)
 //   keystone/{company}/idreg/{no}/replacements/{at}   a replacement card for that number (docs/adr/0025)
@@ -80,6 +82,9 @@ rules_version = '2';
 // A budget proposal is its author's own (docs/adr/0059). Only a member the CEO gave Budget Proposals (`proposals: true`
 // on their member document, which only an owner writes) writes one, as themselves; no other member reads it. An owner
 // reads and writes any, as with private drafts, so a backup holds them and restoring one puts them back.
+//
+// Employees' pay is read and written only by an owner and the members the CEO gave Payroll (`payroll: true` on their
+// member document, which only an owner writes); no other member reads any of it (docs/adr/0090).
 service cloud.firestore {
   match /databases/{database}/documents {
     function member(company) {
@@ -209,6 +214,18 @@ service cloud.firestore {
         && d.body is string && d.body.size() < 900000 && d.uid is string;
     }
 
+    // A member the CEO gave Payroll (docs/adr/0090).
+    function payroller(company) {
+      return member(company)
+        && get(/databases/$(database)/documents/keystone/$(company)/members/$(request.auth.uid)).data.get('payroll', false) == true;
+    }
+    // A record of Payroll's (docs/adr/0090). None names a member: `uid` is there so that a member without Payroll may ask
+    // for their own, and be given nothing.
+    function payRecord() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['pos', 'body', 'uid']) && d.pos is int && d.pos >= 0
+        && d.body is string && d.body.size() < 900000 && !('uid' in d);
+    }
     // Who opens APG Onboard, and APG Certify with it, which makes certificates from its records (docs/adr/0088): the CEO,
     // staff, and HR's and IT's interns, by their role. Onboard holds interns' medical papers and clearances, so a role not named here opens none of either. storage.rules name the same roles for
     // its files, and apps/keystone/src/roles.ts for Keystone's menu: change all three together.
@@ -540,6 +557,20 @@ service cloud.firestore {
       match /dpr/{date} {
         allow read, delete: if member(company);
         allow create, update: if member(company) && record();
+      }
+
+      // Employees' days (docs/adr/0090): one document per employee per day, which any member reads and writes, as they do the
+      // records in the lists below. Each is its own document so two computers timing people in never save over each other.
+      match /dtr/{id} {
+        allow read, delete: if member(company);
+        allow create, update: if member(company) && record();
+      }
+
+      // Employees' pay (docs/adr/0090): an owner, and the members the CEO gave Payroll, and nobody else.
+      match /pay/{id} {
+        allow read: if owner(company) || payroller(company) || (member(company) && resource.data.uid == request.auth.uid);
+        allow create, update: if payRecord() && (owner(company) || payroller(company));
+        allow delete: if owner(company) || payroller(company);
       }
 
       // Saved drafts every member shares (docs/adr/0041): read, saved over and deleted by any member.

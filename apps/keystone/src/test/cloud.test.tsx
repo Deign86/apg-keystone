@@ -211,7 +211,9 @@ describe('the records in the cloud', () => {
     const who: Member = { uid: 'hr-1', name: 'Ana Cruz', role: 'staff' };
     const store = await KeystoneStore.open(cloudPlatform(localPlatform(null).platform, remote, layout, who));
 
-    expect(layout).toEqual({ ...DRAFT_DOCUMENTS, funds: expect.objectContaining({ collection: 'rf' }), proposals: expect.objectContaining({ collection: 'bp', readBy: 'uid' }), 'daily-progress': expect.objectContaining({ collection: 'dpr', key: 'date' }), excuses: expect.objectContaining({ collection: 'el', readBy: 'uids', readByMany: true, readAllWith: 'excuseApprover' }) });
+    expect(layout).toEqual({ ...DRAFT_DOCUMENTS, funds: expect.objectContaining({ collection: 'rf' }), proposals: expect.objectContaining({ collection: 'bp', readBy: 'uid' }), 'daily-progress': expect.objectContaining({ collection: 'dpr', key: 'date' }), excuses: expect.objectContaining({ collection: 'el', readBy: 'uids', readByMany: true, readAllWith: 'excuseApprover' }), timekeeping: expect.objectContaining({ collection: 'dtr' }), payroll: expect.objectContaining({ collection: 'pay', readBy: 'uid', readAllWith: 'payroll' }) });
+    // Every member times employees in, so nobody's reads of their days are narrowed (docs/adr/0090).
+    expect(layout.timekeeping).not.toHaveProperty('readBy');
     // Every member reads every request (docs/adr/0051): nobody's reads of them are narrowed to their own.
     expect(layout.funds).not.toHaveProperty('readBy');
     expect(store.ctx.who).toEqual(who);

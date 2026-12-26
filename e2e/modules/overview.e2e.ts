@@ -155,6 +155,7 @@ test('shows who is in today and the last payroll among the figures', async ({ ap
   // The clock starts at 10:00, so anyone timed in now is late.
   await app.open('/#timekeeping');
   await screen.getByRole('table', 'Today').getByRole('button', 'Time in Angelica S. Bautista').tap();
+  await screen.getByRole('form', 'Time in Angelica S. Bautista').getByRole('button', 'Time in').tap();
   await expect(screen.getByText(/^1 of 4 employees timed in today\./)).toBeVisible();
 
   await app.open('/#overview');

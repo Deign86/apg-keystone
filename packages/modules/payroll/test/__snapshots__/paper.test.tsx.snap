@@ -40,10 +40,12 @@ exports[`the payroll sheet on paper > is laid out on its side, and prints on one
 <th class="px-1 py-1 font-semibold uppercase text-right">HRA</th>
 <th class="px-1 py-1 font-semibold uppercase text-right">Special allowance</th>
 <th class="px-1 py-1 font-semibold uppercase text-right">Total allowance</th>
-<th class="px-1 py-1 font-semibold uppercase text-right">Late / undertime</th>
+<th class="px-1 py-1 font-semibold uppercase text-right">Late</th>
+<th class="px-1 py-1 font-semibold uppercase text-right">Undertime</th>
 <th class="px-1 py-1 font-semibold uppercase text-right">Half day</th>
 <th class="px-1 py-1 font-semibold uppercase text-right">Absent</th>
 <th class="px-1 py-1 font-semibold uppercase text-right">Overtime</th>
+<th class="px-1 py-1 font-semibold uppercase text-right">Adjustment</th>
 <th class="px-1 py-1 font-semibold uppercase text-right">Gross compensation</th>
 <th class="px-1 py-1 font-semibold uppercase text-right">Deductions</th>
 <th class="px-1 py-1 font-semibold uppercase text-right">Net pay</th>
@@ -66,13 +68,15 @@ exports[`the payroll sheet on paper > is laid out on its side, and prints on one
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">—</td>
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">—</td>
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">1,000.00</td>
-<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">80.21</td>
+<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">175.00</td>
+<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">87.50</td>
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">350.00</td>
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">700.00</td>
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">273.44</td>
-<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">8,053.23</td>
+<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">—</td>
+<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">7,870.94</td>
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">665.32</td>
-<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">7,387.91</td>
+<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">7,205.62</td>
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums min-w-20">
 </td>
 </tr>
@@ -91,13 +95,15 @@ exports[`the payroll sheet on paper > is laid out on its side, and prints on one
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">—</td>
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">—</td>
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">—</td>
-<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">87.08</td>
+<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">190.00</td>
+<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">95.00</td>
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">380.00</td>
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">760.00</td>
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">296.88</td>
-<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">7,657.80</td>
+<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">—</td>
+<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">7,459.88</td>
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">719.13</td>
-<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">6,938.67</td>
+<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">6,740.75</td>
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums min-w-20">
 </td>
 </tr>
@@ -122,13 +128,15 @@ exports[`the payroll sheet on paper > is laid out on its side, and prints on one
 <td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">—</td>
 <td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">—</td>
 <td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">1,000.00</td>
-<td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">167.29</td>
+<td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">365.00</td>
+<td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">182.50</td>
 <td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">730.00</td>
 <td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">1,460.00</td>
 <td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">570.32</td>
-<td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">15,711.03</td>
+<td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">—</td>
+<td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">15,330.82</td>
 <td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">1,384.45</td>
-<td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">14,326.58</td>
+<td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">13,946.37</td>
 <td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">
 </td>
 </tr>
@@ -195,10 +203,12 @@ exports[`the payroll sheet on paper > is laid out on its side, and prints on one
 <th class="px-1 py-1 font-semibold uppercase text-right">HRA</th>
 <th class="px-1 py-1 font-semibold uppercase text-right">Special allowance</th>
 <th class="px-1 py-1 font-semibold uppercase text-right">Total allowance</th>
-<th class="px-1 py-1 font-semibold uppercase text-right">Late / undertime</th>
+<th class="px-1 py-1 font-semibold uppercase text-right">Late</th>
+<th class="px-1 py-1 font-semibold uppercase text-right">Undertime</th>
 <th class="px-1 py-1 font-semibold uppercase text-right">Half day</th>
 <th class="px-1 py-1 font-semibold uppercase text-right">Absent</th>
 <th class="px-1 py-1 font-semibold uppercase text-right">Overtime</th>
+<th class="px-1 py-1 font-semibold uppercase text-right">Adjustment</th>
 <th class="px-1 py-1 font-semibold uppercase text-right">Gross compensation</th>
 <th class="px-1 py-1 font-semibold uppercase text-right">Deductions</th>
 <th class="px-1 py-1 font-semibold uppercase text-right">Net pay</th>
@@ -221,13 +231,15 @@ exports[`the payroll sheet on paper > is laid out on its side, and prints on one
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">—</td>
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">—</td>
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">1,000.00</td>
-<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">80.21</td>
+<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">175.00</td>
+<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">87.50</td>
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">350.00</td>
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">700.00</td>
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">273.44</td>
-<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">8,053.23</td>
+<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">—</td>
+<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">7,870.94</td>
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">665.32</td>
-<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">7,387.91</td>
+<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">7,205.62</td>
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums min-w-20">
 </td>
 </tr>
@@ -246,13 +258,15 @@ exports[`the payroll sheet on paper > is laid out on its side, and prints on one
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">—</td>
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">—</td>
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">—</td>
-<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">87.08</td>
+<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">190.00</td>
+<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">95.00</td>
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">380.00</td>
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">760.00</td>
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">296.88</td>
-<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">7,657.80</td>
+<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">—</td>
+<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">7,459.88</td>
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">719.13</td>
-<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">6,938.67</td>
+<td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums ">6,740.75</td>
 <td class="px-1 py-1.5 whitespace-nowrap text-right tabular-nums min-w-20">
 </td>
 </tr>
@@ -277,13 +291,15 @@ exports[`the payroll sheet on paper > is laid out on its side, and prints on one
 <td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">—</td>
 <td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">—</td>
 <td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">1,000.00</td>
-<td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">167.29</td>
+<td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">365.00</td>
+<td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">182.50</td>
 <td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">730.00</td>
 <td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">1,460.00</td>
 <td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">570.32</td>
-<td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">15,711.03</td>
+<td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">—</td>
+<td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">15,330.82</td>
 <td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">1,384.45</td>
-<td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">14,326.58</td>
+<td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">13,946.37</td>
 <td class="px-1 py-1.5 text-right tabular-nums whitespace-nowrap ">
 </td>
 </tr>
@@ -437,30 +453,29 @@ exports[`the payslip on paper > is laid out, and prints, exactly as it has > at 
 <td class="border-l border-paper-line px-2.5 py-1.5 text-right tabular-nums">—</td>
 </tr>
 <tr class="border-b border-paper-rule">
-<td class="px-2.5 py-1.5">Late / undertime</td>
-<td class="border-l border-paper-line px-2.5 py-1.5 text-right tabular-nums">80.21</td>
+<td class="px-2.5 py-1.5">Late</td>
+<td class="border-l border-paper-line px-2.5 py-1.5 text-right tabular-nums">175.00</td>
+</tr>
+<tr class="border-b border-paper-rule">
+<td class="px-2.5 py-1.5">Undertime</td>
+<td class="border-l border-paper-line px-2.5 py-1.5 text-right tabular-nums">87.50</td>
 </tr>
 <tr class="border-b border-paper-rule">
 <td class="px-2.5 py-1.5">Half day</td>
 <td class="border-l border-paper-line px-2.5 py-1.5 text-right tabular-nums">350.00</td>
 </tr>
-<tr aria-hidden="true" class="border-b border-paper-rule">
-<td class="px-2.5 py-1.5">&nbsp;</td>
-<td class="border-l border-paper-line px-2.5 py-1.5">
-</td>
-</tr>
 </tbody>
 <tfoot>
 <tr class="border-t border-paper-ink bg-paper-tint">
 <td class="px-2.5 py-1.5 text-[11px] font-semibold tracking-[0.14em] text-paper-gold uppercase">Total deductions</td>
-<td class="border-l border-paper-line px-2.5 py-1.5 text-right font-bold tabular-nums">₱1,095.53</td>
+<td class="border-l border-paper-line px-2.5 py-1.5 text-right font-bold tabular-nums">₱1,277.82</td>
 </tr>
 </tfoot>
 </table>
 </div>
 <div class="mt-4 flex items-baseline justify-between border border-paper-ink bg-paper-tint px-2.5 py-2.5">
 <span class="font-display text-[13px] font-semibold tracking-[0.12em] text-paper-gold uppercase">Net pay</span>
-<span class="text-base font-bold tabular-nums">₱7,387.91</span>
+<span class="text-base font-bold tabular-nums">₱7,205.62</span>
 </div>
 <p class="m-0 mt-2 text-center text-[11px] tracking-[0.2em] text-paper-muted uppercase">Confidential</p>
 <div class="mt-20 grid break-inside-avoid gap-8" style="grid-template-columns: repeat(2, minmax(0,1fr));">
@@ -592,30 +607,29 @@ exports[`the payslip on paper > is laid out, and prints, exactly as it has > on 
 <td class="border-l border-paper-line px-2.5 py-1.5 text-right tabular-nums">—</td>
 </tr>
 <tr class="border-b border-paper-rule">
-<td class="px-2.5 py-1.5">Late / undertime</td>
-<td class="border-l border-paper-line px-2.5 py-1.5 text-right tabular-nums">80.21</td>
+<td class="px-2.5 py-1.5">Late</td>
+<td class="border-l border-paper-line px-2.5 py-1.5 text-right tabular-nums">175.00</td>
+</tr>
+<tr class="border-b border-paper-rule">
+<td class="px-2.5 py-1.5">Undertime</td>
+<td class="border-l border-paper-line px-2.5 py-1.5 text-right tabular-nums">87.50</td>
 </tr>
 <tr class="border-b border-paper-rule">
 <td class="px-2.5 py-1.5">Half day</td>
 <td class="border-l border-paper-line px-2.5 py-1.5 text-right tabular-nums">350.00</td>
 </tr>
-<tr aria-hidden="true" class="border-b border-paper-rule">
-<td class="px-2.5 py-1.5">&nbsp;</td>
-<td class="border-l border-paper-line px-2.5 py-1.5">
-</td>
-</tr>
 </tbody>
 <tfoot>
 <tr class="border-t border-paper-ink bg-paper-tint">
 <td class="px-2.5 py-1.5 text-[11px] font-semibold tracking-[0.14em] text-paper-gold uppercase">Total deductions</td>
-<td class="border-l border-paper-line px-2.5 py-1.5 text-right font-bold tabular-nums">₱1,095.53</td>
+<td class="border-l border-paper-line px-2.5 py-1.5 text-right font-bold tabular-nums">₱1,277.82</td>
 </tr>
 </tfoot>
 </table>
 </div>
 <div class="mt-4 flex items-baseline justify-between border border-paper-ink bg-paper-tint px-2.5 py-2.5">
 <span class="font-display text-[13px] font-semibold tracking-[0.12em] text-paper-gold uppercase">Net pay</span>
-<span class="text-base font-bold tabular-nums">₱7,387.91</span>
+<span class="text-base font-bold tabular-nums">₱7,205.62</span>
 </div>
 <p class="m-0 mt-2 text-center text-[11px] tracking-[0.2em] text-paper-muted uppercase">Confidential</p>
 <div class="mt-20 grid break-inside-avoid gap-8" style="grid-template-columns: repeat(2, minmax(0,1fr));">

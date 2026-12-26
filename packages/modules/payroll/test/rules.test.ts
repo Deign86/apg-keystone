@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { refusalOf } from '@keystone/kit/testing';
-import { peso, withModuleData, type AttendanceTally, type Ctx, type EmployeeAttendance } from '@keystone/core';
+import { peso, toDocuments, withModuleData, type AttendanceTally, type Ctx, type EmployeeAttendance } from '@keystone/core';
 import { type PaySetup } from '../src/pay';
 import {
-  closeCutoff, cutoffOf, dataOf, payrollFigure, payrollFinding, payrollStat, removeSetup, reopenCutoff, saveSetup,
+  closeCutoff, cutoffOf, dataOf, editDraftOf, editPreview, history, payDocuments, payrollFigure, payrollFinding, payrollStat, removeSetup, reopenCutoff, saveEdit, saveSetup,
   setupDraftOf, totalOf, workedOut,
 } from '../src/rules';
 import { sampleState } from '@keystone/core/sample';
@@ -67,7 +67,7 @@ describe('the pay setup HR keeps', () => {
     const r = saveSetup(state(), d, ctx);
 
     expect(r.message).toBe('Pay setup saved for Angelica S. Bautista.');
-    expect(r.state.log[0]).toMatchObject({ mod: 'PAY', text: 'Pay set up for Angelica S. Bautista: ₱1,250.50 a day.' });
+    expect(r.state.log[0]).toMatchObject({ mod: 'PAY', text: 'Pay set up for Angelica S. Bautista.' });
     expect(dataOf(r.state).setups).toEqual([{
       emp: 'E-002', empNo: 'APGCO-0021', daily: 1250.5, monthly: null, incentive: 2000, housing: 0, special: 150, sss: 675,
       philhealth: null, pagibig: null, advance: 0, bank: 'BPI', account: '1234-5678',
@@ -75,7 +75,7 @@ describe('the pay setup HR keeps', () => {
     expect(setupDraftOf(r.state, 'E-002')).toMatchObject({ daily: '1250.5', sss: '675', philhealth: '' });
 
     const changed = saveSetup(r.state, { ...setupDraftOf(r.state, 'E-002'), daily: '1300' }, ctx);
-    expect(changed.state.log[0].text).toBe('Pay setup for Angelica S. Bautista changed: ₱1,300.00 a day.');
+    expect(changed.state.log[0].text).toBe('Pay setup for Angelica S. Bautista changed.');
     expect(dataOf(changed.state).setups).toHaveLength(1);
   });
 
@@ -99,7 +99,7 @@ describe('the pay setup HR keeps', () => {
 
   it('reads only what it can trust from the saved data', () => {
     const s = withModuleData(state(), 'payroll', { setups: [{ emp: 'E-001', daily: '760' }, 'junk'], runs: [{ from: 'soon' }] });
-    expect(dataOf(s)).toEqual({ setups: [setup({ empNo: '', daily: 0, incentive: 0, special: 0, bank: '' })], runs: [] });
+    expect(dataOf(s)).toEqual({ setups: [setup({ empNo: '', daily: 0, incentive: 0, special: 0, bank: '' })], edits: [], runs: [] });
   });
 });
 
@@ -220,5 +220,124 @@ describe('closing a cut-off', () => {
     expect(payrollFinding(withPay(), at(2026, 11, 2))).toEqual({ priority: 7, text: 'The Oct 16–31, 2026 payroll is ready to close.' });
     expect(payrollStat(withPay())).toEqual(['On payroll', '1']);
     expect(payrollFigure(state())).toEqual({ label: 'Last payroll', value: '—', caption: 'No cut-off closed yet' });
+  });
+});
+
+describe('changing one person\'s pay for one cut-off', () => {
+  const after = at(2026, 10, 16);
+  const service = attendance(days({ worked: 9, absent: 2, shortMinutes: 60, lateMinutes: 60, halfDayMinutes: 0 }));
+  const withPay = () => saveSetup(state(), { ...setupDraftOf(state(), 'E-001'), daily: '800', incentive: '1000', sss: '0', philhealth: '0', pagibig: '0' }, after).state;
+  const lineIn = (s: ReturnType<typeof state>) => cutoffOf(s, oct1, service, after).lines[0];
+
+  it('uses the amounts HR typed, 0 included, and works out the rest', () => {
+    const s = withPay();
+    // 9 days at 800, 1,000 incentive, one hour late at 100.
+    expect(peso(lineIn(s).pay.net)).toBe('₱8,100.00');
+    const d = { ...editDraftOf(lineIn(s)), incentive: '2,500', lateness: '0', adjustment: '-50.25', reason: 'Uniform' };
+
+    expect(peso(editPreview(lineIn(s), d).net)).toBe('₱9,649.75');
+    const r = saveEdit(s, oct1, d, after);
+
+    expect(lineIn(r.state).pay).toMatchObject({ incentive: 250_000, lateness: 0, adjustment: -5025, net: 964_975 });
+    expect(r.state.log[0].text).toBe('Juan Miguel P. Reyes\'s Oct 1–15, 2026 pay changed.');
+    // Only this cut-off: the next is worked out as ever.
+    expect(cutoffOf(r.state, { from: '2026-10-16', to: '2026-10-31' }, service, after).lines[0].edit).toBeUndefined();
+    expect(editDraftOf(lineIn(r.state))).toMatchObject({ incentive: '2500', lateness: '0', basic: '', adjustment: '-50.25', reason: 'Uniform' });
+  });
+
+  it('puts everything back when the form is emptied', () => {
+    const s = withPay();
+    const changed = saveEdit(s, oct1, { ...editDraftOf(lineIn(s)), basic: '1' }, after).state;
+    const back = saveEdit(changed, oct1, editDraftOf(lineIn(s)), after);
+
+    expect(back.message).toBe('Juan Miguel P. Reyes\'s Oct 1–15, 2026 pay is worked out again, with no changes.');
+    expect(dataOf(back.state).edits).toEqual([]);
+    expect(lineIn(back.state).pay).toEqual(lineIn(s).pay);
+  });
+
+  it('refuses an amount it cannot read, an adjustment with no reason, and a closed cut-off', () => {
+    const s = withPay();
+    const d = editDraftOf(lineIn(s));
+
+    expect(refusalOf(() => saveEdit(s, oct1, { ...d, overtime: 'lots' }, after))).toEqual({ error: 'Enter Overtime pay as an amount in pesos.', fields: ['overtime'] });
+    expect(refusalOf(() => saveEdit(s, oct1, { ...d, sss: '-1' }, after))?.fields).toEqual(['sss']);
+    expect(refusalOf(() => saveEdit(s, oct1, { ...d, adjustment: '100' }, after))).toEqual({ error: 'Say what the adjustment is for.', fields: ['reason'] });
+    const closed = closeCutoff(s, oct1, service, after).state;
+
+    expect(refusalOf(() => saveEdit(closed, oct1, { ...d, basic: '1' }, after))?.error).toBe('Juan Miguel P. Reyes\'s Oct 1–15, 2026 pay is closed. Reopen it to change it.');
+  });
+
+  it('is frozen with the cut-off', () => {
+    const s = withPay();
+    const changed = saveEdit(s, oct1, { ...editDraftOf(lineIn(s)), basic: '5000' }, after).state;
+    const closed = closeCutoff(changed, oct1, service, after).state;
+
+    expect(cutoffOf(closed, oct1, undefined, after).lines[0].pay.basic).toBe(500_000);
+  });
+});
+
+describe('closing pay for some employees at a time', () => {
+  const after = at(2026, 10, 16);
+  let s = saveSetup(state(), { ...setupDraftOf(state(), 'E-001'), daily: '760' }, after).state;
+
+  s = saveSetup(s, { ...setupDraftOf(s, 'E-002'), daily: '700' }, after).state;
+
+  it('freezes only them, and is closed once nobody is left open', () => {
+    const one = closeCutoff(s, oct1, undefined, after, ['E-001']);
+    const c = cutoffOf(one.state, oct1, undefined, after);
+
+    expect(c.closed).toBeUndefined();
+    expect(c.lines.map((l) => [l.setup.emp, !!l.closed])).toEqual([['E-002', false], ['E-001', true]]);
+    expect(payrollFinding(one.state, after)?.text).toBe('The Oct 1–15, 2026 payroll is ready to close.');
+    expect(history(one.state)).toMatchObject([{ partial: true, employees: 1 }]);
+    expect(refusalOf(() => closeCutoff(one.state, oct1, undefined, after, ['E-001']))?.error).toBe('Their Oct 1–15, 2026 pay is already closed.');
+
+    const both = closeCutoff(one.state, oct1, undefined, after).state;
+
+    expect(cutoffOf(both, oct1, undefined, after).closed).toBe('2026-10-16 10:00');
+    expect(payrollFinding(both, after)).toBeNull();
+    // Someone set up later is not added to a cut-off closed for everyone.
+    const later = saveSetup(both, { ...setupDraftOf(both, 'E-003'), daily: '900' }, after).state;
+
+    expect(cutoffOf(later, oct1, undefined, after).lines).toHaveLength(2);
+  });
+
+  it('reopens only them, and the rest stay as they were closed', () => {
+    const closed = closeCutoff(s, oct1, undefined, after).state;
+    const r = reopenCutoff(closed, oct1, after, ['E-002']);
+    const raised = saveSetup(r.state, { ...setupDraftOf(r.state, 'E-001'), daily: '1' }, after).state;
+
+    expect(r.message).toBe('Payroll for Oct 1–15, 2026 reopened for 1 employee; it follows timekeeping and the pay setups again.');
+    expect(cutoffOf(raised, oct1, undefined, after).lines.map((l) => [l.setup.emp, !!l.closed, peso(l.pay.daily)])).toEqual([['E-002', false, '₱700.00'], ['E-001', true, '₱760.00']]);
+    expect(dataOf(reopenCutoff(r.state, oct1, after, ['E-001']).state).runs).toEqual([]);
+  });
+});
+
+describe('where pay is kept (docs/adr/0090)', () => {
+  const after = at(2026, 10, 16);
+
+  it('is a document for each setup, change and closed cut-off, none of them naming a member, and never in the log', () => {
+    let s = saveSetup(state(), { ...setupDraftOf(state(), 'E-001'), daily: '761.23' }, after).state;
+
+    s = saveEdit(s, oct1, { ...editDraftOf(cutoffOf(s, oct1, undefined, after).lines[0]), overtime: '432.10' }, after).state;
+    s = closeCutoff(s, oct1, undefined, after).state;
+    const layout = { payroll: payDocuments };
+    const docs = toDocuments(s, layout).filter((d) => d.collection === 'pay');
+
+    expect(docs.map((d) => decodeURIComponent(d.id))).toEqual(['setup E-001', 'edit 2026-10-01 E-001', 'run 2026-10-01 2026-10-15']);
+    expect(docs.every((d) => d.fields?.uid === undefined)).toBe(true);
+    // What every member reads holds no amount.
+    const others = JSON.stringify(toDocuments(s, layout).filter((d) => d.collection !== 'pay'));
+
+    expect(others).not.toMatch(/761|432\.1/);
+    expect(s.log.slice(0, 3).map((l) => l.text)).toEqual(['Payroll for Oct 1–15, 2026 closed: 1 employee.', 'Juan Miguel P. Reyes\'s Oct 1–15, 2026 pay changed.', 'Pay set up for Juan Miguel P. Reyes.']);
+  });
+
+  it('moves what was saved before into documents, once, keeping it', () => {
+    const old = withModuleData(state(), 'payroll', { setups: [setup()], runs: [{ from: '2026-09-16', to: '2026-09-30', closed: '2026-10-01 10:00', rows: [] }] });
+    const s = saveSetup(old, { ...setupDraftOf(old, 'E-002'), daily: '700' }, after).state;
+
+    expect(s.ext?.payroll).toMatchObject({ setups: [], runs: [], records: [{ id: 'setup E-001' }, { id: 'setup E-002' }, { id: 'run 2026-09-16 2026-09-30' }] });
+    expect(dataOf(s)).toMatchObject({ setups: [{ emp: 'E-001', daily: 760 }, { emp: 'E-002' }], runs: [{ from: '2026-09-16' }] });
   });
 });
