@@ -141,3 +141,27 @@ test('keeps a signature drawn for a signatory, which every paper they sign print
   await confirm.getByRole('button', 'Remove signature').tap();
   await expect(screen.getByRole('region', 'Signatures').getByText('No signatures yet. Documents leave the line to sign by hand.')).toBeVisible();
 });
+
+test('keeps a signature uploaded as a picture, replaces it, and refuses a file that is no picture', async ({ app, screen }) => {
+  await app.open('/#company');
+  const panel = screen.getByRole('region', 'Signatures');
+  const upload = panel.getByRole('button', 'Upload signature…');
+
+  // Nobody picked yet: there is no one to add it for.
+  await expect(upload).toBeDisabled();
+  await expect(panel.getByRole('button', 'Draw signature…')).toBeDisabled();
+  await pickSignatory(screen, panel, 'Whose signature', 'D. Lazaro');
+
+  await upload.setInputFiles('e2e/support/fixtures/damaged-photo.jpg');
+  await expect(screen.getByText(/^That file could not be used as a signature: /)).toBeVisible();
+  await expect(panel.getByText('No signatures yet. Documents leave the line to sign by hand.')).toBeVisible();
+
+  await upload.setInputFiles('shared/logo.png');
+  await expect(screen.getByRole('dialog', 'Signature for D. Lazaro added.')).toBeVisible();
+  await expect(panel.getByRole('list', 'Signatures kept').getByRole('img', 'Signature of D. LAZARO')).toBeVisible();
+
+  // Another for the same person takes its place.
+  await upload.setInputFiles('shared/logo.png');
+  await expect(screen.getByRole('dialog', 'Signature for D. Lazaro replaced.')).toBeVisible();
+  await expect(panel.getByRole('list', 'Signatures kept').getByRole('listitem')).toHaveCount(1);
+});

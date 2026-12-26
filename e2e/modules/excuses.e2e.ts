@@ -135,3 +135,127 @@ test('keeps a draft, and changes and deletes a letter that was sent', async ({ a
   await deleting.getByRole('button', 'Delete').tap();
   await expect(screen.getByText('No letters yet.', { exact: true })).toBeVisible();
 });
+
+test('asks for several days, and refuses days a letter cannot cover', async ({ app, screen }) => {
+  await app.open('/#excuses');
+  await screen.getByRole('button', 'New letter').tap();
+  const form = screen.getByRole('form', 'New letter');
+  const send = form.getByRole('button', 'Send to HR');
+  const refusal = form.getByRole('alert');
+
+  await form.getByRole('textbox', 'Name').fill('Bianca Torres');
+  await send.tap();
+  await expect(refusal).toHaveText('Enter the department.');
+  await form.getByRole('textbox', 'Department').fill('Marketing');
+  await form.getByRole('textbox', 'Reason').fill(THESIS);
+  await send.tap();
+  await expect(refusal).toHaveText('Sign the letter before sending it.');
+  await sign(form);
+
+  // Oct 23 is ten days ago.
+  await form.getByRole('textbox', 'Date').fill('2026-10-23');
+  await send.tap();
+  await expect(refusal).toHaveText('A letter is sent at most 7 days after the absence. Talk to HR about an earlier one.');
+
+  await pick(screen, form, 'How long', 'Several days');
+  await form.getByRole('textbox', 'From').fill('2026-11-05');
+  await send.tap();
+  await expect(refusal).toHaveText('Choose a last day after the first.');
+  await expect(form.getByRole('textbox', 'To')).toBeFocused();
+
+  // Nov 7 and 8 are a Saturday and a Sunday.
+  await form.getByRole('textbox', 'From').fill('2026-11-07');
+  await form.getByRole('textbox', 'To').fill('2026-11-08');
+  await send.tap();
+  await expect(refusal).toHaveText('Those days are a weekend. Choose at least one weekday.');
+  await form.getByRole('textbox', 'To').fill('2027-03-31');
+  await send.tap();
+  await expect(refusal).toHaveText('One letter covers at most 60 weekdays. Talk to HR about a longer leave.');
+
+  // Thursday to Tuesday, over a weekend, is four days.
+  await form.getByRole('textbox', 'From').fill('2026-11-05');
+  await form.getByRole('textbox', 'To').fill('2026-11-10');
+  await expect(form.getByText('4 days, weekends left out.')).toBeVisible();
+  await expect(screen.getByRole('article', 'Excuse letter EL-2026-0001')).toContainText('from Thursday, November 05, 2026 to Tuesday, November 10, 2026 (4 days)');
+  await send.tap();
+  await expect(screen.getByRole('dialog', 'EL-2026-0001 sent to HR.')).toBeVisible();
+  await screen.getByRole('tab', /^All letters/).tap();
+  await expect(screen.getByRole('table', 'Excuse letters').getByRole('row', /^EL-2026-0001 .* Nov 5, 2026 to Nov 10, 2026 4 days For Review/)).toBeVisible();
+});
+
+test('an employees\' letter prints their positions, and names nobody twice', async ({ app, screen }) => {
+  await app.open('/#excuses');
+  await screen.getByRole('button', 'New letter').tap();
+  const form = screen.getByRole('form', 'New letter');
+  const paper = screen.getByRole('article', 'Excuse letter EL-2026-0001');
+  const send = form.getByRole('button', 'Send to HR');
+  const refusal = form.getByRole('alert');
+
+  await pick(screen, form, 'Intern or employee', 'Employee');
+  await form.getByRole('textbox', 'Name').fill('Rosa Lim');
+  await form.getByRole('textbox', 'Department').fill('Accounting');
+  await form.getByRole('textbox', 'Reason').fill(OUR_THESIS);
+  await pick(screen, form, 'Signed', 'By hand, on the printed copy');
+  await send.tap();
+  await expect(refusal).toHaveText('Enter the position. It prints under the name.');
+  await form.getByRole('textbox', 'Position').fill('Cashier');
+
+  await pick(screen, form, 'Who it is for', 'A group');
+  await send.tap();
+  await expect(refusal).toHaveText('Enter the name of everyone in the group, or remove the empty line.');
+  await form.getByRole('textbox', 'Person 2').fill('Rosa Lim');
+  await form.getByRole('textbox', 'Position of person 2').fill('Cashier');
+  await send.tap();
+  await expect(refusal).toHaveText('Rosa Lim is on the letter twice.');
+  await form.getByRole('textbox', 'Person 2').fill('Paolo Santos');
+  await form.getByRole('button', 'Add a person').tap();
+  await form.getByRole('textbox', 'Person 3').fill('Liza Ramos');
+  await expect(paper).toContainText('Liza Ramos');
+
+  // Taken off the list, she is off the letter.
+  await form.getByRole('list', 'Others on this letter').getByRole('button', 'Remove Liza Ramos').tap();
+  await expect(paper).not.toContainText('Liza Ramos');
+  await expect(paper).toContainText('We are writing to respectfully request permission to be absent from work tomorrow, Tuesday, November 03, 2026,');
+  await expect(paper).toContainText('Very respectfully yours,');
+  await expect(paper).toContainText('Rosa Lim Cashier');
+  await expect(paper).toContainText('Paolo Santos Cashier');
+  await send.tap();
+  await expect(screen.getByRole('dialog', 'EL-2026-0001 sent to HR.')).toBeVisible();
+  await screen.getByRole('tab', /^All letters/).tap();
+  await expect(screen.getByRole('table', 'Excuse letters').getByRole('row', /^EL-2026-0001 .* Rosa Lim and 1 other Employees · Accounting/)).toBeVisible();
+});
+
+test('letter settings need who letters go to, and a name taken off no longer notes them', async ({ app, screen }) => {
+  await app.open('/#excuses');
+  await screen.getByRole('button', 'Letter settings…').tap();
+  const sheet = screen.getByRole('dialog', 'Letter settings');
+  const save = sheet.getByRole('button', 'Save settings');
+
+  await save.tap();
+  await expect(sheet.getByRole('alert')).toHaveText('Enter who letters are addressed to.');
+  await sheet.getByRole('textbox', 'Addressed to').fill('Ines Navarro');
+  await save.tap();
+  await expect(sheet.getByRole('alert')).toHaveText('Enter their title, like HR Officer.');
+  await sheet.getByRole('textbox', 'Title', { exact: true }).fill('HR Officer');
+  await save.tap();
+  await expect(sheet.getByRole('alert')).toHaveText('Enter the greeting, like Dear Ma’am Ana:');
+  await sheet.getByRole('textbox', 'Greeting').fill('Dear Ma’am Ines:');
+  // The first list is interns' letters'.
+  await sheet.getByRole('button', 'Add a name').first().tap();
+  await sheet.getByRole('textbox', 'Title 1').fill('IT Head');
+  await save.tap();
+  await expect(sheet.getByRole('alert')).toHaveText('Enter the name that goes with this title.');
+  await sheet.getByRole('textbox', 'Name 1').fill('Paolo Santos');
+  await save.tap();
+  await expect(screen.getByRole('dialog', 'Letter settings saved.')).toBeVisible();
+
+  await screen.getByRole('button', 'New letter').tap();
+  const paper = screen.getByRole('article', 'Excuse letter EL-2026-0001');
+
+  await expect(paper).toContainText('Noted by: Paolo Santos IT Head');
+  await screen.getByRole('button', 'Letter settings…').tap();
+  await sheet.getByRole('button', 'Remove Paolo Santos').tap();
+  await save.tap();
+  await expect(paper).not.toContainText('Noted by');
+  await expect(paper).toContainText('Dear Ma’am Ines:');
+});

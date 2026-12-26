@@ -4,7 +4,7 @@ import type { Browser } from '@e2e-dev/web';
 // window (apps/keystone/src/platform/desktop.ts), and what it asks of the native side is answered here instead of by
 // src-tauri. Nothing is fetched or installed; GitHub is never asked. The connected apps are the ones `installed`
 // names, at those versions, and each repository's latest release is the one `releases` gives. Keystone itself is up
-// to date and starts with no saved records.
+// to date, unless `update` gives a newer one, and starts with no saved records.
 
 /** A connected app found on this computer, by the Windows uninstall key its connector looks for. */
 export type FakeInstalled = { windowsUninstallKey: string; path: string; version: string };
@@ -17,6 +17,8 @@ export type FakeDesktop = {
   releases: FakeRelease[];
   /** Repositories whose latest release GitHub refuses to say (its limit of 60 questions an hour). */
   refused?: string[];
+  /** A newer Keystone than the 1.0.0 running. `failures` is how many times installing it fails before it does. */
+  update?: { version: string; failures: number };
 };
 
 /** The real installers of the latest releases (Nov 19, 2026), and the uninstall keys their installers write. */
@@ -79,13 +81,14 @@ export async function fakeDesktop(browser: Browser, computer: FakeDesktop) {
     const ua = navigator.userAgent.replace(/\([^)]*\)/, '(Windows NT 10.0; Win64; x64)');
     const asked: string[] = [];
     const started: string[] = [];
+    let installs = 0;
 
     Object.defineProperty(navigator, 'userAgent', { get: () => ua });
 
     type Args = { paths?: string[]; locator?: { windowsUninstallKey?: string }; repo?: string; app?: { path?: string } };
 
     /** What the native side answers: a path, a version, a yes or no, nothing, an installed app or a release. */
-    type Answer = string | boolean | null | { path: string; version: string } | { version: string; assets: { name: string; url: string; digest: string }[] };
+    type Answer = string | boolean | null | { rid: number; currentVersion: string; version: string; rawJson: Record<string, never> } | { path: string; version: string } | { version: string; assets: { name: string; url: string; digest: string }[] };
 
     const answer = (cmd: string, args: Args): Answer => {
       switch (cmd) {
@@ -95,7 +98,19 @@ export async function fakeDesktop(browser: Browser, computer: FakeDesktop) {
         case 'file_exists': return false;
         case 'write_file': return null;
         case 'plugin:app|version': return '1.0.0';
-        case 'plugin:updater|check': return null;
+        case 'plugin:updater|check':
+          return c.update ? { rid: 1, currentVersion: '1.0.0', version: c.update.version, rawJson: {} } : null;
+        case 'plugin:updater|download_and_install':
+          installs += 1;
+
+          // The updater refuses with a plain sentence too.
+          if (installs <= (c.update?.failures ?? 0)) throw 'The download was cut off.';
+
+          return null;
+        case 'plugin:process|restart':
+          started.push('Keystone');
+
+          return null;
         case 'locate_app': {
           const key = args.locator?.windowsUninstallKey;
           const app = c.installed.find((a) => a.windowsUninstallKey === key);
@@ -149,7 +164,7 @@ export async function fakeDesktop(browser: Browser, computer: FakeDesktop) {
 /** The repositories Keystone has asked GitHub about since the page opened. */
 export const askedGitHub = (browser: Browser) => browser.evaluate((): string[] => window.__fakeDesktopAsked ?? []);
 
-/** The apps Keystone has started since the page opened, by their path. */
+/** The apps Keystone has started since the page opened, by their path; `Keystone` for its own restart after an update. */
 export const startedApps = (browser: Browser) => browser.evaluate((): string[] => window.__fakeDesktopStarted ?? []);
 
 declare global {

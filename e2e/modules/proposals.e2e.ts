@@ -123,3 +123,77 @@ test('asks first, then deletes a proposal', async ({ app, screen }) => {
   await expect(screen.getByRole('dialog', 'BP-2026-0001 deleted.')).toBeVisible();
   await expect(screen.getByText('No proposals yet. Write one, print it for the CEO, and ask for its budget here.')).toBeVisible();
 });
+
+test('names what a proposal is missing, field by field, and prints its plan and the day the money is needed', async ({ app, screen }) => {
+  await app.open('/#proposals');
+  await screen.getByRole('button', 'New proposal').tap();
+  const form = screen.getByRole('form', 'New proposal');
+  const save = form.getByRole('button', 'Save proposal');
+  const refusal = form.getByRole('alert');
+
+  await form.getByRole('textbox', 'Title').fill('Onboarding kits');
+  await save.tap();
+  await expect(refusal).toHaveText('Say what it is for and why it is needed.');
+  await form.getByRole('textbox', 'Purpose').fill('A shirt and a notebook for each new hire.');
+  await save.tap();
+  await expect(refusal).toHaveText('List the budget, each line with its amount.');
+  await form.getByRole('textbox', 'Line 1 amount').fill('4000');
+  await save.tap();
+  await expect(refusal).toHaveText('Say what budget line 1 is for.');
+  await form.getByRole('combobox', 'Line 1 description').fill('Shirts');
+  await form.getByRole('textbox', 'Line 1 amount').fill('');
+  await save.tap();
+  await expect(refusal).toHaveText('Enter the amount for budget line 1, Shirts.');
+  await form.getByRole('textbox', 'Line 1 amount').fill('4000');
+  await form.getByRole('combobox', 'Needed by').tap();
+  await screen.getByRole('option', 'By a date').tap();
+  await save.tap();
+  await expect(refusal).toHaveText('Choose the date the money is needed by, or as soon as possible.');
+  await form.getByRole('textbox', 'Date needed').fill('2026-11-20');
+  await save.tap();
+  await expect(refusal).toHaveText('Enter your name, so the CEO knows who prepared it.');
+  await form.getByRole('textbox', 'Prepared by').fill('Jean Ramos');
+  await form.getByRole('textbox', 'Plan').fill('Ordered this week, handed out on the first day.');
+  await save.tap();
+  await expect(screen.getByRole('dialog', 'BP-2026-0001 saved. Ask for its budget when it is ready.')).toBeVisible();
+
+  const paper = screen.getByRole('article', 'Budget proposal BP-2026-0001');
+
+  await expect(paper).toContainText('Ordered this week, handed out on the first day.');
+  await expect(paper).toContainText('Four Thousand Pesos Only');
+  await screen.getByRole('tab', /^Proposals/).tap();
+  await expect(screen.getByRole('table', 'Budget proposals').getByRole('row', /^BP-2026-0001 .* ₱4,000\.00 Nov 20, 2026 Proposed/)).toBeVisible();
+});
+
+test('keeps a draft of a proposal, and changes a saved one', async ({ app, screen, browser }) => {
+  await app.open('/#proposals');
+  await screen.getByRole('button', 'New proposal').tap();
+  const form = screen.getByRole('form', 'New proposal');
+
+  await form.getByRole('textbox', 'Title').fill('Year-end party');
+  await form.getByRole('button', 'Save draft').tap();
+  await expect(screen.getByRole('dialog', 'Draft saved. Open it again from Drafts.')).toBeVisible();
+  await screen.getByRole('button', 'New proposal').tap();
+  await expect(form.getByRole('textbox', 'Title')).toHaveValue('');
+  await screen.getByRole('tab', /^Proposals/).tap();
+  await screen.getByRole('list', 'Drafts').getByRole('listitem', 'Year-end party · ₱0.00').getByRole('button', 'Open').tap();
+  await expect(form.getByRole('textbox', 'Title')).toHaveValue('Year-end party');
+  await form.getByRole('textbox', 'Purpose').fill('To thank the staff for the year.');
+  await form.getByRole('combobox', 'Line 1 description').fill('Food');
+  await form.getByRole('textbox', 'Line 1 amount').fill('30000');
+  await form.getByRole('textbox', 'Prepared by').fill('Jean Ramos');
+  await form.getByRole('button', 'Save proposal').tap();
+
+  // Saved, it leaves the drafts, and can still be changed, until its budget is asked for.
+  const saved = screen.getByRole('form', 'Editing BP-2026-0001');
+
+  await saved.getByRole('textbox', 'Line 1 amount').fill('25000');
+  await saved.getByRole('button', 'Save changes').tap();
+  await expect(screen.getByRole('article', 'Budget proposal BP-2026-0001')).toContainText('Twenty-Five Thousand Pesos Only');
+  const file = await browser.waitForDownload(async () => { await saved.getByRole('button', 'Export PDF').tap(); });
+
+  expect(file.suggestedFilename).toBe('BP-2026-0001 budget proposal.pdf');
+  await screen.getByRole('tab', /^Proposals/).tap();
+  await expect(screen.getByRole('list', 'Drafts')).toBeHidden();
+  await expect(screen.getByRole('table', 'Budget proposals').getByRole('row', /^BP-2026-0001 .* Year-end party .* ₱25,000\.00/)).toBeVisible();
+});
