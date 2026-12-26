@@ -24,6 +24,7 @@ async function press(screen: Screen, name: string) {
 const mark = (browser: Browser) => browser.evaluate(() => { document.body.dataset.sameNow = 'yes';
 
  return true; });
+
 const samePage = (browser: Browser) => browser.evaluate(() => document.body.dataset.sameNow === 'yes');
 const address = (browser: Browser) => browser.evaluate(() => location.pathname + location.search);
 
