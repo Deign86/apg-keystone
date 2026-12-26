@@ -263,6 +263,35 @@ test('an email that already has a sign-in is refused, and nothing is made', asyn
   expect(await documentIds('members')).toEqual([owner.uid]);
 });
 
+test('Make account asks for a name and a whole email, and refuses one a member already has', async ({ app, screen }) => {
+  const owner = await makeAccount('owner', 'Mark Reyes');
+
+  await recordsInCloud();
+  await app.open('/');
+  await signIn(screen, owner);
+  await expectHome(screen);
+  await app.open('/#accounts');
+
+  const dialog = await makeAccountFor(screen, { ...liza, name: ' ' });
+
+  await expect(dialog.getByRole('alert')).toHaveText('Enter the person\'s name, as Keystone should show it.');
+  await expect(dialog.getByRole('textbox', 'Name')).toBeFocused();
+  await dialog.getByRole('textbox', 'Name').fill(liza.name);
+  await dialog.getByRole('textbox', 'Email').fill('liza@keystone');
+  await dialog.getByRole('button', 'Make account').tap();
+  await expect(dialog.getByRole('alert')).toHaveText('Enter the email they will sign in with, like ana.cruz@alphapremiergroup.com.');
+  await expect(dialog.getByRole('textbox', 'Email')).toBeFocused();
+  expect(await documentIds('members')).toEqual([owner.uid]);
+
+  // Put right, it is made; the same email again, in capitals, is hers already.
+  await dialog.getByRole('textbox', 'Email').fill(liza.email);
+  await dialog.getByRole('button', 'Make account').tap();
+  await expect(screen.getByRole('dialog', 'Liza Bautista can now sign in as liza.bautista@keystone.test.')).toBeVisible();
+  await makeAccountFor(screen, { ...liza, name: 'Liza Reyes', email: 'LIZA.BAUTISTA@keystone.test' });
+  await expect(dialog.getByRole('alert')).toHaveText('liza.bautista@keystone.test already has an account: Liza Bautista.');
+  expect(await documentIds('members')).toHaveLength(2);
+});
+
 test('an owner no longer one by the time they make an account is refused, and leaves no sign-in behind', async ({ app, screen }) => {
   const owner = await makeAccount('owner', 'Mark Reyes');
 

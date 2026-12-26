@@ -236,3 +236,90 @@ test('marks on the statement where the field being typed in prints, part by part
   await screen.getByRole('heading', { name: 'Statements of Account', level: 1 }).tap();
   expect(await markedPaperParts(browser)).toEqual([]);
 });
+
+test('names each figure a statement is missing or cannot use, on its field', async ({ app, screen }) => {
+  await app.open('/#soa');
+  await screen.getByRole('tab', /^Statement entry/).tap();
+  const form = screen.getByRole('form', 'New statement of account');
+  const box = (name: string) => form.getByRole('textbox', name);
+
+  /** Saves, is refused in these words, then puts right the field it named, which has the focus. */
+  const refused = async (words: string, field: ReturnType<typeof box>, right: string) => {
+    await form.getByRole('button', 'Save statement').tap();
+    await expect(form.getByRole('alert')).toHaveText(words);
+    await expect(field).toBeFocused();
+    await field.fill(right);
+  };
+
+  await refused('Enter the client.', form.getByRole('combobox', 'Client'), 'Northwind Retail Corp.');
+  await refused('Enter the property address.', form.getByRole('combobox', 'Property address'), 'Unit 5, Ortigas Avenue, Pasig');
+  await box('Floor area (sqm)').fill('100');
+  await refused('Enter the rate per square metre.', box('Rate per sqm'), '600');
+  await refused('Enter the contract commencement date.', box('Contract commencement'), '2027-01-01');
+  await box('Term (months)').fill('12.5');
+  await refused('Enter the lease term in whole months.', box('Term (months)'), '12');
+  await box('Security deposit (months)').fill('1.5');
+  await refused('Enter the deposit and advance in whole months.', box('Security deposit (months)'), '1');
+  await box('Escalation a year (%)').fill('-5');
+  await refused('The escalation cannot be below zero.', box('Escalation a year (%)'), '5');
+  await box('First month paid by check').fill('February');
+  await refused('Enter the first check month as YYYY-MM.', box('First month paid by check'), '2027-02');
+  await box('Number of checks').fill('121');
+  await refused('Enter up to 120 checks.', box('Number of checks'), '11');
+  await box('Checks dated on').fill('32');
+  await refused('Date the checks on a day from 1 to 31.', box('Checks dated on'), '31');
+
+  await form.getByRole('button', 'Save statement').tap();
+  await expect(screen.getByRole('dialog', 'SOA-2026-001 saved.')).toBeVisible();
+});
+
+test('changes a saved statement, saves it as a new one, and removes one after asking', async ({ app, screen }) => {
+  await app.open('/#soa');
+  const form = await fillLease(screen);
+
+  // A detail of its own at the top, and lease terms in the client's words. The paper sets them in capitals.
+  await form.getByRole('button', 'Add a detail at the top').tap();
+  await form.getByRole('textbox', 'Detail 1 label').fill('Floor');
+  await form.getByRole('textbox', 'Detail 1 value').fill('3rd floor, Room 7');
+  await form.getByRole('textbox', 'Lease terms').fill('Two years, renewable');
+  await form.getByRole('checkbox', 'Show the floor area at the top').tap();
+  await expect(screen.getByRole('article', 'Statement of account SOA-2026-001')).toContainText('FLOOR 3RD FLOOR, ROOM 7');
+  await expect(screen.getByRole('article', 'Statement of account SOA-2026-001')).toContainText('LEASE TERMS TWO YEARS, RENEWABLE');
+  await form.getByRole('button', 'Save statement').tap();
+  await expect(screen.getByRole('dialog', 'SOA-2026-001 saved.')).toBeVisible();
+
+  await screen.getByRole('tab', /^Statements saved/).tap();
+  const register = screen.getByRole('table', 'Statements saved');
+
+  await register.getByRole('cell', 'SOA-2026-001').tap();
+  const editing = screen.getByRole('form', 'Editing SOA-2026-001');
+  const paper = screen.getByRole('article', 'Statement of account SOA-2026-001');
+
+  await expect(editing.getByRole('textbox', 'Detail 1 value')).toHaveValue('3rd floor, Room 7');
+  await editing.getByRole('button', 'Remove').tap();
+  await expect(paper).not.toContainText('FLOOR 3RD FLOOR, ROOM 7');
+  await editing.getByRole('checkbox', 'Less 5% expanded withholding tax').tap();
+  await editing.getByRole('button', 'Save changes').tap();
+  await expect(screen.getByRole('dialog', 'SOA-2026-001 updated.')).toBeVisible();
+
+  // The same lease for another client, under the next number; the first stays as it was.
+  await screen.getByRole('tab', /^Statements saved/).tap();
+  await expect(register.getByRole('row', /^SOA-2026-001 Northwind Retail Corp\. .* ₱238,156\.80/)).toBeVisible();
+  await register.getByRole('cell', 'SOA-2026-001').tap();
+  await editing.getByRole('combobox', 'Client').fill('Harbor Trading Inc.');
+  await editing.getByRole('button', 'Save as new').tap();
+  await expect(screen.getByRole('dialog', 'SOA-2026-002 saved.')).toBeVisible();
+  await screen.getByRole('tab', /^Statements saved/).tap();
+  await expect(register.getByRole('row', /^SOA-2026-002 Harbor Trading Inc\./)).toBeVisible();
+  await expect(register.getByRole('row', /^SOA-2026-001 Northwind Retail Corp\./)).toBeVisible();
+
+  await register.getByRole('button', 'Actions for SOA-2026-001').tap();
+  await screen.getByRole('menuitem', 'Remove…').tap();
+  const ask = screen.getByRole('alertdialog', 'Remove SOA-2026-001?');
+
+  await expect(ask).toContainText('The statement of account for Northwind Retail Corp., Unit 5, Ortigas Avenue, Pasig, is removed. A printed copy is not affected.');
+  await ask.getByRole('checkbox', 'I understand this can’t be undone').tap();
+  await ask.getByRole('button', 'Remove statement').tap();
+  await expect(register.getByRole('row', /^SOA-2026-001 /)).toHaveCount(0);
+  await expect(register.getByRole('row', /^SOA-2026-002 /)).toBeVisible();
+});

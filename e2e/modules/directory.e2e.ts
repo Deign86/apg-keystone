@@ -301,3 +301,23 @@ test('says when a search matches nothing, and clears it', async ({ app, screen }
   await expect(screen.getByRole('textbox', 'Search')).toHaveValue('');
   await expect(directory.getByRole('row')).toHaveCount(11);
 });
+
+test('ticks several records and removes them together, after asking', async ({ app, screen }) => {
+  await app.open('/#directory');
+  const directory = screen.getByRole('table', 'Directory');
+
+  // V-001 is on a voucher, V-002 on nothing.
+  await directory.getByRole('checkbox', 'Select V-001').tap();
+  await directory.getByRole('checkbox', 'Select V-002').tap();
+  await screen.getByRole('toolbar', 'Directory: selected').getByRole('button', 'Remove (2)…').tap();
+  const asking = screen.getByRole('alertdialog', 'Remove 2 records?');
+
+  await expect(asking).toContainText('V-001 is named on CV records: they keep what was saved on them');
+  await asking.getByRole('checkbox', 'I understand this can’t be undone').tap();
+  await asking.getByRole('button', 'Remove records').tap();
+
+  await expect(screen.getByRole('dialog', '2 records removed.')).toBeVisible();
+  await expect(directory.getByRole('row', /^V-00[12] /)).toHaveCount(0);
+  await expect(screen.getByRole('button', 'Vendors 2')).toBeVisible();
+  await expect(screen.getByRole('toolbar', 'Directory: selected')).toBeHidden();
+});

@@ -139,6 +139,46 @@ test('asks for the account again when Keystone was last used 10 minutes ago, and
   await expectHome(screen);
 });
 
+test('asks if someone is still there after 9 minutes unused, stays when told to, and signs out when told to or left alone', async ({ app, screen, browser }) => {
+  const owner = await makeAccount('owner');
+
+  /** Lets `minutes` pass on the page's clock, with nobody touching Keystone. */
+  const leave = (minutes: number) => browser.evaluate((ms: number) => {
+    const now = Date.now;
+
+    Date.now = () => now() + ms;
+  }, minutes * 60_000);
+
+  await recordsInCloud();
+  await app.open('/');
+  await signIn(screen, owner);
+  await expectHome(screen);
+
+  const ask = screen.getByRole('alertdialog', 'Still there?');
+
+  await leave(8);
+  await expectHome(screen);
+  await expect(ask).toBeHidden();
+  await leave(1.2);
+  await expect(ask).toContainText(/^Still there\?\s*Keystone has not been used for a while\. It signs out in \d+ seconds to keep APG's records safe\./);
+  await ask.getByRole('button', 'Stay signed in').tap();
+  await expect(ask).toBeHidden();
+
+  // Staying starts the ten minutes again.
+  await leave(8);
+  await expect(ask).toBeHidden();
+  await leave(1.2);
+  await ask.getByRole('button', 'Sign out now').tap();
+  await expect(screen.getByRole('heading', { name: 'Welcome back, Owner', level: 1 })).toBeVisible();
+
+  // Left alone the whole time, it signs out by itself.
+  await signBackIn(screen, owner);
+  await expectHome(screen);
+  await leave(10.1);
+  await expect(screen.getByRole('heading', { name: 'Welcome back, Owner', level: 1 })).toBeVisible();
+  await expect(screen.getByRole('navigation', 'Keystone')).toBeHidden();
+});
+
 test('someone else signs in after Change, and is not remembered with the box unticked', async ({ app, screen }) => {
   const owner = await makeAccount('owner');
   const staff = await makeAccount('staff', 'Ana Cruz');
