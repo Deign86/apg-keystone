@@ -1,4 +1,4 @@
-import { cn, EmptyState, MenuButton, Panel, ScreenHeader, SectionLabel, StatusPill, type Tone } from '@keystone/ui';
+import { cn, EmptyState, MenuButton, Panel, ScreenHeader, SectionLabel, StatusPill, Tip, type Tone } from '@keystone/ui';
 import { peso, topFinding, type Figure } from '@keystone/core';
 import { useKeystone, useModuleApp, waitingOf, type ModuleDef } from '@keystone/kit';
 import { ChevronRight, LayoutDashboard } from 'lucide-react';
@@ -67,7 +67,7 @@ function Lead({ figure, owner }: { figure: Figure; owner: ModuleDef }) {
         <>
           {/* The rows under it say the same in words and amounts. */}
           <div aria-hidden="true" className="mt-6 flex h-3 shrink-0 gap-0.5 overflow-hidden rounded-[4px] bg-surface-3">
-            {parts.filter((p) => p.amount > 0).map((p) => <span key={p.label} title={`${p.label}: ${peso(p.amount)}`} className={cn('min-w-1', MARK[p.tone])} style={{ flexGrow: p.amount / total, flexBasis: 0 }} />)}
+            {parts.filter((p) => p.amount > 0).map((p) => <Tip key={p.label} text={`${p.label}: ${peso(p.amount)}`}><span className={cn('min-w-1', MARK[p.tone])} style={{ flexGrow: p.amount / total, flexBasis: 0 }} /></Tip>)}
           </div>
           <dl className="m-0 mt-2">
             {parts.map((p) => (
@@ -126,7 +126,7 @@ function Overview() {
             <div key={f.label} className="relative isolate flex min-w-0 flex-col pt-3.5 pb-2 before:absolute before:inset-y-0 before:-inset-x-2 before:-z-10 before:rounded-control hover:before:bg-ink/6">
               <dt className="text-[13px] text-ink-2">
                 {/* The name is the button, and takes a press anywhere on the figure. */}
-                <button type="button" data-touch-inline="" title={`Open ${owner.title}`} onClick={() => go(owner.id)} className="text-left after:absolute after:inset-y-0 after:-inset-x-2 after:rounded-control">{f.label}</button>
+                <Tip text={`Open ${owner.title}`}><button type="button" data-touch-inline="" onClick={() => go(owner.id)} className="text-left after:absolute after:inset-y-0 after:-inset-x-2 after:rounded-control">{f.label}</button></Tip>
               </dt>
               <dd className="m-0 mt-0.5 text-lg leading-6 font-semibold">{f.value}</dd>
               <dd className="m-0 text-xs text-ink-2">{f.caption}</dd>

@@ -1,5 +1,6 @@
 import type { InternsKnown, MemberAccount, NewAccount } from './accounts';
 import type { ISODate } from './dates';
+import type { InternApps } from './intern-apps';
 import type { Centavos } from './money';
 import type { BankAccount, CompanyDetails, SignatureOffset, Statement, TerminalState, Tone, Voucher } from './schema';
 import type { Change, Ctx, PayoutAccount } from './state';
@@ -8,9 +9,9 @@ import type { Change, Ctx, PayoutAccount } from './state';
 // provider offers it under a name (ModuleDef.provides) and the consumer asks for it by
 // that name (ModuleApp.service). Neither imports the other: both see only the contract
 // here, the way an OSGi API bundle sits between provider and consumer. If the provider
-// is not installed, the consumer gets `undefined` and says so. One service is offered by
+// is not installed, the consumer gets `undefined` and says so. Two services are offered by
 // the platform instead of a module (`Platform.provides`): the accounts, which only a
-// build that signs in has.
+// build that signs in has, and opening the interns' apps, where they are built in beside it.
 
 export const SERVICES = {
   /** Offered by the billing module, for settling statements from outside it. */
@@ -29,6 +30,8 @@ export const SERVICES = {
   fundRequests: 'funds.requests',
   /** Offered by the interns module: the interns on OJT, for a screen that logs their work (the Daily Progress Report). */
   internRoster: 'interns.roster',
+  /** Offered by the platform of a signed-in build that has the interns' apps beside it: opening one (docs/adr/0088). */
+  internApps: 'platform.intern-apps',
 } as const;
 
 /**
@@ -44,6 +47,7 @@ export interface ServiceContracts {
   [SERVICES.signatureSizes]: SignatureSizes;
   [SERVICES.fundRequests]: FundRequests;
   [SERVICES.internRoster]: InternRoster;
+  [SERVICES.internApps]: InternApps;
 }
 
 export type ServiceName = keyof ServiceContracts;
@@ -84,11 +88,11 @@ export interface StatementPayments {
 export type AttendanceTally = {
   /** Scheduled working days in the period, holidays included: the payroll sheet's "Standard Working Days". */
   scheduled: number;
-  /** Scheduled days so far with a time-in, half days included. */
+  /** Scheduled days so far timed in and out, half days included. */
   worked: number;
   /** Of the days worked, those that count as half a day. */
   halfDays: number;
-  /** Scheduled days so far with no time-in, holidays not counted. */
+  /** Scheduled days so far with no time-in, holidays not counted, or never timed out. */
   absent: number;
   /** Regular holidays on a scheduled day that were not worked: paid all the same. */
   regularHolidaysOff: number;
@@ -96,12 +100,27 @@ export type AttendanceTally = {
   specialHolidaysWorked: number;
   /** Days worked that were regular holidays. */
   regularHolidaysWorked: number;
-  /** Minutes late (after the weekly grace) and minutes left early, on days that are not half days. */
+  /** Minutes charged for being late (after the weekly grace), and for leaving early on days that are not half days. */
   shortMinutes: number;
   /** Approved overtime, in hours. */
   overtimeHours: number;
   /** Paid minutes in a full working day, to price a minute or an hour. */
   dayMinutes: number;
+  /** Of `shortMinutes`, those charged as late; the rest is undertime. Absent on a tally kept before docs/adr/0090. */
+  lateMinutes?: number;
+  /** Minutes short on the half days, besides those late. Absent on a tally from before, whose half days each cost half a day. */
+  halfDayMinutes?: number;
+  /** Why the days cost what they do, in date order, for a breakdown. */
+  notes?: DayNote[];
+};
+
+/** One reason a day costs something, or that a late arrival was forgiven. */
+export type DayNote = {
+  date: ISODate;
+  kind: 'Grace' | 'Late' | 'Undertime' | 'Half day' | 'Absent' | 'No time-out';
+  /** Minutes of the day not paid. */
+  minutes: number;
+  text: string;
 };
 
 export interface EmployeeAttendance {

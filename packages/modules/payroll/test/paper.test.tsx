@@ -35,7 +35,7 @@ const ctx: Ctx = { now: () => new Date(2026, 10, 2, 10) };
 /** One cut-off with a day of every kind, the same for both employees on it. */
 const tally: AttendanceTally = {
   scheduled: 11, worked: 10, halfDays: 1, absent: 1, regularHolidaysOff: 0, specialHolidaysWorked: 1, regularHolidaysWorked: 0,
-  shortMinutes: 55, overtimeHours: 2.5, dayMinutes: 480,
+  shortMinutes: 180, overtimeHours: 2.5, dayMinutes: 480, lateMinutes: 120, halfDayMinutes: 240,
 };
 
 const attendance: EmployeeAttendance = { tally: () => tally };

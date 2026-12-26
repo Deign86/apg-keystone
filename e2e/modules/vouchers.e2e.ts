@@ -957,3 +957,20 @@ test('marks on both copies where the field being typed in prints, on screen only
   await screen.getByRole('heading', { name: 'Check Vouchers', level: 1 }).tap();
   expect(await markedPaperParts(browser)).toEqual([]);
 });
+
+test('saves a changed voucher as a new one, and leaves the first as it was', async ({ app, screen }) => {
+  await app.open('/#vouchers');
+  const register = screen.getByRole('table', 'Voucher register');
+
+  await register.getByRole('cell', 'CV-2026-0141').tap();
+  const form = screen.getByRole('form', 'Editing CV-2026-0141');
+
+  await form.getByRole('textbox', 'Line 1 amount').fill('1234');
+  await form.getByRole('button', 'Save as new').tap();
+  await screen.getByRole('tab', REGISTER).tap();
+  // The payee now has two, which fold into one row.
+  await register.getByRole('button', /^VERGARA & ASSOCIATES LAW OFFICE, 2 vouchers$/).tap();
+  await expect(register.getByRole('row', /^888001 .* ₱1,234\.00 For Approval/)).toBeVisible();
+  await expect(register.getByRole('row', /^CV-2026-0141 /)).toBeVisible();
+  await expect(register.getByRole('row', /^CV-2026-0141 .* ₱1,234\.00/)).toHaveCount(0);
+});

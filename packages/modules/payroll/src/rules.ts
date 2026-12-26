@@ -1,28 +1,51 @@
 import {
   DASH, addDays, count, halfMonthOf, isISODate, isJsonObject, jsonNumber, jsonObjects, jsonText, KeystoneError, logged,
-  moduleData, parseAmount, periodLabel, peso, recordOf, shortDate, stamp, sumCentavos, toCentavos, toPesos, today,
-  withModuleData, type AttendanceTally, type Centavos, type Change, type Ctx, type EmployeeAttendance, type Figure,
-  type Finding, type JsonObject, type JsonValue, type Period, type Reference, type TerminalState,
+  moduleData, parseAmount, periodLabel, peso, recordOf, shortDate, stamp, sumCentavos, toPesos, today,
+  withModuleData, type AttendanceTally, type Centavos, type Change, type Ctx, type DayNote, type EmployeeAttendance, type Figure,
+  type Finding, type JsonObject, type JsonValue, type MemberGrant, type Period, type RecordDocuments, type Reference, type TerminalState,
 } from '@keystone/core';
-import { basisOf, fullAttendance, price, sharesFor, tableShares, type Pay, type PaySetup, type Shares } from './pay';
+import { basisOf, EDITABLE, fullAttendance, price, sharesFor, tableShares, type EditField, type Pay, type PayEdit, type PaySetup, type Shares } from './pay';
 
 // Employee payroll: each employee's own pay setup, which the HR supervisor keeps, and the semi-monthly cut-off. This
 // file keeps the saved data, checks what HR types and assembles a cut-off; every peso in it is computed by the engine
-// in ./pay.ts. Attendance comes from the timekeeping service when it is installed. Kept under state.ext.payroll;
-// nothing leaves Keystone.
+// in ./pay.ts. Attendance comes from the timekeeping service when it is installed. In the cloud each setup, edit and
+// closed cut-off is a document only the CEO and the members given Payroll read (payDocuments, docs/adr/0090), so no line
+// of the Activity log, which everyone reads, says an amount.
 
 /** This module's id, written once: its route, its ModuleDef.id and its key under state.ext. */
 export const ID = 'payroll';
 export const TAG = 'PAY';
 
 /** A closed cut-off keeps who was paid and on what, as it was, so later corrections never reprice it. */
-export type PayRunRow = { setup: PaySetup; tally: AttendanceTally; shares: Shares; name: string; position: string; dept: string; tin: string };
+export type PayRunRow = { setup: PaySetup; tally: AttendanceTally; shares: Shares; edit?: PayEdit; name: string; position: string; dept: string; tin: string };
 
-export type PayRun = { from: string; to: string; closed: string; rows: PayRunRow[] };
+/** `partial`: closed for only some of the payroll so far; the others are still open. */
+export type PayRun = { from: string; to: string; closed: string; rows: PayRunRow[]; partial?: true };
 
-export type PayrollData = { setups: PaySetup[]; runs: PayRun[] };
+/** HR's changes to one person's cut-off, kept while it is open and frozen with it. */
+export type CutoffEdit = PayEdit & { emp: string; from: string; to: string };
+
+export type PayrollData = { setups: PaySetup[]; edits: CutoffEdit[]; runs: PayRun[] };
+
+/** What the CEO gives a member, in User Accounts, so Payroll opens for them: `payroll: true` on their member document. */
+export const PAYROLL_USER: MemberGrant = {
+  field: 'payroll',
+  label: 'Payroll user',
+  as: 'a Payroll user',
+  opens: 'Payroll',
+  asks: {
+    give: (who) => `${who} will see and set every employee's pay, close cut-offs and print payslips. Only the CEO and the people given Payroll can read any of it.`,
+    take: (who) => `${who} will no longer open Payroll or read anyone's pay. What they saved stays.`,
+  },
+};
 
 // ---------- reading and writing the saved data ----------
+
+/**
+ * Payroll's records, each a document of its own: a pay setup, a change to someone's cut-off or a closed cut-off. Nobody
+ * is named on one (`uid`), so a member without Payroll is given none of them.
+ */
+export const payDocuments: RecordDocuments = { collection: 'pay', list: 'records', key: 'id', fields: ['uid'], readBy: 'uid', readAllWith: PAYROLL_USER.field };
 
 /** An employee's own amount, or null where it is worked out. */
 const ownAmount = (v: JsonValue | undefined) => (Number.isFinite(v) ? jsonNumber(v) : null);
@@ -45,40 +68,93 @@ function sharesOf(o: JsonValue | undefined, setup: PaySetup, p: Period): Shares 
 function tallyOf(o: JsonValue | undefined): AttendanceTally {
   const t = isJsonObject(o) ? o : {};
 
-  return {
+  const tally: AttendanceTally = {
     scheduled: jsonNumber(t.scheduled), worked: jsonNumber(t.worked), halfDays: jsonNumber(t.halfDays), absent: jsonNumber(t.absent),
     regularHolidaysOff: jsonNumber(t.regularHolidaysOff), specialHolidaysWorked: jsonNumber(t.specialHolidaysWorked),
     regularHolidaysWorked: jsonNumber(t.regularHolidaysWorked), shortMinutes: jsonNumber(t.shortMinutes),
     overtimeHours: jsonNumber(t.overtimeHours), dayMinutes: jsonNumber(t.dayMinutes),
   };
+
+  // A tally kept before these were counted has none, and stays priced as it was (./pay.ts).
+  if (t.lateMinutes === undefined) return tally;
+
+  return { ...tally, lateMinutes: jsonNumber(t.lateMinutes), halfDayMinutes: jsonNumber(t.halfDayMinutes), notes: notesOf(t.notes) };
 }
 
-/** What payroll has saved, checked field by field; anything unreadable is left out. */
+const NOTE_KINDS = ['Grace', 'Late', 'Undertime', 'Half day', 'Absent', 'No time-out'] as const;
+
+function notesOf(v: JsonValue | undefined): DayNote[] {
+  return jsonObjects(v).flatMap((n) => {
+    const kind = NOTE_KINDS.find((k) => k === n.kind);
+
+    return kind ? [{ date: jsonText(n.date), kind, minutes: jsonNumber(n.minutes), text: jsonText(n.text) }] : [];
+  });
+}
+
+/** HR's changes as saved: only the fields that can be changed, and only numbers. */
+function editOf(o: JsonObject): PayEdit {
+  const typed = isJsonObject(o.amounts) ? o.amounts : {};
+  const amounts: PayEdit['amounts'] = {};
+
+  for (const f of EDITABLE) if (Number.isFinite(typed[f])) amounts[f] = jsonNumber(typed[f]);
+
+  return { amounts, adjustment: jsonNumber(o.adjustment), reason: jsonText(o.reason) };
+}
+
+function runOf(r: JsonObject): PayRun {
+  const run: PayRun = {
+    from: jsonText(r.from), to: jsonText(r.to), closed: jsonText(r.closed),
+    rows: jsonObjects(r.rows).flatMap((x) => {
+      if (!isJsonObject(x.setup)) return [];
+      const setup = setupOf(x.setup);
+
+      const row: PayRunRow = {
+        setup, tally: tallyOf(x.tally), shares: sharesOf(x.shares, setup, { from: jsonText(r.from), to: jsonText(r.to) }),
+        name: jsonText(x.name), position: jsonText(x.position), dept: jsonText(x.dept), tin: jsonText(x.tin),
+      };
+
+      return [isJsonObject(x.edit) ? { ...row, edit: editOf(x.edit) } : row];
+    }),
+  };
+
+  return r.partial === true ? { ...run, partial: true } : run;
+}
+
+const samePeriod = (a: Period, b: Period) => a.from === b.from && a.to === b.to;
+
+/**
+ * What payroll has saved, checked field by field; anything unreadable is left out. What was saved before each record had
+ * a document of its own is under `setups` and `runs`; the next save moves it.
+ */
 export function dataOf(s: TerminalState): PayrollData {
   const raw = moduleData(s, ID);
 
-  if (!isJsonObject(raw)) return { setups: [], runs: [] };
+  if (!isJsonObject(raw)) return { setups: [], edits: [], runs: [] };
+  const records = jsonObjects(raw.records);
+  const kept = (kind: string) => records.filter((r) => r.kind === kind);
+  const setups = kept('setup').map(setupOf).filter((x) => x.emp);
+  const runs = kept('run').map(runOf);
 
   return {
-    setups: jsonObjects(raw.setups).map(setupOf).filter((x) => x.emp),
-    runs: jsonObjects(raw.runs)
-      .map((r): PayRun => ({
-        from: jsonText(r.from), to: jsonText(r.to), closed: jsonText(r.closed),
-        rows: jsonObjects(r.rows).flatMap((x) => {
-          if (!isJsonObject(x.setup)) return [];
-          const setup = setupOf(x.setup);
-
-          return [{
-            setup, tally: tallyOf(x.tally), shares: sharesOf(x.shares, setup, { from: jsonText(r.from), to: jsonText(r.to) }),
-            name: jsonText(x.name), position: jsonText(x.position), dept: jsonText(x.dept), tin: jsonText(x.tin),
-          }];
-        }),
-      }))
-      .filter((r) => isISODate(r.from) && isISODate(r.to)),
+    setups: [...jsonObjects(raw.setups).map(setupOf).filter((x) => x.emp && !setups.some((y) => y.emp === x.emp)), ...setups],
+    edits: kept('edit').map((e) => ({ ...editOf(e), emp: jsonText(e.emp), from: jsonText(e.from), to: jsonText(e.to) })).filter((e) => e.emp),
+    runs: [...jsonObjects(raw.runs).map(runOf).filter((x) => !runs.some((y) => samePeriod(x, y))), ...runs].filter((r) => isISODate(r.from) && isISODate(r.to)),
   };
 }
 
-const saved = (s: TerminalState, data: PayrollData) => withModuleData(s, ID, data);
+/** The records in the places they had, with new ones last, so a save rewrites only the documents it changed. */
+function saved(s: TerminalState, data: PayrollData): TerminalState {
+  const raw = moduleData(s, ID);
+  const places = new Map(jsonObjects(isJsonObject(raw) ? raw.records : undefined).map((r, i) => [jsonText(r.id), i]));
+
+  const records = [
+    ...data.setups.map((x) => ({ id: `setup ${x.emp}`, kind: 'setup', ...x })),
+    ...data.edits.map((x) => ({ id: `edit ${x.from} ${x.emp}`, kind: 'edit', ...x })),
+    ...data.runs.map((x) => ({ id: `run ${x.from} ${x.to}`, kind: 'run', ...x })),
+  ].sort((a, b) => (places.get(a.id) ?? places.size) - (places.get(b.id) ?? places.size));
+
+  return withModuleData(s, ID, { setups: [], runs: [], records });
+}
 
 /** A pay setup, and every closed cut-off's rows, name their employee by directory code; that record is kept. */
 export const refersTo: Reference = {
@@ -94,66 +170,188 @@ export const setupFor = (s: TerminalState, emp: string) => dataOf(s).setups.find
 
 // ---------- a cut-off ----------
 
-export interface PayLine extends PayRunRow { pay: Pay }
+export interface PayLine extends PayRunRow {
+  pay: Pay;
+  /** When this person's pay was closed; undefined while it is open. */
+  closed?: string;
+}
 
 export interface Cutoff {
   period: Period;
   lines: PayLine[];
-  /** When it was closed ("2026-11-16 10:02"); undefined while it is open. */
+  /** When it was closed for everyone on it ("2026-11-16 10:02"); undefined while anyone is open. */
   closed?: string;
-  /** Open and without timekeeping: days are assumed, not counted. */
+  /** Someone on it is open and there is no timekeeping: their days are assumed, not counted. */
   assumed: boolean;
 }
 
-const runFor = (s: TerminalState, p: Period) => dataOf(s).runs.find((r) => r.from === p.from && r.to === p.to);
+const runFor = (s: TerminalState, p: Period) => dataOf(s).runs.find((r) => samePeriod(r, p));
 
-/** The cut-off as it stands: frozen once closed, otherwise priced from the pay setups and attendance now. */
+const editFor = (data: PayrollData, p: Period, emp: string) => data.edits.find((e) => e.emp === emp && samePeriod(e, p));
+
+/** The cut-off as it stands: who is closed is frozen, and everyone else is priced from their pay setup and attendance now. */
 export function cutoffOf(s: TerminalState, p: Period, attendance: EmployeeAttendance | undefined, ctx: Ctx): Cutoff {
+  const data = dataOf(s);
   const run = runFor(s, p);
+  const frozen = (run?.rows ?? []).map((r): PayLine => ({ ...r, closed: run?.closed, pay: price(r.setup, r.tally, r.shares, r.edit) }));
 
-  if (run) return { period: p, closed: run.closed, assumed: false, lines: run.rows.map((r) => ({ ...r, pay: price(r.setup, r.tally, r.shares) })) };
+  const waiting = data.setups.filter((x) => !frozen.some((l) => l.setup.emp === x.emp));
 
-  const lines = dataOf(s).setups.map((setup): PayLine => {
+  if (run && (!run.partial || !waiting.length)) return { period: p, closed: run.closed, assumed: false, lines: frozen };
+
+  const open = waiting.map((setup): PayLine => {
     const e = recordOf(s, setup.emp);
     const tally = attendance ? attendance.tally(s, setup.emp, p.from, p.to, ctx) : fullAttendance(p);
     const shares = sharesFor(setup, p);
+    const changed = editFor(data, p, setup.emp);
+    const line = { setup, tally, shares, name: e?.name ?? setup.emp, position: e?.detail ?? '', dept: e?.dept ?? '', tin: e?.tin ?? '' };
 
-    return { setup, tally, shares, name: e?.name ?? setup.emp, position: e?.detail ?? '', dept: e?.dept ?? '', tin: e?.tin ?? '', pay: price(setup, tally, shares) };
-  }).sort((a, b) => a.name.localeCompare(b.name));
+    if (!changed) return { ...line, pay: price(setup, tally, shares) };
+    const edit: PayEdit = { amounts: changed.amounts, adjustment: changed.adjustment, reason: changed.reason };
 
-  return { period: p, lines, assumed: !attendance };
+    return { ...line, edit, pay: price(setup, tally, shares, edit) };
+  });
+
+  return { period: p, lines: [...frozen, ...open].sort((a, b) => a.name.localeCompare(b.name)), assumed: !attendance && open.length > 0 };
 }
 
 export type PayKey = { [K in keyof Pay]: Pay[K] extends Centavos ? K : never }[keyof Pay];
 
 export const totalOf = (c: Cutoff, key: PayKey) => sumCentavos(c.lines, (l) => l.pay[key]);
 
-export function closeCutoff(s: TerminalState, p: Period, attendance: EmployeeAttendance | undefined, ctx: Ctx): Change<PayRun> {
+/** Closes a cut-off for everyone on it still open, or only for the employees named. */
+export function closeCutoff(s: TerminalState, p: Period, attendance: EmployeeAttendance | undefined, ctx: Ctx, only?: readonly string[]): Change<PayRun> {
   const label = periodLabel(p);
   const existing = runFor(s, p);
 
-  if (existing) throw new KeystoneError(`The ${label} payroll was closed on ${shortDate(existing.closed.slice(0, 10))}.`);
+  if (existing && !existing.partial) throw new KeystoneError(`The ${label} payroll was closed on ${shortDate(existing.closed.slice(0, 10))}.`);
 
   if (today(ctx) <= p.to) throw new KeystoneError(`The ${label} cut-off ends ${shortDate(p.to)}; close it from ${shortDate(addDays(p.to, 1))}.`);
   const c = cutoffOf(s, p, attendance, ctx);
 
   if (!c.lines.length) throw new KeystoneError('Set up pay for at least one employee first.');
-  const data = dataOf(s);
-  const run: PayRun = { from: p.from, to: p.to, closed: stamp(ctx.now()), rows: c.lines.map((l) => ({ setup: l.setup, tally: l.tally, shares: l.shares, name: l.name, position: l.position, dept: l.dept, tin: l.tin })) };
-  const line = `Payroll for ${label} closed: ${count(run.rows.length, 'employee')}, ${peso(totalOf(c, 'net'))} net.`;
+  const open = c.lines.filter((l) => !l.closed);
+  const closing = only ? open.filter((l) => only.includes(l.setup.emp)) : open;
 
-  return { state: logged(saved(s, { ...data, runs: [...data.runs, run] }), TAG, line, ctx), record: run, message: line };
+  if (!closing.length) throw new KeystoneError(`Their ${label} pay is already closed.`);
+  const data = dataOf(s);
+
+  const run: PayRun = {
+    from: p.from, to: p.to, closed: stamp(ctx.now()),
+    rows: [...(existing?.rows ?? []), ...closing.map(({ pay: _pay, closed: _closed, ...row }) => row)],
+    ...(closing.length < open.length && { partial: true as const }),
+  };
+
+  const line = `Payroll for ${label} closed: ${count(closing.length, 'employee')}`;
+  const runs = existing ? data.runs.map((r) => (samePeriod(r, p) ? run : r)) : [...data.runs, run];
+
+  return {
+    state: logged(saved(s, { ...data, runs }), TAG, `${line}.`, ctx), record: run,
+    message: `${line}, ${peso(sumCentavos(closing, (l) => l.pay.net))} net.`,
+  };
 }
 
-export function reopenCutoff(s: TerminalState, p: Period, ctx: Ctx): Change<PayRun> {
+/** Opens a closed cut-off again for everyone, or only for the employees named: their pay follows their days and setup. */
+export function reopenCutoff(s: TerminalState, p: Period, ctx: Ctx, only?: readonly string[]): Change<PayRun> {
   const run = runFor(s, p);
   const label = periodLabel(p);
 
   if (!run) throw new KeystoneError(`The ${label} payroll is not closed.`);
   const data = dataOf(s);
-  const line = `Payroll for ${label} reopened; it follows timekeeping and the pay setups again.`;
+  const rows = only ? run.rows.filter((r) => !only.includes(r.setup.emp)) : [];
+  const who = rows.length ? ` for ${count(run.rows.length - rows.length, 'employee')}` : '';
+  const line = `Payroll for ${label} reopened${who}; it follows timekeeping and the pay setups again.`;
+  const runs = data.runs.flatMap((r) => (!samePeriod(r, p) ? [r] : rows.length ? [{ ...r, rows, partial: true as const }] : []));
 
-  return { state: logged(saved(s, { ...data, runs: data.runs.filter((r) => !(r.from === p.from && r.to === p.to)) }), TAG, line, ctx), record: run, message: line };
+  return { state: logged(saved(s, { ...data, runs }), TAG, line, ctx), record: run, message: line };
+}
+
+/** Every closed cut-off, newest first, with what it came to. */
+export const history = (s: TerminalState) => dataOf(s).runs
+  .map((r) => {
+    const pays = r.rows.map((x) => price(x.setup, x.tally, x.shares, x.edit));
+
+    return { period: { from: r.from, to: r.to }, closed: r.closed, partial: !!r.partial, employees: r.rows.length, gross: sumCentavos(pays, (p) => p.gross), deductions: sumCentavos(pays, (p) => p.deductions), net: sumCentavos(pays, (p) => p.net) };
+  })
+  .sort((a, b) => b.period.from.localeCompare(a.period.from));
+
+// ---------- changing one person's cut-off ----------
+
+export const EDIT_LABEL: Record<EditField, string> = {
+  basic: 'Basic', incentive: 'Incentives allowance', housing: 'HRA', specialAllowance: 'Special allowance', regularHoliday: 'Regular holiday pay',
+  specialHoliday: 'Special holiday pay', overtime: 'Overtime pay', lateness: 'Late', undertime: 'Undertime', halfDay: 'Half day',
+  sss: 'SSS', philhealth: 'PhilHealth', pagibig: 'Pag-IBIG', advance: 'Salary advance',
+};
+
+export type EditDraft = { emp: string; adjustment: string; reason: string } & Record<EditField, string>;
+
+export function editDraftOf(line: PayLine): EditDraft {
+  // SAFETY: built from every name in EDITABLE, which is what EditField is.
+  const fields = Object.fromEntries(EDITABLE.map((f) => [f, shareText(line.edit?.amounts[f])])) as Record<EditField, string>;
+
+  return { ...fields, emp: line.setup.emp, adjustment: amountText(line.edit?.adjustment ?? 0), reason: line.edit?.reason ?? '' };
+}
+
+/** An amount as HR types one: "760", "₱1,250.50", "-200". */
+const AMOUNT = /^-?\s*(?:₱|php|p)?\s*(?:[\d,]*\d(?:\.\d*)?|\.\d+)$/i;
+
+/**
+ * Reads an amount of pay, or null. Core's parseAmount skips what it cannot read, which would add the 200 of "minus 200"
+ * or "(200)" to someone's pay and set a rate of "1k" to one peso, so anything but an amount is refused here first.
+ */
+const payAmount = (typed: string) => (AMOUNT.test(typed.trim()) ? parseAmount(typed) : null);
+
+/** What HR typed, checked: an empty amount is worked out, and an adjustment says why. */
+function typedEdit(d: EditDraft): PayEdit {
+  const amounts: PayEdit['amounts'] = {};
+
+  for (const f of EDITABLE) {
+    const typed = d[f].trim();
+
+    if (!typed) continue;
+    const c = payAmount(typed);
+
+    if (c === null || c < 0) throw new KeystoneError(`Enter ${EDIT_LABEL[f]} as an amount in pesos.`, f);
+    amounts[f] = toPesos(c);
+  }
+
+  const c = d.adjustment.trim() ? payAmount(d.adjustment) : 0;
+
+  if (c === null) throw new KeystoneError('Enter the adjustment as an amount in pesos, with a minus to take it off.', 'adjustment');
+  const reason = d.reason.trim();
+
+  if (c && !reason) throw new KeystoneError('Say what the adjustment is for.', 'reason');
+
+  return { amounts, adjustment: toPesos(c), reason: c ? reason : '' };
+}
+
+/** What the form comes to as typed so far, or as last saved while something in it cannot be read. */
+export function editPreview(line: PayLine, d: EditDraft): Pay {
+  try {
+    return price(line.setup, line.tally, line.shares, typedEdit({ ...d, reason: d.reason || DASH }));
+  } catch {
+    return line.pay;
+  }
+}
+
+/** Keeps HR's changes to one person's open cut-off. With every field empty, their pay is all worked out again. */
+export function saveEdit(s: TerminalState, p: Period, d: EditDraft, ctx: Ctx): Change<CutoffEdit> {
+  const data = dataOf(s);
+  const name = recordOf(s, d.emp)?.name ?? d.emp;
+  const label = periodLabel(p);
+  const run = runFor(s, p);
+
+  if (run && (!run.partial || run.rows.some((r) => r.setup.emp === d.emp))) throw new KeystoneError(`${name}'s ${label} pay is closed. Reopen it to change it.`);
+
+  if (!setupFor(s, d.emp)) throw new KeystoneError(`${name} is not on the payroll.`);
+  const edit: CutoffEdit = { ...typedEdit(d), emp: d.emp, from: p.from, to: p.to };
+  const none = !edit.adjustment && !Object.keys(edit.amounts).length;
+  const has = !!editFor(data, p, d.emp);
+  const others = data.edits.filter((e) => !(e.emp === d.emp && samePeriod(e, p)));
+  const edits = none ? others : has ? data.edits.map((e) => (e.emp === d.emp && samePeriod(e, p) ? edit : e)) : [...data.edits, edit];
+  const line = none ? `${name}'s ${label} pay is worked out again, with no changes.` : `${name}'s ${label} pay changed.`;
+
+  return { state: logged(saved(s, { ...data, edits }), TAG, line, ctx), record: edit, message: line };
 }
 
 // ---------- the pay setup HR keeps ----------
@@ -199,7 +397,7 @@ function pesosIn(d: SetupDraft, field: AmountField): number {
   const typed = d[field].trim();
 
   if (!typed) return 0;
-  const c = parseAmount(typed);
+  const c = payAmount(typed);
 
   if (c === null || c < 0) throw new KeystoneError(`Enter the ${AMOUNT_WORDS[field]} as an amount in pesos.`, field);
 
@@ -215,7 +413,7 @@ export type WorkedOut = { monthly: number; shares: Shares };
 /** What the form shows in grey for the fields left empty, from what is typed so far: never a refusal, only a preview. */
 export function workedOut(d: SetupDraft, p: Period): WorkedOut {
   const typed = (field: AmountField) => {
-    const c = d[field].trim() ? parseAmount(d[field]) : null;
+    const c = d[field].trim() ? payAmount(d[field]) : null;
 
     return c === null || c < 0 ? null : toPesos(c);
   };
@@ -247,9 +445,7 @@ export function saveSetup(s: TerminalState, d: SetupDraft, ctx: Ctx): Change<Pay
   const before = data.setups.some((x) => x.emp === d.emp);
   const setups = before ? data.setups.map((x) => (x.emp === d.emp ? setup : x)) : [...data.setups, setup];
 
-  const line = before
-    ? `Pay setup for ${e.name} changed: ${peso(toCentavos(daily))} a day.`
-    : `Pay set up for ${e.name}: ${peso(toCentavos(daily))} a day.`;
+  const line = before ? `Pay setup for ${e.name} changed.` : `Pay set up for ${e.name}.`;
 
   return { state: logged(saved(s, { ...data, setups }), TAG, line, ctx), record: setup, message: `Pay setup saved for ${e.name}.` };
 }
@@ -279,7 +475,7 @@ export function payrollFigure(s: TerminalState): Figure {
   const latest = [...runs].sort((a, b) => b.to.localeCompare(a.to))[0];
 
   if (!latest) return { label: 'Last payroll', value: DASH, caption: 'No cut-off closed yet' };
-  const net = sumCentavos(latest.rows, (r) => price(r.setup, r.tally, r.shares).net);
+  const net = sumCentavos(latest.rows, (r) => price(r.setup, r.tally, r.shares, r.edit).net);
 
   return { label: 'Last payroll', value: peso(net), caption: `${periodLabel(latest)} · ${count(latest.rows.length, 'employee')}` };
 }
@@ -287,7 +483,9 @@ export function payrollFigure(s: TerminalState): Figure {
 export function payrollFinding(s: TerminalState, ctx: Ctx): Finding | null {
   const p = lastCutoff(ctx);
 
-  if (!dataOf(s).setups.length || runFor(s, p)) return null;
+  const run = runFor(s, p);
+
+  if (!dataOf(s).setups.length || (run && !run.partial)) return null;
 
   return { priority: 7, text: `The ${periodLabel(p)} payroll is ready to close.` };
 }

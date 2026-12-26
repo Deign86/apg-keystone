@@ -1,4 +1,4 @@
-import { Button, Checkbox, EmptyState, Field, FieldMarks, FieldRow, FilterBar, FilterChips, Panel, Register, ScreenHeader, SelectInput, Sheet, SheetActions, Tag, TextInput, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
+import { Button, Checkbox, EmptyState, Field, FieldMarks, FieldRow, FilterBar, FilterChips, Panel, Register, ScreenHeader, SelectInput, Sheet, SheetActions, Tag, TextInput, Tip, useConfirm, type Column, type Refusal, type RowAction } from '@keystone/ui';
 import { useId, useMemo, useState } from 'react';
 import {
   changeEach, DASH, count, DIRECTORY_TAG, directoryDraftOf, newDirectoryDraft, nextCode, recordsOf, removeDirectoryRecord, RECORD_TYPES, saveDirectoryRecord, usedByCode,
@@ -105,7 +105,7 @@ function Directory() {
   const columns: Column<DirectoryRecord>[] = [
     { key: 'code', header: 'Code', width: 68, cell: (d) => <span className="font-semibold text-gold-bright tabular-nums">{d.code}</span> },
     { key: 'type', header: 'Type', width: 88, stack: 'lead', cell: (d) => <span className="text-ink-2">{d.type}</span> },
-    { key: 'name', header: 'Name', cell: (d) => <span title={d.name}>{d.name}</span> },
+    { key: 'name', header: 'Name', cell: (d) => <Tip text={d.name} says="cut"><span>{d.name}</span></Tip> },
     { key: 'tin', header: 'TIN', width: 138, detail: true, cell: (d) => <span className="text-ink-2 tabular-nums">{d.tin || DASH}</span> },
     {
       key: 'detail', header: 'Details', stack: 'more', cell: (d) => (
@@ -120,10 +120,12 @@ function Directory() {
         const linked = Object.keys(d.links ?? {});
 
         return tags.length || linked.length ? (
-          <span className="flex flex-wrap gap-1" title={linked.length ? `Linked to ${linked.map(sourceName).join(', ')}` : undefined}>
-            {tags.map((u) => <Tag key={u}>{u}</Tag>)}
-            {linked.map((l) => <Tag key={l}>{connector(l)?.tag ?? l.slice(0, 3).toUpperCase()}</Tag>)}
-          </span>
+          <Tip text={linked.length ? `Linked to ${linked.map(sourceName).join(', ')}` : undefined}>
+            <span className="flex flex-wrap gap-1">
+              {tags.map((u) => <Tag key={u}>{u}</Tag>)}
+              {linked.map((l) => <Tag key={l}>{connector(l)?.tag ?? l.slice(0, 3).toUpperCase()}</Tag>)}
+            </span>
+          </Tip>
         ) : <span className="text-ink-3">{DASH}</span>;
       },
     },

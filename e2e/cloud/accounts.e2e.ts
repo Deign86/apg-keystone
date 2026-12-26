@@ -91,8 +91,6 @@ test('the CEO makes a staff account, and that person signs in with it on another
   await app.open('/');
   await signIn(screen, { ...liza, uid });
   await expectHome(screen);
-  const rail = screen.getByRole('navigation', 'Keystone');
-
   await expectSignedInAs(screen, 'Liza Bautista', 'Staff');
 
   // Staff see who has an account, and make none.
@@ -106,8 +104,8 @@ test('the CEO makes a staff account, and that person signs in with it on another
 const railEntry = (screen: Screen, title: string) => screen.getByRole('navigation', 'Keystone').getByRole('button', new RegExp(`${title}$`));
 
 /** The screens an HR Intern opens (apps/keystone/src/roles.ts), and some of those they do not: hidden ones too (docs/adr/0082). */
-const HR_OPENS = ['Home', 'Directory', 'Excuse Letters', 'Timekeeping', 'Settings'];
-const HR_CLOSED = ['Interns', 'Daily Progress Report', 'Overview', 'Check Vouchers', 'Requests for Funds', 'Billing Statements', 'Statements of Account', 'Acknowledgement Receipts', 'Activity Log', 'Payroll'];
+const HR_OPENS = ['Home', 'Directory', 'Excuse Letters', 'Timekeeping', 'Onboard', 'Daily Progress', 'Certify', 'Settings'];
+const HR_CLOSED = ['Daily Progress Report', 'Overview', 'Check Vouchers', 'Requests for Funds', 'Billing Statements', 'Statements of Account', 'Acknowledgement Receipts', 'Activity Log', 'Payroll'];
 
 /** The pages of Settings a role of one department opens (docs/adr/0081): their own, and who has an account. */
 const OWN_SETTINGS = ['My Profile', 'This Device', 'Appearance', 'Preferences', 'User Accounts'];
@@ -129,7 +127,7 @@ test('the CEO makes an HR Intern account, and that person opens only HR\'s scree
   await expect(dialog.getByText('Opens every screen.')).toBeVisible();
   await dialog.getByRole('combobox', 'Role').tap();
   await screen.getByRole('option', 'HR Intern').tap();
-  await expect(dialog.getByText('Opens only Home, Directory, Excuse Letters, Timekeeping, My Profile, This Device, Appearance, Preferences and User Accounts. Also an excuse letters approver.')).toBeVisible();
+  await expect(dialog.getByText('Opens only Home, Directory, Excuse Letters, Timekeeping, Onboard, Daily Progress, Certify, My Profile, This Device, Appearance, Preferences and User Accounts. Also an excuse letters approver.')).toBeVisible();
   await dialog.getByRole('textbox', 'Name').fill(liza.name);
   await dialog.getByRole('textbox', 'Email').fill(liza.email);
   await dialog.getByLabel('Password').fill(liza.password);
@@ -194,7 +192,7 @@ test('the CEO changes a member\'s role, and their screens follow the next time t
   await expect(dialog.getByText('Now: Staff.')).toBeVisible();
   await dialog.getByRole('combobox', 'Role').tap();
   await screen.getByRole('option', 'Marketing Intern').tap();
-  await expect(dialog.getByText('Opens only Home, Directory, Excuse Letters, My Profile, This Device, Appearance, Preferences and User Accounts.')).toBeVisible();
+  await expect(dialog.getByText('Opens only Home, Directory, Excuse Letters, Daily Progress, My Profile, This Device, Appearance, Preferences and User Accounts.')).toBeVisible();
   await dialog.getByRole('button', 'Change role').tap();
 
   await expect(screen.getByRole('dialog', 'Ana Cruz\'s role is now Marketing Intern. It takes effect the next time they open Keystone.')).toBeVisible();
@@ -215,9 +213,9 @@ test('the CEO changes a member\'s role, and their screens follow the next time t
   await expectHome(screen);
   await expectSignedInAs(screen, 'Ana Cruz', 'Marketing Intern');
 
-  for (const title of ['Home', 'Directory', 'Settings']) await expect(railEntry(screen, title)).toBeVisible();
+  for (const title of ['Home', 'Directory', 'Daily Progress', 'Settings']) await expect(railEntry(screen, title)).toBeVisible();
 
-  for (const title of ['Check Vouchers', 'Requests for Funds', 'Interns', 'Timekeeping', 'Payroll', 'Activity Log']) await expect(railEntry(screen, title)).toBeHidden();
+  for (const title of ['Check Vouchers', 'Requests for Funds', 'Onboard', 'Certify', 'Timekeeping', 'Payroll', 'Activity Log']) await expect(railEntry(screen, title)).toBeHidden();
 
   await railEntry(screen, 'Settings').tap();
   await expect(settingsList(screen)).toHaveText(OWN_SETTINGS);
@@ -263,6 +261,35 @@ test('an email that already has a sign-in is refused, and nothing is made', asyn
   await expect(dialog.getByRole('alert')).toHaveText('That email already has a sign-in. If it cannot open the records yet, add it under keystone/apg/members in the Firebase console (docs/FIREBASE.md).');
   await expect(dialog.getByRole('button', 'Make account')).toBeEnabled();
   expect(await documentIds('members')).toEqual([owner.uid]);
+});
+
+test('Make account asks for a name and a whole email, and refuses one a member already has', async ({ app, screen }) => {
+  const owner = await makeAccount('owner', 'Mark Reyes');
+
+  await recordsInCloud();
+  await app.open('/');
+  await signIn(screen, owner);
+  await expectHome(screen);
+  await app.open('/#accounts');
+
+  const dialog = await makeAccountFor(screen, { ...liza, name: ' ' });
+
+  await expect(dialog.getByRole('alert')).toHaveText('Enter the person\'s name, as Keystone should show it.');
+  await expect(dialog.getByRole('textbox', 'Name')).toBeFocused();
+  await dialog.getByRole('textbox', 'Name').fill(liza.name);
+  await dialog.getByRole('textbox', 'Email').fill('liza@keystone');
+  await dialog.getByRole('button', 'Make account').tap();
+  await expect(dialog.getByRole('alert')).toHaveText('Enter the email they will sign in with, like ana.cruz@alphapremiergroup.com.');
+  await expect(dialog.getByRole('textbox', 'Email')).toBeFocused();
+  expect(await documentIds('members')).toEqual([owner.uid]);
+
+  // Put right, it is made; the same email again, in capitals, is hers already.
+  await dialog.getByRole('textbox', 'Email').fill(liza.email);
+  await dialog.getByRole('button', 'Make account').tap();
+  await expect(screen.getByRole('dialog', 'Liza Bautista can now sign in as liza.bautista@keystone.test.')).toBeVisible();
+  await makeAccountFor(screen, { ...liza, name: 'Liza Reyes', email: 'LIZA.BAUTISTA@keystone.test' });
+  await expect(dialog.getByRole('alert')).toHaveText('liza.bautista@keystone.test already has an account: Liza Bautista.');
+  expect(await documentIds('members')).toHaveLength(2);
 });
 
 test('an owner no longer one by the time they make an account is refused, and leaves no sign-in behind', async ({ app, screen }) => {

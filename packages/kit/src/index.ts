@@ -11,7 +11,7 @@ export { RAIL_KEYS, RAIL_SECTIONS, railOf, useRailPrefs, type RailGroup, type Ra
 
 export { SETTINGS_GROUPS, settingsOf, type SettingsGroup, type SettingsGroupId } from './settings-layout';
 
-export { useStartScreen } from './start-screen';
+export { startScreenOf, useStartScreen } from './start-screen';
 
 export { ModuleScreen } from './Shell';
 

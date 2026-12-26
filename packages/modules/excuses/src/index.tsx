@@ -1,7 +1,4 @@
-import {
-  Button, cn, EmptyState, Field, FieldRow, FormSection, Panel, Register, ScreenHeader, SelectInput, Sheet, StatusPill, Tabs, TextArea, TextInput, useConfirm,
-  type Column, type Refusal,
-} from '@keystone/ui';
+import { Button, cn, EmptyState, Field, FieldRow, FormSection, Panel, Register, ScreenHeader, SelectInput, Sheet, StatusPill, Tabs, TextArea, TextInput, Tip, useConfirm, type Column, type Refusal } from '@keystone/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { companyOf, SERVICES, shortDate, signerOf } from '@keystone/core';
 import {
@@ -13,7 +10,7 @@ import { OfficeForm } from './OfficeForm';
 import { Others } from './Others';
 import { Review } from './Review';
 import {
-  answerLine, APPROVER, approves, blankOther, CATEGORIES, daysText, deleteLetter, deletes, HALF_HOURS, hasKept, ID, isGroup, letterDocuments, letterDraftBlank, letterDraftFrom, letterDraftOf,
+  ACCOUNTS_UNREAD, answerLine, APPROVER, approves, blankOther, CATEGORIES, daysText, deleteLetter, deletes, HALF_HOURS, hasKept, ID, isGroup, letterDocuments, letterDraftBlank, letterDraftFrom, letterDraftOf,
   letterDraftTitle, letterLock, letterOf, letterPreview, lettersFinding, lettersLine, lettersOf, lettersWaiting, lettersWithHr, names, newLetter, officeOf, pdfName, prints, REASON_LEAST, REASON_MOST, reasonText,
   sendLetter, setsOffice, statusTone, TAG, waitingLetters, whatTheyAre, whenText, whose, withdrawLetter,
   type Known, type Letter, type LetterDraft, type Signing, type Span, type Status,
@@ -46,28 +43,46 @@ const ANSWERED: Record<Status, string> = {
   Approved: 'bg-good-soft text-good', Declined: 'bg-bad-soft text-bad', Returned: 'bg-warn-soft text-warn', 'For Review': 'bg-warn-soft text-warn', Withdrawn: 'bg-warn-soft text-warn',
 };
 
-/** The accounts, so a letter is shown to everyone on it; none where nobody signs in, or until they are read. */
-function useKnown(): Known[] {
+interface KnownAccounts {
+  /** None where nobody signs in, or until they are read. */
+  known: Known[];
+  /** Waits until they are read. */
+  read: () => Promise<Known[]>;
+}
+
+/** The accounts, so a letter is shown to everyone on it. */
+function useKnown(): KnownAccounts {
   const { ctx } = useKeystone();
   const accounts = useModuleApp().service(SERVICES.accounts);
   const [known, setKnown] = useState<Known[]>([]);
   const signedIn = ctx.who?.uid;
 
+  const read = useMemo(() => {
+    let asked: Promise<Known[]> | null = null;
+
+    // Asked once; one that failed is asked again the next time.
+    return () => {
+      asked ??= (accounts && signedIn ? accounts.list() : Promise.resolve([])).catch((e: Error) => { asked = null; throw e; });
+
+      return asked;
+    };
+  }, [accounts, signedIn]);
+
   useEffect(() => {
     let live = true;
 
-    if (accounts && signedIn) accounts.list().then((found) => { if (live) setKnown(found); }, () => {});
+    read().then((found) => { if (live) setKnown(found); }, () => {});
 
     return () => { live = false; };
-  }, [accounts, signedIn]);
+  }, [read]);
 
-  return known;
+  return { known, read };
 }
 
 function Excuses() {
   const { state, ctx, run } = useKeystone();
   const confirm = useConfirm();
-  const known = useKnown();
+  const { known, read } = useKnown();
   const answers = approves(ctx);
   const me = signerOf(ctx);
   const [draft, setDraft] = useDraft(DRAFT, () => newLetter(state, ctx));
@@ -75,6 +90,7 @@ function Excuses() {
   const [picked, setPicked] = useDraft(PICKED, () => '');
   const [settings, setSettings] = useState(false);
   const [error, setError] = useState<Refusal | null>(null);
+  const [sending, setSending] = useState(false);
   const paper = useRef<HTMLElement>(null);
 
   // A letter's reason is read by few, and so is a draft of it (docs/adr/0041).
@@ -96,15 +112,33 @@ function Excuses() {
   const open = (l: Letter) => { setDraft(letterDraftOf(l)); setError(null); setView('entry'); };
   const fresh = () => { setDraft(newLetter(state, ctx)); setError(null); setView('entry'); };
 
-  const send = useCallback(() => {
-    const r = run((s, c) => sendLetter(s, draft, c, known));
+  const send = useCallback(async () => {
+    if (sending) return;
+    let accounts = known;
+
+    // A letter with someone else on it waits for the accounts: sent before they are read, it would not reach them.
+    if (draft.group || answers) {
+      setSending(true);
+
+      try {
+        accounts = await read();
+      } catch {
+        setError({ error: ACCOUNTS_UNREAD });
+
+        return;
+      } finally {
+        setSending(false);
+      }
+    }
+
+    const r = run((s, c) => sendLetter(s, draft, c, accounts));
     setError(r.ok ? null : r);
 
     if (!r.ok) return;
     drafts.finish(draft);
     // The form keeps the letter it sent: signed by hand, it is printed next.
     setDraft(letterDraftOf(r.record));
-  }, [run, draft, known, drafts, setDraft]);
+  }, [run, draft, known, read, answers, sending, drafts, setDraft]);
 
   const withdraw = (l: Letter) => confirm({
     title: `Withdraw ${l.no}?`, body: 'HR no longer answers it. It stays in your list, and you can send another letter for the same day.', confirm: 'Withdraw',
@@ -119,7 +153,7 @@ function Excuses() {
   const columns: Column<Letter>[] = [
     { key: 'no', header: 'EL No.', width: 124, cell: (l) => <><span className="block font-semibold text-gold-bright tabular-nums">{l.no}</span> <span className="block text-xs text-ink-2 tabular-nums">{shortDate(l.date)}</span></> },
     answers || !ctx.who
-      ? { key: 'who', header: 'Who', cell: (l) => <><span className="block truncate" title={names(l).join(', ')}>{whose(l)}</span> <span className="block truncate text-xs text-ink-2">{whatTheyAre(l)} · {l.department}</span></> }
+      ? { key: 'who', header: 'Who', cell: (l) => <><Tip text={names(l).join(', ')} says={isGroup(l) ? 'more' : 'cut'}><span className="block truncate">{whose(l)}</span></Tip> <span className="block truncate text-xs text-ink-2">{whatTheyAre(l)} · {l.department}</span></> }
       : { key: 'why', header: 'Reason', cell: (l) => <><span className="block truncate">{l.category}{isGroup(l) && <span className="text-ink-2"> · Group of {l.people.length}</span>}</span> <span className="block truncate text-xs text-ink-2">{l.decision?.note ? `HR: ${l.decision.note}` : reasonText(l)}</span></> },
     { key: 'when', header: 'Absent', width: 210, cell: (l) => <><span className="block tabular-nums">{whenText(l)}</span> <span className="block text-xs text-ink-2">{daysText(l)}</span></> },
     { key: 'status', header: 'Status', width: 128, stack: 'status', cell: (l) => <StatusPill status={l.status} tone={statusTone(l.status)} /> },
@@ -130,14 +164,14 @@ function Excuses() {
       holds={editing && { label: editing.no, find: (s) => letterOf(s, editing.no) }}
       eyebrow="Notice of absence"
       title={editing ? `${locked ? 'Viewing' : 'Editing'} ${editing.no}` : 'New letter'}
-      onSubmit={send}
+      onSubmit={() => void send()}
       error={error}
       actions={<>
         {editing && prints(editing) && <PaperActions paper={paper} file={pdfName(editing)} />}
         {locked ? <Button onClick={fresh}>New letter</Button> : <>
           {editing && <Button onClick={() => withdraw(editing)}>Withdraw…</Button>}
           <SaveDraftButton drafts={drafts} />
-          <Button kind="primary" type="submit">{editing ? 'Send again' : 'Send to HR'}</Button>
+          <Button kind="primary" type="submit">{sending ? 'Sending…' : editing ? 'Send again' : 'Send to HR'}</Button>
         </>}
       </>}
     >

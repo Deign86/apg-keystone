@@ -2,6 +2,8 @@
 node_modules/
 .taste-skill/
 apps/keystone/dist/
+# The interns' apps, built from their own repository (scripts/intern-apps.mjs)
+apps/keystone/public/interns/
 apps/keystone/src-tauri/target/
 apps/keystone/src-tauri/gen/
 .e2e/

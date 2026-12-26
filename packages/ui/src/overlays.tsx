@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffe
 import { Checkbox } from './fields';
 import { readLook, type Look } from './look';
 import { Button, cn } from './primitives';
+import { TipProvider } from './tip';
 
 // Dialogs and toasts are real overlays, so they may float.
 const POPUP = cn(
@@ -504,10 +505,12 @@ function Toasts() {
 export function FeedbackProvider({ children }: { children: ReactNode }) {
   return (
     <Toast.Provider limit={3}>
-      <ConfirmProvider>
-        {children}
-        <Toasts />
-      </ConfirmProvider>
+      <TipProvider>
+        <ConfirmProvider>
+          {children}
+          <Toasts />
+        </ConfirmProvider>
+      </TipProvider>
     </Toast.Provider>
   );
 }

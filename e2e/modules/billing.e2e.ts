@@ -902,3 +902,30 @@ test('keeps what is typed when Keystone is killed mid-typing, with no warning to
   await screen.getByRole('list', 'Drafts').getByRole('listitem', /^Springfield Prop/).getByRole('button', 'Open').tap();
   await expect(screen.getByRole('form', 'New statement').getByRole('combobox', 'Bill to')).toHaveValue(/^Springfield Prop/);
 });
+
+test('ticks several statements and marks them paid together, then voids them after asking', async ({ app, screen }) => {
+  await app.open('/#billing');
+  const register = screen.getByRole('table', 'Statements issued');
+  const bar = screen.getByRole('toolbar', 'Statements issued: selected');
+  const ask = screen.getByRole('alertdialog', 'Void 2 statements?');
+  const cell = (no: string, status: string) => register.getByRole('row').filter({ hasText: no }).getByRole('cell', status);
+
+  // 010098 is overdue, 010099 sent.
+  await register.getByRole('checkbox', 'Select 010098-2026').tap();
+  await register.getByRole('checkbox', 'Select 010099-2026').tap();
+  await expect(bar.getByText('2 selected')).toBeVisible();
+  await bar.getByRole('button', 'Mark paid (2)').tap();
+  await expect(cell('010098-2026', 'Paid')).toBeVisible();
+  await expect(cell('010099-2026', 'Paid')).toBeVisible();
+  await expect(bar).toBeHidden();
+
+  await register.getByRole('checkbox', 'Select 010098-2026').tap();
+  await register.getByRole('checkbox', 'Select 010099-2026').tap();
+  await bar.getByRole('button', 'Void (2)…').tap();
+  await expect(ask).toContainText('A void statement stays in the register and cannot be reopened.');
+  await ask.getByRole('checkbox', 'I understand this can’t be undone').tap();
+  await ask.getByRole('button', 'Void statements').tap();
+  await expect(cell('010098-2026', 'Void')).toBeVisible();
+  await expect(cell('010099-2026', 'Void')).toBeVisible();
+  await expect(cell('010097-2026', 'Paid')).toBeVisible();
+});

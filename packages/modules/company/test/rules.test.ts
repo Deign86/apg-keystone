@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { refusalOf } from '@keystone/kit/testing';
 import { COMPANY, companyOf, emptyState, parseState, SERVICES, signatureOf, signatureOffsetOf, signatureSizeOf, type Ctx, type Member } from '@keystone/core';
-import { canChange, COMPANY_LINE, companyDraftOf, linkRefusal, signatureLinked, moveSignature, resizeSignature, saveCompany, setSignature, signatureSizes, type CompanyDraft } from '../src/rules';
+import { canChange, CERTIFICATE_POSITIONS, COMPANY_LINE, companyDraftOf, linkRefusal, signatureLinked, moveSignature, resizeSignature, saveCompany, setSignature, signatureSizes, signerName, type CompanyDraft } from '../src/rules';
 import { companyModule } from '../src';
 import { sampleState } from '@keystone/core/sample';
 
@@ -23,6 +23,7 @@ describe('company details', () => {
     expect(blank()).toEqual({
       preparedBy: '', checkedBy: '', approvedBy: '', paymentInstructions: '', billingNote: '', signatory: '', billingTerms: '',
       dueInDays: '', idValidYears: '',
+      certificates: CERTIFICATE_POSITIONS.map((p) => ({ ...p, name: '' })),
     });
     expect(COMPANY_LINE).toContain('built in');
   });
@@ -31,6 +32,19 @@ describe('company details', () => {
     const s = { ...sampleState(), company: { ...companyOf(sampleState()), name: 'Old Name', address: 'Old address' } };
 
     expect(companyOf(s)).toMatchObject({ name: COMPANY.name, address: COMPANY.address });
+  });
+
+  it('name who signs certificates, for Certify, and leave out a position nobody holds', () => {
+    const certificates = blank().certificates.map((c) => (c.key === 'president' ? { ...c, name: ' Mr. Ramon  D. Villareal ' } : c));
+    const r = saveCompany(emptyState(), { ...blank(), certificates }, at(owner));
+
+    expect(r.record.certificates).toEqual([{ key: 'president', name: 'Mr. Ramon D. Villareal', title: 'President/CEO' }]);
+    // Read back from the cloud, and by the form, as saved.
+    expect(parseState(JSON.stringify(r.state)).company?.certificates).toEqual(r.record.certificates);
+    expect(companyDraftOf(r.state).certificates.map((c) => c.name)).toEqual(['', 'Mr. Ramon D. Villareal', '', '']);
+    expect(saveCompany(r.state, blank(), at(owner)).record.certificates).toBeUndefined();
+    // The signature is kept under the name alone.
+    expect(['Mr. Ramon D. Villareal', 'ATTY. MS. ANA CRUZ', 'Marissa Cruz'].map(signerName)).toEqual(['Ramon D. Villareal', 'ANA CRUZ', 'Marissa Cruz']);
   });
 
   it('are saved with the records, tidied, and logged', () => {

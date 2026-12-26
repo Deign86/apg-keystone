@@ -29,6 +29,29 @@ test('asks for the account before anything else, and refuses a wrong password', 
   await expect(screen.getByRole('navigation', 'Keystone')).toBeHidden();
 });
 
+test('coming back signed in, says it is opening until the records are read', async ({ app, screen, browser }) => {
+  const owner = await makeAccount('owner');
+
+  await recordsInCloud();
+  await app.open('/');
+  await signIn(screen, owner);
+  await expectHome(screen);
+
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => { answer = resolve; });
+
+  // What asks who is signed in and reads the records.
+  await browser.route('**/src/platform/firestore.ts*', async (route) => { await held; await route.continue(); });
+  await browser.reload();
+
+  await expect(screen.getByRole('status')).toHaveText('Opening Keystone…');
+  await expect(screen.getByRole('form', 'Sign in')).toBeHidden();
+
+  answer();
+  await expectHome(screen);
+  await expect(screen.getByText('Opening Keystone…')).toHaveCount(0);
+});
+
 test('staff signing in before the CEO has started the records are told so, and nothing is copied in', async ({ app, screen, browser }) => {
   const staff = await makeAccount('staff');
   const notStarted = 'APG\'s records are not set up in the cloud yet. The CEO signs in first, and Keystone starts them, empty.';
@@ -114,6 +137,46 @@ test('asks for the account again when Keystone was last used 10 minutes ago, and
 
   await signBackIn(screen, owner);
   await expectHome(screen);
+});
+
+test('asks if someone is still there after 9 minutes unused, stays when told to, and signs out when told to or left alone', async ({ app, screen, browser }) => {
+  const owner = await makeAccount('owner');
+
+  /** Lets `minutes` pass on the page's clock, with nobody touching Keystone. */
+  const leave = (minutes: number) => browser.evaluate((ms: number) => {
+    const now = Date.now;
+
+    Date.now = () => now() + ms;
+  }, minutes * 60_000);
+
+  await recordsInCloud();
+  await app.open('/');
+  await signIn(screen, owner);
+  await expectHome(screen);
+
+  const ask = screen.getByRole('alertdialog', 'Still there?');
+
+  await leave(8);
+  await expectHome(screen);
+  await expect(ask).toBeHidden();
+  await leave(1.2);
+  await expect(ask).toContainText(/^Still there\?\s*Keystone has not been used for a while\. It signs out in \d+ seconds to keep APG's records safe\./);
+  await ask.getByRole('button', 'Stay signed in').tap();
+  await expect(ask).toBeHidden();
+
+  // Staying starts the ten minutes again.
+  await leave(8);
+  await expect(ask).toBeHidden();
+  await leave(1.2);
+  await ask.getByRole('button', 'Sign out now').tap();
+  await expect(screen.getByRole('heading', { name: 'Welcome back, Owner', level: 1 })).toBeVisible();
+
+  // Left alone the whole time, it signs out by itself.
+  await signBackIn(screen, owner);
+  await expectHome(screen);
+  await leave(10.1);
+  await expect(screen.getByRole('heading', { name: 'Welcome back, Owner', level: 1 })).toBeVisible();
+  await expect(screen.getByRole('navigation', 'Keystone')).toBeHidden();
 });
 
 test('someone else signs in after Change, and is not remembered with the box unticked', async ({ app, screen }) => {

@@ -1,39 +1,45 @@
 # Timekeeping
 
-Employee time-ins and time-outs, kept in Keystone and reachable only from Keystone's own screens. It reworks what the
-attendance tracker (`Deign86/alpha-premier-attendance`) does at the front desk for **employees only**, and leaves out
-everything that app is built around:
+Employee time-ins and time-outs, kept in Keystone and reachable only from Keystone's own screens. It does for
+**employees** what the attendance tracker (`Deign86/alpha-premier-attendance`) does for interns, by the same rules
+(docs/adr/0090); the interns stay in that app, which is unchanged.
 
 | | Attendance tracker (separate app) | Timekeeping (this module) |
 |---|---|---|
 | Who | Interns | Employees in the Directory |
-| How time is taken | RFID card at a kiosk, photo and spoken greeting | Time in / Time out in Keystone, at the minute Keystone reads |
-| Late | Every started hour from 8:00, no grace | By the minute, after one 15-minute grace a week |
-| Pay | A fixed intern rate in its engine | Each employee's own pay setup, in the Payroll module |
-| Bathroom key log | Yes | No |
-| Office-network viewer, Google Sheets export | Yes | No: the data never leaves Keystone's `state.json` |
+| How time is taken | An ID card tapped at the kiosk, or assisted with a reason | The same: an ID card on a reader that types its number, or assisted with a reason |
+| Late and undertime | Each started hour, after one 15-minute grace a week | The same |
+| Pay | One intern rate | Each employee's own, in the Payroll module |
+| Photo, spoken greeting, bathroom key log, Google Sheets sync | Yes | No: they belong to the kiosk at the door |
+| Export | Google Sheets | A CSV file of the day shown |
 
 ## Owns
 - `src/rules.ts`: the office day (8:00 AM to 5:00 PM, Monday to Friday, 12:00 to 1:00 PM unpaid), the weekly grace,
-  time in and out, corrections, holidays, the tally payroll prices, and what it contributes. A refused correction or
-  holiday names the field it is about (`in`, `out`, `ot`, `date`, `name`), which the form marks. Tested in
-  `test/rules.test.ts`.
-- `src/index.tsx`: the screen. **Today** lists every employee with a Time in or Time out button. **Daily time
-  record** shows one employee's cut-off day by day; opening a past day corrects it (a forgotten time-in or
-  time-out, approved overtime, a note). **Holidays** lists the days the office observes, regular or special.
-- Its data: `state.ext.timekeeping` = `{ days: [{ emp, date, in, out, ot, note }], holidays: [{ date, name, kind }] }`.
+  time in and out by card or assisted, ID cards, corrections, holidays, the tally payroll prices, the CSV, and what it
+  contributes. A refusal names the field it is about, which the form marks. Tested in `test/rules.test.ts`.
+- `src/index.tsx`: the screen. **ID card** is where employees tap. **Today** (or any earlier date) lists every
+  employee, narrowed to who is in, out, late, assisted or missing, or by name, with Time in, Time out, their card, and
+  the day's correction. **Daily time record** shows one employee's cut-off day by day; opening a past day corrects it.
+  **Holidays** lists the days the office observes, regular or special.
+- Its data: `state.ext.timekeeping` = `{ records: [{ id, emp, date, in, out, ot, note, via?, by?, why? }], holidays:
+  [{ date, name, kind }], cards: [{ emp, card }] }`. In the cloud each record is its own document, `dtr/{id}`, so two
+  computers timing people in never save over each other. Days saved before that are under `days`; the next save moves them.
 
 ### How a day counts
 - **On time:** in by 8:00 AM.
 - **Weekly grace:** the first arrival of the week (Monday to Sunday) that is 1 to 15 minutes late counts as on time.
   It is used once; a later one that week is late. An arrival more than 15 minutes late does not use it.
-- **Late:** minutes after 8:00 AM, counted from 8:00 (8:20 is 20 minutes late).
-- **Undertime:** minutes left before 5:00 PM.
-- **Half day:** in at or after 12:00 PM, or out at or before 1:00 PM. Never also late.
+- **Late:** each started hour after 8:00 AM (8:01 is one hour, 9:01 two).
+- **Undertime:** each started hour not worked before 5:00 PM, counted from when the late hours end, so no minute is
+  charged twice and a day never costs more than itself.
+- **Half day:** in at or after 12:00 PM, or out at or before 1:00 PM. The hours missed are charged as a half day.
+- **No time-out:** a past day never timed out of is not paid until the time out is added. Payroll says whose it is.
 - **Absent:** a past weekday with no time-in that is not a holiday. Today is "Not in yet" until it is over.
 - **Overtime:** only the approved hours entered on a correction, never worked out from a late time-out.
 - **Holidays:** a regular holiday not worked is paid; working a special day adds 30% of the daily rate, a regular one
   100% (priced in Payroll).
+
+A day added by hand says why, and an assisted time says why and by whom. A card's number is never in the Activity log.
 
 ## Contributes
 - **Home:** a tile with "In today, N of M".
@@ -44,8 +50,8 @@ everything that app is built around:
 
 ## Provides
 `timekeeping.employee-attendance` (`SERVICES.employeeAttendance`, typed `EmployeeAttendance` in core): an employee's
-`AttendanceTally` for a period (scheduled days, days worked, half days, absences, holidays, late and undertime
-minutes, overtime hours). Payroll prices it.
+`AttendanceTally` for a period (scheduled days, days worked, half days, absences, holidays, the minutes charged as late,
+undertime and half days, overtime hours, and a note for each day that costs something). Payroll prices it.
 
 ## Needs
 Employees in the directory (data).

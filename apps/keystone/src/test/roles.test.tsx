@@ -17,11 +17,11 @@ const platform: Platform = { ...browserPlatform, loadState: async () => null, sa
 const registry = buildRegistry(builtInModules, connectors, roles);
 
 /** What every role opens. */
-const everyone = ['home', 'directory', 'excuses', 'settings', 'profile', 'device', 'appearance', 'preferences', 'accounts'];
+const everyone = ['home', 'directory', 'excuses', 'progress', 'settings', 'profile', 'device', 'appearance', 'preferences', 'accounts'];
 
 const opens = {
-  'accounting-intern': [...everyone, 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'banks', 'payroll'],
-  'hr-intern': [...everyone, 'interns', 'daily-progress', 'timekeeping'],
+  'accounting-intern': [...everyone, 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'banks'],
+  'hr-intern': [...everyone, 'interns', 'daily-progress', 'onboard', 'certify', 'timekeeping'],
   'marketing-intern': everyone,
   'it-intern': 'all',
 } satisfies Record<string, readonly string[] | 'all'>;
@@ -58,16 +58,16 @@ describe('the roles as shipped', () => {
     expect(registryFor(registry, member(role)).modules.map((m) => m.id)).toEqual(wanted);
   });
 
-  it('leave the CEO and staff every screen, as before', () => {
+  it('leave staff every screen but those given one by one, and the CEO those too, but for one of a member\'s own', () => {
     expect(registryFor(registry, member('staff')).modules.map((m) => m.id)).toEqual(open);
-    expect(registryFor(registry, member('owner')).modules.map((m) => m.id)).toEqual(open);
+    expect(registryFor(registry, member('owner')).modules.map((m) => m.id)).toEqual(registry.modules.filter((m) => !m.grant?.personal).map((m) => m.id));
     expect(registryFor(registry, undefined)).toBe(registry);
   });
 
   it('never open a screen the CEO gives one by one, and open it once it is given', () => {
     const given = registry.modules.filter((m) => m.grant);
 
-    // Budget Proposals ships as one (docs/adr/0059).
+    // Budget Proposals (docs/adr/0059) and Payroll (docs/adr/0090) ship as two.
     expect(given.length).toBeGreaterThan(0);
 
     for (const r of registry.roles) {
@@ -102,7 +102,7 @@ describe('the roles as shipped', () => {
   it('hide screens, not what the screens a role opens can do: a hidden screen still provides its services', () => {
     const accounting = member('accounting-intern');
 
-    // Accounting opens Payroll and not Timekeeping, and Payroll still reads the days Timekeeping keeps.
+    // Accounting does not open Timekeeping, and Payroll, once given to them, still reads the days Timekeeping keeps.
     expect(registryFor(registry, accounting).modules.map((m) => m.id)).not.toContain('timekeeping');
     expect(findService(providersFor(registry, accounting), SERVICES.employeeAttendance)).toBeDefined();
     // And a voucher still prints its signatures at the size Company Details keeps.
@@ -144,7 +144,7 @@ describe.each(roles.map((r) => r.id))('signed in as %s', (role) => {
         const account = rail.getByRole('button', { name: 'Bea Lim', description: (d) => d.startsWith(`${roles.find((r) => r.id === role)?.label} · `) });
 
         if (account.getAttribute('aria-expanded') === 'false') fireEvent.click(account);
-        expect(rail.getAllByRole('button').filter((b) => b.title).map((b) => b.title.replace(/ \(.*/, ''))).toEqual(railTitles(seen));
+        expect(rail.getAllByRole('listitem').map((li) => within(li).getByRole('button').querySelector(':scope > span:not([aria-hidden])')?.textContent)).toEqual(railTitles(seen));
         view.unmount();
       }
 

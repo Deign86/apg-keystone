@@ -44,6 +44,7 @@ and its letterhead come from the Excuse Letter System (`luanglorenz234/Excuse-Le
 
 ## Needs
 - `platform.accounts`, to tell which people on a letter have an account, by the name on it, so they see the letter.
+  A group's letter is not sent until they are read.
   Without it (nobody signs in) letters are written and printed, and none is answered.
 - A signature Company Details keeps, for whoever signs with theirs; without one they draw it or sign the printed copy.
 

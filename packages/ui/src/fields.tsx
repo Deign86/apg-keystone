@@ -5,6 +5,7 @@ import { Check, ChevronDown, Eye, EyeOff } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { keepsStill } from './look';
 import { cn } from './primitives';
+import { Tip } from './tip';
 
 // Labelled controls. Base UI's Field wires the label, description and error to the
 // control (aria-labelledby, aria-describedby, aria-invalid), so every input is named.
@@ -246,16 +247,16 @@ export function EarlierPicks({ values, value, onPick, most = 3 }: { values: read
     <div role="group" aria-label="Earlier entries" className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-ink-2">
       <span>Earlier:</span>
       {picks.map((v) => (
-        <button
-          key={v}
-          type="button"
-          title={v}
-          aria-label={`Use earlier: ${v}`}
-          onClick={() => onPick(v)}
-          className="min-h-7 max-w-full truncate rounded-control bg-ink/6 px-2 py-0.5 text-left text-ink hover:bg-ink/12"
-        >
-          {v.split('\n')[0]}
-        </button>
+        <Tip key={v} text={v} says={v.includes('\n') ? 'name' : 'cut'}>
+          <button
+            type="button"
+            aria-label={`Use earlier: ${v}`}
+            onClick={() => onPick(v)}
+            className="min-h-7 max-w-full truncate rounded-control bg-ink/6 px-2 py-0.5 text-left text-ink hover:bg-ink/12"
+          >
+            {v.split('\n')[0]}
+          </button>
+        </Tip>
       ))}
     </div>
   );

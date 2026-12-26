@@ -127,6 +127,17 @@ export const APPROVER: MemberGrant = {
  */
 export const letterDocuments: RecordDocuments = {
   collection: 'el', list: 'letters', key: 'no', fields: ['status', 'uid', 'uids', 'decision'], readBy: 'uids', readByMany: true, readAllWith: APPROVER.field,
+  // The interns' apps say who is excused and when (docs/adr/0088). Only of an approved letter, and never why.
+  shares: {
+    collection: 'excused',
+    of: (record) => {
+      const l = letterFrom(record);
+
+      if (l.status !== 'Approved') return null;
+
+      return { no: l.no, names: names(l), uids: l.uids ?? [], from: l.from, to: l.to || l.from, ...(l.half && { half: l.half }) };
+    },
+  },
 };
 
 // ---------- reading what is saved ----------
@@ -514,6 +525,9 @@ function checkReason(l: Letter): void {
 
 /** Someone with an account, as the accounts service lists them. */
 export type Known = { uid: string; name: string; signatory?: string };
+
+/** Said in place of sending a letter that would not reach everyone on it. */
+export const ACCOUNTS_UNREAD = 'Keystone could not look up the accounts of the people on this letter, so they would not see it. Check the internet and send it again.';
 
 /** The one account this name is, or nothing when none or more than one is. */
 function accountOf(name: string, known: readonly Known[]): string | undefined {

@@ -62,7 +62,11 @@ describe('the Statements of Account screen', () => {
     type('First check number', '029458');
     const preview = within(screen.getByRole('article', { name: 'Statement of account SOA-2026-001' }));
 
-    fireEvent.click(preview.getByRole('button', { name: '029460', description: 'Change check 3’s number' }));
+    // Named by its number, and described by what a press does.
+    const check = (no: string) => preview.getByRole('button', { name: no });
+
+    expect(check('029460')).toHaveAttribute('aria-description', 'Change check 3’s number');
+    fireEvent.click(check('029460'));
     const field = preview.getByRole('textbox', { name: 'Check 3 number' });
 
     fireEvent.change(field, { target: { value: '030001' } });
@@ -70,9 +74,9 @@ describe('the Statements of Account screen', () => {
     fireEvent.blur(field);
     await act(async () => {});
 
-    expect(preview.getByRole('button', { name: '030001', description: 'Change check 3’s number' })).toBeInTheDocument();
-    expect(preview.getByRole('button', { name: '030002', description: 'Change check 4’s number' })).toBeInTheDocument();
-    expect(preview.getByRole('button', { name: '029459', description: 'Change check 2’s number' })).toBeInTheDocument();
+    expect(check('030001')).toHaveAttribute('aria-description', 'Change check 3’s number');
+    expect(check('030002')).toHaveAttribute('aria-description', 'Change check 4’s number');
+    expect(check('029459')).toHaveAttribute('aria-description', 'Change check 2’s number');
   });
 
   it('prints the payee under the title typed, and a detail added at the top', async () => {

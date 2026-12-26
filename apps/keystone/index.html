@@ -20,8 +20,16 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   </head>
   <body>
-    <div id="root"></div>
-    <noscript>Keystone needs JavaScript turned on.</noscript>
+    <!-- Shown until Keystone's first screen takes its place (src/styles.css › .opening): before any of its code has run, and
+         while it reads who is signed in and the records. -->
+    <div id="root">
+      <div class="opening">
+        <p class="opening-name" aria-hidden="true">Keystone</p>
+        <div class="opening-line" aria-hidden="true"></div>
+        <p class="sr-only" role="status">Opening Keystone…</p>
+      </div>
+    </div>
+    <noscript><style>.opening { display: none; }</style>Keystone needs JavaScript turned on.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

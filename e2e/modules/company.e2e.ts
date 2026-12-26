@@ -4,7 +4,7 @@ import { startEmpty } from '../support/sample-records';
 import { pickSignatory, typeSignatory } from '../support/signatory';
 import { openSettings } from '../support/rail';
 
-// Company Details (packages/modules/company): what each new voucher, statement and ID starts from, kept with the
+// Company Details (packages/modules/company): what each new voucher, statement, ID and certificate starts from, kept with the
 // records (docs/adr/0018). The company itself, its name, address and contacts, is built in (docs/adr/0023), so it is
 // on every document, in the sidebar, and the same on a computer that saved nothing.
 
@@ -15,7 +15,7 @@ test('is a page of Settings, and shows what documents start from, a card for eac
   await openSettings(screen, 'Company Details');
 
   await expect(screen.getByRole('heading', { name: 'Company Details', level: 1 })).toBeVisible();
-  await expect(screen.getByText('What each new voucher, statement and ID starts from. The company\'s name, address and contacts are built in.')).toBeVisible();
+  await expect(screen.getByText('What each new voucher, statement, ID and certificate starts from. The company\'s name, address and contacts are built in.')).toBeVisible();
   const form = screen.getByRole('form', 'Company details');
 
   for (const kind of ['Check vouchers', 'Billing statements', 'Employee IDs']) await expect(form.getByRole('region', kind)).toBeVisible();
@@ -140,4 +140,28 @@ test('keeps a signature drawn for a signatory, which every paper they sign print
   await confirm.getByRole('checkbox', 'I understand this can’t be undone').tap();
   await confirm.getByRole('button', 'Remove signature').tap();
   await expect(screen.getByRole('region', 'Signatures').getByText('No signatures yet. Documents leave the line to sign by hand.')).toBeVisible();
+});
+
+test('keeps a signature uploaded as a picture, replaces it, and refuses a file that is no picture', async ({ app, screen }) => {
+  await app.open('/#company');
+  const panel = screen.getByRole('region', 'Signatures');
+  const upload = panel.getByRole('button', 'Upload signature…');
+
+  // Nobody picked yet: there is no one to add it for.
+  await expect(upload).toBeDisabled();
+  await expect(panel.getByRole('button', 'Draw signature…')).toBeDisabled();
+  await pickSignatory(screen, panel, 'Whose signature', 'D. Lazaro');
+
+  await upload.setInputFiles('e2e/support/fixtures/damaged-photo.jpg');
+  await expect(screen.getByText(/^That file could not be used as a signature: /)).toBeVisible();
+  await expect(panel.getByText('No signatures yet. Documents leave the line to sign by hand.')).toBeVisible();
+
+  await upload.setInputFiles('shared/logo.png');
+  await expect(screen.getByRole('dialog', 'Signature for D. Lazaro added.')).toBeVisible();
+  await expect(panel.getByRole('list', 'Signatures kept').getByRole('img', 'Signature of D. LAZARO')).toBeVisible();
+
+  // Another for the same person takes its place.
+  await upload.setInputFiles('shared/logo.png');
+  await expect(screen.getByRole('dialog', 'Signature for D. Lazaro replaced.')).toBeVisible();
+  await expect(panel.getByRole('list', 'Signatures kept').getByRole('listitem')).toHaveCount(1);
 });

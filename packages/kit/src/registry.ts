@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 import type { RailIcon, RailSection } from './rail-layout';
 import type { SettingsGroupId } from './settings-layout';
 import {
-  CLOUD_LAYOUT, COLLECTIONS, DRAFT_DOCUMENTS, grantProblem, roleProblem, validateConnector, type Connector, type Ctx, type DocumentLayout, type Figure, type Finding, type Member, type MemberGrant, type MemberRole, type RecordDocuments, type Reference,
+  CLOUD_LAYOUT, COLLECTIONS, DRAFT_DOCUMENTS, grantProblem, isOwner, roleProblem, validateConnector, type Connector, type Ctx, type DocumentLayout, type Figure, type Finding, type Member, type MemberGrant, type MemberRole, type RecordDocuments, type Reference,
   type RecordType, type ServiceContracts, type ServiceName, type ServiceProviders, type TerminalState, type WaitingItem,
 } from '@keystone/core';
 
@@ -45,7 +45,7 @@ export interface ModuleDef {
    */
   hidden?: true;
   /**
-   * The rail's section it sits under (docs/adr/0075): `finance` or `people`, each under its heading, in that order; with
+   * The rail's section it sits under (docs/adr/0075): `finance`, `people` or `interns`, each under its heading, in that order; with
    * none, at the top, without a heading. `foot` pins it under the list. `account` puts it in the menu under the name of
    * whoever uses Keystone, beside Sign out, instead of the rail's list.
    */
@@ -64,6 +64,18 @@ export interface ModuleDef {
   icon?: RailIcon;
   /** A shorter title for the rail where `title` does not fit its width ("Receipts"). Read aloud, the rail says `title`. */
   short?: string;
+
+  /**
+   * It opens another app's page in Keystone's place (docs/adr/0088): the rail marks it so, and Keystone never starts on
+   * it, or coming back would leave again.
+   */
+  away?: true;
+  /** That app's own icon, on its Home tile in place of `icon`. */
+  logo?: string;
+  /** What Go to a screen finds in it beside the screen itself (an intern's record), each by an id of the module's own. */
+  finds?: (state: TerminalState, ctx: Ctx) => { id: string; label: string; also?: string }[];
+  /** Opens one of what `finds` lists. */
+  openFound?: (id: string, app: ModuleApp) => void;
 
   /** Show as a tile on Home. */
   onHome?: boolean;
@@ -274,13 +286,14 @@ export function buildRegistry(builtIn: ModuleDef[], installed: Connector[], name
 
 /**
  * Whether a screen opens for whoever is signed in. With nobody signed in, every screen opens. One given to members
- * (`ModuleDef.grant`, docs/adr/0059) opens only for a member holding it, whatever their role. Any other opens for the
+ * (`ModuleDef.grant`, docs/adr/0059) opens only for a member holding it, whatever their role, and for the CEO unless it
+ * is a member's own (`MemberGrant.personal`). Any other opens for the
  * CEO, for staff, and for a member whose role (`roles`, docs/adr/0072) opens it.
  */
 export function opensFor(m: Pick<ModuleDef, 'id' | 'grant'>, who: Member | undefined, roles: readonly MemberRole[] = []): boolean {
   if (!who) return true;
 
-  if (m.grant) return who.grants?.includes(m.grant.field) ?? false;
+  if (m.grant) return (!m.grant.personal && isOwner(who)) || (who.grants?.includes(m.grant.field) ?? false);
   const role = roles.find((r) => r.id === who.role);
 
   return !role || role.opens === 'all' || role.opens.includes(m.id);

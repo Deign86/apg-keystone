@@ -20,6 +20,21 @@ test('opens on Home with the rail', async ({ app, screen }) => {
   await expect(screen.getByRole('heading', { level: 1 })).toBeVisible();
 });
 
+test('says it is opening until its own code has come, still for whoever asked for less motion', async ({ app, screen, browser }) => {
+  await browser.addInitScript(() => localStorage.setItem('keystone.look', JSON.stringify({ motion: 'less' })));
+  // The page as it is before Keystone's code has come.
+  await browser.route('**/src/main.tsx*', (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
+  await app.open('/');
+
+  await expect(screen.getByRole('status')).toHaveText('Opening Keystone…');
+  expect(await browser.evaluate(() => document.documentElement.dataset.motion ?? '')).toBe('less');
+
+  await browser.unroute('**/src/main.tsx*');
+  await browser.reload();
+  await expect(screen.getByRole('navigation', 'Keystone')).toBeVisible();
+  await expect(screen.getByText('Opening Keystone…')).toHaveCount(0);
+});
+
 test('every screen on the rail opens', async ({ app, screen }) => {
   await app.open('/');
   const rail = screen.getByRole('navigation', 'Keystone');
@@ -292,6 +307,24 @@ test('keeps a save made just before the page reloads', async ({ app, screen, bro
   });
 
   await expect(screen.getByRole('table', 'Voucher register').getByRole('row', /^888001 .* For Approval/)).toBeVisible();
+});
+
+// Keystone's own tooltip (docs/adr/0089), never the browser's.
+test('says what a screen on the rail is and its keys as the pointer rests on it, one at a time', async ({ app, screen }) => {
+  await app.open('/');
+  const rail = screen.getByRole('navigation', 'Keystone');
+
+  await rail.getByRole('button', /Check Vouchers$/).hover();
+  await expect(screen.getByText('Check VouchersCtrl+3')).toBeVisible();
+
+  await rail.getByRole('button', /Directory$/).hover();
+  await expect(screen.getByText('DirectoryCtrl+9')).toBeVisible();
+  await expect(screen.getByText('Check VouchersCtrl+3')).toBeHidden();
+
+  // A press opens the screen and takes the words away.
+  await rail.getByRole('button', /Directory$/).tap();
+  await expect(screen.getByRole('heading', { name: 'Directory', level: 1 })).toBeVisible();
+  await expect(screen.getByText('DirectoryCtrl+9')).toBeHidden();
 });
 
 test('keeps saved work after a reload', async ({ app, screen, browser }) => {

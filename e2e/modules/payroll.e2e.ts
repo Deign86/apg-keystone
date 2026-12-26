@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { test } from '@e2e-dev/web';
 import { expect, type Locator, type Screen } from 'e2e';
+import { ANGELICA, dayOf, JUAN as JUAN_CODE, openWith, payOf, RAFAEL } from '../support/employee-days';
 import { faintPaperText, PDF_MOST_BYTES_A_PAGE, tinyPaperText } from '../support/paper';
 import { pickSignatory, typeSignatory } from '../support/signatory';
 
@@ -10,7 +11,7 @@ import { pickSignatory, typeSignatory } from '../support/signatory';
 //
 // The regression cut-off is the one the engine's own tests (packages/modules/payroll/test/pay.test.ts), Timekeeping's
 // (packages/modules/timekeeping/test/rules.test.ts) and the app's (apps/keystone/src/test/payroll.test.tsx) pin down:
-// Juan at ₱760 a day, every kind of day once, ₱9,229.30 net.
+// Juan at ₱760 a day, every kind of day once, ₱9,031.38 net.
 
 /** Fills in Juan Miguel P. Reyes's pay setup with these fields and saves it. */
 async function fillPay(form: Locator, fields: Record<string, string>) {
@@ -40,6 +41,8 @@ async function recordDays(screen: Screen, days: [RegExp, string, string, string,
     await form.getByRole('textbox', 'Time out').fill(timeOut);
 
     if (overtime) await form.getByRole('textbox', 'Approved overtime (hours)').fill(overtime);
+    // A past day added by hand says why.
+    await form.getByRole('textbox', 'Note').fill('From the logbook');
     await form.getByRole('button', 'Save day').tap();
     await expect(form).toBeHidden();
   }
@@ -186,8 +189,8 @@ test('takes an employee off the payroll only after asking, and a closed cut-off 
   await expect(entries).toHaveCount(3);
   await expect(entries).toContainText([
     'PAY Juan Miguel P. Reyes taken off the payroll. Closed cut-offs keep their pay.',
-    'PAY Payroll for Oct 16–31, 2026 closed: 1 employee, ₱1,190.88 net.',
-    'PAY Pay set up for Juan Miguel P. Reyes: ₱760.00 a day.',
+    'PAY Payroll for Oct 16–31, 2026 closed: 1 employee.',
+    'PAY Pay set up for Juan Miguel P. Reyes.',
   ]);
 });
 
@@ -209,8 +212,8 @@ test('refuses to close a cut-off with no one on it or before it ends, and sets u
   await screen.getByRole('button', 'Close cut-off').tap();
   await expect(screen.getByRole('dialog', 'The Nov 1–15, 2026 cut-off ends Nov 15, 2026; close it from Nov 16, 2026.')).toBeVisible();
 
-  // Still open: no day worked yet, so the ₱1,000 incentive less the first half's shares (412.50 + 206.63 + 100).
-  await expect(screen.getByText('Nov 1–15, 2026: 1 employee, ₱280.87 net so far.')).toBeVisible();
+  // Still open: no day worked yet, so nothing is paid and nothing is taken off.
+  await expect(screen.getByText('Nov 1–15, 2026: 1 employee, ₱0.00 net so far.')).toBeVisible();
 });
 
 test('shows the payroll sheet or one payslip, the sheet on a landscape A4 with every column on the paper, and saves it as a PDF', async ({ app, screen, browser }) => {
@@ -235,7 +238,7 @@ test('shows the payroll sheet or one payslip, the sheet on a landscape A4 with e
   expect(await tinyPaperText(browser)).toEqual([]);
   expect(await faintPaperText(browser)).toEqual([]);
 
-  // 22 columns, wider than the paper even on its side: the table shrinks to fit across it, out to the last two.
+  // 24 columns, wider than the paper even on its side: the table shrinks to fit across it, out to the last two.
   await expect(sheet).toHaveAttribute('data-print-orientation', 'landscape');
 
   for (const name of ['Net pay', 'Signature']) {
@@ -264,15 +267,17 @@ test('shows the payroll sheet or one payslip, the sheet on a landscape A4 with e
   expect(pdf.length).toBeLessThan(PDF_MOST_BYTES_A_PAGE);
 });
 
-// 1100 px is Keystone's narrowest window. The cut-off cannot show all nine columns whole there, so it keeps Gross,
+// 1100 px is Keystone's narrowest window. The cut-off cannot show every column whole there, so it keeps Gross,
 // Deductions and Net pay and leaves what adds up to Gross to the payroll sheet below, until the window has room.
 test('keeps every figure of the cut-off whole in a narrow window, and shows its breakdown once there is room', async ({ app, screen, browser }) => {
   await browser.setViewport({ width: 1100, height: 800 });
+  await app.open('/#timekeeping');
+  await recordDays(screen, [[/^Fri · Oct 30 /, 'Oct 30, 2026', '08:00', '17:00']]);
   await app.open('/#payroll');
   await fillPay(await openJuansPay(screen), JUAN);
   const cutoff = screen.getByRole('table', 'Cut-off');
 
-  await expect(cutoff.getByRole('row', 'Juan Miguel P. Reyes 0/11 ₱1,000.00 -₱719.12 ₱280.88')).toBeVisible();
+  await expect(cutoff.getByRole('row', 'Juan Miguel P. Reyes 1/11 ₱1,910.00 -₱719.12 ₱1,190.88 Actions for Juan Miguel P. Reyes')).toBeVisible();
   await expect(cutoff.getByRole('columnheader', 'Compensation')).toBeHidden();
 
   // Net pay ends inside the panel, where its Close cut-off button does, not past its edge.
@@ -287,8 +292,8 @@ test('keeps every figure of the cut-off whole in a narrow window, and shows its 
 
   expect(cutShort).toEqual([]);
 
-  await browser.setViewport({ width: 1440, height: 900 });
-  await expect(cutoff.getByRole('row', 'Juan Miguel P. Reyes 0/11 ₱0.00 ₱1,000.00 ₱0.00 ₱0.00 ₱1,000.00 -₱719.12 ₱280.88')).toBeVisible();
+  await browser.setViewport({ width: 1600, height: 900 });
+  await expect(cutoff.getByRole('row', 'Juan Miguel P. Reyes 1/11 ₱760.00 ₱1,150.00 ₱0.00 ₱0.00 ₱1,910.00 -₱719.12 ₱1,190.88 Actions for Juan Miguel P. Reyes')).toBeVisible();
 });
 
 test('closes and reopens a cut-off, and Overview and the Activity Log follow', async ({ app, screen }) => {
@@ -322,8 +327,8 @@ test('closes and reopens a cut-off, and Overview and the Activity Log follow', a
   await expect(entries).toHaveCount(3);
   await expect(entries).toContainText([
     'PAY Payroll for Oct 16–31, 2026 reopened; it follows timekeeping and the pay setups again.',
-    'PAY Payroll for Oct 16–31, 2026 closed: 1 employee, ₱1,190.88 net.',
-    'PAY Pay set up for Juan Miguel P. Reyes: ₱760.00 a day.',
+    'PAY Payroll for Oct 16–31, 2026 closed: 1 employee.',
+    'PAY Pay set up for Juan Miguel P. Reyes.',
   ]);
 });
 
@@ -361,7 +366,7 @@ test('works out the monthly pay and the shares from the tables, and takes the em
 
 test('prices the regression cut-off from Timekeeping, closes it, and prints the payslip', async ({ app, screen, browser }) => {
   // Wide enough for the cut-off to show its breakdown of gross beside it.
-  await browser.setViewport({ width: 1440, height: 900 });
+  await browser.setViewport({ width: 1600, height: 900 });
   await app.open('/#timekeeping');
   await addHoliday(screen, '2026-10-29', 'Special day', 'Special non-working day');
   await addHoliday(screen, '2026-10-30', 'Regular day', 'Regular holiday');
@@ -376,7 +381,7 @@ test('prices the regression cut-off from Timekeeping, closes it, and prints the 
     [/^Wed · Oct 28 /, 'Oct 28, 2026', '08:10', '17:00'],
     [/^Thu · Oct 29 /, 'Oct 29, 2026', '08:00', '17:00'],
   ]);
-  await expect(screen.getByText(/^9 of 11 working days worked so far · 1 absence · 1 half day · 55 min late or undertime · 2 hr approved overtime\./)).toBeVisible();
+  await expect(screen.getByText(/^9 of 11 working days worked so far · 1 absence · 1 half day · 7 hr late or undertime · 2 hr approved overtime\./)).toBeVisible();
 
   await app.open('/#payroll');
   await fillPay(await openJuansPay(screen), JUAN);
@@ -384,18 +389,18 @@ test('prices the regression cut-off from Timekeeping, closes it, and prints the 
   // Days · compensation · allowances · late and half day · overtime · gross · deductions · net.
   const cutoff = screen.getByRole('table', 'Cut-off');
 
-  await expect(cutoff.getByRole('row', 'Juan Miguel P. Reyes 10/11 ₱7,828.00 ₱2,350.00 -₱467.08 ₱237.50 ₱9,948.42 -₱719.12 ₱9,229.30')).toBeVisible();
-  await expect(screen.getByText('Oct 16–31, 2026: 1 employee, ₱9,229.30 net so far.')).toBeVisible();
+  await expect(cutoff.getByRole('row', 'Juan Miguel P. Reyes 10/11 ₱7,828.00 ₱2,350.00 -₱665.00 ₱237.50 ₱9,750.50 -₱719.12 ₱9,031.38 Actions for Juan Miguel P. Reyes')).toBeVisible();
+  await expect(screen.getByText('Oct 16–31, 2026: 1 employee, ₱9,031.38 net so far.')).toBeVisible();
 
   const sheet = screen.getByRole('article', 'Payroll sheet, Oct 16–31, 2026');
 
   await expect(sheet).toContainText('APGCO-0013');
-  await expect(sheet).toContainText('9,948.42');
-  await expect(sheet).toContainText('9,229.30');
+  await expect(sheet).toContainText('9,750.50');
+  await expect(sheet).toContainText('9,031.38');
 
   await screen.getByRole('button', 'Close cut-off').tap();
-  await expect(screen.getByRole('dialog', 'Payroll for Oct 16–31, 2026 closed: 1 employee, ₱9,229.30 net.')).toBeVisible();
-  await expect(screen.getByText('Oct 16–31, 2026: 1 employee, ₱9,229.30 net, closed.')).toBeVisible();
+  await expect(screen.getByRole('dialog', 'Payroll for Oct 16–31, 2026 closed: 1 employee, ₱9,031.38 net.')).toBeVisible();
+  await expect(screen.getByText('Oct 16–31, 2026: 1 employee, ₱9,031.38 net, closed.')).toBeVisible();
 
   // The payslip shows late and the half day under deductions, and comes to the same net pay. Its totals' labels are
   // in capitals, on their gold bands.
@@ -403,13 +408,14 @@ test('prices the regression cut-off from Timekeeping, closes it, and prints the 
   const slip = screen.getByRole('article', 'Payslip, Juan Miguel P. Reyes, Oct 16–31, 2026');
 
   await expect(slip).toContainText('TOTAL EARNINGS ₱10,415.50');
-  await expect(slip).toContainText('TOTAL DEDUCTIONS ₱1,186.20');
-  await expect(slip).toContainText('Late / undertime 87.08');
+  await expect(slip).toContainText('TOTAL DEDUCTIONS ₱1,384.12');
+  await expect(slip).toContainText('Late 190.00');
+  await expect(slip).toContainText('Undertime 95.00');
   await expect(slip).toContainText('Half day 380.00');
-  await expect(slip).toContainText('₱9,229.30');
+  await expect(slip).toContainText('₱9,031.38');
 
   await app.open('/#overview');
-  await expect(screen.getByRole('definition').filter({ hasText: '₱9,229.30' })).toBeVisible();
+  await expect(screen.getByRole('definition').filter({ hasText: '₱9,031.38' })).toBeVisible();
 });
 
 test('keeps a closed cut-off as it was when Timekeeping is corrected later, and reprices it once reopened', async ({ app, screen }) => {
@@ -479,4 +485,234 @@ test('names who signs the payroll sheet and payslips, and prints each one\'s e-s
   await expect(slip.getByRole('img', 'Signature of ROSA LIM')).toBeVisible();
   await expect(docs.getByRole('checkbox', 'E-signature for Employee signature')).not.toBeChecked();
   await expect(docs.getByRole('checkbox', 'E-signature for Checked by')).toBeHidden();
+});
+
+test('HR changes one person\'s pay for a cut-off, sees what each day cost, and closes them on their own', async ({ app, screen }) => {
+  await app.open('/#timekeeping');
+  await recordDays(screen, [
+    [/^Thu · Oct 29 /, 'Oct 29, 2026', '08:20', '17:00'],
+    [/^Fri · Oct 30 /, 'Oct 30, 2026', '08:00', '17:00'],
+  ]);
+  await app.open('/#payroll');
+  await fillPay(await openJuansPay(screen), JUAN);
+  const cutoff = screen.getByRole('table', 'Cut-off');
+  const actions = cutoff.getByRole('button', 'Actions for Juan Miguel P. Reyes');
+
+  // Two days at 760 with their allowances, less an hour late (95) and the tables' 719.12.
+  await expect(screen.getByText('Oct 16–31, 2026: 1 employee, ₱2,005.88 net so far.')).toBeVisible();
+
+  await actions.tap();
+  await screen.getByRole('menuitem', 'Breakdown…').tap();
+  const breakdown = screen.getByRole('dialog', 'Breakdown: Juan Miguel P. Reyes');
+
+  await expect(breakdown.getByRole('listitem').filter({ hasText: 'Oct 29, 2026 · Late' })).toContainText('1 hour charged: in 8:20 AM, out 5:00 PM');
+  await expect(breakdown.getByRole('listitem').filter({ hasText: 'Oct 29, 2026 · Late' })).toContainText('-₱95.00');
+  await breakdown.getByRole('button', 'Close').tap();
+
+  await actions.tap();
+  await screen.getByRole('menuitem', 'Edit pay for this cut-off…').tap();
+  const form = screen.getByRole('form', 'Pay of Juan Miguel P. Reyes');
+
+  // What is worked out shows in grey, and what is typed counts at once.
+  await expect(form.getByRole('textbox', 'Late')).toHaveAttribute('placeholder', '95.00');
+  await form.getByRole('textbox', 'Late').fill('0');
+  await form.getByRole('textbox', 'Amount').fill('500');
+  await form.getByRole('button', 'Save changes').tap();
+  await expect(form.getByRole('alert')).toHaveText('Say what the adjustment is for.');
+  await expect(form.getByRole('textbox', 'Reason')).toBeFocused();
+  await form.getByRole('textbox', 'Reason').fill('Holiday bonus');
+  await expect(form.getByText('Earnings ₱3,320.00 · deductions ₱719.12 · net ₱2,600.88')).toBeVisible();
+  await form.getByRole('button', 'Save changes').tap();
+  await expect(form).toBeHidden();
+  await expect(screen.getByText('Oct 16–31, 2026: 1 employee, ₱2,600.88 net so far.')).toBeVisible();
+
+  // The payslip names the adjustment.
+  await actions.tap();
+  await screen.getByRole('menuitem', 'Show payslip').tap();
+  await expect(screen.getByRole('article', 'Payslip, Juan Miguel P. Reyes, Oct 16–31, 2026')).toContainText('Holiday bonus');
+
+  // Angelica joins the payroll; Juan's pay is closed on its own, and hers stays open.
+  await screen.getByRole('table', 'Pay setup').getByRole('row', /Angelica S\. Bautista/).tap();
+  await fillPay(screen.getByRole('form', 'Pay setup for Angelica S. Bautista'), { 'Daily rate': '900' });
+  await screen.getByRole('button', 'Select in Cut-off').tap();
+  await cutoff.getByRole('checkbox', 'Select Juan Miguel P. Reyes').tap();
+  await screen.getByRole('button', 'Close (1)').tap();
+  await expect(screen.getByText('1 of 2 closed')).toBeVisible();
+  await expect(screen.getByRole('table', 'All cut-offs').getByRole('row', /^Oct 16–31, 2026 · partly closed .* ₱2,600\.88/)).toBeVisible();
+  await actions.tap();
+  await expect(screen.getByRole('menuitem', 'Edit pay for this cut-off…')).toBeDisabled();
+});
+
+/** Juan's pay as JUAN types it, saved. */
+const JUANS_PAY = payOf(JUAN_CODE, 760, { empNo: 'APGCO-0013', incentive: 1000, special: 150 });
+
+/** Opens Juan's actions on the cut-off and picks one. */
+async function onJuansPay(screen: Screen, action: string) {
+  await screen.getByRole('table', 'Cut-off').getByRole('button', 'Actions for Juan Miguel P. Reyes').tap();
+  await screen.getByRole('menuitem', action).tap();
+}
+
+test('charges an hour for each late arrival the week\'s grace does not cover, and the breakdown says which day used it', async ({ app, screen, browser }) => {
+  await openWith(app, browser, 'payroll', {
+    days: [
+      dayOf(JUAN_CODE, '2026-10-20', '08:10', '17:00'),
+      dayOf(JUAN_CODE, '2026-10-21', '08:10', '17:00'),
+      dayOf(JUAN_CODE, '2026-10-26', '08:15', '17:00'),
+    ],
+    pay: [JUANS_PAY],
+  });
+
+  // Three days: 2,280 + 1,000 + 450, less one late hour (95) and the tables' 719.12. The same 8:10 is free once.
+  await expect(screen.getByText('Oct 16–31, 2026: 1 employee, ₱2,915.88 net so far.')).toBeVisible();
+  await onJuansPay(screen, 'Breakdown…');
+  const breakdown = screen.getByRole('dialog', 'Breakdown: Juan Miguel P. Reyes');
+  const line = (day: string) => breakdown.getByRole('listitem').filter({ hasText: day });
+
+  await expect(line('Oct 20, 2026')).toHaveText('Oct 20, 2026 · Grace This week\'s 15-minute grace: in 8:10 AM, out 5:00 PM ₱0.00');
+  await expect(line('Oct 21, 2026')).toHaveText('Oct 21, 2026 · Late 1 hour charged: in 8:10 AM, out 5:00 PM -₱95.00');
+  await expect(line('Oct 26, 2026')).toHaveText('Oct 26, 2026 · Grace This week\'s 15-minute grace: in 8:15 AM, out 5:00 PM ₱0.00');
+  await expect(line('Oct 22, 2026')).toHaveText('Oct 22, 2026 · Absent No time in -₱760.00');
+});
+
+test('names who has a day with no time out before it is closed, and pays the day once Timekeeping has it', async ({ app, screen, browser }) => {
+  await openWith(app, browser, 'payroll', { days: [dayOf(JUAN_CODE, '2026-10-30', '08:00', '')], pay: [JUANS_PAY] });
+  const warning = screen.getByText('Not paid for a day with no time out: Juan Miguel P. Reyes. Add it in Timekeeping before closing.');
+
+  await expect(warning).toBeVisible();
+  await expect(screen.getByText('Oct 16–31, 2026: 1 employee, ₱0.00 net so far.')).toBeVisible();
+
+  await app.open('/#timekeeping');
+  await recordDays(screen, [[/^Fri · Oct 30 /, 'Oct 30, 2026', '08:00', '17:00']]);
+  await app.open('/#payroll');
+  await expect(screen.getByText('Oct 16–31, 2026: 1 employee, ₱1,190.88 net so far.')).toBeVisible();
+  await expect(warning).toBeHidden();
+});
+
+test('takes an adjustment off the pay, refuses amounts it cannot read, and works the pay out again once emptied', async ({ app, screen, browser }) => {
+  await openWith(app, browser, 'payroll', { days: [dayOf(JUAN_CODE, '2026-10-30', '08:00', '17:00')], pay: [JUANS_PAY] });
+  await onJuansPay(screen, 'Edit pay for this cut-off…');
+  const form = screen.getByRole('form', 'Pay of Juan Miguel P. Reyes');
+  const save = form.getByRole('button', 'Save changes');
+
+  await form.getByRole('textbox', 'Overtime pay').fill('two hours');
+  await save.tap();
+  await expect(form.getByRole('alert')).toHaveText('Enter Overtime pay as an amount in pesos.');
+  await expect(form.getByRole('textbox', 'Overtime pay')).toBeFocused();
+  await form.getByRole('textbox', 'Overtime pay').fill('');
+  await form.getByRole('textbox', 'Amount').fill('minus 200');
+  await save.tap();
+  await expect(form.getByRole('alert')).toHaveText('Enter the adjustment as an amount in pesos, with a minus to take it off.');
+  await expect(form.getByRole('textbox', 'Amount')).toBeFocused();
+
+  await form.getByRole('textbox', 'Amount').fill('-200');
+  await form.getByRole('textbox', 'Reason').fill('Lost ID card');
+  await save.tap();
+  await expect(screen.getByText('Oct 16–31, 2026: 1 employee, ₱990.88 net so far.')).toBeVisible();
+  await expect(screen.getByRole('table', 'Cut-off').getByRole('row', /^Juan Miguel P\. Reyes · changed /)).toBeVisible();
+
+  // On the payslip it is a deduction, not an earning.
+  await onJuansPay(screen, 'Show payslip');
+  const slip = screen.getByRole('article', 'Payslip, Juan Miguel P. Reyes, Oct 16–31, 2026');
+
+  await expect(slip.getByRole('row', 'Adjustment: Lost ID card 200.00')).toBeVisible();
+  await expect(slip).toContainText('TOTAL DEDUCTIONS ₱919.12');
+
+  await onJuansPay(screen, 'Edit pay for this cut-off…');
+  await form.getByRole('textbox', 'Amount').fill('');
+  await form.getByRole('textbox', 'Reason').fill('');
+  await save.tap();
+  await expect(screen.getByRole('dialog', 'Juan Miguel P. Reyes\'s Oct 16–31, 2026 pay is worked out again, with no changes.')).toBeVisible();
+  await expect(screen.getByText('Oct 16–31, 2026: 1 employee, ₱1,190.88 net so far.')).toBeVisible();
+  await expect(screen.getByRole('table', 'Cut-off').getByRole('row', /^Juan Miguel P\. Reyes 1\/11 /)).toBeVisible();
+});
+
+test('pays each employee at their own rate, and reopens one of them without touching the other', async ({ app, screen, browser }) => {
+  await openWith(app, browser, 'payroll', {
+    days: [dayOf(JUAN_CODE, '2026-10-30', '08:00', '17:00'), dayOf(ANGELICA, '2026-10-30', '08:00', '17:00')],
+    pay: [JUANS_PAY, payOf(ANGELICA, 900, { sss: 0, philhealth: 0, pagibig: 0 })],
+  });
+  const cutoff = screen.getByRole('table', 'Cut-off');
+
+  // The same day worked: ₱760 a day for Juan, ₱900 for Angelica, who pays no shares here.
+  await expect(cutoff.getByRole('row', /^Juan Miguel P\. Reyes 1\/11 .*₱1,190\.88 /)).toBeVisible();
+  await expect(cutoff.getByRole('row', /^Angelica S\. Bautista 1\/11 .*₱900\.00 /)).toBeVisible();
+  await screen.getByRole('button', 'Close cut-off').tap();
+  await expect(screen.getByText('Oct 16–31, 2026: 2 employees, ₱2,090.88 net, closed.')).toBeVisible();
+
+  await screen.getByRole('button', 'Select in Cut-off').tap();
+  await cutoff.getByRole('checkbox', 'Select Angelica S. Bautista').tap();
+  await screen.getByRole('button', 'Reopen (1)').tap();
+  await expect(screen.getByText('1 of 2 closed')).toBeVisible();
+
+  // A raise reaches only the one reopened.
+  const setups = screen.getByRole('table', 'Pay setup');
+
+  await setups.getByRole('row', /Angelica S\. Bautista/).tap();
+  await fillPay(screen.getByRole('form', 'Pay setup for Angelica S. Bautista'), { 'Daily rate': '950' });
+  await setups.getByRole('row', /Juan Miguel P\. Reyes/).tap();
+  await fillPay(screen.getByRole('form', 'Pay setup for Juan Miguel P. Reyes'), { 'Daily rate': '800' });
+  await expect(cutoff.getByRole('row', /^Angelica S\. Bautista 1\/11 .*₱950\.00 /)).toBeVisible();
+  await expect(cutoff.getByRole('row', /^Juan Miguel P\. Reyes · closed 1\/11 .*₱1,190\.88 /)).toBeVisible();
+  await screen.getByRole('button', 'Close cut-off').tap();
+  await expect(screen.getByText('Oct 16–31, 2026: 2 employees, ₱2,140.88 net, closed.')).toBeVisible();
+});
+
+test('keeps a closed cut-off at its old rate, still there on reopening Keystone, and opens it from All cut-offs', async ({ app, screen, browser }) => {
+  await openWith(app, browser, 'payroll', {
+    days: [dayOf(JUAN_CODE, '2026-10-15', '08:00', '17:00'), dayOf(JUAN_CODE, '2026-10-30', '08:00', '17:00')],
+    pay: [JUANS_PAY],
+  });
+  await screen.getByRole('button', 'Close cut-off').tap();
+  await expect(screen.getByText('Oct 16–31, 2026: 1 employee, ₱1,190.88 net, closed.')).toBeVisible();
+  await fillPay(await openJuansPay(screen), { 'Daily rate': '800' });
+
+  await app.open('/?again#payroll');
+  await screen.getByRole('combobox', 'Cut-off').tap();
+  await screen.getByRole('option', 'Oct 1–15, 2026').tap();
+  await onJuansPay(screen, 'Show payslip');
+  await expect(screen.getByRole('article', 'Payslip, Juan Miguel P. Reyes, Oct 1–15, 2026')).toContainText('RATE PER DAY ₱800.00');
+
+  await screen.getByRole('table', 'All cut-offs').getByRole('row', /^Oct 16–31, 2026 /).tap();
+  await expect(screen.getByText('Oct 16–31, 2026: 1 employee, ₱1,190.88 net, closed.')).toBeVisible();
+  await onJuansPay(screen, 'Show payslip');
+  await expect(screen.getByRole('article', 'Payslip, Juan Miguel P. Reyes, Oct 16–31, 2026')).toContainText('RATE PER DAY ₱760.00');
+});
+
+test('puts holiday pay, housing and a salary advance on the payslip', async ({ app, screen, browser }) => {
+  await openWith(app, browser, 'payroll', {
+    days: [dayOf(JUAN_CODE, '2026-10-29', '08:00', '17:00'), dayOf(JUAN_CODE, '2026-10-30', '08:00', '17:00')],
+    holidays: [{ date: '2026-10-29', name: 'Special day', kind: 'Special' }, { date: '2026-10-30', name: 'Regular day', kind: 'Regular' }],
+    pay: [payOf(JUAN_CODE, 760, { housing: 500, advance: 300 })],
+  });
+  await onJuansPay(screen, 'Show payslip');
+  const slip = screen.getByRole('article', 'Payslip, Juan Miguel P. Reyes, Oct 16–31, 2026');
+
+  // Two days at 760, 30% more for the special day and 100% more for the regular one.
+  for (const row of ['Basic 1,520.00', 'Special holiday 228.00', 'Regular holiday 760.00', 'HRA 500.00', 'Salary advance 300.00']) {
+    await expect(slip.getByRole('row', row)).toBeVisible();
+  }
+
+  await expect(slip).toContainText('TOTAL EARNINGS ₱3,008.00');
+  await expect(slip).toContainText('TOTAL DEDUCTIONS ₱1,019.12');
+  await expect(slip).toContainText('₱1,988.88');
+});
+
+test('takes several employees off the payroll at once, and leaves the rest on it', async ({ app, screen, browser }) => {
+  await openWith(app, browser, 'payroll', { pay: [JUANS_PAY, payOf(ANGELICA, 900), payOf(RAFAEL, 850)] });
+  const setups = screen.getByRole('table', 'Pay setup');
+
+  await setups.getByRole('checkbox', 'Select E-001').tap();
+  await setups.getByRole('checkbox', 'Select E-003').tap();
+  // Someone with no pay setup is ticked too, and not counted.
+  await setups.getByRole('checkbox', 'Select E-004').tap();
+  await screen.getByRole('toolbar', 'Pay setup: selected').getByRole('button', 'Take off payroll (2)…').tap();
+  const ask = screen.getByRole('alertdialog', 'Take 2 employees off the payroll?');
+
+  await expect(ask).toContainText('Juan Miguel P. Reyes, Rafael D. Mendoza: their pay setup is removed.');
+  await ask.getByRole('checkbox', 'I understand this can’t be undone').tap();
+  await ask.getByRole('button', 'Take off payroll').tap();
+  await expect(setups.getByRole('row', /Juan Miguel P\. Reyes/)).toContainText('Not set up');
+  await expect(setups.getByRole('row', /Rafael D\. Mendoza/)).toContainText('Not set up');
+  await expect(screen.getByText('Oct 16–31, 2026: 1 employee, ₱0.00 net so far.')).toBeVisible();
+  await expect(setups.getByRole('row', /Angelica S\. Bautista/)).toContainText('₱900.00');
 });

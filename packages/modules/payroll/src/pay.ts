@@ -1,5 +1,5 @@
 import {
-  datesBetween, isWeekday, percent, toCentavos, toPesos, type AttendanceTally, type Centavos, type Period,
+  datesBetween, isWeekday, percent, toCentavos, toPesos, type AttendanceTally, type Centavos, type DayNote, type Period,
 } from '@keystone/core';
 
 // THE PAYROLL ENGINE. Every peso of an employee's pay is computed here and nowhere else: screens, the payroll sheet,
@@ -9,6 +9,7 @@ import {
 //
 // Rates, from HR's payroll sheet and the law:
 // - Overtime: 125% of the hourly rate (Labor Code, Art. 87). The hourly rate is the daily rate over the working day.
+// - Late and undertime cost each started hour, as Timekeeping counts them (docs/adr/0090).
 // - Working a special non-working day adds 30% of the daily rate; working a regular holiday adds 100%.
 //
 // Government shares, 2026 tables. HR can type an employee's own amount over any of them, and over the monthly pay
@@ -56,6 +57,20 @@ export type PaySetup = {
   bank: string;
   account: string;
 };
+
+/** The amounts of one person's cut-off HR may type over, as Alpha Premier Attendance's Edit payroll form had them. */
+export const EDITABLE = [
+  'basic', 'incentive', 'housing', 'specialAllowance', 'regularHoliday', 'specialHoliday', 'overtime',
+  'lateness', 'undertime', 'halfDay', 'sss', 'philhealth', 'pagibig', 'advance',
+] as const;
+
+export type EditField = (typeof EDITABLE)[number];
+
+/**
+ * What HR changed on one person's cut-off, in pesos: amounts of their own in place of those worked out, and an
+ * adjustment, added to the pay or taken off it, with its reason.
+ */
+export type PayEdit = { amounts: { [F in EditField]?: number }; adjustment: number; reason: string };
 
 /** The employee's government shares for one cut-off, in pesos, as a closed cut-off keeps them. */
 export type Shares = { sss: number; philhealth: number; pagibig: number };
@@ -145,7 +160,11 @@ export interface Pay {
   housing: Centavos;
   specialAllowance: Centavos;
   allowances: Centavos;
-  /** Late and undertime, by the minute. */
+  /** What arriving late costs. */
+  lateness: Centavos;
+  /** What leaving early costs, on days that are not half days. */
+  undertime: Centavos;
+  /** Late and undertime together. */
   late: Centavos;
   halfDay: Centavos;
   /** Late, undertime and half days together. */
@@ -153,7 +172,9 @@ export interface Pay {
   /** What the absences cost, for the record; basic already leaves them out. */
   absentAmount: Centavos;
   overtime: Centavos;
-  /** The payslip's "Total earnings": compensation, allowances and overtime, before anything is taken off. */
+  /** HR's adjustment: above zero it is added to the earnings, below zero it is a deduction. */
+  adjustment: Centavos;
+  /** The payslip's "Total earnings": compensation, allowances, overtime and an adjustment added, before anything is taken off. */
   earnings: Centavos;
   /** The sheet's "Gross compensation": earnings less the shortfall. */
   gross: Centavos;
@@ -161,7 +182,7 @@ export interface Pay {
   philhealth: Centavos;
   pagibig: Centavos;
   advance: Centavos;
-  /** The shares and the salary advance. */
+  /** The shares, the salary advance and an adjustment taken off. */
   deductions: Centavos;
   /** The payslip's "Total deductions": the deductions and the shortfall. */
   totalDeductions: Centavos;
@@ -169,41 +190,69 @@ export interface Pay {
   net: Centavos;
 }
 
+/** Whether a tally says apart what is late and what is undertime, as every one counted since docs/adr/0090 does. */
+const countedByHour = (t: AttendanceTally) => t.lateMinutes !== undefined;
+
 /**
- * Prices a tally with an employee's pay setup and the government shares for the cut-off. A tally whose working day
- * has no length (no minutes were counted) prices no late minutes or overtime.
+ * Prices a tally with an employee's pay setup and the government shares for the cut-off, with HR's own amounts (`edit`)
+ * in place of those worked out. A tally whose working day has no length (no minutes were counted) prices no late
+ * minutes or overtime. Someone with no paid day in the cut-off is paid nothing, allowances included, and nothing is
+ * taken off them. A tally closed before docs/adr/0090 is priced as it was then: allowances and shares without a day
+ * worked, and half a day's rate for each half day.
  */
-export function price(setup: PaySetup, t: AttendanceTally, shares: Shares): Pay {
+export function price(setup: PaySetup, t: AttendanceTally, shares: Shares, edit?: PayEdit): Pay {
+  /** HR's own amount for this field, or the one worked out. */
+  const own = (field: EditField, workedOut: Centavos): Centavos => {
+    const typed = edit?.amounts[field];
+
+    return typed === undefined ? workedOut : toCentavos(typed);
+  };
+
   const daily = toCentavos(setup.daily);
   const paidDays = t.worked + t.regularHolidaysOff;
-  const basic = daily * paidDays;
-  const specialHoliday = percent(daily, SPECIAL_HOLIDAY_PERCENT) * t.specialHolidaysWorked;
-  const regularHoliday = percent(daily, REGULAR_HOLIDAY_PERCENT) * t.regularHolidaysWorked;
-  const compensation = basic + specialHoliday + regularHoliday;
-  const incentive = toCentavos(setup.incentive);
-  const housing = toCentavos(setup.housing);
-  const specialAllowance = toCentavos(setup.special) * t.worked;
-  const allowances = incentive + housing + specialAllowance;
+  const on = !countedByHour(t) || paidDays > 0;
+  const each = (pesos: number) => (on ? toCentavos(pesos) : 0);
   const day = t.dayMinutes > 0 ? t.dayMinutes : 0;
-  const late = day ? Math.round((daily * t.shortMinutes) / day) : 0;
-  const halfDay = Math.round((daily * t.halfDays) / 2);
+  const minutes = (m: number) => (day ? Math.round((daily * m) / day) : 0);
+
+  const basic = own('basic', daily * paidDays);
+  const specialHoliday = own('specialHoliday', percent(daily, SPECIAL_HOLIDAY_PERCENT) * t.specialHolidaysWorked);
+  const regularHoliday = own('regularHoliday', percent(daily, REGULAR_HOLIDAY_PERCENT) * t.regularHolidaysWorked);
+  const compensation = basic + specialHoliday + regularHoliday;
+  const incentive = own('incentive', each(setup.incentive));
+  const housing = own('housing', each(setup.housing));
+  const specialAllowance = own('specialAllowance', toCentavos(setup.special) * t.worked);
+  const allowances = incentive + housing + specialAllowance;
+  const lateMinutes = t.lateMinutes ?? t.shortMinutes;
+  const lateness = own('lateness', minutes(lateMinutes));
+  const undertime = own('undertime', minutes(t.shortMinutes - lateMinutes));
+  const late = lateness + undertime;
+  const halfDay = own('halfDay', t.halfDayMinutes === undefined ? Math.round((daily * t.halfDays) / 2) : minutes(t.halfDayMinutes));
   const shortfall = late + halfDay;
-  const overtime = day ? Math.round((daily * t.overtimeHours * 60 * OVERTIME_PERCENT) / (day * 100)) : 0;
-  const earnings = compensation + allowances + overtime;
+  const overtime = own('overtime', day ? Math.round((daily * t.overtimeHours * 60 * OVERTIME_PERCENT) / (day * 100)) : 0);
+  const adjustment = toCentavos(edit?.adjustment ?? 0);
+  const earnings = compensation + allowances + overtime + Math.max(0, adjustment);
   const gross = earnings - shortfall;
-  const sss = toCentavos(shares.sss);
-  const philhealth = toCentavos(shares.philhealth);
-  const pagibig = toCentavos(shares.pagibig);
-  const advance = toCentavos(setup.advance);
-  const deductions = deductionsOf(shares, setup.advance);
+  const sss = own('sss', each(shares.sss));
+  const philhealth = own('philhealth', each(shares.philhealth));
+  const pagibig = own('pagibig', each(shares.pagibig));
+  const advance = own('advance', each(setup.advance));
+  const deductions = sss + philhealth + pagibig + advance + Math.max(0, -adjustment);
 
   return {
     daily, cutoffRate: daily * t.scheduled, scheduled: t.scheduled, worked: t.worked, paidDays, absent: t.absent,
     halfDays: t.halfDays, basic, specialHoliday, regularHoliday, compensation, incentive, housing, specialAllowance,
-    allowances, late, halfDay, shortfall, absentAmount: daily * t.absent, overtime, earnings, gross, sss, philhealth,
-    pagibig, advance, deductions, totalDeductions: deductions + shortfall, net: gross - deductions,
+    allowances, lateness, undertime, late, halfDay, shortfall, absentAmount: daily * t.absent, overtime, adjustment, earnings,
+    gross, sss, philhealth, pagibig, advance, deductions, totalDeductions: deductions + shortfall, net: gross - deductions,
   };
 }
+
+/** One line of what a cut-off's days cost: a day's note from Timekeeping, in pesos. */
+export type DayCost = DayNote & { amount: Centavos };
+
+/** What each of a cut-off's days cost, from the tally's notes, at the employee's daily rate. */
+export const dayCosts = (setup: Pick<PaySetup, 'daily'>, t: AttendanceTally): DayCost[] =>
+  (t.notes ?? []).map((n) => ({ ...n, amount: t.dayMinutes > 0 ? Math.round((toCentavos(setup.daily) * n.minutes) / t.dayMinutes) : 0 }));
 
 /** Without timekeeping: every weekday of the cut-off paid in full. No minutes are counted, so the day has no length. */
 export function fullAttendance(p: Period): AttendanceTally {
@@ -211,6 +260,6 @@ export function fullAttendance(p: Period): AttendanceTally {
 
   return {
     scheduled, worked: scheduled, halfDays: 0, absent: 0, regularHolidaysOff: 0, specialHolidaysWorked: 0,
-    regularHolidaysWorked: 0, shortMinutes: 0, overtimeHours: 0, dayMinutes: 0,
+    regularHolidaysWorked: 0, shortMinutes: 0, overtimeHours: 0, dayMinutes: 0, lateMinutes: 0, halfDayMinutes: 0,
   };
 }

@@ -157,3 +157,102 @@ test('signs Received by with the signature Company Details keeps, as every signe
   await form.getByRole('checkbox', 'E-signature for Received by').tap();
   await expect(signature).toBeHidden();
 });
+
+test('a payment by bank transfer prints its reference, and a line still to be paid prints Pending and stays out of the total', async ({ app, screen }) => {
+  await app.open('/#receipts');
+  await screen.getByRole('tab', /^Receipt entry/).tap();
+  const form = screen.getByRole('form', 'New receipt');
+  const paper = screen.getByRole('article', 'Acknowledgement receipt AR-2026-0001');
+
+  await form.getByRole('combobox', 'Client / Payor name').fill('Maria Santos');
+  await form.getByRole('combobox', 'Line 1 description').fill('Event deposit');
+  await form.getByRole('button', 'Save receipt').tap();
+  await expect(form.getByRole('alert')).toHaveText('Enter the amount for line 1, Event deposit, or Pending.');
+  await form.getByRole('textbox', 'Line 1 amount').fill('10000');
+  await form.getByRole('button', 'Add line').tap();
+  await form.getByRole('textbox', 'Line 2 amount').fill('pending');
+  await form.getByRole('button', 'Save receipt').tap();
+  await expect(form.getByRole('alert')).toHaveText('Say what line 2 is for.');
+  await form.getByRole('combobox', 'Line 2 description').fill('Event balance');
+  await expect(paper).toContainText('EVENT BALANCE PENDING');
+  await expect(form.getByText('Total amount received ₱10,000.00')).toBeVisible();
+
+  // A transfer has a reference and a bank, and no check number.
+  await form.getByRole('combobox', 'Paid by').tap();
+  await screen.getByRole('option', 'Bank transfer').tap();
+  await expect(form.getByRole('textbox', 'Check No.')).toBeHidden();
+  await form.getByRole('textbox', 'Payment reference / Transaction ID').fill('BPI-778812');
+  await form.getByRole('combobox', 'Bank / Payment channel').fill('BPI');
+  await expect(paper).toContainText('BPI-778812');
+
+  await form.getByRole('textbox', 'Email').fill('maria@santos');
+  await form.getByRole('button', 'Save receipt').tap();
+  await expect(form.getByRole('alert')).toHaveText('Enter a whole email address, like juan.delacruz@gmail.com, or leave it blank.');
+  await expect(form.getByRole('textbox', 'Email')).toBeFocused();
+  await form.getByRole('textbox', 'Email').fill('');
+  await form.getByRole('button', 'Save receipt').tap();
+  await expect(screen.getByRole('dialog', 'AR-2026-0001 saved.')).toBeVisible();
+  await screen.getByRole('tab', /^Receipts issued/).tap();
+  await expect(screen.getByRole('table', 'Receipts issued').getByRole('row', /^AR-2026-0001 Nov 2, 2026 Maria Santos Bank transfer ₱10,000\.00/)).toBeVisible();
+});
+
+test('numbers each receipt of a day in turn, refuses a number in use, and saves a copy as a new receipt', async ({ app, screen }) => {
+  await app.open('/#receipts');
+  await screen.getByRole('tab', /^Receipt entry/).tap();
+  const form = screen.getByRole('form', 'New receipt');
+
+  await form.getByRole('combobox', 'Client / Payor name').fill('Maria Santos');
+  await form.getByRole('combobox', 'Line 1 description').fill('Event deposit');
+  await form.getByRole('textbox', 'Line 1 amount').fill('10000');
+  await form.getByRole('button', 'Save receipt').tap();
+  await expect(screen.getByRole('dialog', 'AR-2026-0001 saved.')).toBeVisible();
+
+  // The second receipt of Nov 2, then one dated Nov 3, which starts that day's count.
+  await expect(form.getByRole('textbox', 'Reference')).toHaveValue('888110226-2');
+  await form.getByRole('textbox', 'Date', { exact: true }).fill('2026-11-03');
+  await expect(form.getByRole('textbox', 'Reference')).toHaveValue('888110326-1');
+
+  await form.getByRole('textbox', 'Receipt No.').fill('AR-2026-0001');
+  await form.getByRole('combobox', 'Client / Payor name').fill('Juan Dela Cruz');
+  await form.getByRole('combobox', 'Line 1 description').fill('Mail handling');
+  await form.getByRole('textbox', 'Line 1 amount').fill('500');
+  await form.getByRole('button', 'Save receipt').tap();
+  await expect(form.getByRole('alert')).toHaveText('AR-2026-0001 is already used. The next free one is AR-2026-0002.');
+  await form.getByRole('textbox', 'Receipt No.').fill('AR-2026-0002');
+  await form.getByRole('button', 'Save receipt').tap();
+  await expect(screen.getByRole('dialog', 'AR-2026-0002 saved.')).toBeVisible();
+
+  await screen.getByRole('tab', /^Receipts issued/).tap();
+  const register = screen.getByRole('table', 'Receipts issued');
+
+  await register.getByRole('cell', 'AR-2026-0001').tap();
+  await screen.getByRole('form', 'Editing AR-2026-0001').getByRole('button', 'Save as new').tap();
+  await expect(screen.getByRole('dialog', 'AR-2026-0003 saved.')).toBeVisible();
+  await screen.getByRole('tab', /^Receipts issued/).tap();
+  await expect(register.getByRole('row', /^AR-2026-0003 Nov 2, 2026 Maria Santos/)).toBeVisible();
+  await expect(screen.getByText('3 receipts issued, for ₱20,500.00 received.')).toBeVisible();
+});
+
+test('saves a draft of a receipt, opens it again, and takes it away once the receipt is saved', async ({ app, screen }) => {
+  await app.open('/#receipts');
+  await screen.getByRole('tab', /^Receipt entry/).tap();
+  const form = screen.getByRole('form', 'New receipt');
+
+  await form.getByRole('combobox', 'Client / Payor name').fill('Maria Santos');
+  await form.getByRole('combobox', 'Line 1 description').fill('Event deposit');
+  await form.getByRole('textbox', 'Line 1 amount').fill('10000');
+  await form.getByRole('button', 'Save draft').tap();
+  await expect(screen.getByRole('dialog', 'Draft saved. Open it again from Drafts.')).toBeVisible();
+  await screen.getByRole('button', 'New receipt').tap();
+  await expect(form.getByRole('combobox', 'Client / Payor name')).toHaveValue('');
+
+  await screen.getByRole('tab', /^Receipts issued/).tap();
+  await expect(screen.getByText('No receipts yet.', { exact: true })).toBeVisible();
+  await screen.getByRole('list', 'Drafts').getByRole('listitem', 'Maria Santos · ₱10,000.00').getByRole('button', 'Open').tap();
+  await expect(form.getByRole('textbox', 'Line 1 amount')).toHaveValue('10000');
+  await form.getByRole('button', 'Save receipt').tap();
+  await expect(screen.getByRole('dialog', 'AR-2026-0001 saved.')).toBeVisible();
+  await screen.getByRole('tab', /^Receipts issued/).tap();
+  await expect(screen.getByRole('table', 'Receipts issued').getByRole('row', /^AR-2026-0001 .* Maria Santos/)).toBeVisible();
+  await expect(screen.getByRole('list', 'Drafts')).toBeHidden();
+});

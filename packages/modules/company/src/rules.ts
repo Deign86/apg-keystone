@@ -1,5 +1,5 @@
 import {
-  clampOffset, COMPANY, companyOf, isOwner, KeystoneError, logged, ONLY_OWNER_LINKS, SIGNATURE_SIZE, signatureKey, signatureOffsetOf, signatureSizeOf, type Change, type SignatureOffset, type SignatureSizes, type CompanyDetails, type Ctx, type Defaults, type TerminalState,
+  clampOffset, COMPANY, companyOf, isOwner, KeystoneError, logged, ONLY_OWNER_LINKS, SIGNATURE_SIZE, signatureKey, signatureOffsetOf, signatureSizeOf, type CertificateSigner, type Change, type SignatureOffset, type SignatureSizes, type CompanyDetails, type Ctx, type Defaults, type TerminalState,
 } from '@keystone/core';
 
 // What the company's documents start from (docs/adr/0018). Core keeps them with the records (`state.company`, in the
@@ -10,8 +10,19 @@ import {
 export const ID = 'company';
 export const TAG = 'CO';
 
-/** The form: what documents start from, every field as typed, days and years too. */
-export type CompanyDraft = { [K in keyof Defaults]: string };
+/**
+ * Who signs interns' certificates (docs/adr/0088): the positions APG Certify's designs name, by its own keys, each with
+ * the title it starts from. Whoever holds one is typed on the form.
+ */
+export const CERTIFICATE_POSITIONS = [
+  { key: 'hr_marketing_officer', title: 'HR-Marketing Officer' },
+  { key: 'president', title: 'President/CEO' },
+  { key: 'hr_marketing_associate', title: 'HR-Marketing Associate' },
+  { key: 'it_admin', title: 'IT Administrator' },
+] as const;
+
+/** The form: what documents start from, every field as typed, days and years too, and who signs certificates. */
+export type CompanyDraft = { [K in keyof Defaults]: string } & { certificates: CertificateSigner[] };
 
 export const companyDraftOf = (s: TerminalState): CompanyDraft => {
   const d = companyOf(s);
@@ -20,6 +31,7 @@ export const companyDraftOf = (s: TerminalState): CompanyDraft => {
     preparedBy: d.preparedBy, checkedBy: d.checkedBy, approvedBy: d.approvedBy, paymentInstructions: d.paymentInstructions,
     billingNote: d.billingNote, signatory: d.signatory, billingTerms: d.billingTerms,
     dueInDays: d.dueInDays ? String(d.dueInDays) : '', idValidYears: d.idValidYears ? String(d.idValidYears) : '',
+    certificates: CERTIFICATE_POSITIONS.map((p) => d.certificates?.find((c) => c.key === p.key) ?? { ...p, name: '' }),
   };
 };
 
@@ -53,6 +65,10 @@ export function saveCompany(s: TerminalState, d: CompanyDraft, ctx: Ctx): Change
     billingTerms: line(d.billingTerms), dueInDays: whole(d.dueInDays, 365, 'the days to pay', 'dueInDays'), idValidYears: whole(d.idValidYears, 10, 'the years an ID is valid', 'idValidYears'),
   };
 
+  const signers = d.certificates.map((c) => ({ key: c.key, name: line(c.name), title: line(c.title) })).filter((c) => c.name);
+
+  if (signers.length) details.certificates = signers;
+
   // The signatures, their sizes and places are saved one at a time (setSignature, resizeSignature, moveSignature);
   // saving the form keeps them.
   if (s.company?.signatures) details.signatures = s.company.signatures;
@@ -63,6 +79,9 @@ export function saveCompany(s: TerminalState, d: CompanyDraft, ctx: Ctx): Change
 
   return { state: logged({ ...s, company: details }, TAG, `Company details for ${name} saved.`, ctx), record: details, message: 'Company details saved.' };
 }
+
+/** Whose signature a certificate prints for this name: the person's own, without the "Ms." a certificate prints before it. */
+export const signerName = (name: string) => line(name).replace(/^(?:(?:mr|ms|mrs|dr|engr|atty|hon)\. ?)+/i, '');
 
 /** The longest one signature may be, as a data: URL: a signature scaled to fit 480 × 160 is far smaller. */
 export const SIGNATURE_MOST = 200_000;
@@ -175,7 +194,7 @@ export function moveSignature(s: TerminalState, name: string, offset: SignatureO
 export const signatureSizes: SignatureSizes = { canResize: () => true, resize: resizeSignature, move: moveSignature };
 
 /** The line under the title. */
-export const COMPANY_LINE = 'What each new voucher, statement and ID starts from. The company\'s name, address and contacts are built in.';
+export const COMPANY_LINE = 'What each new voucher, statement, ID and certificate starts from. The company\'s name, address and contacts are built in.';
 
 // ---------- whose sign-in signs with each signature (docs/adr/0058) ----------
 

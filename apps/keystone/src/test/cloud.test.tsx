@@ -211,7 +211,9 @@ describe('the records in the cloud', () => {
     const who: Member = { uid: 'hr-1', name: 'Ana Cruz', role: 'staff' };
     const store = await KeystoneStore.open(cloudPlatform(localPlatform(null).platform, remote, layout, who));
 
-    expect(layout).toEqual({ ...DRAFT_DOCUMENTS, funds: expect.objectContaining({ collection: 'rf' }), proposals: expect.objectContaining({ collection: 'bp', readBy: 'uid' }), 'daily-progress': expect.objectContaining({ collection: 'dpr', key: 'date' }), excuses: expect.objectContaining({ collection: 'el', readBy: 'uids', readByMany: true, readAllWith: 'excuseApprover' }) });
+    expect(layout).toEqual({ ...DRAFT_DOCUMENTS, funds: expect.objectContaining({ collection: 'rf' }), proposals: expect.objectContaining({ collection: 'bp', readBy: 'uid' }), 'daily-progress': expect.objectContaining({ collection: 'dpr', key: 'date' }), excuses: expect.objectContaining({ collection: 'el', readBy: 'uids', readByMany: true, readAllWith: 'excuseApprover' }), timekeeping: expect.objectContaining({ collection: 'dtr' }), payroll: expect.objectContaining({ collection: 'pay', readBy: 'uid', readAllWith: 'payroll' }) });
+    // Every member times employees in, so nobody's reads of their days are narrowed (docs/adr/0090).
+    expect(layout.timekeeping).not.toHaveProperty('readBy');
     // Every member reads every request (docs/adr/0051): nobody's reads of them are narrowed to their own.
     expect(layout.funds).not.toHaveProperty('readBy');
     expect(store.ctx.who).toEqual(who);
@@ -541,6 +543,50 @@ describe('live updates (docs/adr/0049)', () => {
     answer(before);
     await vi.advanceTimersByTimeAsync(0);
     expect(store.state.cv[0].check).toBe('000777');
+  });
+
+  it('keeps a save the cloud has not answered yet over an update gathered before it, and takes the cloud\'s word after', async () => {
+    const cloud = watched(toDocuments(sample()));
+    const store = await KeystoneStore.open(cloudPlatform(localPlatform(null).platform, cloud.remote, {}, owner, memoryText(), cloud.wake));
+    const checks = (first: string) => store.state.cv.map((v, i) => (i === 0 ? { ...v, check: first } : v));
+    const vouchers = () => [...cloud.docs.values()].filter((d) => d.collection === 'cv');
+    const first = store.state.cv[0].no;
+    const removed = store.state.cv[1].no;
+    // Gathered before either save, with a voucher of Ana's in it.
+    const gathered = toDocuments(withAnas()).filter((d) => d.collection === 'cv');
+
+    cloud.cloud.hold = true;
+    store.commit({ ...store.state, cv: checks('000777') });
+    const one = store.flush();
+
+    store.commit({ ...store.state, cv: checks('000888').filter((v) => v.no !== removed) });
+    const two = store.flush();
+
+    // It brings Ana's voucher, and undoes neither the later change nor the removal.
+    cloud.send({ cv: gathered });
+    expect(store.state.cv.find((v) => v.no === first)?.check).toBe('000888');
+    expect(store.state.cv.map((v) => v.no)).not.toContain(removed);
+    expect(store.state.cv.map((v) => v.no)).toContain('888-012');
+
+    for (const h of cloud.cloud.held) { h.land(); h.confirm(); }
+
+    await Promise.all([one, two]);
+
+    // Answered, so what the cloud sends next is what is shown: someone else's change to the same voucher.
+    cloud.send({ cv: vouchers().map((d) => (d.id === first ? { ...d, body: JSON.stringify({ ...JSON.parse(d.body), check: '000999' }) } : d)) });
+    expect(store.state.cv.find((v) => v.no === first)?.check).toBe('000999');
+  });
+
+  it('takes a save the cloud refused off the screen once the cloud sends what it holds', async () => {
+    const cloud = watched(toDocuments(sample()));
+    const store = await KeystoneStore.open(cloudPlatform(localPlatform(null).platform, cloud.remote, {}, owner, memoryText(), cloud.wake));
+    const was = store.state.cv[0].check;
+
+    cloud.cloud.failWrite = true;
+    store.commit({ ...store.state, cv: store.state.cv.map((v, i) => (i === 0 ? { ...v, check: '000777' } : v)) });
+    await store.flush();
+    cloud.send({ cv: [...cloud.docs.values()].filter((d) => d.collection === 'cv') });
+    expect(store.state.cv[0].check).toBe(was);
   });
 });
 

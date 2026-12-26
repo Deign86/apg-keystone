@@ -49,6 +49,7 @@ against this change).
 | A lint or test configuration, `.oxlintrc.json`, a workflow, `REVIEW.md`, `AGENTS.md` | The change weakens no check. A removed rule says which miss it no longer guards against | AGENTS.md, Verification |
 | Any test | No test was skipped, given a fixed wait, or retried until it passed. End-to-end tests use roles and names, never CSS | AGENTS.md, Tests |
 | A screen, button or flow | Its part's `e2e/` file has the test for it; empty, loading and error states exist | AGENTS.md, Tests |
+| A rule given something the screen reads in the background (`useState([])` filled by a service or the cloud) | A save waits until it is read, or is refused. An empty list for "not read yet" is never saved as "none" | A group's excuse letter sent again before the accounts were read left the others off it, and they no longer saw it |
 | A commit subject | `chore`, `docs`, `test` and `ci` make no release; anything else does. The subject matches what the change is | Release by commit subject |
 
 ## How the change was verified

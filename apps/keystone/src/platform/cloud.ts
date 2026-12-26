@@ -1,5 +1,5 @@
 import {
-  asWritten, diffDocuments, emptyState, fromDocuments, isOwner, LIVE_REREAD_MS, parseState, toDocuments, type DocumentChanges, type DocumentLayout, type Member,
+  applyDocumentChanges, asWritten, diffDocuments, emptyState, fromDocuments, isOwner, LIVE_REREAD_MS, parseState, toDocuments, type DocumentChanges, type DocumentLayout, type Member,
   type StateDocument, type TerminalState,
 } from '@keystone/core';
 import type { Platform } from '@keystone/kit';
@@ -83,6 +83,9 @@ export function cloudPlatform(
   let synced: StateDocument[] | null = null;
   // Saves handed over so far, so a re-read that a save overtook is not taken as what the cloud holds.
   let saves = 0;
+  // The saves handed over that the cloud has not answered yet, oldest first: an update gathered before one of them does
+  // not have it, and must not take it off the screen.
+  const unanswered = new Set<DocumentChanges>();
   const pending = pendingSaves(kept);
 
   const opened = (state: TerminalState) => {
@@ -125,9 +128,15 @@ export function cloudPlatform(
     // Noted on this computer before the cloud gets it, so a page that closes first leaves it for the next start.
     const save = pending.sent(change, before);
 
+    unanswered.add(change);
+
     return remote.write(change).then(
-      () => pending.confirmed(change, save),
+      () => {
+        unanswered.delete(change);
+        pending.confirmed(change, save);
+      },
       (cause: unknown) => {
+        unanswered.delete(change);
         // The cloud refused it, so it may not hold these documents: the next save writes them again.
         synced = before;
         pending.refused(change, save);
@@ -139,7 +148,8 @@ export function cloudPlatform(
   /**
    * Live updates (docs/adr/0049): each time some of the cloud's collections change, they replace what this computer
    * knew of them, are what the next save is measured from, and the store gets the whole state. Only once the records
-   * have been read, so nothing is saved over them before. Nothing here writes: what arrives is already saved.
+   * have been read, so nothing is saved over them before. Nothing here writes: what arrives is already saved. A save
+   * made here that the cloud has not answered yet stays on top, as an update gathered just before it does not have it.
    *
    * While a listener has stopped, the records are read again instead: at once, every LIVE_REREAD_MS, and when the person
    * comes back to Keystone (wake), which also listens again at once.
@@ -173,7 +183,7 @@ export function cloudPlatform(
     const watching = remote.watch!({
       change: (lists) => {
         if (!synced) return;
-        synced = asWritten([...synced.filter((d) => !lists.has(d.collection)), ...[...lists.values()].flat()]);
+        synced = [...unanswered].reduce(applyDocumentChanges, asWritten([...synced.filter((d) => !lists.has(d.collection)), ...[...lists.values()].flat()]));
         hand(synced);
       },
       live: (on) => {

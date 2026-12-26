@@ -121,6 +121,11 @@ until both installers are on it.
 variables (`VITE_FIREBASE_*`, docs/FIREBASE.md › 8). Without them a copy would open on "Administrator access" with no
 sign-in.
 
+**The interns' apps in a release** (docs/adr/0088). The installers and the website carry APG Onboard, Daily Progress and
+Certify at the version `apps/keystone/intern-apps.json` names. To ship a newer one, put its whole commit id from
+`main` of `Deign86/apg-onboarding-system` there, as a `feat` or `fix`. To try one first, before it is merged there:
+`INTERN_APPS=<folder of a checkout> npm run test:e2e:shipped`.
+
 **Beta and stable** (docs/adr/0017). A release opens only the screens listed in `apps/keystone/src/modules.ts` ›
 `RELEASED`: Home with the connected systems, Check Vouchers, Requests for Funds, Billing Statements, the Directory
 (where a statement's clients are kept), Statements of Account, and Settings with My Profile, This Device, Appearance,
@@ -184,7 +189,7 @@ The skills live in the repo, so every clone has them. `.claude/skills` vendors
 |---|---|
 | Taste Skill (`design-taste-frontend`) | `npm run lint:taste` in CI, and the screenshot inspector in `docs/DESIGN.md` |
 | ui-skills (`baseline-ui`, `fixing-*`, `improve-ui`, …) | The design checks in `docs/DESIGN.md`; the ui-skills registry MCP in `.mcp.json` |
-| anti-slop (`install-anti-slop`) | Oxlint with its rules: `.oxlintrc.json`, the plugin in `tools/oxlint/anti-slop`, `npm run lint` in CI |
+| anti-slop (`install-anti-slop`) | Oxlint with its rules: `.oxlintrc.json`, the plugin in `tools/oxlint/anti-slop`, Keystone's own rules in `tools/oxlint/keystone`, `npm run lint` in CI |
 | e2e | `e2e.config.ts`; tests in `e2e/`, one file per module and connector (`npm run check:e2e` fails without it); `e2e.cloud.config.ts` and `e2e/cloud/` for the cloud build against the Firebase emulators (`e2e.firebase.json`); `npm run test:e2e` in CI; its MCP server in `.mcp.json` |
 | unlazy | Its Claude Code Stop hook is on for everyone in `.claude/settings.json`: while an unlazy task has unmet gates, Claude can't end its turn. With no task open it does nothing. `npm run check:skills` fails if the hook's script goes missing |
 | ponytail (and `-review`, `-audit`, `-debt`, `-gain`, `-help`), grilling, grill-me | Instructions only; nothing to set up. `grill-me` starts only when you type `/grill-me` |

@@ -13,7 +13,7 @@ CI fails if the two drift apart.
 | **APG Post-It** (`azure-cj/apr-post-it`) | The principle only: depth from layered surfaces instead of outlines, and text that is easy to read. None of its layouts or fonts. |
 | **Attendance tracker** (`alpha-premier-attendance`) | The ground `#0b0a08`, the ink `#f6f2e9` and the golds. Home's greeting and clock. |
 | **Taste Skill** (`.agents/skills/design-taste-frontend`, app-screen rules) | • Colour goes only on data and the one primary action.<br>• Figures are right-aligned with tabular digits; a missing value is a grey dash (`DASH` in `@keystone/core`).<br>• Every title has one finding sentence under it, saying what needs attention, written by a rule. |
-| **ui-skills** (`baseline-ui`, `fixing-accessibility`, `fixing-motion-performance`) | **Primitives:** Base UI for everything with keyboard or focus behaviour (selects, menus, dialogs, checkboxes, toasts), plus Tailwind with `cn()`.<br>**Interaction:** an alert dialog before anything destructive; errors shown next to the action that failed.<br>**Text:** `text-balance` on headings, `text-pretty` on paragraphs, nothing under 11px.<br>**Motion:** transform and opacity only, at most 200ms, and none under Reduce Motion.<br>**Layering and states:** a fixed z-index scale; every empty state offers one next action. |
+| **ui-skills** (`baseline-ui`, `fixing-accessibility`, `fixing-motion-performance`) | **Primitives:** Base UI for everything with keyboard or focus behaviour (selects, menus, dialogs, checkboxes, toasts, tooltips), plus Tailwind with `cn()`.<br>**Interaction:** an alert dialog before anything destructive; errors shown next to the action that failed.<br>**Text:** `text-balance` on headings, `text-pretty` on paragraphs, nothing under 11px.<br>**Motion:** transform and opacity only, at most 200ms, and none under Reduce Motion.<br>**Layering and states:** a fixed z-index scale; every empty state offers one next action. |
 
 ## Rules
 
@@ -32,6 +32,9 @@ CI fails if the two drift apart.
   do the papers. The amount a register is about is 14 semibold; a figure is never cut short.
 - **The keystone** (`KeystoneMark`) is the signature, in two places only: behind the selected screen's icon in the rail,
   and on empty screens (`EmptyState`).
+- **While Keystone opens** (`apps/keystone/index.html`, `src/styles.css`): its name, with a gold line sliding under it. It is
+  in the page itself, so it is there before any code, and comes in after a quarter of a second, so a quick start does
+  not flash. The line is the one motion that repeats; with less motion it stands still.
 - **Screen header:** the title (a noun) with what it belongs to beside it in small grey, then the finding, the one fact
   that matters on that screen. The finding never describes the interface, and does not repeat a total shown just under it.
 - **The rail** (docs/adr/0075): the brand, Go to a screen (⌘/Ctrl+K), then the screens in sections (Finance, People),
@@ -76,7 +79,7 @@ CI fails if the two drift apart.
 - **Documents** (the voucher, the statement, the payslip) are drawn once. The same element is the live preview, the
   print and the PDF. The voucher and the statement are laid out at the paper's width (186 mm, A4 less the print
   margins) and scaled down on screen to fit the preview column, so a narrow window never rewraps or crops them. The
-  payroll sheet is a landscape A4 (273 mm), and its 22-column table, wider than that, shrinks to fit across the paper.
+  payroll sheet is a landscape A4 (273 mm), and its 24-column table, wider than that, shrinks to fit across the paper.
   On paper, gold text is the darker `paperGold` (`#7d6936`), which reads at least 4.5:1 on white and on the pale gold
   band (`paperTint`) behind headings and totals. The look of the screens never reaches the papers.
 

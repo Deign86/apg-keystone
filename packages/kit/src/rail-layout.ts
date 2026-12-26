@@ -15,6 +15,7 @@ export type RailIcon = ComponentType<{ size?: number | string; strokeWidth?: num
 export const RAIL_SECTIONS = [
   { id: 'finance', title: 'Finance' },
   { id: 'people', title: 'People' },
+  { id: 'interns', title: 'Interns' },
 ] as const;
 
 /**
