@@ -20,6 +20,21 @@ test('opens on Home with the rail', async ({ app, screen }) => {
   await expect(screen.getByRole('heading', { level: 1 })).toBeVisible();
 });
 
+test('says it is opening until its own code has come, still for whoever asked for less motion', async ({ app, screen, browser }) => {
+  await browser.addInitScript(() => localStorage.setItem('keystone.look', JSON.stringify({ motion: 'less' })));
+  // The page as it is before Keystone's code has come.
+  await browser.route('**/src/main.tsx*', (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
+  await app.open('/');
+
+  await expect(screen.getByRole('status')).toHaveText('Opening Keystone…');
+  expect(await browser.evaluate(() => document.documentElement.dataset.motion ?? '')).toBe('less');
+
+  await browser.unroute('**/src/main.tsx*');
+  await browser.reload();
+  await expect(screen.getByRole('navigation', 'Keystone')).toBeVisible();
+  await expect(screen.getByText('Opening Keystone…')).toHaveCount(0);
+});
+
 test('every screen on the rail opens', async ({ app, screen }) => {
   await app.open('/');
   const rail = screen.getByRole('navigation', 'Keystone');

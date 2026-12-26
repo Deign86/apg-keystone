@@ -29,6 +29,29 @@ test('asks for the account before anything else, and refuses a wrong password', 
   await expect(screen.getByRole('navigation', 'Keystone')).toBeHidden();
 });
 
+test('coming back signed in, says it is opening until the records are read', async ({ app, screen, browser }) => {
+  const owner = await makeAccount('owner');
+
+  await recordsInCloud();
+  await app.open('/');
+  await signIn(screen, owner);
+  await expectHome(screen);
+
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => { answer = resolve; });
+
+  // What asks who is signed in and reads the records.
+  await browser.route('**/src/platform/firestore.ts*', async (route) => { await held; await route.continue(); });
+  await browser.reload();
+
+  await expect(screen.getByRole('status')).toHaveText('Opening Keystone…');
+  await expect(screen.getByRole('form', 'Sign in')).toBeHidden();
+
+  answer();
+  await expectHome(screen);
+  await expect(screen.getByText('Opening Keystone…')).toHaveCount(0);
+});
+
 test('staff signing in before the CEO has started the records are told so, and nothing is copied in', async ({ app, screen, browser }) => {
   const staff = await makeAccount('staff');
   const notStarted = 'APG\'s records are not set up in the cloud yet. The CEO signs in first, and Keystone starts them, empty.';

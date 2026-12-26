@@ -32,6 +32,9 @@ CI fails if the two drift apart.
   do the papers. The amount a register is about is 14 semibold; a figure is never cut short.
 - **The keystone** (`KeystoneMark`) is the signature, in two places only: behind the selected screen's icon in the rail,
   and on empty screens (`EmptyState`).
+- **While Keystone opens** (`apps/keystone/index.html`, `src/styles.css`): its name, with a gold line sliding under it. It is
+  in the page itself, so it is there before any code, and comes in after a quarter of a second, so a quick start does
+  not flash. The line is the one motion that repeats; with less motion it stands still.
 - **Screen header:** the title (a noun) with what it belongs to beside it in small grey, then the finding, the one fact
   that matters on that screen. The finding never describes the interface, and does not repeat a total shown just under it.
 - **The rail** (docs/adr/0075): the brand, Go to a screen (⌘/Ctrl+K), then the screens in sections (Finance, People),
