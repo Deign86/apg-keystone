@@ -544,6 +544,50 @@ describe('live updates (docs/adr/0049)', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(store.state.cv[0].check).toBe('000777');
   });
+
+  it('keeps a save the cloud has not answered yet over an update gathered before it, and takes the cloud\'s word after', async () => {
+    const cloud = watched(toDocuments(sample()));
+    const store = await KeystoneStore.open(cloudPlatform(localPlatform(null).platform, cloud.remote, {}, owner, memoryText(), cloud.wake));
+    const checks = (first: string) => store.state.cv.map((v, i) => (i === 0 ? { ...v, check: first } : v));
+    const vouchers = () => [...cloud.docs.values()].filter((d) => d.collection === 'cv');
+    const first = store.state.cv[0].no;
+    const removed = store.state.cv[1].no;
+    // Gathered before either save, with a voucher of Ana's in it.
+    const gathered = toDocuments(withAnas()).filter((d) => d.collection === 'cv');
+
+    cloud.cloud.hold = true;
+    store.commit({ ...store.state, cv: checks('000777') });
+    const one = store.flush();
+
+    store.commit({ ...store.state, cv: checks('000888').filter((v) => v.no !== removed) });
+    const two = store.flush();
+
+    // It brings Ana's voucher, and undoes neither the later change nor the removal.
+    cloud.send({ cv: gathered });
+    expect(store.state.cv.find((v) => v.no === first)?.check).toBe('000888');
+    expect(store.state.cv.map((v) => v.no)).not.toContain(removed);
+    expect(store.state.cv.map((v) => v.no)).toContain('888-012');
+
+    for (const h of cloud.cloud.held) { h.land(); h.confirm(); }
+
+    await Promise.all([one, two]);
+
+    // Answered, so what the cloud sends next is what is shown: someone else's change to the same voucher.
+    cloud.send({ cv: vouchers().map((d) => (d.id === first ? { ...d, body: JSON.stringify({ ...JSON.parse(d.body), check: '000999' }) } : d)) });
+    expect(store.state.cv.find((v) => v.no === first)?.check).toBe('000999');
+  });
+
+  it('takes a save the cloud refused off the screen once the cloud sends what it holds', async () => {
+    const cloud = watched(toDocuments(sample()));
+    const store = await KeystoneStore.open(cloudPlatform(localPlatform(null).platform, cloud.remote, {}, owner, memoryText(), cloud.wake));
+    const was = store.state.cv[0].check;
+
+    cloud.cloud.failWrite = true;
+    store.commit({ ...store.state, cv: store.state.cv.map((v, i) => (i === 0 ? { ...v, check: '000777' } : v)) });
+    await store.flush();
+    cloud.send({ cv: [...cloud.docs.values()].filter((d) => d.collection === 'cv') });
+    expect(store.state.cv[0].check).toBe(was);
+  });
 });
 
 describe('the Firebase project a build uses', () => {
