@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { dayOf, JUAN, openWith, payOf } from '../support/employee-days';
 import { openSettings, settingsList } from '../support/rail';
 
 // A release that is not a beta (e2e.stable.config.ts, docs/adr/0017): Home, with the connected systems, Check Vouchers,
@@ -112,4 +113,18 @@ test('issues a billing statement to a client the Directory keeps', async ({ app,
 
   await screen.getByRole('tab', /^Statements issued/).tap();
   await expect(screen.getByRole('table', 'Statements issued').getByRole('row', /^888110226 Novatek BPO Solutions Inc\. .* Sent/)).toBeVisible();
+});
+
+test('times an employee in and closes a payroll in a release', async ({ app, screen, browser }) => {
+  await openWith(app, browser, 'timekeeping', {
+    days: [dayOf(JUAN, '2026-10-30', '08:00', '17:00')],
+    pay: [payOf(JUAN, 760, { sss: 0, philhealth: 0, pagibig: 0 })],
+  });
+  await screen.getByRole('table', 'Today').getByRole('button', 'Time in Juan Miguel P. Reyes').tap();
+  await screen.getByRole('form', 'Time in Juan Miguel P. Reyes').getByRole('button', 'Time in').tap();
+  await expect(screen.getByText(/^1 of 4 employees timed in today\./)).toBeVisible();
+
+  await screen.getByRole('navigation', 'Keystone').getByRole('button', /Payroll$/).tap();
+  await screen.getByRole('button', 'Close cut-off').tap();
+  await expect(screen.getByText('Oct 16–31, 2026: 1 employee, ₱760.00 net, closed.')).toBeVisible();
 });

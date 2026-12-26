@@ -83,6 +83,7 @@ describe('the pay setup HR keeps', () => {
     const blank = setupDraftOf(state(), 'E-001');
     expect(refusalOf(() => saveSetup(state(), blank, ctx))).toEqual({ error: 'Enter Juan Miguel P. Reyes\'s daily rate.', fields: ['daily'] });
     expect(refusalOf(() => saveSetup(state(), { ...blank, daily: '760', sss: 'some' }, ctx))).toEqual({ error: 'Enter the SSS employee share as an amount in pesos.', fields: ['sss'] });
+    expect(refusalOf(() => saveSetup(state(), { ...blank, daily: '1k' }, ctx))).toEqual({ error: 'Enter the daily rate as an amount in pesos.', fields: ['daily'] });
     expect(refusalOf(() => saveSetup(state(), { ...blank, daily: '760', advance: '-5' }, ctx))).toEqual({ error: 'Enter the salary advance as an amount in pesos.', fields: ['advance'] });
     expect(refusalOf(() => saveSetup(state(), { ...blank, daily: '760', monthly: 'a lot' }, ctx))).toEqual({ error: 'Enter the monthly pay basis as an amount in pesos.', fields: ['monthly'] });
     expect(refusalOf(() => saveSetup(state(), { ...blank, emp: 'V-001', daily: '760' }, ctx))).toEqual({ error: 'Pick an employee from the directory.', fields: ['emp'] });
@@ -139,7 +140,7 @@ describe('government shares and the monthly pay basis in the pay setup', () => {
   it('show in grey exactly what saving the form will deduct', () => {
     const drafts = [
       { daily: '760' }, { daily: '1,250.50' }, { daily: '610', monthly: '12000' }, { daily: '5000', monthly: '' },
-      { daily: '760', monthly: '120000' }, { daily: '76o' },
+      { daily: '760', monthly: '120000' }, { daily: '₱760' },
     ];
 
     for (const typed of drafts) {
@@ -149,6 +150,12 @@ describe('government shares and the monthly pay basis in the pay setup', () => {
 
       expect(line.shares).toEqual(workedOut(d, oct1).shares);
     }
+
+    // An o for a zero is not ₱76 a day: refused on saving, and left out of the preview.
+    const slip = { ...setupDraftOf(state(), 'E-001'), daily: '76o' };
+
+    expect(refusalOf(() => saveSetup(state(), slip, ctx))?.fields).toEqual(['daily']);
+    expect(workedOut(slip, oct1).monthly).toBe(0);
   });
 });
 
@@ -261,6 +268,16 @@ describe('changing one person\'s pay for one cut-off', () => {
 
     expect(refusalOf(() => saveEdit(s, oct1, { ...d, overtime: 'lots' }, after))).toEqual({ error: 'Enter Overtime pay as an amount in pesos.', fields: ['overtime'] });
     expect(refusalOf(() => saveEdit(s, oct1, { ...d, sss: '-1' }, after))?.fields).toEqual(['sss']);
+
+    // Words or accountants' brackets round a number are refused, never read as the number inside.
+    for (const adjustment of ['minus 200', '(200)', '\u2212200', '200 less', '1k']) {
+      expect(refusalOf(() => saveEdit(s, oct1, { ...d, adjustment, reason: 'Lost ID card' }, after))?.fields).toEqual(['adjustment']);
+    }
+
+    for (const [adjustment, pesos] of [['-200', -200], ['-₱1,250.50', -1250.5], ['PHP 75', 75], ['.5', 0.5]] as const) {
+      expect(saveEdit(s, oct1, { ...d, adjustment, reason: 'Lost ID card' }, after).record.adjustment).toBe(pesos);
+    }
+
     expect(refusalOf(() => saveEdit(s, oct1, { ...d, adjustment: '100' }, after))).toEqual({ error: 'Say what the adjustment is for.', fields: ['reason'] });
     const closed = closeCutoff(s, oct1, service, after).state;
 

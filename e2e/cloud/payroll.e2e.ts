@@ -1,6 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { expect, type Screen } from 'e2e';
-import { asMember, deleteAsMember, documentIds, emptyCloud, expectHome, flagField, idToken, makeAccount, recordsInCloud, setMemberFlagAs, signIn } from './emulators';
+import { anotherComputer } from './another-computer';
+import { asMember, deleteAsMember, documentIds, emptyCloud, expectHome, flagField, idToken, makeAccount, record, recordsInCloud, setMemberFlagAs, signIn } from './emulators';
 
 // Employees' pay and days in the cloud (docs/adr/0090). Payroll opens for the CEO and for a member the CEO gives it to,
 // and nobody else's Keystone is given any of it; days are every member's to record, one document each. Then
@@ -67,6 +68,118 @@ test('the CEO gives HR Payroll; HR sets someone\'s pay, the CEO sees it, and ano
   await signInElsewhere(app, screen, owner);
   await railEntry(screen).tap();
   await expect(screen.getByRole('table', 'Pay setup').getByRole('row', /Juan Miguel P\. Reyes/)).toContainText('₱761.23');
+});
+
+test('HR closes a cut-off from days another member recorded, the CEO sees the same pay, and Payroll taken back is gone', async ({ app, screen }) => {
+  const owner = await makeAccount('owner', 'Mark Reyes');
+  const hr = await makeAccount('staff', 'Jean Ramos');
+  const ana = await makeAccount('staff', 'Ana Cruz');
+  const net = 'Oct 16–31, 2026: 1 employee, ₱760.00 net, closed.';
+
+  await recordsInCloud();
+  expect(await setMemberFlagAs(await idToken(owner), hr.uid, 'payroll', true)).toBe(200);
+
+  // Ana, who has no Payroll, adds Juan's day.
+  await app.open('/');
+  await signIn(screen, ana);
+  await expectHome(screen);
+  await app.open('/#timekeeping');
+  await screen.getByRole('textbox', 'Attendance of').fill('2026-10-30');
+  await screen.getByRole('table', 'Attendance').getByRole('button', 'Correct Juan Miguel P. Reyes\'s day').tap();
+  const day = screen.getByRole('form', 'Correct Oct 30, 2026');
+
+  await day.getByRole('textbox', 'Time in').fill('08:00');
+  await day.getByRole('textbox', 'Time out').fill('17:00');
+  await day.getByRole('textbox', 'Note').fill('From the logbook');
+  await day.getByRole('button', 'Save day').tap();
+  await expect(day).toBeHidden();
+  await expect.poll(() => documentIds('dtr'), { timeout: 10_000 }).toHaveLength(1);
+
+  // HR, on another computer, pays that day. The record says who added it.
+  await signInElsewhere(app, screen, hr);
+  await app.open('/#timekeeping');
+  await screen.getByRole('textbox', 'Attendance of').fill('2026-10-30');
+  await expect(screen.getByRole('table', 'Attendance').getByRole('row', /^Juan Miguel P\. Reyes /)).toContainText('Added by hand by Ana Cruz');
+  await railEntry(screen).tap();
+  await screen.getByRole('table', 'Pay setup').getByRole('row', /Juan Miguel P\. Reyes/).tap();
+  const form = screen.getByRole('form', 'Pay setup for Juan Miguel P. Reyes');
+
+  for (const [label, value] of [['Daily rate', '760'], ['SSS', '0'], ['PhilHealth', '0'], ['Pag-IBIG', '0']]) await form.getByRole('textbox', label).fill(value);
+  await form.getByRole('button', 'Save pay setup').tap();
+  await screen.getByRole('button', 'Close cut-off').tap();
+  await expect(screen.getByText(net)).toBeVisible();
+  // The setup and the closed cut-off, a document each.
+  await expect.poll(() => documentIds('pay'), { timeout: 10_000 }).toHaveLength(2);
+
+  await signInElsewhere(app, screen, owner);
+  await railEntry(screen).tap();
+  await expect(screen.getByText(net)).toBeVisible();
+  await app.open('/#accounts');
+  await screen.getByRole('button', 'Actions for Jean Ramos').tap();
+  await screen.getByRole('menuitem', 'Remove as payroll user…').tap();
+  await screen.getByRole('alertdialog', 'Remove Jean Ramos as payroll user?').getByRole('button', 'Remove as payroll user').tap();
+  await expect.poll(() => flagField('members', hr.uid, 'payroll'), { timeout: 10_000 }).not.toBe(true);
+
+  // Without it she still keeps time, and what she closed stays.
+  await signInElsewhere(app, screen, hr);
+  await expect(railEntry(screen)).toBeHidden();
+  await expect(screen.getByRole('navigation', 'Keystone').getByRole('button', /Timekeeping$/)).toBeVisible();
+  expect(await documentIds('pay')).toHaveLength(2);
+});
+
+test('the accounting intern does not open Payroll, and the HR intern keeps time without it', async ({ app, screen }) => {
+  await recordsInCloud();
+  await app.open('/');
+  await signIn(screen, await makeAccount('accounting-intern', 'Paolo Cruz'));
+  await expectHome(screen);
+  await expect(railEntry(screen)).toBeHidden();
+  await app.open('/#payroll');
+  await expect(screen.getByRole('heading', { name: 'Payroll', level: 1 })).toBeHidden();
+
+  await signInElsewhere(app, screen, await makeAccount('hr-intern', 'Bea Santos'));
+  await expect(railEntry(screen)).toBeHidden();
+  await screen.getByRole('navigation', 'Keystone').getByRole('button', /Timekeeping$/).tap();
+  await expect(screen.getByRole('table', 'Today')).toBeVisible();
+});
+
+test('two computers timing people in at once keep both, and each shows the other\'s', async ({ app, screen, browser }) => {
+  const mark = await makeAccount('owner', 'Mark Reyes');
+  const ana = await makeAccount('staff', 'Ana Cruz');
+
+  await recordsInCloud();
+  await app.open('/');
+  await signIn(screen, mark);
+  await expectHome(screen);
+  await app.open('/#timekeeping');
+  const anas = await anotherComputer(browser, ana);
+
+  try {
+    await anas.page.goto(`${new URL(anas.page.url()).origin}/#timekeeping`);
+    const hers = anas.page.getByRole('table', { name: 'Today' });
+    const his = screen.getByRole('table', 'Today');
+
+    await hers.getByRole('button', { name: 'Time in Angelica S. Bautista' }).click();
+    await his.getByRole('button', 'Time in Juan Miguel P. Reyes').tap();
+
+    // Both forms open; both are saved at the same moment.
+    await Promise.all([
+      anas.page.getByRole('form', { name: 'Time in Angelica S. Bautista' }).getByRole('button', { name: 'Time in' }).click(),
+      screen.getByRole('form', 'Time in Juan Miguel P. Reyes').getByRole('button', 'Time in').tap(),
+    ]);
+
+    await expect(his.getByRole('button', 'Time out Angelica S. Bautista')).toBeVisible({ timeout: 15_000 });
+    await expect(his.getByRole('row', /^Angelica S\. Bautista /)).toContainText('Assisted by Ana Cruz: Forgot ID card');
+    await hers.getByRole('button', { name: 'Time out Juan Miguel P. Reyes' }).waitFor({ timeout: 15_000 });
+    const ids = await documentIds('dtr');
+
+    expect(ids).toHaveLength(2);
+    // A day's document is named by its record's key, encoded, so the address encodes that again.
+    const kept = await Promise.all(ids.map((id) => record('dtr', encodeURIComponent(id))));
+
+    expect(kept.map((d) => d?.by).sort()).toEqual(['Ana Cruz', 'Mark Reyes']);
+  } finally {
+    await anas.close();
+  }
 });
 
 test('firestore.rules let only the CEO and a member given Payroll read or write pay, and any member the days', async () => {

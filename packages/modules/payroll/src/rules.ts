@@ -292,6 +292,15 @@ export function editDraftOf(line: PayLine): EditDraft {
   return { ...fields, emp: line.setup.emp, adjustment: amountText(line.edit?.adjustment ?? 0), reason: line.edit?.reason ?? '' };
 }
 
+/** An amount as HR types one: "760", "₱1,250.50", "-200". */
+const AMOUNT = /^-?\s*(?:₱|php|p)?\s*(?:[\d,]*\d(?:\.\d*)?|\.\d+)$/i;
+
+/**
+ * Reads an amount of pay, or null. Core's parseAmount skips what it cannot read, which would add the 200 of "minus 200"
+ * or "(200)" to someone's pay and set a rate of "1k" to one peso, so anything but an amount is refused here first.
+ */
+const payAmount = (typed: string) => (AMOUNT.test(typed.trim()) ? parseAmount(typed) : null);
+
 /** What HR typed, checked: an empty amount is worked out, and an adjustment says why. */
 function typedEdit(d: EditDraft): PayEdit {
   const amounts: PayEdit['amounts'] = {};
@@ -300,13 +309,13 @@ function typedEdit(d: EditDraft): PayEdit {
     const typed = d[f].trim();
 
     if (!typed) continue;
-    const c = parseAmount(typed);
+    const c = payAmount(typed);
 
     if (c === null || c < 0) throw new KeystoneError(`Enter ${EDIT_LABEL[f]} as an amount in pesos.`, f);
     amounts[f] = toPesos(c);
   }
 
-  const c = d.adjustment.trim() ? parseAmount(d.adjustment) : 0;
+  const c = d.adjustment.trim() ? payAmount(d.adjustment) : 0;
 
   if (c === null) throw new KeystoneError('Enter the adjustment as an amount in pesos, with a minus to take it off.', 'adjustment');
   const reason = d.reason.trim();
@@ -388,7 +397,7 @@ function pesosIn(d: SetupDraft, field: AmountField): number {
   const typed = d[field].trim();
 
   if (!typed) return 0;
-  const c = parseAmount(typed);
+  const c = payAmount(typed);
 
   if (c === null || c < 0) throw new KeystoneError(`Enter the ${AMOUNT_WORDS[field]} as an amount in pesos.`, field);
 
@@ -404,7 +413,7 @@ export type WorkedOut = { monthly: number; shares: Shares };
 /** What the form shows in grey for the fields left empty, from what is typed so far: never a refusal, only a preview. */
 export function workedOut(d: SetupDraft, p: Period): WorkedOut {
   const typed = (field: AmountField) => {
-    const c = d[field].trim() ? parseAmount(d[field]) : null;
+    const c = d[field].trim() ? payAmount(d[field]) : null;
 
     return c === null || c < 0 ? null : toPesos(c);
   };
