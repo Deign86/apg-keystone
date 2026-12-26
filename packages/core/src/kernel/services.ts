@@ -88,11 +88,11 @@ export interface StatementPayments {
 export type AttendanceTally = {
   /** Scheduled working days in the period, holidays included: the payroll sheet's "Standard Working Days". */
   scheduled: number;
-  /** Scheduled days so far with a time-in, half days included. */
+  /** Scheduled days so far timed in and out, half days included. */
   worked: number;
   /** Of the days worked, those that count as half a day. */
   halfDays: number;
-  /** Scheduled days so far with no time-in, holidays not counted. */
+  /** Scheduled days so far with no time-in, holidays not counted, or never timed out. */
   absent: number;
   /** Regular holidays on a scheduled day that were not worked: paid all the same. */
   regularHolidaysOff: number;
@@ -100,12 +100,27 @@ export type AttendanceTally = {
   specialHolidaysWorked: number;
   /** Days worked that were regular holidays. */
   regularHolidaysWorked: number;
-  /** Minutes late (after the weekly grace) and minutes left early, on days that are not half days. */
+  /** Minutes charged for being late (after the weekly grace), and for leaving early on days that are not half days. */
   shortMinutes: number;
   /** Approved overtime, in hours. */
   overtimeHours: number;
   /** Paid minutes in a full working day, to price a minute or an hour. */
   dayMinutes: number;
+  /** Of `shortMinutes`, those charged as late; the rest is undertime. Absent on a tally kept before docs/adr/0090. */
+  lateMinutes?: number;
+  /** Minutes short on the half days, besides those late. Absent on a tally from before, whose half days each cost half a day. */
+  halfDayMinutes?: number;
+  /** Why the days cost what they do, in date order, for a breakdown. */
+  notes?: DayNote[];
+};
+
+/** One reason a day costs something, or that a late arrival was forgiven. */
+export type DayNote = {
+  date: ISODate;
+  kind: 'Grace' | 'Late' | 'Undertime' | 'Half day' | 'Absent' | 'No time-out';
+  /** Minutes of the day not paid. */
+  minutes: number;
+  text: string;
 };
 
 export interface EmployeeAttendance {

@@ -91,6 +91,7 @@ test('uploads a signature picked on the device, and saves a backup to the device
 test('times an employee in with a tap on today\'s board', async ({ app, screen }) => {
   await app.open('/#timekeeping');
   await screen.getByRole('button', 'Time in Juan Miguel P. Reyes').tap();
+  await screen.getByRole('form', 'Time in Juan Miguel P. Reyes').getByRole('button', 'Time in').tap();
 
   await expect(screen.getByText(/^1 of 4 employees timed in today/)).toBeVisible();
 });

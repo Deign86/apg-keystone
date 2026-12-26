@@ -117,6 +117,9 @@ up Auth and Firestore, and deploy `firestore.rules`.
 - **Excuse letters** (docs/adr/0084): each is a document under `keystone/apg/el`, read only by the people on it, an owner, and
   whoever the CEO makes an **Excuse letters approver** in User Accounts, and HR's interns by their role. Publish the rules before the merge that brings
   them: the web app goes live with it, and Keystone does not open when a list it reads is refused.
+- **Employees' days and pay** (docs/adr/0090): days are in `keystone/apg/dtr`, which every member reads and records; pay is in
+  `keystone/apg/pay`, which only the CEO, and whoever the CEO makes a **Payroll user** in User Accounts, reads or writes. Publish the
+  rules before the merge that brings them.
 - **What connects an intern's systems** (docs/adr/0083): the kiosk writes interns' hours from the INTERN DTR sheet under
   `keystone/apg/internhours`, and APG Onboard their last days under `keystone/apg/internended`. Publish the rules
   before a release of either that uses them.

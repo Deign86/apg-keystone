@@ -1,7 +1,8 @@
 # Payroll
 
 Employees' pay, cut-off by cut-off, kept in Keystone and reachable only from Keystone's own screens. Every employee
-has their own pay setup, which the HR supervisor keeps. The cut-off is priced the way HR's payroll spreadsheet prices
+has their own pay setup, which the HR supervisor keeps. It opens only for the CEO and the members the CEO gives it to in
+User Accounts (docs/adr/0090). The cut-off is priced the way HR's payroll spreadsheet prices
 it (the `PAYROLL` and `PAYSLIP` tabs), from the days Timekeeping counted.
 
 ## Owns
@@ -9,20 +10,24 @@ it (the `PAYROLL` and `PAYSLIP` tabs), from the days Timekeeping counted.
   and Pag-IBIG tables, the monthly pay basis, each employee's shares, and the payslip's totals. Pure functions over
   whole centavos. The screen, the payroll sheet, the payslip and Overview only show fields of the `Pay` it returns;
   none of them adds anything up. Tested in `test/pay.test.ts`.
-- `src/rules.ts`: the pay setup and its checks, the saved data, assembling a cut-off (`cutoffOf`), closing and
-  reopening it, and what it contributes. It calls the engine for every amount. A refused pay setup names the field it
+- `src/rules.ts`: the pay setup and its checks, HR's changes to one person's cut-off (`saveEdit`), the saved data,
+  assembling a cut-off (`cutoffOf`), closing and reopening it for everyone or some, and what it contributes. It calls the engine for every amount. A refused pay setup names the field it
   is about (the daily rate, an amount it cannot read, an employee number in use), which the form marks. Tested in
   `test/rules.test.ts`.
 - `src/index.tsx`: the screen. **Pay setup** lists every employee in the Directory; opening one sets their pay.
-  **Cut-off** shows the pay for a semi-monthly cut-off and closes or reopens it; in a narrow window it keeps gross,
+  **Cut-off** shows the pay for a semi-monthly cut-off and closes or reopens it; a person's menu shows what each of their
+  days cost and changes their pay for that cut-off. **All cut-offs** lists every closed one; in a narrow window it keeps gross,
   deductions and net pay and leaves what adds up to gross to the payroll sheet. Under it, once someone has pay set up,
   the **payroll sheet** and each employee's **payslip**, one picked at a time from a list, with Print and Export PDF; before that, a line saying they
   will show there. Above the paper, who prepares, checks and approves it (Company Details' signatories to start), and
   an e-signature tick for each, the employee's own on a payslip, all unticked to start (docs/adr/0063).
 - `src/PayrollPapers.tsx`: the payroll sheet (the spreadsheet's columns, totals, signatures) and the payslip
-  (earnings, deductions, net pay). The sheet's 22 columns are wider than the paper even on its side, so it is a
+  (earnings, deductions, net pay). The sheet's 24 columns are wider than the paper even on its side, so it is a
   landscape A4 and its table shrinks to fit across it, one line per employee, on screen as in print and the PDF.
-- Its data: `state.ext.payroll` = `{ setups: [PaySetup], runs: [{ from, to, closed, rows }] }`.
+- Its data: `state.ext.payroll` = `{ records }`, each a pay setup, a change to someone's cut-off or a closed cut-off
+  (`kind`). In the cloud each is its own document, `pay/{id}`, which `firestore.rules` give only to the CEO and the members
+  with `payroll: true`. What was saved before that is under `setups` and `runs`, which every member could read; the next
+  save moves it. The Activity log says that pay changed, never an amount.
 
 ### The pay setup (per employee)
 | Field | How it is used |
@@ -43,10 +48,12 @@ Name, designation, department and TIN come from the employee's Directory record.
 - **Days paid:** days worked plus regular holidays not worked. **Basic** = daily rate × days paid.
 - **Special holiday worked:** + 30% of the daily rate. **Regular holiday worked:** + 100%.
 - **Total compensation** = basic + holiday pay. **Total allowance** = incentives + HRA + special allowance × days worked.
-- **Late / undertime:** the daily rate ÷ 480 for each minute. **Half day:** half the daily rate.
+- **Late and undertime:** an hour's pay (daily ÷ 8) for each started hour, as Timekeeping counts them. **Half day:** the hours missed.
+- **No day paid in the cut-off:** no allowances and no deductions either.
+- **HR's own amounts:** any amount can be typed over for one person and one cut-off, and an adjustment added or taken off with its reason.
 - **Overtime:** approved hours at the hourly rate (daily ÷ 8) × 125%.
-- **Gross compensation** = total compensation + total allowance − late − half day + overtime.
-- **Net pay** = gross − SSS − PhilHealth − Pag-IBIG − salary advance.
+- **Gross compensation** = total compensation + total allowance − late − undertime − half day + overtime + an adjustment added.
+- **Net pay** = gross − SSS − PhilHealth − Pag-IBIG − salary advance − an adjustment taken off.
 - **Absent** is shown for the record; basic already leaves the day out.
 
 ### Government shares, from the 2026 tables
@@ -61,7 +68,8 @@ The form shows the table's amount in each empty field. A closed cut-off keeps th
 later change to a table or to an employee's own amount never reprices it.
 
 **Closing** a cut-off (from the day after it ends) freezes each employee's setup and days as they were, so later
-corrections and rate changes never reprice it. **Reopening** lets it follow them again. Both go to the Activity log.
+corrections and rate changes never reprice it. It can be closed for some employees first. A cut-off closed before
+docs/adr/0090 keeps the pay it was closed with, by the minute. **Reopening** lets it follow them again. Both go to the Activity log.
 
 ### Tests
 Pay proved fragile in the intern attendance app, so it is tested from four sides:

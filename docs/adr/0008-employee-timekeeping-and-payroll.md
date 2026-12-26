@@ -1,6 +1,6 @@
 # 0008. Employee timekeeping and payroll live in Keystone
 
-Status: Accepted · Date: 2026-11-02
+Status: Accepted · Date: 2026-11-02 · Late by the minute, no ID cards, and pay every member reads are replaced by [0090](0090-employees-attendance-and-payroll-as-the-attendance-app-has-them.md)
 
 ## Context
 

@@ -93,7 +93,7 @@ describe('User Accounts with the attendance connector, as shipped', () => {
     await open(ceo, ['attendance']);
 
     fireEvent.click(screen.getByRole('button', { name: 'Actions for Ana Cruz' }));
-    expect((await screen.findAllByRole('menuitem')).map((i) => i.textContent)).toEqual(['Give Budget Proposals…', 'Make excuse letters approver…', 'Remove…']);
+    expect((await screen.findAllByRole('menuitem')).map((i) => i.textContent)).toEqual(['Give Budget Proposals…', 'Make excuse letters approver…', 'Make payroll user…', 'Remove…']);
   });
 });
 

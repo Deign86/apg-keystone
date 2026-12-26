@@ -101,9 +101,9 @@ describe('a build with the interns\' apps', () => {
 describe('a build that is not a beta', () => {
   const stable = buildRegistry(shippedModules(false), connectors);
 
-  it('opens Home, with the connected systems, Check Vouchers, Requests for Funds, Budget Proposals, Billing Statements, Statements of Account, Acknowledgement Receipts, the Directory, Settings with My Profile, This Device, Appearance, Preferences, Company Details, Bank Accounts and User Accounts, and nothing else', () => {
+  it('opens Home, with the connected systems, Check Vouchers, Requests for Funds, Budget Proposals, Billing Statements, Statements of Account, Acknowledgement Receipts, the Directory, Excuse Letters, Timekeeping, Payroll, Settings with My Profile, This Device, Appearance, Preferences, Company Details, Bank Accounts and User Accounts, and nothing else', () => {
     expect(stable.refused).toEqual([]);
-    expect(registryFor(stable, undefined).modules.filter((m) => !m.soon).map((m) => m.id)).toEqual(['home', 'vouchers', 'funds', 'proposals', 'billing', 'soa', 'receipts', 'directory', 'excuses', 'settings', 'profile', 'device', 'appearance', 'preferences', 'company', 'banks', 'accounts']);
+    expect(registryFor(stable, undefined).modules.filter((m) => !m.soon).map((m) => m.id)).toEqual(['home', 'vouchers', 'funds', 'proposals', 'billing', 'soa', 'receipts', 'directory', 'excuses', 'timekeeping', 'payroll', 'settings', 'profile', 'device', 'appearance', 'preferences', 'company', 'banks', 'accounts']);
     expect(stable.modules.map((m) => m.id)).toEqual(buildRegistry(builtInModules, connectors).modules.map((m) => m.id));
     expect(stable.connectors.length).toBe(connectors.length);
     expect(RELEASED.every((id) => builtInModules.some((m) => m.id === id))).toBe(true);
@@ -149,7 +149,8 @@ describe('a build that is not a beta', () => {
     expect(main.getByRole('button', { name: /^Check Vouchers/ })).not.toHaveTextContent('Coming soon');
     expect(main.getByRole('button', { name: /^Requests for Funds/ })).not.toHaveTextContent('Coming soon');
     expect(main.getByRole('button', { name: /^Billing Statements/ })).not.toHaveTextContent('Coming soon');
-    expect(main.getByRole('button', { name: /^Timekeeping Coming soon/ })).toBeInTheDocument();
+    expect(main.getByRole('button', { name: /^Timekeeping/ })).not.toHaveTextContent('Coming soon');
+    expect(main.getByRole('button', { name: /^Overview Coming soon/ })).toBeInTheDocument();
     expect(main.getAllByRole('listitem').length).toBeGreaterThan(stable.connectors.length + 1);
     expect(main.getByText('Connected systems')).toBeInTheDocument();
   });
