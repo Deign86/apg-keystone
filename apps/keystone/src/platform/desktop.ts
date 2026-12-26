@@ -147,7 +147,7 @@ const platformFor = (os: 'macos' | 'windows' | 'linux'): Platform => ({
   },
   locateApp: (locator) => invoke<InstalledApp | null>(commands.locateApp, { locator }),
   launchApp: (app) => invoke(commands.launchApp, { app }),
-  // Installing the other APG apps (docs/adr/0029). The Rust side accepts only Deign86's repositories and files on
+  // Installing the other APG apps (docs/adr/0029). The Rust side accepts only Deign86's repositories, List-It's releases and files on
   // github.com, checks the download against GitHub's digest, and hands the file to the operating system to open.
   latestRelease,
   installFrom: (asset) => invoke(commands.installFrom, { asset }),

@@ -128,10 +128,12 @@ fn launch_app(app: InstalledApp) -> Result<(), String> {
 }
 
 // Installing the other APG apps (docs/adr/0029). The page names a repository and a file; this side decides what is
-// allowed: only Deign86's repositories, only files served by github.com from one of them, only installer types, and
+// allowed: only Deign86's repositories and List-It's releases, only files served by github.com from one of them, only installer types, and
 // only a download that matches the digest GitHub published for it.
 
 const OWNER: &str = "Deign86";
+/// The one repository of another owner: APG List-It's releases (docs/adr/0077).
+const LIST_IT_RELEASES: &str = "imainzed5/apg-list-it-releases";
 const INSTALLER_TYPES: [&str; 4] = ["exe", "dmg", "zip", "pkg"];
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -151,8 +153,11 @@ fn plain(part: &str) -> bool {
     !part.is_empty() && !part.starts_with('.') && part.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
 }
 
-/// "Deign86/apg-id-creator" and nothing that could point anywhere else.
+/// "Deign86/apg-id-creator" or List-It's releases, and nothing that could point anywhere else.
 fn allowed_repo(repo: &str) -> Result<&str, String> {
+    if repo == LIST_IT_RELEASES {
+        return Ok(repo);
+    }
     match repo.split_once('/') {
         Some((owner, name)) if owner == OWNER && plain(name) => Ok(repo),
         _ => Err(format!("{repo} is not one of Alpha Premier's apps.")),
@@ -162,10 +167,15 @@ fn allowed_repo(repo: &str) -> Result<&str, String> {
 /// The file name to save an installer under, when the asset is an installer on github.com in one of our repositories.
 fn allowed_installer(asset: &ReleaseAsset) -> Result<&str, String> {
     let refuse = || format!("{} is not an installer from one of Alpha Premier's apps.", asset.name);
-    let path = asset.url.strip_prefix(&format!("https://github.com/{OWNER}/")).ok_or_else(refuse)?;
+    let path = asset.url.strip_prefix("https://github.com/").ok_or_else(refuse)?;
     let parts: Vec<&str> = path.split('/').collect();
-    // <repo>/releases/download/<tag>/<file>
-    let ok = parts.len() == 5 && parts[1] == "releases" && parts[2] == "download" && parts.iter().all(|p| plain(p)) && parts[4] == asset.name;
+    // <owner>/<repo>/releases/download/<tag>/<file>
+    let ok = parts.len() == 6
+        && allowed_repo(&format!("{}/{}", parts[0], parts[1])).is_ok()
+        && parts[2] == "releases"
+        && parts[3] == "download"
+        && parts.iter().all(|p| plain(p))
+        && parts[5] == asset.name;
     let installer = asset.name.rsplit_once('.').is_some_and(|(_, ext)| INSTALLER_TYPES.contains(&ext.to_ascii_lowercase().as_str()));
     if ok && installer { Ok(&asset.name) } else { Err(refuse()) }
 }
@@ -450,7 +460,8 @@ mod tests {
     fn only_alpha_premiers_repositories_are_asked() {
         assert!(allowed_repo("Deign86/apg-id-creator").is_ok());
         assert!(allowed_repo("Deign86/Alpha_Branding").is_ok());
-        for bad in ["someone/apg-id-creator", "Deign86", "Deign86/", "Deign86/a/b", "Deign86/..", "Deign86/a?x=1", "Deign86/a b", "deign86/apg-id-creator", ""] {
+        assert!(allowed_repo("imainzed5/apg-list-it-releases").is_ok());
+        for bad in ["imainzed5/apg-list-it", "imainzed5/apg-list-it-releases/", "imainzed5/other", "someone/apg-list-it-releases", "someone/apg-id-creator", "Deign86", "Deign86/", "Deign86/a/b", "Deign86/..", "Deign86/a?x=1", "Deign86/a b", "deign86/apg-id-creator", ""] {
             assert!(allowed_repo(bad).is_err(), "{bad}");
         }
     }
@@ -462,6 +473,8 @@ mod tests {
         assert!(allowed_installer(&asset("Alpha.Premier.Attendance_0.2.51_aarch64.dmg", "https://github.com/Deign86/alpha-premier-attendance/releases/download/v0.2.51/Alpha.Premier.Attendance_0.2.51_aarch64.dmg")).is_ok());
         for (name, url) in [
             ("setup.exe", "https://github.com/someone/else/releases/download/v1/setup.exe"),
+            ("setup.exe", "https://github.com/imainzed5/other/releases/download/v1/setup.exe"),
+            ("setup.exe", "https://github.com/imainzed5/apg-list-it-releases/raw/main/x/setup.exe"),
             ("setup.exe", "http://github.com/Deign86/a/releases/download/v1/setup.exe"),
             ("setup.exe", "https://github.com.evil.test/Deign86/a/releases/download/v1/setup.exe"),
             ("setup.exe", "https://github.com/Deign86/a/releases/download/v1/other.exe"),

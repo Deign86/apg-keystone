@@ -10,7 +10,7 @@ of installed connectors is `apps/keystone/src/connectors.ts`, the only place con
 | `branding-studio/` | Alpha Branding Studio (`Alpha_Branding`) | Starts the studio, or installs it, and offers its updates | [branding-studio/README.md](branding-studio/README.md) |
 | `website/` | alphapremiergroup.com (`apg-website`) | Opens the admin portal in the browser | [website/README.md](website/README.md) |
 | `intern-systems/` | APG Intern Systems, the interns' systems as one desktop app (`apg-onboarding-system`) | Opens the app; installs it from its latest release; offers its newer version | [intern-systems/README.md](intern-systems/README.md) |
-| `list-it/` | APG List-It, the listings app (`imainzed5/apg-list-it`) | Starts the app, or opens its download page; it updates itself (docs/adr/0077) | [list-it/README.md](list-it/README.md) |
+| `list-it/` | APG List-It, the listings app (`imainzed5/apg-list-it`) | Starts the app. Fetches it on a Mac when it is missing, and opens its download page on Windows, where it updates itself (docs/adr/0077) | [list-it/README.md](list-it/README.md) |
 
 ## Rules
 

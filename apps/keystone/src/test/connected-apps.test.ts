@@ -11,7 +11,10 @@ import native from '../../src-tauri/src/lib.rs?raw';
 // to the connectors, and `cargo test` runs every line of it through the native functions themselves.
 
 const COMPUTERS = [['windows', undefined], ['macos', 'arm64'], ['macos', 'x64']] as const;
-const described = new Map(Object.entries(apps));
+const described = new Map<string, { repo: string; tag: string; installers: string[]; macOnly?: boolean }>(Object.entries(apps));
+
+/** Where Keystone installs an app: everywhere, but for one marked `macOnly`, whose Windows version updates itself (docs/adr/0077). */
+const computersFor = (app?: { macOnly?: boolean }) => COMPUTERS.filter(([platform]) => !app?.macOnly || platform === 'macos');
 
 /** What a connector asks of the native side on each kind of computer, when its app is not installed. */
 async function asked(connector: Connector) {
@@ -55,7 +58,7 @@ describe('what the connectors ask of the native side', () => {
     }
 
     expect(repos).toEqual([app.repo]);
-    expect(installed.map((a) => a.name), `${id} must find its installer on Windows, an Apple-silicon Mac and an Intel Mac`).toHaveLength(COMPUTERS.length);
+    expect(installed.map((a) => a.name), `${id} must find its installer on every kind of computer it is installed on`).toHaveLength(computersFor(app).length);
     expect([...new Set(installed.map((a) => a.name))].sort()).toEqual([...app.installers].sort());
   });
 
@@ -65,7 +68,7 @@ describe('what the connectors ask of the native side', () => {
     const app = described.get(id);
     const latest = app?.tag.slice(1) ?? '';
 
-    for (const [platform, arch] of COMPUTERS) {
+    for (const [platform, arch] of computersFor(app)) {
       const system: SystemBridge = {
         platform,
         arch,
@@ -91,15 +94,18 @@ describe('what the connectors ask of the native side', () => {
 
   // The same two decisions as allowed_repo and allowed_installer, read from the Rust source, so `npm run check` fails
   // before `cargo test` does. The native functions stay the judge.
-  it('names only the owner and the installer types the native side allows', () => {
+  it('names only the repositories and the installer types the native side allows', () => {
     const owner = /const OWNER: &str = "([^"]+)";/.exec(native)?.[1];
     const types = /const INSTALLER_TYPES: \[&str; \d+\] = \[([^\]]+)\];/.exec(native)?.[1].match(/[a-z0-9]+/g);
 
+    const listIt = /const LIST_IT_RELEASES: &str = "([^"]+)";/.exec(native)?.[1];
+
     expect(owner).toBeTruthy();
+    expect(listIt).toBeTruthy();
     expect(types?.length).toBeGreaterThan(0);
 
     for (const [id, app] of described) {
-      expect(app.repo.split('/')[0], id).toBe(owner);
+      if (app.repo !== listIt) expect(app.repo.split('/')[0], id).toBe(owner);
 
       for (const name of app.installers) expect(types, `${id}: ${name}`).toContain(name.slice(name.lastIndexOf('.') + 1).toLowerCase());
     }
