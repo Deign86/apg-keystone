@@ -24,6 +24,8 @@ Status: Proposed · Date: 2026-12-25 · Adds to 0007, 0070 and 0084, and changes
   with no sign-in, the three entries are hidden and the Intern Systems shortcut stays; with them, the shortcut goes.
 - **Three entries under Interns** in the rail, one package (`packages/modules/intern-apps`): they are one connected system. An
   entry leaves Keystone for the app's page (`away` on `ModuleDef`), through `SERVICES.internApps`, which the platform offers.
+- **The three share one page** since Dec 26, 2026. Each opens once and is kept as it was left, so a tab only changes what is
+  shown. How is in their repository (`docs/DESKTOP.md`); `e2e/shipped/switching.e2e.ts` holds it here.
 - **Onboard and Certify open for the CEO, staff, and HR's and IT's interns.** `firestore.rules` and `storage.rules` hold it
   (`opensOnboard`), `roles.ts` shows it. Certify first stayed open to everyone; the owner closed it the same day, as the two
   are one job on the same records. Daily Progress stays open to every member.
