@@ -45,6 +45,9 @@ Status: Accepted · Date: 2026-11-25
   Check Vouchers, Billing, Requests for Funds, Statements of Account and the ID Maker pass the record they hold.
 - **Nothing that arrives is ever written back.** `receive` sets the state without a save; only a change made here and not
   saved yet is saved, measured from what arrived. A re-read that a save here overtook is not taken.
+- **A save the cloud has not answered yet stays on top of what arrives** (`cloud.ts`, added Dec 26, 2026). An update is
+  gathered for 50 ms, so one gathered before a save could arrive after it without it: a letter HR had just answered came
+  back for a moment, and the note being typed on the next one was lost. Once the cloud answers, its word stands.
 
 ## Consequences
 

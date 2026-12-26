@@ -213,11 +213,9 @@ test('HR signs the letter they approve, waits for the paper copy of one signed b
 
   await expect(second).toContainText('Sign the paper copy by hand.');
   await second.getByRole('button', 'Approve').tap();
-  // Until this answer is in the cloud, an update still on its way from the save before can bring the letter back for a
-  // moment, which empties a note being typed on the next one.
-  await expect.poll(() => field('el', 'EL-2026-0002', 'status'), { timeout: 10_000 }).toBe('Approved');
 
-  // Declining takes a reason.
+  // Declining takes a reason, typed at once: an update still on its way from the saves before never brings an answered
+  // letter back, which would empty the note.
   await expect(review('EL-2026-0003').getByRole('button', 'Decline…')).toBeDisabled();
   await review('EL-2026-0003').getByRole('textbox', 'Note').fill('Use a leave day for this.');
   await review('EL-2026-0003').getByRole('button', 'Decline…').tap();
