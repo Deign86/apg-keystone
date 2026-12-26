@@ -95,4 +95,11 @@ test('the progress report downloads from inside Keystone, as a PDF and as a Word
     expect(file.suggestedFilename).toBe(`APG-Daily_Progress_Report-2026-11-02${ending}`);
     expect(readFileSync(file.absolutePath).toString('latin1', 0, starts.length)).toBe(starts);
   }
+
+  // The button is off while its file is made, and loses the focus: Escape still closes the pop-up.
+  const report = screen.getByRole('dialog', 'Download progress report');
+
+  await expect(report.getByRole('button', 'Download Word')).toBeEnabled();
+  await browser.keyboard.press('Escape');
+  await expect(report).toHaveCount(0);
 });
