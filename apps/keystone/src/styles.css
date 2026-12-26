@@ -12,6 +12,57 @@
 }
 
 /*
+  While Keystone opens (index.html): its name, with a gold line sliding under it. Only the line moves, by a transform, so
+  it keeps moving while Keystone's code loads. It comes in after a moment, so a quick start does not flash.
+*/
+@keyframes opening-line {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(240%); }
+}
+.opening {
+  display: flex;
+  height: var(--window-h);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  animation: fade-in 200ms ease-out 250ms backwards;
+}
+.opening-name {
+  margin: 0;
+  font-size: calc(22px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.2;
+}
+.opening-line {
+  width: 148px;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--color-line-bright) 45%, transparent);
+}
+.opening-line::after {
+  content: "";
+  display: block;
+  width: 45%;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--color-gold);
+  animation: opening-line 1.3s ease-in-out infinite;
+}
+/* With less motion the line is still, and gold all along. */
+:root[data-motion="less"] .opening-line::after {
+  width: 100%;
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .opening-line::after {
+    width: 100%;
+    animation: none;
+  }
+}
+
+/*
   The sign-in's skyline (skyline.ts, docs/adr/0086): night in dark, day in light. A picture's own colours, as a paper has
   its own; nothing else in Keystone uses them.
 */
