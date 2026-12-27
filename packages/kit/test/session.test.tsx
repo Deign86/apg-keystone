@@ -16,16 +16,19 @@ interface Told {
   used: number[];
   signOuts: number;
   order: string[];
+  /** When another tab on this computer was last used. */
+  elsewhere: number;
 }
 
 /** The shell of a cloud build that signs out after 10 minutes unused, with what its session was told. */
 async function mount(withSession = true) {
   const { platform, files } = memoryPlatform();
-  const told: Told = { used: [], signOuts: 0, order: [] };
+  const told: Told = { used: [], signOuts: 0, order: [], elsewhere: 0 };
 
   const session: AppSession = {
     idleMs: 10 * MINUTE,
     used: (at) => { told.used.push(at); },
+    lastUsed: () => Math.max(told.elsewhere, ...told.used),
     signOut: async () => {
       told.signOuts += 1;
       told.order.push(`signed out with ${files.writes} write(s) done`);
@@ -154,6 +157,64 @@ describe('signing out', () => {
     await wait(1_000);
 
     expect(told.signOuts).toBe(1);
+  });
+
+  it('stays signed in while another tab is used, and takes the question down when one is', async () => {
+    vi.useFakeTimers();
+    const { told } = await mount();
+
+    // An interns' app in another tab, noting its use every 30 seconds, for half an hour.
+    for (let i = 0; i < 60; i += 1) {
+      await wait(30_000);
+      told.elsewhere = Date.now();
+    }
+
+    expect(warning()).toBeNull();
+    expect(told.signOuts).toBe(0);
+
+    await wait(9 * MINUTE + 5_000);
+    expect(warning()).toHaveTextContent('Still there?');
+    told.elsewhere = Date.now();
+    await wait(1_000);
+    expect(warning()).toBeNull();
+
+    await wait(10 * MINUTE);
+    expect(told.signOuts).toBe(1);
+  });
+
+  it('does not take a time still to come for use, as after a clock is put back', async () => {
+    vi.useFakeTimers();
+    const { told } = await mount();
+
+    told.elsewhere = Date.now() + 60 * MINUTE;
+    await wait(10 * MINUTE);
+    expect(told.signOuts).toBe(1);
+  });
+
+  it('signs out as the computer wakes, though the mouse moves before the clock is looked at', async () => {
+    vi.useFakeTimers();
+    const { told } = await mount();
+
+    vi.setSystemTime(Date.now() + 8 * 60 * MINUTE);
+    fireEvent.pointerMove(window);
+    await wait(1_000);
+    expect(told.signOuts).toBe(1);
+  });
+
+  it('does not take a press on "Sign out now", or the Tab to it, for staying', async () => {
+    vi.useFakeTimers();
+    await mount();
+    await wait(9 * MINUTE + 5_000);
+    const leave = screen.getByRole('button', { name: 'Sign out now' });
+
+    fireEvent.pointerDown(leave);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Stay signed in' }), { key: 'Tab' });
+    await wait(1_000);
+    expect(warning()).toHaveTextContent('Still there?');
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Stay signed in' }), { key: 'a' });
+    await wait(1_000);
+    expect(warning()).toBeNull();
   });
 
   it('tells the session when it was used, at most every 30 seconds, for the next start', async () => {

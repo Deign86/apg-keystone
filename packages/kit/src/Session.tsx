@@ -20,6 +20,13 @@ export const NOTE_USE_EVERY_MS = 30_000;
 const USE = ['pointerdown', 'keydown', 'pointermove', 'wheel', 'scroll', 'touchstart'] as const;
 const ANSWER = new Set(['pointerdown', 'keydown']);
 
+/** Whether it answers "Still there?" with yes: a press or a key, and not one on the way to "Sign out now". */
+function stays(e: Event): boolean {
+  if (!ANSWER.has(e.type) || (e.target instanceof Element && e.target.closest('[data-leaves]'))) return false;
+
+  return !(e instanceof KeyboardEvent && (e.key === 'Tab' || e.key === 'Shift'));
+}
+
 /** Writes the last save, then signs out once, however many times it is asked. */
 function useSignOut() {
   const { platform, store } = useRuntime();
@@ -63,22 +70,51 @@ export function IdleSignOut() {
     if (!session) return;
     let noted = 0;
 
-    const use = (e?: Event) => {
-      if (e && warned.current && !ANSWER.has(e.type)) return;
-      last.current = Date.now();
+    // Used in another tab, or in an interns' app in one, counts here too. A time still to come is no use of it: the clock
+    // was put back.
+    const timeLeft = (now: number) => {
+      const elsewhere = session.lastUsed?.() ?? 0;
 
-      if (last.current - noted >= NOTE_USE_EVERY_MS) {
-        noted = last.current;
-        session.used(last.current);
+      if (last.current > now) last.current = now;
+
+      return session.idleMs - (now - Math.max(last.current, elsewhere <= now ? elsewhere : 0));
+    };
+
+    const leave = () => {
+      clearInterval(timer);
+      void signOut();
+    };
+
+    const use = (e?: Event) => {
+      if (e && warned.current && !stays(e)) return;
+      const now = Date.now();
+
+      // The first touch as the computer wakes comes too late to count.
+      if (e && timeLeft(now) <= 0) {
+        leave();
+
+        return;
+      }
+
+      last.current = now;
+
+      if (noted > now || now - noted >= NOTE_USE_EVERY_MS) {
+        noted = now;
+        session.used(now);
       }
     };
 
     const look = () => {
-      const remaining = session.idleMs - (Date.now() - last.current);
+      const remaining = timeLeft(Date.now());
+
+      // Use is noted now and then. Before anything is asked, the last of it is, or another tab would sign out early by it.
+      if (remaining <= WARN_BEFORE_MS + NOTE_USE_EVERY_MS && last.current > noted && last.current > (session.lastUsed?.() ?? 0)) {
+        noted = last.current;
+        session.used(noted);
+      }
 
       if (remaining <= 0) {
-        clearInterval(timer);
-        void signOut();
+        leave();
 
         return;
       }
@@ -87,10 +123,11 @@ export function IdleSignOut() {
       setLeft(warned.current ? remaining : null);
     };
 
+    const timer = setInterval(look, LOOK_EVERY_MS);
+
     use();
 
     for (const type of USE) window.addEventListener(type, use, { capture: true, passive: true });
-    const timer = setInterval(look, LOOK_EVERY_MS);
 
     return () => {
       clearInterval(timer);
@@ -114,7 +151,7 @@ export function IdleSignOut() {
       description={`Keystone has not been used for a while. It signs out in ${seconds} second${seconds === 1 ? '' : 's'} to keep APG's records safe.`}
       initialFocus={stayButton}
     >
-      <Button kind="quiet" onClick={() => void signOut()}>Sign out now</Button>
+      <Button kind="quiet" data-leaves onClick={() => void signOut()}>Sign out now</Button>
       <Button ref={stayButton} kind="primary" onClick={stay}>Stay signed in</Button>
     </AlertSheet>
   );

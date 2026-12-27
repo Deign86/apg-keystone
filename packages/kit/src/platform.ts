@@ -86,6 +86,8 @@ export interface AppSession {
   readonly idleMs: number;
   /** Notes that Keystone was used at this time (ms since 1970), so a restart knows how long it sat unused. */
   used(at: number): void;
+  /** When it was last used in any window or tab on this computer (ms since 1970), as `used` noted; 0 when never. */
+  lastUsed?(): number;
   /** Ends the sign-in on this computer and reopens Keystone on the sign-in screen. Write the last save first. */
   signOut(): Promise<void>;
 }
