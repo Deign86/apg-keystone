@@ -21,11 +21,13 @@ Status: Accepted · Date: 2026-11-11
     a key press or a click keeps Keystone open, so a mouse nudged by accident does not.
   - It reads the clock every second instead of counting time, so a computer that slept past the 10 minutes signs out
     as it wakes.
+  - Use in any tab on the computer counts for all of them, the interns' apps (0088) included: each tab also reads the
+    note below. A Keystone tab left behind used to sign the person out of the one they were working in.
 - **Opening Keystone after it sat unused for 10 minutes asks for the account again.** Each use is noted on the
   computer (`keystone-last-used` in web storage, at most every 30 seconds); a start that finds the last use 10 minutes
   ago or more signs out before reading the records. A computer with no note yet (the first start of this version)
   stays signed in.
-- **The kit knows the session only through `Platform.session`** (`AppSession`: `idleMs`, `used`, `signOut`), as it
+- **The kit knows the session only through `Platform.session`** (`AppSession`: `idleMs`, `used`, `lastUsed`, `signOut`), as it
   knows updates through `Platform.updater`. The rule (10 minutes, the note on the computer) lives in the composition
   root, `apps/keystone/src/platform/session.ts`; the rail button and the timer live in `packages/kit/src/Session.tsx`.
   `@keystone/ui` gains `AlertSheet`, an alert dialog its owner opens and closes.

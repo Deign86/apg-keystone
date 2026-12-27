@@ -33,6 +33,18 @@ describe('signing out when Keystone sat unused', () => {
     expect(unusedTooLong(memoryLog('yesterday'), NOW)).toBe(false);
   });
 
+  it('says when it was last used in any tab, and 0 when that is not known', () => {
+    const log = memoryLog();
+    const session = cloudSession(async () => {}, log);
+
+    expect(session.lastUsed?.()).toBe(0);
+    // Noted by another tab, or by the interns' apps in one.
+    log.set(String(NOW));
+    expect(session.lastUsed?.()).toBe(NOW);
+    log.set('yesterday');
+    expect(session.lastUsed?.()).toBe(0);
+  });
+
   it('notes each use, and forgets it on signing out, so the next sign-in starts fresh', async () => {
     const log = memoryLog();
     const order: string[] = [];

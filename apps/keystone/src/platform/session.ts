@@ -25,6 +25,7 @@ export function cloudSession(signOut: () => Promise<void>, log: StoredText = web
   return {
     idleMs: IDLE_MS,
     used: (at) => log.set(String(at)),
+    lastUsed: () => Number(log.get()) || 0,
     signOut: async () => {
       log.set(null);
       await signOut();
