@@ -69,6 +69,12 @@ export const LIST_IT = {
   path: 'C:\\Users\\apg\\AppData\\Local\\APG List-It\\APGListIt.exe',
 };
 
+/** APG Post-It, which Keystone starts and never installs either (docs/adr/0091). */
+export const POST_IT = {
+  key: 'APG Post-It',
+  path: 'C:\\Program Files\\APG Post-It\\apg-post-it.exe',
+};
+
 /** One of the apps above, installed at `version`. */
 export const installedAt = (app: Pick<typeof ATTENDANCE, 'key' | 'path'>, version: string): FakeInstalled => ({ windowsUninstallKey: app.key, path: app.path, version });
 
