@@ -28,12 +28,12 @@ export function FilterChips<T extends string>({ label, value, onChange, options 
             aria-pressed={on}
             onClick={() => onChange(o.value)}
             className={cn(
-              'flex h-8 shrink-0 items-center gap-2 rounded-full px-3 text-[12.5px] font-semibold whitespace-nowrap transition-colors duration-150',
+              'flex h-8 shrink-0 items-center gap-2 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap transition-colors duration-150',
               on ? 'bg-gold-tint text-gold-bright' : 'bg-ink/6 text-ink-2 hover:bg-ink/10 hover:text-ink',
             )}
           >
             {o.label}
-            {o.count !== undefined && <span className={cn('rounded-full px-1.5 text-[11px] font-bold tabular-nums', on ? 'bg-gold text-gold-ink' : 'bg-ink/10 text-ink')}>{o.count}</span>}
+            {o.count !== undefined && <span className={cn('rounded-full px-1.5 text-xs font-bold tabular-nums', on ? 'bg-gold text-gold-ink' : 'bg-ink/10 text-ink')}>{o.count}</span>}
           </button>
         );
       })}
@@ -49,7 +49,7 @@ export function FilterBar({ chips, children }: { chips: ReactNode; children?: Re
   return (
     <div className="mb-4 flex gap-3 max-md:flex-col-reverse md:flex-wrap md:items-start md:justify-between md:[&>:first-child]:flex-[1_1_180px]">
       {chips}
-      {children && <div className="flex shrink-0 flex-wrap gap-2 max-md:[&>*]:w-full">{children}</div>}
+      {children && <div className="flex max-w-full shrink-0 flex-wrap gap-2 *:max-w-full max-md:*:w-full">{children}</div>}
     </div>
   );
 }

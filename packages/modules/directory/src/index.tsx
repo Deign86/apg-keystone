@@ -153,7 +153,7 @@ function Directory() {
       >
         <div className="md:w-72">
           <Field label="Search" className="sr-only-label">
-            <TextInput placeholder="Name, code, TIN or address" value={query} onChange={setQuery} />
+            <TextInput search placeholder="Name, code, TIN or address" value={query} onChange={setQuery} />
           </Field>
         </div>
       </FilterBar>

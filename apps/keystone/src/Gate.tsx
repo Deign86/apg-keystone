@@ -26,9 +26,9 @@ function Frame({ title, line, children }: { title: string; line?: string; childr
     <StrictMode>
       <FeedbackProvider>
         <main className="flex h-[var(--window-h)] flex-col overflow-x-hidden overflow-y-auto bg-bg pt-[env(safe-area-inset-top)] text-ink">
-          <p className="m-0 shrink-0 px-6 pt-6 text-[15px] font-semibold min-[900px]:px-8">Keystone</p>
+          <p className="m-0 shrink-0 px-6 pt-6 text-base font-semibold min-[900px]:px-8">Keystone</p>
           <div className="mx-auto w-full max-w-[24.5rem] shrink-0 px-6 pt-[clamp(1.5rem,calc(var(--window-h)*0.1),7rem)] pb-10">
-            <h1 className="m-0 text-center text-2xl leading-[1.3] font-semibold text-balance">{title}</h1>
+            <h1 className="m-0 text-center text-xl leading-[1.3] font-semibold text-balance">{title}</h1>
             {line && <p className="mt-1.5 mb-0 text-center text-sm text-pretty text-ink-2">{line}</p>}
             <div className="mt-8">{children}</div>
           </div>

@@ -44,7 +44,7 @@ function Activity() {
       <FilterBar chips={<FilterChips label="Module" value={mod} onChange={show} options={filters} />}>
         <div className="md:w-64">
           <Field label="Search the log" className="sr-only-label">
-            <TextInput placeholder="A number, a name, a word" value={query} onChange={search} />
+            <TextInput search placeholder="A number, a name, a word" value={query} onChange={search} />
           </Field>
         </div>
       </FilterBar>

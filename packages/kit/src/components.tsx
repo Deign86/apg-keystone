@@ -86,7 +86,7 @@ export function LineEditor({ title, lines, onChange, pricing = 'amount', name = 
             onClick={() => onChange(lines.filter((x) => x.id !== l.id))}
             className="grid size-8 place-items-center rounded-control text-ink-3 hover:text-bad disabled:opacity-30"
           >
-            <X size={14} aria-hidden="true" />
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
         {/* A cell is too small to say why it was refused: its line does, under it (docs/adr/0044). */}
@@ -167,7 +167,7 @@ export function Workspace({ form, preview, previewTitle, previewNote = 'Updates 
               onClick={() => setPinned(!pinned)}
               className={cn('hidden @min-[780px]:inline-flex', pinned ? 'bg-ink/8 text-ink' : 'text-ink-2')}
             >
-              <Pin size={14} aria-hidden="true" />
+              <Pin size={16} aria-hidden="true" />
               Pin preview
             </Button>
           </Tip>

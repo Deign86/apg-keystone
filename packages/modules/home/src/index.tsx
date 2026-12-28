@@ -20,7 +20,7 @@ function useNow() {
 const FIRST = 3;
 
 /** The heading over a part of the page. */
-const HEADING = 'm-0 text-[15px] leading-6 font-semibold text-ink';
+const HEADING = 'm-0 text-base leading-6 font-semibold text-ink';
 
 /** The phoenix, the greeting, and the day and time, on one line. */
 function Greeting() {
@@ -32,11 +32,11 @@ function Greeting() {
         <span className="plane grid size-12 shrink-0 place-items-center rounded-full">
           <img src={logo} alt="Alpha Premier phoenix" className="on-black size-10 object-contain" />
         </span>
-        <h1 className="m-0 font-display text-[clamp(22px,2.6vw,30px)] leading-tight font-semibold">{greeting(now)}</h1>
+        <h1 className="m-0 font-display text-[clamp(20px,2.6vw,28px)] leading-tight font-semibold">{greeting(now)}</h1>
       </div>
       <p className="m-0 flex items-baseline gap-3 text-[13px] text-ink-2">
         <span>{weekdayLong(now)}</span>
-        <span className="font-display text-lg font-semibold text-ink" aria-live="off">{clockTime(now)}</span>
+        <span className="font-display text-base font-semibold text-ink" aria-live="off">{clockTime(now)}</span>
       </p>
     </div>
   );
@@ -57,7 +57,7 @@ function Waiting() {
         <h2 className={HEADING}><span id="home-waiting">Waiting on you</span>{waiting.length > 0 && <span className="ml-1 font-medium text-ink-2"> {waiting.length}</span>}</h2>
         {waiting.length > FIRST && (
           <button type="button" aria-expanded={overview ? undefined : all} onClick={() => (overview ? app.go('overview') : setAll(!all))} className="flex h-7 items-center gap-1 rounded-control px-2 text-[13px] font-semibold text-ink-2 hover:bg-ink/8 hover:text-ink">
-            {overview ? <>See all on Overview <ChevronRight size={14} aria-hidden="true" /></> : all ? `Show the first ${FIRST}` : 'See all'}
+            {overview ? <>See all on Overview <ChevronRight size={16} aria-hidden="true" /></> : all ? `Show the first ${FIRST}` : 'See all'}
           </button>
         )}
       </div>
@@ -79,7 +79,7 @@ function Waiting() {
                 <span className="text-[13px] font-semibold whitespace-nowrap text-gold-bright tabular-nums">{w.no}</span>
                 <StatusPill status={w.status} tone={w.tone} />
                 {/* With no amount, who it is about takes its place: "Maria Bautista · Onboard". */}
-                <span className={cn('col-span-2 mt-1 truncate leading-7 font-semibold', w.amount === null ? 'text-[17px]' : 'text-[22px] tabular-nums')}>{w.amount === null ? w.who.split(' · ')[0] : peso(w.amount)}</span>
+                <span className={cn('col-span-2 mt-1 truncate leading-7 font-semibold', w.amount === null ? 'text-base' : 'text-xl tabular-nums')}>{w.amount === null ? w.who.split(' · ')[0] : peso(w.amount)}</span>
                 <span className="col-span-2 text-[13px] text-ink-2">{w.amount === null ? w.who.split(' · ').slice(1).join(' · ') : w.who}</span>
               </button>
             </li>
@@ -98,7 +98,7 @@ function SmallLink({ m }: { m: ModuleDef }) {
   return (
     <Tip text={m.blurb}>
       <button type="button" onClick={() => go(m.id)} className="flex h-8 items-center gap-2 rounded-control px-2.5 text-[13px] font-semibold text-ink-2 transition-colors duration-150 hover:bg-ink/8 hover:text-ink">
-        <Icon size={15} strokeWidth={1.75} aria-hidden="true" /> {m.title}
+        <Icon size={16} aria-hidden="true" /> {m.title}
         {m.soon && <span className="text-xs font-normal text-ink-3">Coming soon</span>}
       </button>
     </Tip>
@@ -120,9 +120,9 @@ function Tile({ m }: { m: ModuleDef }) {
       >
         {m.logo
           ? <img src={m.logo} alt="" className="size-10 shrink-0 rounded-control object-contain" />
-          : <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-control bg-ink/6 text-ink-2"><Icon size={19} strokeWidth={1.6} aria-hidden="true" /></span>}
+          : <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-control bg-ink/6 text-ink-2"><Icon size={20} aria-hidden="true" /></span>}
         <span className="min-w-0 flex-1">
-          <span className={cn('block text-[13.5px] leading-5 font-semibold', m.soon ? 'text-ink-2' : 'text-ink')}>{m.title}</span>
+          <span className={cn('block text-[13px] leading-5 font-semibold', m.soon ? 'text-ink-2' : 'text-ink')}>{m.title}</span>
           {m.soon ? <span className="block text-xs text-ink-3"> Coming soon</span> : label && (
             <span className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs leading-5 text-ink-2"> {label} <b className="text-[13px] font-semibold text-ink">{value}</b></span>
           )}

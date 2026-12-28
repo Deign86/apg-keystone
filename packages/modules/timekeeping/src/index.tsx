@@ -106,7 +106,7 @@ function TapPanel() {
           <Field label="ID card"><TextInput autoComplete="off" placeholder="Tap a card on the reader" value={card} onChange={setCardNo} /></Field>
         </div>
         <Button kind="primary" type="submit">Time in or out</Button>
-        <p role="status" className={`m-0 flex min-h-9 min-w-0 flex-1 basis-60 items-center text-pretty ${said ? `text-[15px] font-semibold ${said.bad ? 'text-bad' : 'text-ink'}` : 'text-[13px] text-ink-2'}`}>{said?.text ?? 'Tap once to time in and again to time out.'}</p>
+        <p role="status" className={`m-0 flex min-h-9 min-w-0 flex-1 basis-60 items-center text-pretty ${said ? `text-base font-semibold ${said.bad ? 'text-bad' : 'text-ink'}` : 'text-[13px] text-ink-2'}`}>{said?.text ?? 'Tap once to time in and again to time out.'}</p>
       </form>
     </Panel>
   );
@@ -281,7 +281,7 @@ function Timekeeping() {
         </div>
         <p className="m-0 mb-3 text-[13px] text-ink-2">{isISODate(date) ? `${WEEKDAYS[weekdayOf(date)]} · ${shortDate(date)}` : weekdayLong(ctx.now())} · 8:00 AM to 5:00 PM · one 15-minute grace a week</p>
         <FilterBar chips={<FilterChips<Show> label="Show" value={show} onChange={setShow} options={SHOWS.map((x) => ({ value: x, label: x, count: narrowed(dated, x).length })).filter((o) => o.count > 0 || o.value === show || o.value === 'Everyone')} />}>
-          <TextInput aria-label="Find an employee" placeholder="Find an employee" value={find} onChange={setFind} />
+          <TextInput search aria-label="Find an employee" placeholder="Find an employee" value={find} onChange={setFind} />
         </FilterBar>
         <Register
           label={isToday ? 'Today' : 'Attendance'}

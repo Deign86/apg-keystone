@@ -144,7 +144,7 @@ function RequirementCard({ intern, k }: { intern: Intern; k: RequirementKey }) {
   return (
     <Panel aria-labelledby={`req-${k}`} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 id={`req-${k}`} className="m-0 text-[14px] font-semibold">{req.label}</h3>
+        <h3 id={`req-${k}`} className="m-0 text-sm font-semibold">{req.label}</h3>
         <StatusPill status={COPY_STATUS_LABEL[status]} tone={COPY_TONE[status]} />
       </div>
       {k === 'police' && paper !== NOT_NEEDED && (
@@ -369,7 +369,7 @@ function Documents({ intern }: { intern: Intern }) {
 
         return (
           <Panel key={d.key} aria-labelledby={`doc-${d.key}`} className="flex flex-col gap-2">
-            <h3 id={`doc-${d.key}`} className="m-0 text-[14px] font-semibold">{d.label}</h3>
+            <h3 id={`doc-${d.key}`} className="m-0 text-sm font-semibold">{d.label}</h3>
             {file ? <FileLine file={file} onOpen={() => void kept.open(file)} /> : <span className="text-[13px] text-ink-2">{d.key === 'coc' && intern.proof ? `Issued (${intern.proof}); no signed copy kept.` : 'Not kept yet.'}</span>}
             {held && <p className="m-0 text-xs text-warn">Waits for the Google reviews ({reviewsText(summary)}).</p>}
             <div className="flex flex-wrap gap-2">

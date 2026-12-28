@@ -151,7 +151,7 @@ export function Drawer({ open, onOpenChange, title, header, children }: { open: 
           <div className="flex shrink-0 items-center justify-between gap-3 py-2.5 pr-2 pl-4">
             {header}
             <Dialog.Close aria-label="Close" className="grid size-10 place-items-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink">
-              <X size={18} aria-hidden="true" />
+              <X size={20} aria-hidden="true" />
             </Dialog.Close>
           </div>
           <div className="flex min-h-0 flex-1 flex-col px-3 pb-3">{children}</div>
@@ -266,7 +266,7 @@ export function Palette({ open, onOpenChange, title, placeholder, items, onPick,
               value={query}
               onChange={(e) => { setQuery(e.target.value); setActive(0); }}
               onKeyDown={onKeyDown}
-              className="h-12 min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-ink-3"
+              className="h-12 min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-3"
             />
           </div>
           {shown.length ? (
@@ -288,7 +288,7 @@ export function Palette({ open, onOpenChange, title, placeholder, items, onPick,
                 >
                   {item.icon && <span aria-hidden="true" className="grid size-[22px] shrink-0 place-items-center">{item.icon}</span>}
                   <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                  {item.hint && <span className="shrink-0 text-[12px] font-normal text-ink-3">{item.hint}</span>}
+                  {item.hint && <span className="shrink-0 text-xs font-normal text-ink-3">{item.hint}</span>}
                 </li>
               ))}
             </ul>
@@ -488,12 +488,12 @@ function Toasts() {
               t.type === 'error' ? 'bg-surface-3 text-bad' : 'bg-surface-3 text-ink',
             )}
           >
-            {t.type === 'success' && <Check size={16} strokeWidth={2.25} aria-hidden="true" className="mt-0.5 shrink-0 text-good" />}
+            {t.type === 'success' && <Check size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-good" />}
             <Toast.Content className="min-w-0 flex-1">
               <Toast.Title className="m-0 text-pretty" />
             </Toast.Content>
             <Toast.Close aria-label="Dismiss" className="-mr-1 grid size-6 shrink-0 place-items-center rounded-inner opacity-70 hover:opacity-100">
-              <X size={14} aria-hidden="true" />
+              <X size={16} aria-hidden="true" />
             </Toast.Close>
           </Toast.Root>
         ))}

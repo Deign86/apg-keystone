@@ -40,7 +40,7 @@ function List({ groups, open, beside }: { groups: SettingsGroup[]; open?: string
   return (
     <nav aria-label="Settings" className={cn('flex flex-col', beside ? '[@media(min-height:600px)]:sticky [@media(min-height:600px)]:top-0 w-[208px] shrink-0 gap-4 self-start pr-6' : 'gap-5')}>
       {/* The page beside it has the screen's heading; alone, the list is under its own. */}
-      {beside && <p className="m-0 px-2.5 text-lg leading-8 font-semibold text-ink">Settings</p>}
+      {beside && <p className="m-0 px-2.5 text-base leading-8 font-semibold text-ink">Settings</p>}
       {groups.map((g) => (
         <section key={g.id} aria-labelledby={`settings-${g.id}`}>
           <h2 id={`settings-${g.id}`} className={cn('m-0 font-medium text-ink-3', beside ? 'mb-1 px-2.5 text-xs' : 'mb-2 text-[13px]')}>{g.title}</h2>
@@ -65,15 +65,15 @@ function List({ groups, open, beside }: { groups: SettingsGroup[]; open?: string
                     )}
                   >
                     <span aria-hidden="true" className="relative shrink-0">
-                      <Icon size={beside ? 16 : 18} strokeWidth={1.75} className={cn(!active && 'text-ink-2')} />
+                      <Icon size={beside ? 16 : 20} className={cn(!active && 'text-ink-2')} />
                       {changed.has(m.id) && <span className="absolute -top-1 -right-1 size-[7px] rounded-full bg-gold-bright" />}
                     </span>
                     <span className="min-w-0 flex-1">
                       {m.title}
                       {!beside && <span id={`settings-${m.id}-about`} className="mt-0.5 block text-[13px] font-normal text-pretty text-ink-2">{m.blurb}</span>}
                     </span>
-                    {m.soon && <span aria-hidden="true" className="shrink-0 rounded-inner border border-line px-1.5 text-[11px] leading-4 font-semibold text-ink-3">Soon</span>}
-                    {!beside && <ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-ink-3" />}
+                    {m.soon && <span aria-hidden="true" className="shrink-0 rounded-inner border border-line px-1.5 text-xs leading-4 font-semibold text-ink-3">Soon</span>}
+                    {!beside && <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-ink-3" />}
                   </button>
                 </li>
               );
@@ -129,7 +129,7 @@ function Settings() {
           <div key={page.id} className={cn('min-w-0 flex-1 motion-safe:animate-[fade-in_180ms_ease-out]', beside && 'border-l border-line pl-8')}>
             {!beside && (
               <button type="button" onClick={() => go(ID)} className="mb-2 -ml-1.5 flex min-h-9 items-center gap-1 rounded-control pr-2.5 pl-1 text-[13px] font-medium text-ink-2 hover:text-ink">
-                <ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" />
+                <ChevronLeft size={16} aria-hidden="true" />
                 Settings
               </button>
             )}

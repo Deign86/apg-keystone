@@ -147,7 +147,7 @@ export function UpdateNotice({ narrow = false, onOpen }: { narrow?: boolean; onO
       <>
         <p role="status" className="sr-only">Keystone {update.version} is ready.</p>
         <button type="button" onClick={onOpen} aria-label="Open the rail to update Keystone" className="relative grid size-10 place-items-center rounded-control text-gold-bright hover:bg-surface">
-          <RotateCw size={18} strokeWidth={1.75} aria-hidden="true" />
+          <RotateCw size={20} aria-hidden="true" />
           <span aria-hidden="true" className="absolute top-2 right-2 size-[7px] rounded-full bg-gold-bright" />
         </button>
       </>

@@ -36,7 +36,7 @@ export function Others({ draft, suggestions, onChange }: { draft: LetterDraft; s
             </Fills>
             {draft.signing !== 'hand' && (
               <Button className="min-w-24" aria-label={`${o.signature ? 'Signed' : 'Sign'}: ${o.name || `person ${i + 2}`}`} onClick={() => { setDrawn(o.signature); setSigning(i); }}>
-                {o.signature ? <><Check size={14} aria-hidden="true" className="text-good" />Signed</> : 'Sign…'}
+                {o.signature ? <><Check size={16} aria-hidden="true" className="text-good" />Signed</> : 'Sign…'}
               </Button>
             )}
             <Button kind="quiet" className="px-2.5" aria-label={`Remove ${o.name || `person ${i + 2}`}`} onClick={() => onChange(others.filter((_, x) => x !== i))}><X size={16} aria-hidden="true" /></Button>

@@ -94,7 +94,7 @@ function TopBar({ layout, fresh, onGoTo }: { layout: RailLayout; fresh: Readonly
     <header className="flex shrink-0 items-center justify-between gap-3 bg-rail px-4 py-2.5 md:hidden">
       <Brand />
       <Button size="sm" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <Menu size={14} aria-hidden="true" />
+        <Menu size={16} aria-hidden="true" />
         Menu
       </Button>
       <Drawer open={open} onOpenChange={setOpen} title="Keystone" header={<Brand onGo={close} />}>
@@ -133,7 +133,7 @@ function ShortcutsSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (
           {rows.map(([keys, does]) => (
             <tr key={keys} className="border-t border-line first:border-t-0">
               <th scope="row" className="w-24 py-2.5 pr-4 text-left align-top font-normal whitespace-nowrap">
-                <kbd className="rounded-inner bg-ink/8 px-1.5 font-body text-[12px] text-ink">{keys}</kbd>
+                <kbd className="rounded-inner bg-ink/8 px-1.5 font-body text-xs text-ink">{keys}</kbd>
               </th>
               <td className="py-2.5 text-ink-2">{does}</td>
             </tr>
@@ -217,13 +217,13 @@ export function Shell() {
       // Found by its tag in the log and on its papers too: "CV", "RF", "DTR".
       also: [section, m.short, m.id, ...Object.entries(m.logTags ?? {}).flat(), m.soon && 'coming soon'].filter(Boolean).join(' '),
       hint: n >= 0 && n < RAIL_KEYS ? shortcut(String(n)) : undefined,
-      icon: Icon ? <Icon size={16} strokeWidth={1.75} aria-hidden="true" /> : undefined,
+      icon: Icon ? <Icon size={16} aria-hidden="true" /> : undefined,
     };
   }), [layout]);
 
   // What a screen finds inside it: an intern by name, which opens their record.
   const found = useMemo(() => (goingTo ? registry.modules.flatMap((m) => (m.soon ? [] : m.finds?.(state, ctx) ?? []).map((f) => ({
-    id: `${m.id}:${f.id}`, label: f.label, also: f.also, hint: m.title, icon: <UserRound size={16} strokeWidth={1.75} aria-hidden="true" />,
+    id: `${m.id}:${f.id}`, label: f.label, also: f.also, hint: m.title, icon: <UserRound size={16} aria-hidden="true" />,
   }))) : []), [goingTo, registry.modules, state, ctx]);
 
   const pick = (id: string) => {

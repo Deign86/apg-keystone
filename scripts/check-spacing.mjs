@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Holds the screens to one set of corners and spaces (docs/adr/0093, docs/DESIGN.md › Space, corners and lines), so
+// Holds the screens to one set of corners, spaces, text sizes and icons (docs/adr/0093 and 0094, docs/DESIGN.md), so
 // they cannot drift apart again one class at a time. The papers keep the measures they have always been printed at.
 //
 //   node scripts/check-spacing.mjs   exit 1, naming each class that is off the scale and what to use instead
@@ -30,6 +30,16 @@ const RULES = [
     off: /(?<![\w-])-?(?:[pm][xytrbl]?|gap(?:-[xy])?)-(?:3\.5|4\.5|5\.5|7|9)(?![\w.])/g,
     say: 'between two steps: use 3, 4, 5, 6 or 8',
   },
+  {
+    // A figure that shrinks to fit its card says so with clamp().
+    off: /(?<![\w-])text-(?:lg|[2-9]xl|\[(?!(?:13|28)px\])[\d.]+(?:px|rem)\])(?![\w-])/g,
+    say: 'use text-xs (12), text-[13px], text-sm (14), text-base (16), text-xl (20) or text-[28px]',
+  },
+  {
+    // 11 is a tick in its box, 13 the picked screen's icon inside the keystone.
+    off: /(?<![\w-])(?:strokeWidth=\{[^}]*\}|size=\{(?:12|14|15|17|18|19)\})/g,
+    say: 'an icon is 16 beside words and 20 on its own, in the one line weight',
+  },
 ];
 
 const files = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -53,8 +63,8 @@ for (const path of SCREENS.flatMap((d) => files(join(root, d)))) {
 }
 
 if (found.length) {
-  console.error(`Off the design system's spaces and corners (docs/DESIGN.md):\n  ${found.join('\n  ')}`);
+  console.error(`Off the design system's spaces, corners, text sizes and icons (docs/DESIGN.md):\n  ${found.join('\n  ')}`);
   process.exit(1);
 }
 
-console.log('Every screen keeps to the spaces and corners of the design system.');
+console.log('Every screen keeps to the spaces, corners, text sizes and icons of the design system.');
