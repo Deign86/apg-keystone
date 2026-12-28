@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { companyOf, emptyState, isJsonObject, jsonObjects, KeystoneError, moduleData, sharedOf, toDocuments, type Ctx, type JsonObject, type Member, type TerminalState } from '@keystone/core';
 import {
-  alsoOut, answerLetter, answerRefusal, APPROVER, approves, deleteLetter, earlierLetters, ID, letterDraftBlank, letterDraftOf, letterDraftTitle, letterDocuments, letterLock, letterOf, letterPreview,
-  lettersFinding, lettersLine, lettersOf, lettersWaiting, newLetter, nextLetterNo, officeOf, openingOf, paperReceived, prints, reasonText, saveOffice, sendLetter, whenText, whose,
+  absencesIn, absencesLine, alsoOut, answerLetter, answerRefusal, APPROVER, approves, deleteLetter, earlierLetters, ID, letterDraftBlank, letterDraftOf, letterDraftTitle, letterDocuments, letterLock, letterOf, letterPreview,
+  lettersFinding, lettersLine, lettersOf, lettersWaiting, monthAfter, monthBefore, monthName, newLetter, nextLetterNo, officeOf, openingOf, paperReceived, prints, reasonText, saveOffice, sendLetter, whenText, whose,
   withdrawLetter, wordsOf, type LetterDraft, type Office,
 } from '../src/rules';
 
@@ -160,7 +160,7 @@ describe('a group\'s letter', () => {
   it('needs every name once and every signature, unless they sign the printed copy', () => {
     const no = (list: LetterDraft['others'], more: Partial<LetterDraft> = {}) => refused(() => send(start(), as(bianca), { ...group, others: list, ...more }));
 
-    expect(no([])).toEqual({ text: 'Add at least one other person, or choose “Just me”.', fields: ['group'] });
+    expect(no([])).toEqual({ text: 'Add at least one other person, or choose “One person”.', fields: ['group'] });
     expect(no([{ name: '', position: '', signature: '' }]).fields).toEqual(['others.0.name']);
     expect(no([others[0], { ...others[0], name: 'carlo  mendoza' }])).toMatchObject({ fields: ['others.1.name'] });
     expect(no([{ ...others[0], name: 'Bianca Torres' }]).text).toBe('Bianca Torres is on the letter twice.');
@@ -397,5 +397,44 @@ describe('what it tells the rest of Keystone', () => {
     expect(letterDraftBlank(d)).toBe(true);
     expect(letterDraftBlank({ ...d, reason: 'as' })).toBe(false);
     expect(letterDraftTitle({ ...d, reason: 'as I am sick' })).toBe('Letter for Nov 3, 2026');
+  });
+});
+
+describe('the calendar', () => {
+  const out = (s: TerminalState, month = '2026-11') => absencesIn(s, month).filter((d) => d.letters.length).map((d) => `${d.date} ${d.letters.map(whose).join(' + ')}`);
+
+  it('names a month, and the ones beside it over a year\'s end', () => {
+    expect([monthName('2026-11'), monthBefore('2027-01'), monthAfter('2026-12'), monthAfter('2027-01'), monthAfter('2027-02')]).toEqual(['November 2026', '2026-12', '2027-01', '2027-02', '2027-03']);
+    expect(absencesIn(start(), '2028-02')).toHaveLength(29);
+  });
+
+  it('marks every weekday a letter takes, in each month it reaches, and leaves the weekend out', () => {
+    const s = send(start(), as(bianca), { span: 'multi', from: '2026-11-27', to: '2026-12-01' }).state;
+
+    expect(out(s)).toEqual(['2026-11-27 Bianca Torres', '2026-11-30 Bianca Torres']);
+    expect(out(s, '2026-12')).toEqual(['2026-12-01 Bianca Torres']);
+  });
+
+  it('shows a letter waiting or approved, and none returned, declined or withdrawn', () => {
+    const one = send(start(), as(bianca));
+    const { state } = send(one.state, as(carlo));
+    const { no } = one.record;
+
+    expect(out(state)).toEqual(['2026-11-03 Bianca Torres + Carlo Mendoza']);
+    expect(out(answerLetter(state, no, 'Approved', '', as(hr)).state)).toEqual(['2026-11-03 Bianca Torres + Carlo Mendoza']);
+    expect(out(answerLetter(state, no, 'Returned', 'Add the time.', as(hr)).state)).toEqual(['2026-11-03 Carlo Mendoza']);
+    expect(out(answerLetter(state, no, 'Declined', 'No.', as(hr)).state)).toEqual(['2026-11-03 Carlo Mendoza']);
+    expect(out(withdrawLetter(state, no, as(bianca)).state)).toEqual(['2026-11-03 Carlo Mendoza']);
+  });
+
+  it('counts people, not letters, and never tells a member that nobody is absent', () => {
+    let s = send(start(), as(bianca)).state;
+
+    s = answerLetter(s, 'EL-2026-0001', 'Approved', '', as(hr)).state;
+    s = send(s, as(bianca), { from: '2026-11-05', to: '2026-11-05' }).state;
+    expect(absencesLine(s, '2026-11', as(hr))).toBe('1 person absent on 2 letters. 1 letter still waits for HR.');
+    expect(absencesLine(s, '2026-12', as(hr))).toBe('Nobody has a letter for this month.');
+    expect(absencesLine(s, '2026-11', as(bianca))).toBe('You are on 2 letters this month. 1 letter still waits for HR. Only HR and the CEO see everyone’s.');
+    expect(absencesLine(s, '2026-12', as(bianca))).toBe('You are on no letter this month. Only HR and the CEO see everyone’s.');
   });
 });
