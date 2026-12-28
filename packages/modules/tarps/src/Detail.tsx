@@ -5,7 +5,7 @@ import { clockTime, count, shortDate, today } from '@keystone/core';
 import { useKeystone } from '@keystone/kit';
 import { Picture } from './Picture';
 import {
-  callsAgain, digitsOf, folderLink, listingDraft, logCall, markListed, matchesOf, needsCheck, nextTry, numbersToCall, offerText, OUTCOME_WORDS, OUTCOMES, sameOwner, statusOf,
+  callsAgain, digitsOf, folderLink, listingDraft, logCall, markListed, matchesOf, needsCheck, nextTry, numbersToCall, numbersToCheck, offerText, OUTCOME_WORDS, OUTCOMES, sameOwner, statusOf,
   statusTone, undoCall, unmarkListed,
   type Call, type CallDraft, type ListingDraft, type Tarp,
 } from './rules';
@@ -189,7 +189,7 @@ export function Detail({ tarp: t, listIt, onOpen, onEdit }: { tarp: Tarp; listIt
           <>
             <p className={cn('m-0 text-[13px] text-pretty', matches.length ? 'text-ink' : 'text-ink-2')} aria-live="polite">
               {listIt.busy ? 'Asking List-It…'
-                : listIt.error ?? (!toCall.length && !t.check ? 'With a number, Keystone looks for it in List-It.'
+                : listIt.error ?? (!numbersToCheck(t).length ? 'With a Philippine number, Keystone looks for it in List-It.'
                   : !t.check ? (ask ? 'Not checked in List-It yet.' : 'List-It is checked where you sign in to Keystone.')
                     : matches.length ? `This number is on ${count(matches.length, 'listing')} in List-It already. Open ${matches.length === 1 ? 'it' : 'them'} to see if this property is there.`
                       : `No listing in List-It had this number ${t.check.at.slice(0, 10) === today(ctx) ? 'today' : `on ${shortDate(t.check.at.slice(0, 10))}`}.`)}
@@ -205,7 +205,7 @@ export function Detail({ tarp: t, listIt, onOpen, onEdit }: { tarp: Tarp; listIt
               </ul>
             )}
             <div className="flex flex-wrap justify-end gap-2">
-              {ask && toCall.length > 0 && <Button size="sm" kind="quiet" disabled={listIt.busy} onClick={() => void ask([t])}>Check again</Button>}
+              {ask && numbersToCheck(t).length > 0 && <Button size="sm" kind="quiet" disabled={listIt.busy} onClick={() => void ask([t])}>Check again</Button>}
               <Button size="sm" onClick={() => setMarking(listingDraft(t))}>Mark as listed…</Button>
             </div>
           </>

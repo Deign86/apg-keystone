@@ -18,6 +18,8 @@ callers. Each tarp is a lead on the screen; the code and the records, named befo
   - `PL-2026-0001` and on; a deleted number is never given out again;
   - where a tarp stands is worked out from its calls and its listing, never typed;
   - a digit nobody could read is `?`, and such a number is neither called nor looked for;
+  - an extension (`loc. 203`) or the rest of a run of lines (`to 37`) shows and is not dialled; a number abroad (`+965…`) is
+    called and not looked for in List-It;
   - a wrong number is left out, and the tarp closes when none is left;
   - a call nobody answered comes back the next weekday, unless the caller picks another day;
   - only the last call can be taken back.

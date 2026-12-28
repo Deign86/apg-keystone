@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { emptyState, type Change, type Ctx, type TerminalState } from '@keystone/core';
 import { refusalOf } from '@keystone/kit/testing';
 import {
-  csvCells, deleteTarp, digitsOf, importTarps, isDue, keepChecks, listingDraft, logCall, markListed, matchesOf, matchText, needsCheck, newTarp, nextTry, numbersIn, numbersToCall,
+  csvCells, deleteTarp, digitsOf, importTarps, isDue, keepChecks, listingDraft, logCall, markListed, matchesOf, matchText, needsCheck, newTarp, nextTry, numbersIn, numbersToCall, numbersToCheck,
   sameOwner, saveTarp, sheetRows, shownTarps, statusOf, tarpDraftOf, tarpOf, tarpsFinding, tarpsLine, tarpsOf, undoCall, unmarkListed, waitingCalls,
   type Outcome, type TarpDraft,
 } from '../src/rules';
@@ -26,6 +26,7 @@ describe('numbers', () => {
   it.each([
     ['0917 555 0142', '09175550142'], ['+63 917 555 0142', '09175550142'], ['63917-555-0142', '09175550142'], ['+63 (0)917 555 0142', '09175550142'], ['917.555.0142', '09175550142'],
     ['(02) 8555 0199', '0285550199'], ['+63 2 8555 0199', '0285550199'], ['8555-0199', '85550199'], ['555 0199', '5550199'], ['(046) 555 0199', '0465550199'],
+    ['8555-0199 loc. 203', '85550199'], ['(02) 8555 0199 local 12', '0285550199'], ['8555-0199 to 98', '85550199'], ['+965 9555 0142', '+96595550142'], ['+965 95?5 0142', null],
     ['0917 5?5 0142', null], ['0917 555', null], ['0917 555 01423', null], ['', null],
   ])('reads %s', (typed, digits) => expect(digitsOf(typed)).toBe(digits));
 
@@ -127,6 +128,14 @@ describe('numbers in List-It already', () => {
     expect([needsCheck(t(answer(one(), []).state), ctx), needsCheck(t(answer(one(), []).state), at(3))]).toEqual([false, true]);
     expect(needsCheck(t(call(one(), 'Refused')), ctx)).toBe(false);
     expect(t(answer(one(), [FOLDER], '09995550000').state).check).toBeUndefined();
+  });
+
+  it('are not asked about for a number abroad, which can still be called', () => {
+    const t = tarpOf(one({ numbers: '+965 9555 0142' }), 'PL-2026-0001')!;
+
+    expect(statusOf(t)).toBe('To call');
+    expect(numbersToCheck(t)).toEqual([]);
+    expect(needsCheck(t, ctx)).toBe(false);
   });
 
   it('finds other tarps of the same owner, a landline with or without its 02', () => {

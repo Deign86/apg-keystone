@@ -94,11 +94,20 @@ export const numbersIn = (text: string): string[] => [...new Set(text.split(/[\n
 
 /**
  * A number's digits in the form List-It keeps them, "09171234567" or "0281234567": +63 and a missing first 0 put
- * right. Null for one nobody can call: an unread digit, too few, or too many.
+ * right, and an extension ("loc. 203") or the rest of a run of lines ("to 37") left off. One abroad keeps its "+", since
+ * List-It knows none of those. Null for one nobody can call: an unread digit, too few, or too many.
  */
 export function digitsOf(number: string): string | null {
   if (number.includes('?')) return null;
-  const digits = number.replace(/\D/g, '').replace(/^63(?=\d{9,})0?/, '0').replace(/^9(?=\d{9}$)/, '09');
+  const line = number.replace(/\s*\b(?:loc(?:al)?|ext(?:ension)?|to)\b[\s.]*[\d\s-]*$/i, '').trim();
+
+  if (/^\+(?!63)/.test(line)) {
+    const abroad = line.replace(/\D/g, '');
+
+    return abroad.length >= 8 && abroad.length <= 15 ? `+${abroad}` : null;
+  }
+
+  const digits = line.replace(/\D/g, '').replace(/^63(?=\d{9,})0?/, '0').replace(/^9(?=\d{9}$)/, '09');
 
   return /^(09\d{9}|0[2-8]\d{7,8}|[2-9]\d{6,7})$/.test(digits) ? digits : null;
 }
@@ -445,17 +454,17 @@ export function unmarkListed(s: TerminalState, no: string, ctx: Ctx): Change<Tar
 
 // ---------- is the number in List-It already ----------
 
+/** The numbers to ask List-It about, in its own form: it knows none abroad. */
+export const numbersToCheck = (t: Pick<Tarp, 'numbers'>): string[] => [...new Set(callable(t).filter((n) => !n.startsWith('+')))];
+
 const sameNumbers = (t: Pick<Tarp, 'numbers'>, c: Check) => {
-  const [now, then] = [new Set(callable(t)), new Set(c.found.map((f) => f.number))];
+  const [now, then] = [new Set(numbersToCheck(t)), new Set(c.found.map((f) => f.number))];
 
   return now.size === then.size && [...now].every((n) => then.has(n));
 };
 
-/** The numbers to ask List-It about, in its own form. */
-export const numbersToCheck = (t: Tarp): string[] => [...new Set(callable(t))];
-
 /** Whether List-It should be asked again: never asked, or not since yesterday, about a tarp not settled. */
-export const needsCheck = (t: Tarp, ctx: Ctx) => !settled(t) && callable(t).length > 0 && (!t.check || t.check.at.slice(0, 10) < today(ctx));
+export const needsCheck = (t: Tarp, ctx: Ctx) => !settled(t) && numbersToCheck(t).length > 0 && (!t.check || t.check.at.slice(0, 10) < today(ctx));
 
 /** The listings List-It has under this tarp's numbers, each once. */
 export const matchesOf = (t: Tarp): string[] => [...new Set(t.check?.found.flatMap((f) => f.folders) ?? [])];
