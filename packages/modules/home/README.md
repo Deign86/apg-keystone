@@ -12,7 +12,7 @@ Nothing. It collects:
 - tiles from every module with `onHome` and `stat`, handing each `stat` the installed modules (docs/adr/0021), each with
   its rail icon, in the rail's order and under the rail's sections (`railOf`, docs/adr/0075): Finance and People. Those in no
   section (Overview, the Activity Log) are small links above them, without a figure;
-- a shortcut for every connected system, in one row, with "Update to …" under it when a newer version of the app is out
+- a shortcut for every connected system, in one row where their names fit, with "Update to …" under it when a newer version of the app is out
   (`@keystone/kit` › `ConnectorShortcut`, docs/adr/0035). It shows nothing else of them: Keystone only opens these apps
   (docs/adr/0007).
 

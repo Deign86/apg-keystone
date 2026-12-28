@@ -4,6 +4,7 @@ import { brandingStudioConnector } from '@keystone/connector-branding-studio';
 import { idMakerAppConnector } from '@keystone/connector-id-maker-app';
 import { internSystemsConnector } from '@keystone/connector-intern-systems';
 import { listItConnector } from '@keystone/connector-list-it';
+import { postItConnector } from '@keystone/connector-post-it';
 import { websiteConnector } from '@keystone/connector-website';
 
 /**
@@ -18,6 +19,7 @@ export const connectors: Connector[] = [
   websiteConnector,
   internSystemsConnector,
   listItConnector,
+  postItConnector,
 ];
 
 /** The connected systems as this build shows them: where the interns' apps are in Keystone's own menu (docs/adr/0088), not the desktop app too. */

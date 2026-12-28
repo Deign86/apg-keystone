@@ -1,0 +1,16 @@
+{
+  "name": "@keystone/connector-post-it",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Connector for APG Post-It (azure-cj/apr-post-it), where listings are posted to Facebook. Its shortcut on Home starts the app, or opens its download page.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@keystone/core": "*"
+  }
+}

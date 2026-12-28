@@ -176,8 +176,8 @@ function Home() {
             <h2 id="home-connected" className={HEADING}>Connected systems</h2>
             <p className="m-0 text-[13px] text-ink-2">Shortcuts to the other APG apps.</p>
           </div>
-          {/* One row from a laptop up. Where all their names fit, each is as wide as its own; else all are alike. */}
-          <ul className="plane m-0 grid list-none grid-cols-1 gap-1 rounded-card p-1.5 min-[400px]:grid-cols-2 min-[900px]:grid-cols-3 min-[1240px]:grid-cols-[repeat(auto-fit,minmax(0,1fr))] @min-[1116px]:flex">
+          {/* One row from a laptop up, or two where more than six would squeeze their names. Where all their names fit, each is as wide as its own; else all are alike. */}
+          <ul className={cn('plane m-0 grid list-none grid-cols-1 gap-1 rounded-card p-1.5 min-[400px]:grid-cols-2 min-[900px]:grid-cols-3 @min-[1116px]:flex', registry.connectors.length > 6 ? 'min-[1240px]:grid-cols-4' : 'min-[1240px]:grid-cols-[repeat(auto-fit,minmax(0,1fr))]')}>
             {registry.connectors.map((c) => <li key={c.id} className="min-w-0 @min-[1116px]:flex-auto"><ConnectorShortcut connector={c} /></li>)}
           </ul>
         </section>

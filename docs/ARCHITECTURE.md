@@ -18,7 +18,7 @@ packages/modules/<id>      @keystone/module-<id>      home · overview · vouche
                                                       data · banks ·
                                                       company                                          (parts)
 packages/connectors/<id>   @keystone/connector-<id>   attendance · id-maker-app · branding-studio ·
-                                                      website · intern-systems · list-it               (parts)
+                                                      website · intern-systems · list-it · post-it     (parts)
 apps/keystone              @keystone/app    the composition root
   src/modules.ts, src/connectors.ts           the only files that list the parts
   src/roles.ts                                the roles besides staff, and the screens each opens (docs/adr/0072)
