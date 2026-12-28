@@ -44,7 +44,7 @@ function List({ groups, open, beside }: { groups: SettingsGroup[]; open?: string
       {groups.map((g) => (
         <section key={g.id} aria-labelledby={`settings-${g.id}`}>
           <h2 id={`settings-${g.id}`} className={cn('m-0 font-medium text-ink-3', beside ? 'mb-1 px-2.5 text-xs' : 'mb-2 text-[13px]')}>{g.title}</h2>
-          <ul className={cn('m-0 flex list-none flex-col p-0', beside ? 'gap-px' : 'plane rounded-card p-1.5')}>
+          <ul className={cn('m-0 flex list-none flex-col p-0', beside ? 'gap-px' : 'plane rounded-card p-1')}>
             {g.pages.map((m) => {
               const Icon = m.icon ?? Square;
               const active = m.id === open;
@@ -72,7 +72,7 @@ function List({ groups, open, beside }: { groups: SettingsGroup[]; open?: string
                       {m.title}
                       {!beside && <span id={`settings-${m.id}-about`} className="mt-0.5 block text-[13px] font-normal text-pretty text-ink-2">{m.blurb}</span>}
                     </span>
-                    {m.soon && <span aria-hidden="true" className="shrink-0 rounded-pill border border-line px-1.5 text-[11px] leading-4 font-semibold text-ink-3">Soon</span>}
+                    {m.soon && <span aria-hidden="true" className="shrink-0 rounded-inner border border-line px-1.5 text-[11px] leading-4 font-semibold text-ink-3">Soon</span>}
                     {!beside && <ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-ink-3" />}
                   </button>
                 </li>

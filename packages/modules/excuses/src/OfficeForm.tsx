@@ -24,7 +24,7 @@ export function OfficeForm({ onDone }: { onDone: () => void }) {
   };
 
   return (
-    <form className="flex flex-col gap-3.5" aria-label="Letter settings" onSubmit={save}>
+    <form className="flex flex-col gap-4" aria-label="Letter settings" onSubmit={save}>
       <FieldMarks refusal={error} describedBy={said}>
         <FieldRow>
           <Field name="to.name" label="Addressed to"><TextInput capitalize value={d.to.name} onChange={(name) => setD({ ...d, to: { ...d.to, name } })} /></Field>

@@ -77,7 +77,7 @@ function Statements() {
             panel: (
               <>
                 <SavedDrafts drafts={drafts} noun="statement" onOpen={() => { setError(null); setView('entry'); }} />
-                <Panel className="px-2.5 sm:px-3">
+                <Panel>
                   <Register
                     label="Statements saved"
                     columns={columns}

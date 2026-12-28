@@ -38,7 +38,7 @@ export function Calendar({ month, onMonth, onOpen }: { month: string; onMonth: (
               style={i ? undefined : { gridColumnStart: ((weekdayOf(date) + 6) % 7) + 1 }}
               className={cn('min-w-0 border-t border-line py-3 @min-[720px]:min-h-24 @min-[720px]:px-1 @min-[720px]:py-1.5', !letters.length && 'hidden @min-[720px]:block')}
             >
-              <span className={cn('inline-block rounded-pill px-1.5 text-[13px] text-ink-2 tabular-nums', date === now && 'bg-ink/14 font-semibold text-ink')}>
+              <span className={cn('inline-block rounded-inner px-1.5 text-[13px] text-ink-2 tabular-nums', date === now && 'bg-ink/14 font-semibold text-ink')}>
                 <span className="@min-[720px]:hidden">{WEEK[(weekdayOf(date) + 6) % 7]} </span>{Number(date.slice(8))}
               </span>
               {letters.length > 0 && (

@@ -159,7 +159,7 @@ function Tick({ checked, mixed, label, onChange }: { checked: boolean; mixed?: b
       aria-label={label}
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
-      className="grid size-4 shrink-0 cursor-pointer place-items-center rounded-[3px] border border-line-bright bg-input data-[checked]:border-gold data-[checked]:bg-gold data-[indeterminate]:border-gold data-[indeterminate]:bg-gold"
+      className="grid size-4 shrink-0 cursor-pointer place-items-center rounded-inner border border-line-bright bg-input data-[checked]:border-gold data-[checked]:bg-gold data-[indeterminate]:border-gold data-[indeterminate]:bg-gold"
     >
       <BaseCheckbox.Indicator className="text-gold-ink">
         {mixed ? <Minus size={11} strokeWidth={3.5} aria-hidden="true" /> : <Check size={11} strokeWidth={3.5} aria-hidden="true" />}
@@ -194,7 +194,7 @@ function PageButton({ children, off, onPress }: { children: ReactNode; off: bool
 /** Previous and Next under a long list, with which of its entries are on view. */
 export function Pager({ label, at, total, onPage }: { label: string; at: ReturnType<typeof pageOf>; total: number; onPage: (page: number) => void }) {
   return (
-    <nav aria-label={`${label}, pages`} className="flex items-center justify-end gap-2 border-t border-line pt-2.5">
+    <nav aria-label={`${label}, pages`} className="flex items-center justify-end gap-2 border-t border-line pt-3">
       <span aria-live="polite" className="mr-auto text-xs text-ink-2 tabular-nums">{at.first + 1}–{at.end} of {total}</span>
       <PageButton off={at.page === 0} onPress={() => onPage(at.page - 1)}>Previous</PageButton>
       <PageButton off={at.page === at.pages - 1} onPress={() => onPage(at.page + 1)}>Next</PageButton>
@@ -378,8 +378,8 @@ export function Register<T>({
         onKeyDown={openRow ? (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) openRow(r); } : undefined}
         className={cn('group/row border-t border-line', openRow && 'cursor-pointer hover:bg-surface-2 focus-visible:bg-surface-2', open && 'bg-surface-2', ticked.has(key) && 'bg-gold-tint')}
       >
-        {stacked ? <td className={cn('relative max-w-0 py-2.5 pr-1 pl-2', inFold && 'pl-5')}>{mark}{stack(r)}</td> : shown.map((c, i) => (
-          <td key={c.key} className={cn('h-[45px] max-w-0 truncate px-2.5 py-[3px]', c.align === 'right' && 'text-right tabular-nums', i === 0 && 'relative', i === 0 && inFold && 'pl-5')}>
+        {stacked ? <td className={cn('relative max-w-0 px-2.5 py-2.5', inFold && 'pl-5')}>{mark}{stack(r)}</td> : shown.map((c, i) => (
+          <td key={c.key} className={cn('h-[45px] max-w-0 truncate px-2.5 py-0.5', c.align === 'right' && 'text-right tabular-nums', i === 0 && 'relative', i === 0 && inFold && 'pl-5')}>
             {i === 0 && mark}
             {c.cell(r)}
           </td>
@@ -421,7 +421,8 @@ export function Register<T>({
   const foldSpan = stacked || foldAt < 1 ? shown.length : foldAt;
 
   return (
-    <div className="min-w-0">
+    // A cell is inset 10px so a row's tint has room around its words; the table reaches out by as much, so the words line up with the card's own.
+    <div className="-mx-2.5 min-w-0">
     {asked && bulk && rows.length > 0 && (
       <div className="flex justify-end">
         <Button size="sm" kind="quiet" aria-label={`${choosing ? 'Done selecting' : 'Select'} in ${label}`} onClick={() => (choosing ? clear() : setChose(true))}>{choosing ? 'Done' : 'Select'}</Button>
@@ -439,7 +440,7 @@ export function Register<T>({
         </colgroup>
         <thead className={cn(stacked && !ticking && 'sr-only')}>
           <tr>
-            {stacked ? <th scope="col" className="px-2 text-left text-xs font-normal text-ink-3"><span className={cn(!ticking && 'sr-only')}>{ticking ? 'Tick to act on several' : label}</span></th> : shown.map((c) => (
+            {stacked ? <th scope="col" className="px-2.5 text-left text-xs font-normal text-ink-3"><span className={cn(!ticking && 'sr-only')}>{ticking ? 'Tick to act on several' : label}</span></th> : shown.map((c) => (
               <th
                 key={c.key}
                 scope="col"
@@ -495,9 +496,9 @@ export function Register<T>({
         </tbody>
       </table>
     </div>
-      {rows.length === 0 && empty}
+      {rows.length === 0 && <div className="px-2.5">{empty}</div>}
       {bar}
-      {long && <Pager label={label} at={at} total={entries.length} onPage={setPage} />}
+      {long && <div className="px-2.5"><Pager label={label} at={at} total={entries.length} onPage={setPage} /></div>}
     </div>
   );
 }

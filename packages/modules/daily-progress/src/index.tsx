@@ -60,7 +60,7 @@ function TaskForm({ date, who, task, onDone }: { date: ISODate; who: PersonDay; 
   });
 
   return (
-    <form aria-label={task ? `Change the task for ${who.who}` : `Add a task for ${who.who}`} className="flex flex-col gap-3.5" onSubmit={(e) => { e.preventDefault(); save(); }}>
+    <form aria-label={task ? `Change the task for ${who.who}` : `Add a task for ${who.who}`} className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <FieldMarks refusal={error} describedBy={said}>
         <Field name="task" label="Task" hint={task ? undefined : 'What they did. Paste several lines and the rest become its checklist.'}>
           {task ? <TextInput autoFocus value={d.task} onChange={(v) => setD({ ...d, task: v })} /> : <TextArea value={d.task} onChange={(v) => setD({ ...d, task: v })} />}

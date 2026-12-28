@@ -19,7 +19,7 @@ export function Choice<T extends string>({ label, value, options, onChange }: { 
       aria-label={label}
       value={value}
       onValueChange={(v) => onChange(v)}
-      className={pictures ? 'grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-3' : 'inline-flex max-w-full flex-wrap gap-0.5 rounded-control bg-surface-2 p-1'}
+      className={pictures ? 'grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-3' : 'inline-flex max-w-full flex-wrap gap-1 rounded-card bg-rail p-1'}
     >
       {options.map((o) => (
         <Radio.Root
@@ -30,7 +30,7 @@ export function Choice<T extends string>({ label, value, options, onChange }: { 
             'cursor-pointer text-[13px] font-medium',
             o.picture
               ? 'group flex flex-col gap-2 rounded-control text-ink focus-visible:outline-offset-4 data-[checked]:font-semibold'
-              : 'grid min-h-8 place-items-center rounded-[6px] px-3 text-ink-2 hover:text-ink data-[checked]:bg-gold data-[checked]:font-semibold data-[checked]:text-gold-ink',
+              : 'grid min-h-8 place-items-center rounded-control px-3 text-ink-2 hover:text-ink data-[checked]:bg-surface-3 data-[checked]:font-semibold data-[checked]:text-gold-bright',
           )}
         >
           {o.picture && <span aria-hidden="true" className="relative block h-24 w-full overflow-hidden rounded-control outline-1 outline-line-bright group-data-[checked]:outline-3 group-data-[checked]:outline-gold">{o.picture}</span>}

@@ -58,7 +58,7 @@ export function LineEditor({ title, lines, onChange, pricing = 'amount', name = 
 
   return (
     // Narrow (a phone), a line's description takes a row of its own, its figures and its remove button the next.
-    <fieldset ref={box} className="@container m-0 mt-1.5 flex flex-col gap-1.5 border-0 border-t border-line p-0 pt-3">
+    <fieldset ref={box} className="@container m-0 mt-1 flex flex-col gap-1.5 border-0 border-t border-line p-0 pt-5">
       <div className="flex items-center justify-between">
         <legend className="p-0 text-sm font-semibold text-ink">{title}</legend>
         <Button size="sm" onClick={() => onChange([...lines, lineDraft()])}>Add line</Button>
@@ -260,8 +260,8 @@ export function FormCard({
       <div
         data-pinned-bar=""
         className={cn(
-          'flex flex-wrap items-center justify-end gap-2 px-3.5 py-3 sm:px-[18px] md:sticky md:bottom-0 md:z-10',
-          panels ? 'plane rounded-card' : '-mx-3.5 mt-0.5 -mb-3.5 rounded-b-card border-t border-line bg-surface sm:-mx-[18px] sm:-mb-[18px]',
+          'flex flex-wrap items-center justify-end gap-2 px-card py-3 md:sticky md:bottom-0 md:z-10',
+          panels ? 'plane rounded-card' : '-mx-card -mb-card rounded-b-card border-t border-line bg-surface',
         )}
       >
         {last && !sentence && (
@@ -276,7 +276,7 @@ export function FormCard({
     </>
   );
 
-  return panels ? <form {...form} className="flex flex-col gap-4">{inside}</form> : <Panel as="form" {...form} className="flex flex-col gap-3.5">{inside}</Panel>;
+  return panels ? <form {...form} className="flex flex-col gap-4">{inside}</form> : <Panel as="form" {...form} className="flex flex-col gap-4">{inside}</Panel>;
 }
 
 /**
@@ -314,7 +314,7 @@ export function ConnectorShortcut({ connector }: { connector: Connector }) {
         <button
           type="button"
           onClick={() => run((say) => update.install(say))}
-          className="mb-1 ml-[48px] flex items-center gap-1.5 self-start rounded-control px-2 py-0.5 text-xs font-medium text-ink-2 transition-colors duration-150 hover:bg-ink/8 hover:text-ink"
+          className="mb-1 ml-12 flex items-center gap-1.5 self-start rounded-control px-2 py-0.5 text-xs font-medium text-ink-2 transition-colors duration-150 hover:bg-ink/8 hover:text-ink"
         >
           <span aria-hidden="true" className="size-1.5 rounded-full bg-good-mark" />
           Update to {update.version}

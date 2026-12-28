@@ -200,7 +200,7 @@ function Excuses() {
         </p>
       )}
       {locked && <p className="m-0 text-[13px] text-pretty text-ink-2">{locked}</p>}
-      <fieldset disabled={!!locked} className="m-0 flex min-w-0 flex-col gap-3.5 border-0 p-0">
+      <fieldset disabled={!!locked} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
         <FieldRow>
           <Fills part="name">
             <Field name="name" label="Name" hint={ownName ? 'The name on your account.' : ctx.who ? 'Yours, or whoever has no account.' : 'Nobody signs in on this computer, so type your name.'}>
@@ -276,7 +276,7 @@ function Excuses() {
             panel: (
               <>
                 <SavedDrafts drafts={drafts} noun="letter" onOpen={() => { setError(null); setView('entry'); }} />
-                <Panel className="px-2.5 sm:px-3">
+                <Panel>
                   <Register
                     label="Excuse letters" columns={columns} rows={letters} rowKey={(l) => l.no} rowLabel={(l) => `${l.no}, ${whose(l)}`} current={draft.editing} paged onOpen={open}
                     actions={(l) => [

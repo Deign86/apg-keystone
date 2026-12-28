@@ -41,13 +41,13 @@ export function Tabs<T extends string>({ label, value, onChange, tabs, className
     // SAFETY: every tab's value is one of `tabs`' values, all of type T, so the value a tab hands back is a T.
     <BaseTabs.Root value={value} onValueChange={(v) => onChange(v as T)} className={className}>
       {/* Narrower than its tabs (a phone), the row scrolls sideways; its recess stays as wide as the screen. */}
-      <BaseTabs.List ref={list} aria-label={label} className="mb-4 flex w-fit max-w-full scroll-mt-4 gap-1 overflow-x-auto rounded-[10px] bg-rail p-1 [scrollbar-width:none]">
+      <BaseTabs.List ref={list} aria-label={label} className="mb-4 flex w-fit max-w-full scroll-mt-4 gap-1 overflow-x-auto rounded-card bg-rail p-1 [scrollbar-width:none]">
         {tabs.map((t) => (
           <BaseTabs.Tab
             key={t.value}
             value={t.value}
             className={cn(
-              'group/tab relative flex h-8 shrink-0 items-center gap-2 rounded-[7px] px-3.5 text-[13px] font-semibold whitespace-nowrap text-ink-2',
+              'group/tab relative flex h-8 shrink-0 items-center gap-2 rounded-control px-3 text-[13px] font-semibold whitespace-nowrap text-ink-2',
               'transition-colors duration-150 ease-out hover:text-ink',
               'data-[active]:bg-surface-3 data-[active]:text-gold-bright',
             )}

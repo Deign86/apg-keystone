@@ -221,13 +221,13 @@ export function SavedDrafts({ drafts, onOpen, noun }: {
 
   return (
     <Panel className="mb-4" aria-labelledby="saved-drafts">
-      <div className="mb-2 flex items-baseline justify-between">
+      <div className="mb-3 flex items-baseline justify-between">
         <SectionLabel id="saved-drafts">Drafts</SectionLabel>
         <span className="text-xs text-ink-2">{count(drafts.list.length, `${noun} draft`)}</span>
       </div>
       <ul aria-label="Drafts" className="m-0 list-none p-0">
         {drafts.list.map((d) => (
-          <li key={d.id} aria-label={d.title} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-line py-2.5">
+          <li key={d.id} aria-label={d.title} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-line py-2.5 first:border-t-0">
             <StatusPill status="Draft" tone="neutral" />
             <div className="min-w-0 flex-1">
               <Tip text={d.title} says="cut"><p className="m-0 truncate font-semibold">{d.title}</p></Tip>

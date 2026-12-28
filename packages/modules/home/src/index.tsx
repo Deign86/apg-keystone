@@ -28,7 +28,7 @@ function Greeting() {
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-      <div className="flex items-center gap-3.5">
+      <div className="flex items-center gap-3">
         <span className="plane grid size-12 shrink-0 place-items-center rounded-full">
           <img src={logo} alt="Alpha Premier phoenix" className="on-black size-10 object-contain" />
         </span>
@@ -53,7 +53,7 @@ function Waiting() {
 
   return (
     <section aria-labelledby="home-waiting" className="@container mt-6">
-      <div className="mb-2 flex min-h-7 items-center justify-between gap-3">
+      <div className="mb-3 flex min-h-7 items-center justify-between gap-3">
         <h2 className={HEADING}><span id="home-waiting">Waiting on you</span>{waiting.length > 0 && <span className="ml-1 font-medium text-ink-2"> {waiting.length}</span>}</h2>
         {waiting.length > FIRST && (
           <button type="button" aria-expanded={overview ? undefined : all} onClick={() => (overview ? app.go('overview') : setAll(!all))} className="flex h-7 items-center gap-1 rounded-control px-2 text-[13px] font-semibold text-ink-2 hover:bg-ink/8 hover:text-ink">
@@ -62,19 +62,19 @@ function Waiting() {
         )}
       </div>
       {waiting.length === 0 ? (
-        <div className="plane flex items-center gap-3.5 rounded-card px-4 py-3 text-[13px] text-ink-2">
+        <div className="plane flex items-center gap-3 rounded-card px-card py-4 text-[13px] text-ink-2">
           <KeystoneMark className="h-7 w-[22px] text-surface-3" />
           <p className="m-0">Nothing is waiting on you.</p>
         </div>
       ) : (
-        <ul className="m-0 grid list-none gap-2.5 p-0 @3xl:grid-cols-3 @3xl:gap-3">
+        <ul className="m-0 grid list-none gap-3 p-0 @3xl:grid-cols-3">
           {(all ? waiting : waiting.slice(0, FIRST)).map((w) => (
             <li key={`${w.owner.id}-${w.no}`}>
               <button
                 type="button"
                 disabled={!w.owner.openWaiting}
                 onClick={() => w.owner.openWaiting?.(w.no, app)}
-                className="plane grid h-full w-full grid-cols-[minmax(0,1fr)_auto] content-start items-start gap-x-3 rounded-card px-4 py-3 text-left transition-colors duration-150 enabled:hover:bg-surface-2"
+                className="plane grid h-full w-full grid-cols-[minmax(0,1fr)_auto] content-start items-start gap-x-3 rounded-card px-card py-4 text-left transition-colors duration-150 enabled:hover:bg-surface-2"
               >
                 <span className="text-[13px] font-semibold whitespace-nowrap text-gold-bright tabular-nums">{w.no}</span>
                 <StatusPill status={w.status} tone={w.tone} />
@@ -116,7 +116,7 @@ function Tile({ m }: { m: ModuleDef }) {
       <button
         type="button"
         onClick={() => go(m.id)}
-        className="plane flex h-full w-full items-center gap-3 rounded-tile py-2.5 pr-3.5 pl-2.5 text-left transition-colors duration-150 hover:bg-surface-2"
+        className="plane flex h-full w-full items-center gap-3 rounded-card p-3 pr-4 text-left transition-colors duration-150 hover:bg-surface-2"
       >
         {m.logo
           ? <img src={m.logo} alt="" className="size-10 shrink-0 rounded-control object-contain" />
@@ -158,12 +158,12 @@ function Home() {
         </ul>
       )}
       {/* By the room there is, not the window's width: the rail and the display size take some of it. */}
-      <div className="@container mt-5"><div className="grid items-start gap-6 @min-[970px]:grid-cols-2">
+      <div className="@container mt-6"><div className="grid items-start gap-6 @min-[970px]:grid-cols-2">
         {/* The first section beside the rest, one under another, so a short one leaves no gap under it. */}
         {columns.map((column) => <div key={column[0].id} className="grid gap-6">{column.map((g) => (
           <section key={g.id} aria-labelledby={`home-${g.id}`} className="@container">
-            <h2 id={`home-${g.id}`} className={cn(HEADING, 'mb-2')}>{g.title}</h2>
-            <ul className="m-0 grid list-none gap-2.5 p-0 @min-[440px]:grid-cols-2 @min-[690px]:grid-cols-3">
+            <h2 id={`home-${g.id}`} className={cn(HEADING, 'mb-3')}>{g.title}</h2>
+            <ul className="m-0 grid list-none gap-3 p-0 @min-[440px]:grid-cols-2 @min-[690px]:grid-cols-3">
               {g.modules.map((m) => <li key={m.id}><Tile m={m} /></li>)}
             </ul>
           </section>
@@ -172,12 +172,12 @@ function Home() {
 
       {registry.connectors.length > 0 && (
         <section aria-labelledby="home-connected" className="@container mt-6">
-          <div className="mb-2 flex flex-wrap items-baseline gap-x-3">
+          <div className="mb-3 flex flex-wrap items-baseline gap-x-3">
             <h2 id="home-connected" className={HEADING}>Connected systems</h2>
             <p className="m-0 text-[13px] text-ink-2">Shortcuts to the other APG apps.</p>
           </div>
           {/* One row from a laptop up, or two where more than six would squeeze their names. Where all their names fit, each is as wide as its own; else all are alike. */}
-          <ul className={cn('plane m-0 grid list-none grid-cols-1 gap-1 rounded-card p-1.5 min-[400px]:grid-cols-2 min-[900px]:grid-cols-3 @min-[1116px]:flex', registry.connectors.length > 6 ? 'min-[1240px]:grid-cols-4' : 'min-[1240px]:grid-cols-[repeat(auto-fit,minmax(0,1fr))]')}>
+          <ul className={cn('plane m-0 grid list-none grid-cols-1 gap-1 rounded-card p-1 min-[400px]:grid-cols-2 min-[900px]:grid-cols-3 @min-[1116px]:flex', registry.connectors.length > 6 ? 'min-[1240px]:grid-cols-4' : 'min-[1240px]:grid-cols-[repeat(auto-fit,minmax(0,1fr))]')}>
             {registry.connectors.map((c) => <li key={c.id} className="min-w-0 @min-[1116px]:flex-auto"><ConnectorShortcut connector={c} /></li>)}
           </ul>
         </section>

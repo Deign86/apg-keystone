@@ -208,7 +208,7 @@ A change is not done because it was written. It is done when it was run and seen
 ## Before you commit
 
 ```bash
-npm run check      # generated files in sync · boundaries · skills · e2e files · cloud layout against firestore.rules · Oxlint · typecheck · every package's tests · Taste Skill lint
+npm run check      # generated files in sync · boundaries · skills · e2e files · cloud layout against firestore.rules · spaces and corners · Oxlint · typecheck · every package's tests · Taste Skill lint
 npm run test:e2e   # when you change a screen or a flow (both suites; the cloud one needs Java 21)
 cargo test --manifest-path apps/keystone/src-tauri/Cargo.toml   # when you touch src-tauri
 ```
@@ -220,7 +220,8 @@ UI changes also go through the design checks in `docs/DESIGN.md`:
 - **Skills to load:** the vendored `ui-skills` (`baseline-ui`, `fixing-accessibility`, `fixing-motion-performance`)
   in `.claude/skills/`, and the Taste Skill (`design-taste-frontend`) in `.agents/skills/`.
 - **Inspector:** run `inspect.mjs --app` on the screens you changed and look at the screenshots.
-- **Look:** follow the APG house style; it lives in `shared/design/tokens.json`, dark and light (docs/adr/0085). Colours by name, never a value.
+- **Look:** follow the APG house style; it lives in `shared/design/tokens.json`, dark and light (docs/adr/0085). Colours by name, never a value;
+  spaces and corners from the scale (docs/adr/0093).
 - **Fingers:** a screen works on a 320px phone and by touch. Use the shared controls, which are 44px under `data-touch`
   (docs/adr/0047); a new screen joins `e2e/mobile/layout.e2e.ts` by being on the rail (add its address to
   `e2e/support/mobile.ts › SCREENS`).

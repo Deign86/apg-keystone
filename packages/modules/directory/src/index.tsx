@@ -22,7 +22,7 @@ function RecordForm({ draft, onDone }: { draft: DirectoryDraft; onDone: (saved?:
   };
 
   return (
-    <form className="flex flex-col gap-3.5" onSubmit={(e) => { e.preventDefault(); save(); }}>
+    <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <FieldMarks refusal={error} describedBy={said}>
         <FieldRow>
           <Field label="Type">
@@ -157,7 +157,7 @@ function Directory() {
           </Field>
         </div>
       </FilterBar>
-      <Panel className="px-2.5 sm:px-3">
+      <Panel>
         <Register
           // A change of filter starts again from the first page.
           key={`${filter}|${q}`}

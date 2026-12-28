@@ -109,8 +109,8 @@ function Billing() {
             panel: (
               <>
               <SavedDrafts drafts={drafts} noun="statement" onOpen={() => { setError(null); setView('entry'); }} />
-              {state.bs.length > 0 && <div className="mb-3"><FigureStrip figures={statementStages(state, ctx)} /></div>}
-              <Panel className="px-2.5 sm:px-3">
+              {state.bs.length > 0 && <div className="mb-4"><FigureStrip figures={statementStages(state, ctx)} /></div>}
+              <Panel>
                 <Register
                   label="Statements issued"
                   columns={columns}

@@ -103,7 +103,7 @@ export function GoToButton({ onOpen, narrow = false }: { onOpen: () => void; nar
       aria-label={narrow ? 'Go to a screen' : undefined}
       aria-keyshortcuts={isMac() ? 'Meta+K' : 'Control+K'}
       className={cn(
-        'flex h-9 shrink-0 items-center gap-2 rounded-input bg-ink/6 text-[13px] text-ink-3 hover:bg-ink/10 hover:text-ink-2',
+        'flex h-9 shrink-0 items-center gap-2 rounded-control bg-ink/6 text-[13px] text-ink-3 hover:bg-ink/10 hover:text-ink-2',
         narrow ? 'w-full justify-center' : 'w-full pr-2 pl-2.5',
       )}
     >
@@ -111,7 +111,7 @@ export function GoToButton({ onOpen, narrow = false }: { onOpen: () => void; nar
       {!narrow && (
         <>
           <span className="min-w-0 flex-1 truncate text-left">Go to a screen…</span>
-          <kbd aria-hidden="true" className="hidden shrink-0 rounded-pill bg-ink/8 px-1.5 font-body text-[11px] leading-[18px] text-ink-2 md:inline">
+          <kbd aria-hidden="true" className="hidden shrink-0 rounded-inner bg-ink/8 px-1.5 font-body text-[11px] leading-[18px] text-ink-2 md:inline">
             {modKey()} K
           </kbd>
         </>
@@ -205,7 +205,7 @@ function Entry({ m, n, active, changed, waiting, keys, narrow, onGo }: {
           {/* A shorter name where the full one does not fit; read aloud, the full one. */}
           {m.short && !narrow && <span aria-hidden="true" className="min-w-0 flex-1 truncate">{m.short}</span>}
           <span className={cn(narrow || m.short ? 'sr-only' : 'min-w-0 flex-1 truncate')}>{m.title}</span>
-          {!narrow && m.soon && <span aria-hidden="true" className="ml-auto shrink-0 rounded-pill border border-line px-1.5 text-[11px] leading-4 font-semibold text-ink-3">Soon</span>}
+          {!narrow && m.soon && <span aria-hidden="true" className="ml-auto shrink-0 rounded-inner border border-line px-1.5 text-[11px] leading-4 font-semibold text-ink-3">Soon</span>}
           {!narrow && !m.soon && m.away && !waiting && <ArrowUpRight size={14} aria-hidden="true" className="ml-auto shrink-0 text-ink-3" />}
           {!narrow && !m.soon && waiting > 0 && (
             <span aria-hidden="true" className="ml-auto min-w-5 shrink-0 rounded-full bg-ink/10 px-1.5 text-center text-[11px] leading-[18px] font-semibold text-ink tabular-nums">{waiting}</span>
@@ -489,7 +489,7 @@ export function RailFoot({ layout, narrow = false, keys, onExpand, onShortcuts, 
       </button>
       {/* A phone has no keyboard to hold it on. */}
       <p className="m-0 hidden items-center gap-1.5 px-1.5 whitespace-nowrap text-ink-3 md:flex">
-        <kbd className={cn('rounded-pill px-1.5 font-body text-[11px] leading-[18px]', keys ? 'bg-gold text-gold-ink' : 'bg-ink/8 text-ink-2')}>{modKey()}</kbd>
+        <kbd className={cn('rounded-inner px-1.5 font-body text-[11px] leading-[18px]', keys ? 'bg-gold text-gold-ink' : 'bg-ink/8 text-ink-2')}>{modKey()}</kbd>
         <span>{keys ? '+ a number to open' : 'Hold to show screen keys'}</span>
       </p>
     </div>
@@ -573,7 +573,7 @@ export function Rail({ layout, fresh, keys, collapsed, folded, onFold, onToggle,
   return (
     <nav
       aria-label="Keystone"
-      className={cn('hidden h-[var(--window-h)] w-[var(--size-rail)] shrink-0 flex-col gap-4 bg-rail pt-5 pb-4 md:flex', COLUMN, collapsed ? 'items-stretch px-3.5' : 'pr-3.5 pl-4')}
+      className={cn('hidden h-[var(--window-h)] w-[var(--size-rail)] shrink-0 flex-col gap-4 bg-rail pt-5 pb-4 md:flex', COLUMN, collapsed ? 'items-stretch px-3' : 'px-4')}
     >
       {collapsed ? (
         <div className="flex flex-col items-center gap-1.5">
@@ -594,7 +594,7 @@ export function Rail({ layout, fresh, keys, collapsed, folded, onFold, onToggle,
         The list scrolls, by wheel, finger or keyboard, without a bar: one would sit between the list and the rail's edge,
         where the selection mark is. It reaches to that edge, so the mark there is not cut off.
       */}
-      <RailScroll className="-mr-3.5 -ml-1.5" inner="pr-3.5 pl-1.5">
+      <RailScroll className="-mr-4 -ml-1.5" inner="pr-4 pl-1.5">
         <RailList layout={layout} fresh={fresh} keys={keys} narrow={collapsed} folded={folded} onFold={onFold} />
       </RailScroll>
       <RailPinned layout={layout} fresh={fresh} keys={keys} narrow={collapsed} />

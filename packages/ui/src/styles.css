@@ -118,7 +118,7 @@
     min-height: 36px;
     padding: 0 10px;
     border: 1px solid var(--color-line-bright);
-    border-radius: var(--radius-input);
+    border-radius: var(--radius-control);
     background: var(--color-input);
     color: var(--color-ink);
     font-family: "Keystone Figures", var(--font-body);

@@ -51,7 +51,7 @@ function YourBank({ setBank, who }: { setBank: NonNullable<Accounts['setBank']>;
 
   return (
     <SettingRow title="Bank account" line="Your requests for funds paid by bank transfer start with it. Only you and the CEO can change it.">
-      <form className="flex max-w-[520px] flex-col gap-3.5" aria-label="Your bank account" onSubmit={(e) => { e.preventDefault(); void keep(bank); }}>
+      <form className="flex max-w-[520px] flex-col gap-4" aria-label="Your bank account" onSubmit={(e) => { e.preventDefault(); void keep(bank); }}>
         <FieldMarks refusal={error} describedBy={said}>
           <FieldRow>
             <Field name="bank" label="Bank"><TextInput placeholder="BDO" value={bank.bank} onChange={(v) => typed({ bank: v })} /></Field>
@@ -126,7 +126,7 @@ function YourSignature({ setSignatory, who }: { setSignatory: NonNullable<Accoun
               <SelectInput value={picked} onChange={setPicked} options={[{ value: UNLINKED, label: 'None: sign with my name' }, ...options.map((n) => ({ value: n, label: n }))]} />
             </Field>
             {image && (
-              <div className="flex h-20 max-w-80 items-center justify-center rounded-md border border-line bg-white p-2">
+              <div className="flex h-20 max-w-80 items-center justify-center rounded-control border border-line bg-white p-2">
                 <img src={image} alt={`Signature of ${picked}`} className="max-h-full max-w-full object-contain" />
               </div>
             )}
@@ -176,7 +176,7 @@ function PasswordForm({ accounts, onDone }: { accounts: Accounts; onDone: () => 
   };
 
   return (
-    <form className="flex flex-col gap-3.5" aria-label="Change password" onSubmit={(e) => void change(e)}>
+    <form className="flex flex-col gap-4" aria-label="Change password" onSubmit={(e) => void change(e)}>
       <FieldMarks refusal={error} describedBy={said}>
         <Field name="current" label="Current password">
           <TextInput type="password" autoFocus autoComplete="current-password" value={d.current} onChange={(current) => setD({ ...d, current })} />

@@ -93,7 +93,16 @@ ${colors(tokens.color)}
 
 ${Object.entries(tokens.radius).map(([k, v]) => `  --radius-${kebab(k)}: ${v}px;`).join('\n')}
 
+  --spacing-card: ${tokens.space.cardPhone}px;
+
 ${Object.entries(tokens.layout).map(([k, v]) => `  --size-${kebab(k)}: ${v}px;`).join('\n')}
+}
+
+/* A card's inset, with more room from 640px (docs/adr/0093). */
+@media (width >= 40rem) {
+  :root {
+    --spacing-card: ${tokens.space.card}px;
+  }
 }
 
 /* The light theme, and a small picture of each theme whichever is on (docs/adr/0085). */

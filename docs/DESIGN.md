@@ -20,6 +20,19 @@ CI fails if the two drift apart.
 - **Surfaces** are layered, not outlined: the ground, the rail, then a card (`.plane`, which `Panel` uses) with a lit top
   edge and a soft shadow, then what sits on a card (`surface-2`, `surface-3`, or a wash of ink such as `bg-ink/6`). Lines
   only divide rows. Only a place to type or pick keeps an outline. There are no gradients anywhere.
+- **Space, corners and lines** keep to one short scale (docs/adr/0093), and `npm run check:spacing` fails on a class off it:
+  - A **card** is inset the same on every side, on every screen: `p-card`, 20px, 16px on a phone. A row of figures or a
+    register in it starts on the same line as its heading. `Register` sees to that by itself, so a card never sets its own inset for one.
+  - **The closer, the more related.** 6px from a label to its box, 12 between boxes side by side and between tiles of one
+    kind, 16 between one field and the next and one card and the next, 12 under a card's heading, 20 either side of a line that starts a
+    section, 24 between the parts of Home.
+  - **Three corners, each 4px in from the last:** a card, a dialog or a strip of tabs is 12 (`rounded-card`), what sits in it is 8 (`rounded-control`: buttons,
+    boxes, tabs), and a mark in that is 4 (`rounded-inner`: a tick box, a key, a menu's row). Dots and capsules are `rounded-full`.
+  - **Two lines:** `line` between rows and sections, `line-bright` round a place to type, pick, tick or sign. What floats
+    (a menu, a dialog, a tooltip) has `surface-3`. Always 1px.
+- **What looks the same works the same** (docs/adr/0093). What is chosen, in `Tabs`, `Choice`, the rail and Settings, is raised with gold
+  words. A gold fill is always a button that does something. Whatever can be pressed shows it before it is pointed at: a
+  soft fill, an arrow or an underline; a quiet button is only for one beside others that show it.
 - **Gold** goes on three things: the one main action of a screen, what is selected, and document numbers. A link inside
   text is underlined ink, a total is white, and a chart or bar takes the status colours or grey.
 - **Statuses** are a coloured dot and the word (`StatusPill`), never colour alone. A Status column starts on the left in
