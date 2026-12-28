@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { test } from '@e2e-dev/web';
 import { expect, type Screen } from 'e2e';
-import { emptyCloud, emptyFiles, expectHome, makeAccount, recordsInCloud, signIn, type Role } from '../cloud/emulators';
+import { emptyCloud, emptyFiles, expectHome, idToken, list, makeAccount, recordsInCloud, setAs, signIn, type Role, words } from '../cloud/emulators';
 
 // The interns' apps inside Keystone as it ships (docs/adr/0088), their real pages: one sign-in, the way there and back,
 // and who opens what. What Keystone's own menu shows for each role is in e2e/cloud/intern-apps.e2e.ts.
@@ -88,6 +88,23 @@ for (const role of ['hr', 'it-intern'] satisfies Role[]) {
     await systems.getByRole('link', 'Certify').tap();
     await expect(systems.getByRole('link', 'Certify')).toHaveAttribute('aria-current', 'page', { timeout: 30_000 });
     await expect(screen.getByRole('heading', 'This isn’t open to your account')).toHaveCount(0);
+  });
+}
+
+// The interns' apps read the ticks themselves, so they and Keystone's menu say the same (docs/adr/0095).
+for (const [role, opens] of [['marketing', true], ['hr-intern', false]] satisfies [Role, boolean][]) {
+  test(`${role} ${opens ? 'opens Onboard once it is ticked for them' : 'is told Onboard is closed once it is unticked for them'}`, { timeout: 120_000 }, async ({ app, screen }) => {
+    const owner = await makeAccount('owner');
+    const ticked = { name: words('Ticked'), kind: words(role), opens: list([words(opens ? 'onboard' : 'progress')]), gives: list([]), lists: list([]), by: words(owner.uid) };
+
+    expect(await setAs(await idToken(owner), `/roles/${role}`, ticked)).toBe(200);
+    await recordsInCloud();
+    await app.open('/');
+    await signIn(screen, await makeAccount(role, 'Liza Bautista'));
+    await expectHome(screen);
+
+    await app.open('/interns/onboard');
+    await expect(opens ? screen.getByRole('heading', { name: 'Interns', exact: true }) : screen.getByRole('heading', 'This isn’t open to your account')).toBeVisible({ timeout: 30_000 });
   });
 }
 
