@@ -65,6 +65,7 @@ describe('what a screen is given', () => {
     expect(await seen.screen!.files.save('a.json', new Uint8Array(), filters)).toBe('a.json');
     expect(await seen.screen!.files.open(filters)).toEqual({ name: 'backup.json', bytes: new Uint8Array([1]) });
     expect(openFile).toHaveBeenCalledWith(filters);
+    expect(await seen.screen!.files.openMany(filters)).toEqual([]);
     await seen.screen!.photos.put('card.jpg', new Uint8Array([2]));
     expect(putPhoto).toHaveBeenCalledWith('card.jpg', new Uint8Array([2]));
   });

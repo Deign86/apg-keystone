@@ -145,6 +145,11 @@ const platformFor = (os: 'macos' | 'windows' | 'linux'): Platform => ({
 
     return { name: path.split(/[\\/]/).pop() ?? path, bytes: await readBytes(path) };
   },
+  openFiles: async (filters) => {
+    const paths = await open({ multiple: true, directory: false, filters });
+
+    return (paths ?? []).map((path) => ({ name: path.split(/[\\/]/).pop() ?? path, read: () => readBytes(path) }));
+  },
   locateApp: (locator) => invoke<InstalledApp | null>(commands.locateApp, { locator }),
   launchApp: (app) => invoke(commands.launchApp, { app }),
   // Installing the other APG apps (docs/adr/0029). The Rust side accepts only Deign86's repositories, List-It's releases and files on

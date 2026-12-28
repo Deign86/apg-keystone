@@ -1,10 +1,11 @@
 import type { MemberRole } from '@keystone/core';
 
 /**
- * What every role opens: Home; Excuse Letters, where anyone files their own (docs/adr/0084); Daily Progress; and Settings
+ * What every role opens: Home; Excuse Letters, where anyone files their own (docs/adr/0084); Tarps, whose numbers are called
+ * to make listings (docs/adr/0096); Daily Progress; and Settings
  * (docs/adr/0081) with one's own four pages, My Profile, This Device, Appearance and Preferences.
  */
-const EVERYONE = ['home', 'excuses', 'progress', 'settings', 'profile', 'device', 'appearance', 'preferences'];
+const EVERYONE = ['home', 'excuses', 'tarps', 'progress', 'settings', 'profile', 'device', 'appearance', 'preferences'];
 
 /** What every employee opens besides: the Directory, Requests for Funds, and User Accounts, where they read who can open the records. */
 const EMPLOYEES = [...EVERYONE, 'directory', 'funds', 'accounts'];

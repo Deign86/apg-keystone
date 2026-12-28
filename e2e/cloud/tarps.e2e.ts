@@ -1,0 +1,123 @@
+import type { Browser } from '@e2e-dev/web';
+import { test } from '@e2e-dev/web';
+import { expect, type Screen } from 'e2e';
+import { pick } from '../support/letters';
+import { asMember, deleteAsMember, documentIds, emptyCloud, emptyFiles, expectHome, filesInCloud, idToken, makeAccount, record, recordsInCloud, signIn } from './emulators';
+
+// Tarps in the cloud (docs/adr/0096): an intern adds some, List-It says its number is on a listing, and
+// another caller on another computer sees it and calls. List-It's own server is never reached: a stand-in answers here.
+
+const FOLDER = '1AbCdEfGhIjKlMnOp';
+const LIST_IT = '**/findOwner';
+
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST' };
+
+test.beforeEach(async () => {
+  await emptyCloud();
+  await emptyFiles();
+});
+
+async function openAs(app: { clearState(): Promise<void>; open(path: string): Promise<void> }, screen: Screen, account: Parameters<typeof signIn>[1]) {
+  await app.clearState();
+  await app.open('/');
+  await signIn(screen, account);
+  await expectHome(screen);
+  await app.open('/#tarps');
+  await expect(screen.getByRole('heading', { name: 'Tarps', level: 1 })).toBeVisible();
+}
+
+/** Answers for List-It: the folders with each number, or a refusal. Returns the numbers it was asked about. */
+async function listItAnswers(browser: Browser, folders: Record<string, string[]> | null): Promise<string[]> {
+  const asked: string[] = [];
+
+  await browser.route(LIST_IT, async (route) => {
+    const body = route.request.postData;
+
+    if (!body) return route.fulfill({ status: 204, headers: CORS });
+    const { data } = JSON.parse(body);
+
+    asked.push(data.words);
+
+    return folders
+      ? route.fulfill({ status: 200, headers: CORS, contentType: 'application/json', body: JSON.stringify({ result: { folderIds: folders[data.words] ?? [] } }) })
+      : route.fulfill({ status: 403, headers: CORS, contentType: 'application/json', body: JSON.stringify({ error: { status: 'PERMISSION_DENIED', message: 'No.' } }) });
+  });
+
+  return asked;
+}
+
+test('an intern imports tarps, List-It has its number, and another caller sees both and calls', { timeout: 120_000 }, async ({ app, screen, browser }) => {
+  const bianca = await makeAccount('intern', 'Bianca Torres');
+  const ana = await makeAccount('marketing', 'Ana Cruz');
+
+  await recordsInCloud();
+  const asked = await listItAnswers(browser, { '09175550142': [FOLDER] });
+
+  await openAs(app, screen, bianca);
+  await screen.getByRole('button', 'Import photos…').setInputFiles('e2e/support/fixtures/tarps.csv');
+  await expect(screen.getByRole('dialog', '2 tarps added.')).toBeVisible();
+  await expect.poll(() => documentIds('tarps'), { timeout: 10_000 }).toEqual(['TRP-2026-0001', 'TRP-2026-0002']);
+
+  // The one with a number that can be read is looked for; its other number is on no listing.
+  await screen.getByRole('button', 'Check 1 in List-It').tap();
+  await expect(screen.getByRole('table', 'Tarps').getByRole('row', /^TRP-2026-0001 .* 1 listing To call/)).toBeVisible();
+  expect(asked.sort()).toEqual(['0285550199', '09175550142']);
+  await expect.poll(async () => JSON.stringify(await record('tarps', 'TRP-2026-0001')), { timeout: 10_000 }).toContain(FOLDER);
+
+  await openAs(app, screen, ana);
+  await screen.getByRole('table', 'Tarps').getByText('Shaw Boulevard, Mandaluyong').tap();
+  const sheet = screen.getByRole('dialog', 'TRP-2026-0001 · Shaw Boulevard, Mandaluyong');
+
+  await expect(sheet.getByText('This number is on 1 listing in List-It already. Open it to see if this property is there.')).toBeVisible();
+  await expect(sheet.getByRole('link', 'Open listing 1')).toHaveAttribute('href', `https://drive.google.com/drive/folders/${FOLDER}`);
+  await pick(screen, sheet, 'How it went', 'No answer');
+  await sheet.getByRole('button', 'Save call').tap();
+  await expect(sheet.getByRole('list', 'Calls')).toContainText('Ana Cruz');
+
+  // It is that listing: nothing more to call about.
+  await sheet.getByRole('button', 'Listing 1 is this property').tap();
+  await sheet.getByRole('form', 'Mark as listed').getByRole('button', 'Mark as listed').tap();
+  await expect(sheet.getByText('Already listed')).toBeVisible();
+  await expect.poll(async () => JSON.stringify(await record('tarps', 'TRP-2026-0001')), { timeout: 10_000 }).toContain('"had"');
+  await browser.unroute(LIST_IT);
+});
+
+test('a photo one member imports, another sees', async ({ app, screen }) => {
+  await recordsInCloud();
+  await openAs(app, screen, await makeAccount('intern', 'Bianca Torres'));
+  await screen.getByRole('button', 'Import photos…').setInputFiles(['e2e/support/fixtures/tarps.csv', 'shared/logo.png']);
+  await expect.poll(() => filesInCloud('keystone/apg/files/tarps/'), { timeout: 10_000 }).toHaveLength(1);
+
+  await openAs(app, screen, await makeAccount('marketing', 'Ana Cruz'));
+  await screen.getByRole('table', 'Tarps').getByText('Shaw Boulevard, Mandaluyong').tap();
+  await expect(screen.getByRole('dialog', /^TRP-2026-0001/).getByRole('img', 'Photo 1 of TRP-2026-0001')).toBeVisible();
+});
+
+test('List-It refusing is said, and never shown as no listing found', async ({ app, screen, browser }) => {
+  await recordsInCloud();
+  await listItAnswers(browser, null);
+  await openAs(app, screen, await makeAccount('intern', 'Bianca Torres'));
+  await screen.getByRole('button', 'Import photos…').setInputFiles('e2e/support/fixtures/tarps.csv');
+  await screen.getByRole('button', 'Check 1 in List-It').tap();
+  await expect(screen.getByRole('alert')).toContainText('List-It does not open for this account yet, so its listings could not be checked.');
+  await expect(screen.getByRole('table', 'Tarps').getByRole('row', /^TRP-2026-0001 .* Not checked To call/)).toBeVisible();
+  await browser.unroute(LIST_IT);
+});
+
+test('firestore.rules open tarps to every member and to nobody else', async () => {
+  await recordsInCloud();
+  const outsider = await idToken(await makeAccount());
+
+  for (const role of ['owner', 'marketing', 'intern'] as const) {
+    const token = await idToken(await makeAccount(role, 'Bianca Torres'));
+
+    expect(await asMember(token, '/tarps/TRP-2026-0001', { body: '{}' })).toBe(200);
+    expect(await asMember(token, '/tarps')).toBe(200);
+    // Only a record as Keystone writes one.
+    expect(await asMember(token, '/tarps/TRP-2026-0002', { body: '{}', uid: 'someone' })).toBe(403);
+    expect(await deleteAsMember(token, '/tarps/TRP-2026-0001')).toBe(200);
+  }
+
+  expect(await asMember(outsider, '/tarps')).toBe(403);
+  expect(await asMember(outsider, '/tarps/TRP-2026-0001', { body: '{}' })).toBe(403);
+});

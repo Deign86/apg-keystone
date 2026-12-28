@@ -82,7 +82,7 @@ async function start() {
 
       return {
         ...cloudPlatform(here, cloud.remote, layout, who), session,
-        provides: { [SERVICES.accounts]: cloud.accounts(who), [SERVICES.roles]: cloud.rolesDesk(who), ...(withInterns && { [SERVICES.internApps]: internApps }) },
+        provides: { [SERVICES.accounts]: cloud.accounts(who), [SERVICES.roles]: cloud.rolesDesk(who), [SERVICES.listingOwners]: cloud.listingOwners, ...(withInterns && { [SERVICES.internApps]: internApps }) },
         ...(withInterns && { watchInterns: (onChange) => cloud.watchInterns(opensFor({ id: 'onboard' }, who, shown.roles), onChange) }),
         ...(cloud.files && { storedFiles: cloud.files }),
       };

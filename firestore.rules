@@ -13,6 +13,7 @@ rules_version = '2';
 //   keystone/{company}/el/{no}           an excuse letter, for whoever is on it, HR and the CEO: { pos, body, status, uid, uids, decision } (docs/adr/0084)
 //   keystone/{company}/dpr/{date}        a day of the Daily Progress Report, every intern's tasks on it: { pos, body } (docs/adr/0066)
 //   keystone/{company}/dtr/{id}          an employee's day, named by who and when: { pos, body } (docs/adr/0090)
+//   keystone/{company}/tarps/{no}        a "for lease" or "for sale" tarp, its numbers and the calls made to them: { pos, body } (docs/adr/0096)
 //   keystone/{company}/pay/{id}          an employee's pay setup, a change to their cut-off, or a closed cut-off: { pos, body, uid? } (docs/adr/0090)
 //   keystone/{company}/idreg/{no}        an issued employee ID, named by its number: { id, year, seq, name, …, kind, by }, and once edited
 //                                        { editedBy, editedAt, edits } (docs/adr/0025, 0078, 0087)
@@ -644,6 +645,13 @@ service cloud.firestore {
       match /dtr/{id} {
         allow read, delete: if opensDays(company);
         allow create, update: if opensDays(company) && record();
+      }
+
+      // Tarps seen on oculars (docs/adr/0096): one document per tarp, which any member reads, writes and removes, interns
+      // too, as they work on the listings the tarps become. Each is its own document so two callers never save over each other.
+      match /tarps/{no} {
+        allow read, delete: if member(company);
+        allow create, update: if member(company) && record();
       }
 
       // Employees' pay (docs/adr/0090): an owner, and the members the CEO gave Payroll, and nobody else.

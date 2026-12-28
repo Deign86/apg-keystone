@@ -21,6 +21,7 @@ export function memoryPlatform(saved: string | null = null) {
     photoUrl: async () => null,
     saveFile: async (name) => name,
     openFile: async () => null,
+    openFiles: async () => [],
     locateApp: async () => null,
     launchApp: async () => { throw new Error('Not in tests.'); },
     openUrl: async (url) => { opened.push(url); },

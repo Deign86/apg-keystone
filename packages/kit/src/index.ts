@@ -37,8 +37,10 @@ export { SIGNATURE_PIXELS, SignaturePad } from './signature-pad';
 
 export { Fills, usePaperPart } from './parts';
 
+export { dataUrlBytes, drawPhoto, openPhoto } from './photo';
+
 export { printElement, savePdf } from './output';
 
 export { boldRuns, plain, saveWord, splitLines, WORD_FILES, wordBytes, type WordBlock, type WordCell, type WordDocument, type WordRun } from './word';
 
-export type { AppInstaller, AppSession, AppUpdate, AppUpdater, InstallWay, Platform, StoredFiles } from './platform';
+export type { AppInstaller, AppSession, AppUpdate, AppUpdater, InstallWay, PickedFile, Platform, StoredFiles } from './platform';

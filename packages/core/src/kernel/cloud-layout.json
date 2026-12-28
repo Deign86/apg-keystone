@@ -12,6 +12,7 @@
     "el": { "fields": ["status", "uid", "uids", "decision"], "statuses": ["For Review", "Approved", "Returned", "Declined", "Withdrawn"] },
     "dpr": { "fields": [] },
     "dtr": { "fields": [] },
+    "tarps": { "fields": [] },
     "pay": { "fields": ["uid"] }
   },
   "reserved": ["members", "roles", "devices", "idreg", "internhours", "internended", "excused"],

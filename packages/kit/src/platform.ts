@@ -50,6 +50,8 @@ export interface Platform extends SystemBridge {
   saveFile(suggestedName: string, bytes: Uint8Array, filters: FileFilter[]): Promise<string | null>;
   /** Asks for one file and reads it. Null if cancelled. */
   openFile(filters: FileFilter[]): Promise<{ name: string; bytes: Uint8Array } | null>;
+  /** Asks for any number of files at once, each read only when asked for, so many photos are never held together. None if cancelled. */
+  openFiles(filters: FileFilter[]): Promise<PickedFile[]>;
   /**
    * Prints the page as it prints now (the print stylesheet, and the @page rule in place) to a PDF, and returns its
    * bytes: real text with its fonts and lines as lines, on the pages Print makes (docs/adr/0043). The Windows desktop
@@ -79,6 +81,12 @@ export interface AppInstaller {
   watch(onChange: () => void): () => void;
   /** Opens the browser's install dialog (`way` is `prompt`). True when the person installed Keystone. */
   prompt(): Promise<boolean>;
+}
+
+/** One of several files a person picked. */
+export interface PickedFile {
+  name: string;
+  read(): Promise<Uint8Array>;
 }
 
 export interface AppSession {

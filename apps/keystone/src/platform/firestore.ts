@@ -2,7 +2,7 @@ import {
   ceoRoleStays, COLLECTIONS, editsRoles, isOwner, jsonText, LIVE_REREAD_MS, memberRoleOf, NOT_YOUR_OWN_ACCOUNT, ONLY_ADMINS_EDIT_ROLES, ONLY_OWNER_CHANGES_ROLES, ONLY_OWNER_MAKES, MEMBER_FIELD, ONLY_OWNER_LINKS, ONLY_OWNER_LINKS_CARDS, ONLY_OWNER_REMOVES, onlyOwnerGrants,
   onboardSharedFrom, payoutAccountOf, progressSharedFrom, roleGives, roleInUse, roleKept, rolesInForce, savedRoleOf, sentenceOf, sharedOf, withheldFrom,
   type Accounts, type DocumentChanges, type DocumentLayout, type DocumentRef, type InternsShared, type JsonObject, type JsonValue, type Member, type MemberAccount, type MemberGrant,
-  type MemberRole, type Roles, type StateDocument,
+  type ListingOwners, type MemberRole, type Roles, type StateDocument,
 } from '@keystone/core';
 import { deleteApp, FirebaseError, initializeApp, type FirebaseOptions } from 'firebase/app';
 import {
@@ -16,6 +16,7 @@ import {
 } from 'firebase/firestore';
 import type { StoredFiles } from '@keystone/kit';
 import type { RemoteDocs } from './cloud';
+import { listingOwners } from './list-it';
 import { cloudFiles } from './storage';
 import type { FirebaseEmulators } from './config';
 import { grantsHeld, grantToWrite, roleToSave, roleToStart, roleToWrite } from './grants';
@@ -76,6 +77,8 @@ export interface CloudSession {
   roles(): MemberRole[];
   /** What each role opens, and the CEO and IT changing it, for the member `member()` answered (docs/adr/0095). */
   rolesDesk(who: Member): Roles;
+  /** Asking List-It, whose server is in the same project, whose listings a number is on (docs/adr/0096). */
+  listingOwners: ListingOwners;
   /** Hears what the interns' apps share (docs/adr/0088); Onboard's list only for whoever opens Onboard. Returns the way to stop. */
   watchInterns(opensOnboard: boolean, onChange: (shared: InternsShared) => void): () => void;
   /** A cloud failure as a sentence for the person. */
@@ -590,6 +593,7 @@ export function openFirebase(
     roles: () => roles,
     rolesDesk,
     // A demo project keeps files only in a Storage emulator: Google serves no bucket for it.
+    listingOwners: listingOwners(app),
     files: options.projectId?.startsWith('demo-') && !emulators?.storage ? null : cloudFiles(app, emulators?.storage ?? null),
     accounts,
     signedIn: async () => {
