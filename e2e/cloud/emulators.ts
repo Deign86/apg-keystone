@@ -50,7 +50,7 @@ export interface Account {
 }
 
 /** A member's role: the CEO, staff, or one Keystone names besides (apps/keystone/src/roles.ts, docs/adr/0072). */
-export type Role = 'owner' | 'staff' | 'accounting-intern' | 'hr-intern' | 'marketing-intern' | 'it-intern';
+export type Role = 'owner' | 'staff' | 'it-intern' | 'hr' | 'marketing' | 'intern' | 'hr-intern' | 'accounting-intern' | 'marketing-intern';
 
 /**
  * A throwaway account in the Auth emulator, with a made-up address and password. With a role, the CEO has also made

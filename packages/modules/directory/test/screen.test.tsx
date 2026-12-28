@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type Reference, type TerminalState } from '@keystone/core';
+import { type Member, type Reference, type TerminalState } from '@keystone/core';
 import { sampleState } from '@keystone/core/sample';
 import { App, buildRegistry, KeystoneStore, type ModuleDef } from '@keystone/kit';
 import { UNDERSTOOD } from '@keystone/ui';
@@ -19,8 +19,8 @@ function naming(id: string, tag: string, codes: string[]) {
   return { module, asked };
 }
 
-async function open(saved: TerminalState, others: ModuleDef[]) {
-  const store = await KeystoneStore.open(memoryPlatform(JSON.stringify(saved)).platform);
+async function open(saved: TerminalState, others: ModuleDef[], who?: Member) {
+  const store = await KeystoneStore.open({ ...memoryPlatform(JSON.stringify(saved)).platform, ...(who && { who }) });
 
   window.location.hash = '#directory';
   render(<App store={store} registry={buildRegistry([directoryModule, ...others], [])} />);
@@ -68,6 +68,15 @@ describe('the Directory screen and what the modules say they name', () => {
     await act(async () => {});
     expect(screen.queryByRole('cell', { name: 'V-001' })).toBeNull();
     expect(screen.getByRole('cell', { name: 'E-002' })).toBeInTheDocument();
+  });
+
+  it('removes nothing for someone whose role leaves records in the cloud, as nobody can tell them what names it (docs/adr/0092)', async () => {
+    await open(sampleState(), [], { uid: 'hr-1', name: 'Ana Cruz', role: 'desk', withheld: ['cv'] });
+
+    fireEvent.click(screen.getByRole('button', { name: /^Actions for .*V-001/ }));
+    expect(await screen.findByRole('menuitem', { name: 'Edit…' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Remove…' })).toBeNull();
+    expect(screen.queryByRole('checkbox')).toBeNull();
   });
 
   it('asks each module once for a state however many rows it draws, and not again until the state changes', async () => {

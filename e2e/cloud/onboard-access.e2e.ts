@@ -72,7 +72,7 @@ async function startOnboard() {
   expect(await fileAs(token, AWARD, PDF)).toBe(200);
 }
 
-for (const role of ['owner', 'staff', 'hr-intern', 'it-intern'] satisfies Role[]) {
+for (const role of ['owner', 'staff', 'hr', 'hr-intern', 'it-intern'] satisfies Role[]) {
   test(`Onboard and Certify open for ${role}`, async () => {
     await startOnboard();
     const answers = await everythingOf(await makeAccount(role, 'Ben Santos'));
@@ -81,7 +81,7 @@ for (const role of ['owner', 'staff', 'hr-intern', 'it-intern'] satisfies Role[]
   });
 }
 
-for (const role of ['accounting-intern', 'marketing-intern'] satisfies Role[]) {
+for (const role of ['marketing', 'intern', 'accounting-intern', 'marketing-intern'] satisfies Role[]) {
   test(`Onboard and Certify open nothing for ${role}, who still opens Daily Progress`, async () => {
     await startOnboard();
     const who = await makeAccount(role, 'Ben Santos');

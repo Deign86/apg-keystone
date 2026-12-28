@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ceoRoleStays, givenRole, isOwner, memberRoleOf, roleLabel, roleProblem, STAFF, type MemberRole } from '../src';
+import { ceoRoleStays, givenRole, isOwner, memberRoleOf, roleLabel, roleProblem, withheldFrom, STAFF, type MemberRole } from '../src';
 
 // A member's role (docs/adr/0072): the CEO, staff, or one a Keystone names, which opens only its screens. What a role
 // is called, which may be given, and how one is read from a member document.
@@ -67,5 +67,22 @@ describe('a role read from a member document', () => {
     expect(memberRoleOf(undefined, roles)).toBe('staff');
     expect(memberRoleOf(7, roles)).toBe('staff');
     expect(memberRoleOf(null, roles)).toBe('staff');
+  });
+
+  it('is the role that took in the one it holds (docs/adr/0092), unless a role still has that id', () => {
+    const now = [{ id: 'intern', label: 'Intern', opens: [], formerly: ['desk-intern', 'hr-intern'] }, ...roles];
+
+    expect(memberRoleOf('desk-intern', now)).toBe('intern');
+    expect(memberRoleOf('hr-intern', now)).toBe('hr-intern');
+  });
+});
+
+describe('the lists a role leaves in the cloud (docs/adr/0092)', () => {
+  it('are those it names, but for one that something the member was given needs', () => {
+    const desk = [{ id: 'desk-intern', label: 'Desk Intern', opens: [], withholds: [{ list: 'cv' }, { list: 'dtr', unless: 'payroll' }] }];
+
+    expect(withheldFrom(desk, 'desk-intern', [])).toEqual(['cv', 'dtr']);
+    expect(withheldFrom(desk, 'desk-intern', ['payroll'])).toEqual(['cv']);
+    expect(withheldFrom(desk, 'staff', [])).toEqual([]);
   });
 });

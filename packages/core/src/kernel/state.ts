@@ -71,6 +71,11 @@ export interface Member {
    * docs/adr/0033): what a connected system lets them do, and a screen of their own (`ModuleDef.grant`, docs/adr/0059).
    */
   grants?: readonly string[];
+  /**
+   * The cloud's lists their role leaves on the server (`MemberRole.withholds`, docs/adr/0092): Keystone neither asks for them
+   * nor holds them. Absent when they are sent every list.
+   */
+  withheld?: readonly string[];
 }
 
 /**
@@ -89,8 +94,20 @@ export interface MemberRole {
   id: string;
   /** As Keystone shows it: "HR Intern". */
   label: string;
+  /**
+   * Ids this role had before, or roles it took in (docs/adr/0092): a member saved under one is read as this role. Their
+   * member document keeps the old id until the CEO next changes their role, so another APG system that reads it goes on.
+   */
+  formerly?: readonly string[];
   /** The screens it opens, by module id, or `all` for every screen. One that is not installed is skipped. */
   opens: 'all' | readonly string[];
+  /** The connected systems on its Home, by connector id, or `all`; absent, all (docs/adr/0092). One that is not installed is skipped. */
+  systems?: 'all' | readonly string[];
+  /**
+   * The cloud's lists that never reach a member with this role (docs/adr/0092), by collection: the records of screens it does
+   * not open. `unless` is what the CEO gives a member (`MemberGrant.field`) that needs the list after all.
+   */
+  withholds?: readonly { list: string; unless?: string }[];
   /**
    * What every member with this role may do without being given it one by one, by the field of what the CEO gives
    * (`MemberGrant.field`, docs/adr/0084). firestore.rules hold the same for the role. One no installed part offers is skipped.

@@ -45,7 +45,7 @@ PARTS (removable; nothing may depend on them)
 
 COMPOSITION (the only place that knows the full list)
   apps/keystone     @keystone/app    src/modules.ts lists the modules, src/connectors.ts the connectors, src/roles.ts
-                                     the roles and the screens each opens (docs/adr/0072), src/main.tsx starts the
+                                     the roles, the screens and systems each opens (docs/adr/0072, 0092), src/main.tsx starts the
                                      app; src/platform/ implements Platform for Tauri and the browser;
                                      src-tauri/ is the native side (files, finding and starting other apps, printing
                                      a page to a PDF).

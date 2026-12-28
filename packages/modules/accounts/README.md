@@ -12,7 +12,7 @@ in changes their own name and password on My Profile.
     person first signs in with: the CEO hands it over, and Keystone sends nothing. A refusal stays on the form with
     its reason, and marks the field it is about when it names one (`name`, `email`, `password`).
   - **Where Keystone names roles besides staff** (`Registry.roles`, docs/adr/0072), Make account has a **Role** list,
-    starting at Staff, which says what the picked role opens. **Change role…** on a member's row gives another, and
+    with none picked (docs/adr/0092), which says what the picked role opens and the connected systems on its Home. **Change role…** on a member's row gives another, and
     says the change shows the next time they open Keystone. The CEO's own row, and any CEO's, has none. The roles
     and their screens are the app's; this module names no role and no screen.
   - **The CEO** gives a staff member what an installed connected system lets a member be given, from the same menu,

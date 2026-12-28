@@ -64,7 +64,8 @@ export interface AccountDraft {
   internId?: string;
 }
 
-export const newAccountDraft = (): AccountDraft => ({ name: '', email: '', password: '', role: STAFF, internId: '' });
+/** A blank form. Where this Keystone names roles, none is picked: the CEO chooses one (docs/adr/0092). */
+export const newAccountDraft = (roles: readonly MemberRole[] = []): AccountDraft => ({ name: '', email: '', password: '', role: roles.length ? '' : STAFF, internId: '' });
 
 /** One line with single spaces. */
 const clean = (x: string) => x.trim().replace(/\s+/g, ' ');
@@ -213,8 +214,8 @@ export function grantSet(s: TerminalState, m: MemberAccount, g: MemberGrant, on:
 
 // ---------- a member's role (docs/adr/0072) ----------
 
-/** The roles the CEO picks from: staff first, then the ones this Keystone names. */
-export const roleOptions = (roles: readonly MemberRole[]) => [{ value: STAFF, label: roleLabel({ role: STAFF }) }, ...roles.map((r) => ({ value: r.id, label: r.label }))];
+/** The roles the CEO picks from: the ones this Keystone names, then staff, which opens the most (docs/adr/0092). */
+export const roleOptions = (roles: readonly MemberRole[]) => [...roles.map((r) => ({ value: r.id, label: r.label })), { value: STAFF, label: roleLabel({ role: STAFF }) }];
 
 /** "Home", "Home and Directory", "Home, Directory and My Profile". */
 const listed = (names: readonly string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
@@ -222,12 +223,20 @@ const listed = (names: readonly string[]) => (names.length < 2 ? names.join('') 
 /**
  * What a role opens, said under the list the CEO picks from, with the installed screens' titles in rail order: "Opens
  * every screen." for staff, or "Opens only Home, Directory, My Profile and User Accounts." What the role comes with is said
- * after: "Also an excuse letters approver."
+ * after: "Also an excuse letters approver." Then the connected systems on its Home, where not all are (docs/adr/0092):
+ * "On Home: APG List-It and APG Post-It."
  */
-export function roleOpens(role: string, roles: readonly MemberRole[], screens: readonly { id: string; title: string }[], grants: readonly MemberGrant[] = []): string {
-  const opens = roles.find((r) => r.id === role)?.opens ?? 'all';
+export function roleOpens(
+  role: string, roles: readonly MemberRole[], screens: readonly { id: string; title: string }[], grants: readonly MemberGrant[] = [],
+  connectors: readonly { id: string; name: string }[] = [],
+): string {
+  if (!role) return 'Decides which screens and systems they open.';
+  const named = roles.find((r) => r.id === role);
+  const opens = named?.opens ?? 'all';
+  const systems = named?.systems ?? 'all';
+  const shortcuts = connectors.flatMap((c) => (systems !== 'all' && systems.includes(c.id) ? [c.name] : []));
   const given = grants.flatMap((g) => (roleGives(roles, role, g.field) ? [g.as] : []));
-  const also = given.length ? ` Also ${listed(given)}.` : '';
+  const also = (given.length ? ` Also ${listed(given)}.` : '') + (shortcuts.length ? ` On Home: ${listed(shortcuts)}.` : '');
 
   if (opens === 'all') return `Opens every screen.${also}`;
   const titles = screens.flatMap((s) => (opens.includes(s.id) ? [s.title] : []));

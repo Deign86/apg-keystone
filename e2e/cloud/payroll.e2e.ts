@@ -127,17 +127,22 @@ test('HR closes a cut-off from days another member recorded, the CEO sees the sa
   expect(await documentIds('pay')).toHaveLength(2);
 });
 
-test('the accounting intern does not open Payroll, and the HR intern keeps time without it', async ({ app, screen }) => {
+test('marketing and interns do not open Payroll, and HR does, by their role (docs/adr/0092)', async ({ app, screen }) => {
   await recordsInCloud();
   await app.open('/');
-  await signIn(screen, await makeAccount('accounting-intern', 'Paolo Cruz'));
+  await signIn(screen, await makeAccount('marketing', 'Paolo Cruz'));
   await expectHome(screen);
   await expect(railEntry(screen)).toBeHidden();
   await app.open('/#payroll');
   await expect(screen.getByRole('heading', { name: 'Payroll', level: 1 })).toBeHidden();
 
-  await signInElsewhere(app, screen, await makeAccount('hr-intern', 'Bea Santos'));
+  await signInElsewhere(app, screen, await makeAccount('hr-intern', 'Lea Ramos'));
   await expect(railEntry(screen)).toBeHidden();
+  await expect(screen.getByRole('navigation', 'Keystone').getByRole('button', /Timekeeping$/)).toBeHidden();
+
+  await signInElsewhere(app, screen, await makeAccount('hr', 'Bea Santos'));
+  await railEntry(screen).tap();
+  await expect(screen.getByRole('heading', { name: 'Payroll', level: 1 })).toBeVisible();
   await screen.getByRole('navigation', 'Keystone').getByRole('button', /Timekeeping$/).tap();
   await expect(screen.getByRole('table', 'Today')).toBeVisible();
 });
@@ -216,6 +221,14 @@ test('firestore.rules let only the CEO and a member given Payroll read or write 
   // Taken back, it is closed again.
   expect(await setMemberFlagAs(asOwner, hr.uid, 'payroll', false)).toBe(200);
   expect(await asMember(asHr, '/pay/setup-1')).toBe(403);
+
+  // HR and IT read and write pay by their role, and interns and Marketing do not (docs/adr/0092).
+  for (const [role, answer] of [['hr', 200], ['it-intern', 200], ['marketing', 403], ['intern', 403], ['hr-intern', 403]] as const) {
+    const token = await idToken(await makeAccount(role, 'Bea Santos'));
+
+    expect(await asMember(token, '/pay')).toBe(answer);
+    expect(await asMember(token, '/pay/setup-4', { body: '{}' })).toBe(answer);
+  }
 
   // Any member records a day, and nothing beside its text.
   expect(await asMember(asAna, '/dtr/day-1', { body: '{}' })).toBe(200);

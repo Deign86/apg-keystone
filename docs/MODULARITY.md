@@ -84,7 +84,8 @@ changes.
 **Roles (docs/adr/0072).** A module never says who opens it. The composition root lists the roles the CEO may give
 besides staff, each with the ids of the screens it opens (`apps/keystone/src/roles.ts`), and `buildRegistry` keeps
 them as `Registry.roles`. Signed in with one, a member sees only those screens and what they contribute. A screen
-their role hides still provides its services to the screens it opens. A screen with a `grant` follows the grant alone.
+their role hides still provides its services to the screens it opens. A role may also name the connected systems on its Home
+(`systems`) and the cloud lists it is never sent (`withholds`, docs/adr/0092). A screen with a `grant` follows the grant alone.
 
 A module reaches the rest of the app only through `useModuleApp()`: `go`, `has`, `setDraft`, `service`, `state`, `ctx`.
 Everything else it needs comes from `@keystone/core`, `@keystone/ui` and `@keystone/kit`.

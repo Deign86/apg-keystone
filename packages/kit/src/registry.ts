@@ -299,15 +299,25 @@ export function opensFor(m: Pick<ModuleDef, 'id' | 'grant'>, who: Member | undef
   return !role || role.opens === 'all' || role.opens.includes(m.id);
 }
 
+/** Whether a connected system is on Home for whoever is signed in: as their role says (`MemberRole.systems`, docs/adr/0092), or always. */
+function reaches(c: Connector, who: Member | undefined, roles: readonly MemberRole[]): boolean {
+  const systems = roles.find((r) => r.id === who?.role)?.systems ?? 'all';
+
+  return systems === 'all' || systems.includes(c.id);
+}
+
 /**
  * The registry as the member signed in sees it: without the hidden screens (docs/adr/0082), those not given to them
  * (docs/adr/0059) and those their role does not open (docs/adr/0072). A screen left out takes its rail entry, tile, figure, finding, waiting items and
- * "New …" button with it for that member. Its services are another matter: see `providersFor`.
+ * "New …" button with it for that member. Its services are another matter: see `providersFor`. A connected system their
+ * role leaves out (docs/adr/0092) has no shortcut; what the CEO may give for it stays in `grants`.
  */
 export function registryFor(r: Registry, who: Member | undefined): Registry {
   const modules = r.modules.filter((m) => !m.hidden && opensFor(m, who, r.roles));
 
-  return modules.length === r.modules.length ? r : { ...r, modules };
+  const connectors = r.connectors.filter((c) => reaches(c, who, r.roles));
+
+  return modules.length === r.modules.length && connectors.length === r.connectors.length ? r : { ...r, modules, connectors };
 }
 
 /**

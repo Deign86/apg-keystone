@@ -68,14 +68,20 @@ export const givenRole = (roles: readonly MemberRole[], role: string): boolean =
 /** Whether a role comes with what this grant gives, so nobody with the role is given it one by one. */
 export const roleGives = (roles: readonly MemberRole[], role: string, field: string): boolean => roles.find((r) => r.id === role)?.gives?.includes(field) ?? false;
 
+/** The cloud's lists a member's role leaves on the server (`MemberRole.withholds`), given what the CEO gave them. */
+export const withheldFrom = (roles: readonly MemberRole[], role: string, grants: readonly string[]): string[] =>
+  (roles.find((r) => r.id === role)?.withholds ?? []).flatMap((w) => (w.unless && grants.includes(w.unless) ? [] : [w.list]));
+
 /**
- * A member's role as their member document holds it, read leniently: `owner`, a role this Keystone names, or else
- * staff. So a role typed by hand, or one a newer Keystone names, opens what staff open here, as it always has.
+ * A member's role as their member document holds it, read leniently: `owner`, a role this Keystone names, now or
+ * formerly (`MemberRole.formerly`), or else staff. So a role typed by hand, or one a newer Keystone names, opens what staff open here, as it always has.
  */
 export function memberRoleOf(v: JsonValue | undefined, roles: readonly MemberRole[]): string {
   const role = jsonText(v);
 
-  return role === 'owner' || roles.some((r) => r.id === role) ? role : STAFF;
+  if (role === 'owner') return role;
+
+  return (roles.find((r) => r.id === role) ?? roles.find((r) => r.formerly?.includes(role)))?.id ?? STAFF;
 }
 
 /**

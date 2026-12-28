@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { NO_SUCH_ROLE, NOT_YOUR_OWN_ROLE, ONLY_OWNER_CHANGES_ROLES, SERVICES, type Member } from '@keystone/core';
+import { memberRoleOf, NO_SUCH_ROLE, NOT_YOUR_OWN_ROLE, ONLY_OWNER_CHANGES_ROLES, SERVICES, withheldFrom, type Member } from '@keystone/core';
 import { App, buildRegistry, findService, KeystoneStore, providersFor, railOf, registryFor, settingsOf, type ModuleDef, type Platform } from '@keystone/kit';
 import { connectors } from '../connectors';
 import { builtInModules } from '../modules';
@@ -17,16 +17,27 @@ const platform: Platform = { ...browserPlatform, loadState: async () => null, sa
 const registry = buildRegistry(builtInModules, connectors, roles);
 
 /** What every role opens. */
-const everyone = ['home', 'directory', 'excuses', 'progress', 'settings', 'profile', 'device', 'appearance', 'preferences', 'accounts'];
+const everyone = ['home', 'excuses', 'progress', 'settings', 'profile', 'device', 'appearance', 'preferences'];
+
+/** What every employee opens besides. */
+const employees = [...everyone, 'directory', 'funds', 'accounts'];
 
 const opens = {
-  'accounting-intern': [...everyone, 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'banks'],
-  'hr-intern': [...everyone, 'interns', 'daily-progress', 'onboard', 'certify', 'timekeeping'],
-  'marketing-intern': everyone,
   'it-intern': 'all',
+  hr: [...employees, 'timekeeping', 'payroll', 'interns', 'daily-progress', 'onboard', 'certify'],
+  marketing: employees,
+  intern: everyone,
+  'hr-intern': [...everyone, 'interns', 'daily-progress', 'onboard', 'certify'],
 } satisfies Record<string, readonly string[] | 'all'>;
 
-const member = (role: string): Member => ({ uid: `${role}-1`, name: 'Bea Lim', role });
+/** The connected systems on each role's Home (docs/adr/0092). One not installed yet is skipped. */
+const internSystems = ['list-it', 'post-it', 'branding-studio', 'attendance', 'id-maker-app', 'intern-systems'];
+
+const reaches = {
+  'it-intern': 'all', hr: 'all', marketing: 'all', intern: internSystems, 'hr-intern': internSystems,
+} satisfies Record<keyof typeof opens, readonly string[] | 'all'>;
+
+const member = (role: string): Member => ({ uid: `${role}-1`, name: 'Bea Lim', role, grants: roles.find((r) => r.id === role)?.gives ?? [] });
 
 /** What the rail names, its menu open: its list, what is pinned under it, and one's own. */
 const railTitles = (seen: ModuleDef[]) => {
@@ -34,6 +45,9 @@ const railTitles = (seen: ModuleDef[]) => {
 
   return [...keyed, ...account].map((m) => m.title);
 };
+
+/** What a role comes with, given to nobody one by one. */
+const givesOf = (role: string) => registry.roles.find((r) => r.id === role)?.gives ?? [];
 
 /** The installed screens anyone opens without being given them one by one, in rail order. */
 const open = registry.modules.filter((m) => !m.grant).map((m) => m.id);
@@ -43,19 +57,49 @@ afterEach(() => {
 });
 
 describe('the roles as shipped', () => {
-  it('are the four intern roles, and the registry keeps every one', () => {
+  it('are IT, HR, Marketing, Intern and an intern in HR, and the registry keeps every one', () => {
     expect(registry.refused).toEqual([]);
     expect(registry.roles.map((r) => [r.id, r.label])).toEqual([
-      ['accounting-intern', 'Accounting Intern'], ['hr-intern', 'HR Intern'], ['marketing-intern', 'Marketing Intern'], ['it-intern', 'IT Intern'],
+      ['it-intern', 'IT'], ['hr', 'HR'], ['marketing', 'Marketing'], ['intern', 'Intern'], ['hr-intern', 'HR Intern'],
     ]);
     expect(Object.keys(opens)).toEqual(registry.roles.map((r) => r.id));
   });
 
   it.each(Object.entries(opens))('%s opens its own screens and no other', (role, expected) => {
     // Whatever is installed of what the role names, in rail order: taking a part out takes it from the role too.
-    const wanted = expected === 'all' ? open : open.filter((id) => expected.includes(id));
+    // A screen given one by one opens where the role comes with it: Payroll for IT.
+    const wanted = registry.modules.filter((m) => (m.grant ? givesOf(role).includes(m.grant.field) : expected === 'all' || expected.includes(m.id))).map((m) => m.id);
 
     expect(registryFor(registry, member(role)).modules.map((m) => m.id)).toEqual(wanted);
+  });
+
+  it.each(Object.entries(reaches))('%s has its own connected systems on Home and no other', (role, expected) => {
+    const wanted = connectors.map((c) => c.id).filter((id) => expected === 'all' || expected.includes(id));
+
+    expect(registryFor(registry, member(role)).connectors.map((c) => c.id)).toEqual(wanted);
+  });
+
+  it('leave staff, the CEO and nobody signed in every connected system', () => {
+    for (const who of [member('staff'), member('owner'), undefined]) expect(registryFor(registry, who).connectors).toEqual(connectors);
+  });
+
+  it('are sent no list of a screen they do not open, and every list of those they do (docs/adr/0092)', () => {
+    const sent = (role: string, grants: string[] = []) => withheldFrom(roles, role, [...givesOf(role), ...grants]);
+
+    expect(sent('hr')).toEqual(['cv', 'bs', 'drafts']);
+    expect(sent('marketing')).toEqual(['cv', 'bs', 'drafts', 'dtr']);
+
+    for (const role of ['intern', 'hr-intern']) expect(sent(role)).toEqual(['cv', 'bs', 'drafts', 'dtr', 'rf', 'dir']);
+
+    for (const role of ['it-intern', 'staff', 'owner', 'sales-intern']) expect(sent(role)).toEqual([]);
+    // Payroll works from employees' days, so whoever is given it is sent them.
+    expect(sent('marketing', ['payroll'])).toEqual(['cv', 'bs', 'drafts']);
+  });
+
+  it('read accounting\'s and marketing\'s interns, made before, as interns, and every other role as itself', () => {
+    for (const was of ['accounting-intern', 'marketing-intern']) expect(memberRoleOf(was, roles)).toBe('intern');
+
+    for (const is of ['owner', 'staff', ...roles.map((r) => r.id)]) expect(memberRoleOf(is, roles)).toBe(is);
   });
 
   it('leave staff every screen but those given one by one, and the CEO those too, but for one of a member\'s own', () => {
@@ -73,14 +117,14 @@ describe('the roles as shipped', () => {
     for (const r of registry.roles) {
       const seen = registryFor(registry, member(r.id)).modules;
 
-      expect(seen.filter((m) => m.grant)).toEqual([]);
+      expect(seen.filter((m) => m.grant && !givesOf(r.id).includes(m.grant.field))).toEqual([]);
       const withAll = registryFor(registry, { ...member(r.id), grants: given.flatMap((m) => (m.grant ? [m.grant.field] : [])) }).modules;
 
       expect(withAll.filter((m) => m.grant).map((m) => m.id)).toEqual(given.map((m) => m.id));
     }
   });
 
-  it('let every role change its own password and read who has an account: Settings, My Profile, This Device, Appearance, Preferences and User Accounts open for each', () => {
+  it('let every role change its own password: Settings, My Profile, This Device, Appearance and Preferences open for each', () => {
     for (const r of registry.roles) {
       const ids = registryFor(registry, member(r.id)).modules.map((m) => m.id);
 
@@ -90,25 +134,27 @@ describe('the roles as shipped', () => {
 
   it('come with only what an installed part offers, to the roles firestore.rules name for it (docs/adr/0084)', () => {
     const rules = readFileSync(resolve(process.cwd(), 'firestore.rules'), 'utf8');
-    const named = /function excuseApprover\([\s\S]*?data\.role in \[([^\]]*)\]/.exec(rules)?.[1].split(',').map((r) => r.trim().replace(/'/g, ''));
-    const giving = registry.roles.filter((r) => r.gives?.includes('excuseApprover')).map((r) => r.id);
+    const named = (fn: string) => new RegExp(`function ${fn}\\([\\s\\S]*?data\\.role in \\[([^\\]]*)\\]`).exec(rules)?.[1].split(',').map((r) => r.trim().replace(/'/g, ''));
+    const giving = (field: string) => registry.roles.filter((r) => r.gives?.includes(field)).map((r) => r.id);
 
-    expect(giving).toEqual(['hr-intern']);
-    expect(named).toEqual(giving);
+    expect(giving('excuseApprover')).toEqual(['it-intern', 'hr', 'hr-intern']);
+    expect(named('excuseApprover')?.sort()).toEqual(giving('excuseApprover').sort());
+    expect(giving('payroll')).toEqual(['it-intern', 'hr']);
+    expect(named('payroller')?.sort()).toEqual(giving('payroll').sort());
 
     for (const r of registry.roles) expect((r.gives ?? []).filter((f) => !registry.grants.some((g) => g.field === f))).toEqual([]);
   });
 
   it('hide screens, not what the screens a role opens can do: a hidden screen still provides its services', () => {
-    const accounting = member('accounting-intern');
+    const marketing = member('marketing');
 
-    // Accounting does not open Timekeeping, and Payroll, once given to them, still reads the days Timekeeping keeps.
-    expect(registryFor(registry, accounting).modules.map((m) => m.id)).not.toContain('timekeeping');
-    expect(findService(providersFor(registry, accounting), SERVICES.employeeAttendance)).toBeDefined();
+    // Marketing does not open Timekeeping, and Payroll, once given to them, still reads the days Timekeeping keeps.
+    expect(registryFor(registry, marketing).modules.map((m) => m.id)).not.toContain('timekeeping');
+    expect(findService(providersFor(registry, marketing), SERVICES.employeeAttendance)).toBeDefined();
     // And a voucher still prints its signatures at the size Company Details keeps.
-    expect(findService(providersFor(registry, accounting), SERVICES.signatureSizes)).toBeDefined();
+    expect(findService(providersFor(registry, marketing), SERVICES.signatureSizes)).toBeDefined();
 
-    for (const r of registry.roles) expect(providersFor(registry, member(r.id)).map((m) => m.id)).toEqual(open);
+    for (const r of registry.roles) expect(providersFor(registry, member(r.id)).map((m) => m.id)).toEqual(expect.arrayContaining(open));
   });
 });
 

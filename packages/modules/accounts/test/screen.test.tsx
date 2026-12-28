@@ -375,9 +375,9 @@ describe('User Accounts', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Make account' }));
     const dialog = await screen.findByRole('dialog', { name: 'Make account' });
 
-    // It starts as a staff account, which opens everything.
-    expect(within(dialog).getByRole('combobox', { name: 'Role' })).toHaveTextContent('Staff');
-    expect(within(dialog).getByText('Opens every screen.')).toBeInTheDocument();
+    // Nobody is given a role without the CEO choosing it (docs/adr/0092).
+    expect(within(dialog).getByRole('combobox', { name: 'Role' })).toHaveTextContent('—');
+    expect(within(dialog).getByText('Decides which screens and systems they open.')).toBeInTheDocument();
     await pickRole(dialog, 'Desk Intern');
     expect(within(dialog).getByRole('combobox', { name: 'Role' })).toHaveTextContent('Desk Intern');
     expect(within(dialog).getByText('Opens only Ledger and User Accounts.')).toBeInTheDocument();

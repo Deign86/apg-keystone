@@ -159,6 +159,8 @@ export function removeDirectoryRecord(s: TerminalState, code: string, ctx: Ctx, 
   const d = recordOf(s, code);
 
   if (!d) throw new KeystoneError(`${code} is not in the directory.`);
+
+  if (ctx.who?.withheld?.length) throw new KeystoneError(`Your role does not open every record, so Keystone cannot tell what still names ${code}. Ask someone who opens them all to remove it.`);
   const used = usedBy(s, code, references);
 
   if (used.length && !anyway) throw new KeystoneError(`${code} is used by ${used.join(', ')} records and cannot be removed.`);
