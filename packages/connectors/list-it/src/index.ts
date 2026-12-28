@@ -1,4 +1,4 @@
-import { desktopAppShortcut, type AppLocator, type Connector, type DesktopApp } from '@keystone/core';
+import { desktopAppShortcut, openOrDownloadPage, type AppLocator, type Connector, type DesktopApp } from '@keystone/core';
 import logo from './logo.png';
 
 // APG List-It (imainzed5/apg-list-it): the listings app, where the team adds, checks and looks after the property
@@ -32,22 +32,8 @@ export const listItConnector: Connector = {
   id: 'list-it',
   name: 'APG List-It',
   logo,
-  open: async (env) => {
-    const { system } = env;
-
-    if (system.platform === 'macos') return ON_A_MAC.open(env);
-
-    if (system.platform === 'windows') {
-      const installed = await system.locateApp(LIST_IT_APP);
-
-      if (installed) return system.launchApp(installed);
-    }
-
-    await system.openUrl(LIST_IT_DOWNLOADS);
-
-    return system.platform === 'windows'
-      ? 'APG List-It is not on this computer, so its download page is open. Install it, then open it here again.'
-      : 'APG List-It runs on a computer, so its download page is open. Install it there, or open it from Keystone’s desktop app.';
-  },
+  open: (env) => (env.system.platform === 'macos'
+    ? ON_A_MAC.open(env)
+    : openOrDownloadPage(env, { name: 'APG List-It', locator: LIST_IT_APP, downloads: LIST_IT_DOWNLOADS })),
   update: async (env) => (env.system.platform === 'macos' ? ON_A_MAC.update?.(env) ?? null : null),
 };
