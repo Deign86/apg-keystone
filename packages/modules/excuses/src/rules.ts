@@ -477,7 +477,7 @@ function checkPeople(s: TerminalState, d: LetterDraft, l: Letter, me: string | u
 
   if (!l.department) throw new KeystoneError('Enter the department.', 'department');
 
-  if (d.group && !others.length) throw new KeystoneError('Add at least one other person, or choose “Just me”.', 'group');
+  if (d.group && !others.length) throw new KeystoneError('Add at least one other person, or choose “One person”.', 'group');
 
   if (l.people.length > MOST_PEOPLE) throw new KeystoneError(`One letter is for at most ${MOST_PEOPLE} people.`, 'group');
 
@@ -707,6 +707,40 @@ export function alsoOut(s: TerminalState, l: Letter): string {
   const out = lettersOf(s).filter((x) => x.no !== l.no && x.status === 'Approved' && daysTaken(x).some((d) => days.has(d))).flatMap(names).filter((n) => !own.has(nameKey(n)));
 
   return [...new Set(out)].join(', ') || 'Nobody else';
+}
+
+// ---------- the calendar ----------
+
+/** A month, "2026-11". */
+export const monthOf = (d: ISODate) => d.slice(0, 7);
+export const monthBefore = (month: string) => monthOf(addDays(`${month}-01`, -1));
+export const monthAfter = (month: string) => monthOf(addDays(`${month}-01`, 31));
+
+/** "November 2026" */
+export const monthName = (month: string) => longDate(`${month}-01`).replace(' 1,', '');
+
+/** Each day of a month with the letters that take it: those waiting or approved. A returned one holds no day until it is sent again. */
+export function absencesIn(s: TerminalState, month: string): { date: ISODate; letters: Letter[] }[] {
+  const days = datesBetween(`${month}-01`, addDays(`${monthAfter(month)}-01`, -1)).map((date) => ({ date, letters: new Array<Letter>() }));
+  const held = lettersOf(s).filter((l) => l.status === 'For Review' || l.status === 'Approved').sort((a, b) => whose(a).localeCompare(whose(b)) || a.no.localeCompare(b.no));
+
+  for (const l of held) for (const d of daysTaken(l)) if (monthOf(d) === month) days[Number(d.slice(8)) - 1].letters.push(l);
+
+  return days;
+}
+
+/** The month in a sentence. Whoever does not answer letters holds only their own, so theirs never says that nobody is absent. */
+export function absencesLine(s: TerminalState, month: string, ctx: Ctx): string {
+  const letters = [...new Map(absencesIn(s, month).flatMap((d) => d.letters).map((l) => [l.no, l])).values()];
+  const waiting = letters.filter((l) => l.status === 'For Review').length;
+  const still = waiting ? ` ${count(waiting, 'letter')} still ${waiting === 1 ? 'waits' : 'wait'} for HR.` : '';
+
+  if (ctx.who && !approves(ctx)) return `${letters.length ? `You are on ${count(letters.length, 'letter')} this month.${still}` : 'You are on no letter this month.'} Only HR and the CEO see everyone’s.`;
+
+  if (!letters.length) return 'Nobody has a letter for this month.';
+  const people = new Set(letters.flatMap(names).map(nameKey)).size;
+
+  return `${people} ${people === 1 ? 'person' : 'people'} absent on ${count(letters.length, 'letter')}.${still}`;
 }
 
 // ---------- who letters go to ----------

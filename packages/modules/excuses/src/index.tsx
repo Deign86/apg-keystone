@@ -1,17 +1,18 @@
 import { Button, cn, EmptyState, Field, FieldRow, FormSection, Panel, Register, ScreenHeader, SelectInput, Sheet, StatusPill, Tabs, TextArea, TextInput, Tip, useConfirm, type Column, type Refusal } from '@keystone/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { companyOf, SERVICES, shortDate, signerOf } from '@keystone/core';
+import { companyOf, SERVICES, shortDate, signerOf, today } from '@keystone/core';
 import {
   Fills, FormCard, PaperActions, SaveDraftButton, SavedDrafts, SignaturePad, useDraft, useKeystone, useModuleApp, useSavedDrafts, Workspace, type ModuleDef,
 } from '@keystone/kit';
 import { CalendarOff } from 'lucide-react';
+import { Calendar } from './Calendar';
 import { LetterPaper } from './LetterPaper';
 import { OfficeForm } from './OfficeForm';
 import { Others } from './Others';
 import { Review } from './Review';
 import {
-  ACCOUNTS_UNREAD, answerLine, APPROVER, approves, blankOther, CATEGORIES, daysText, deleteLetter, deletes, HALF_HOURS, hasKept, ID, isGroup, letterDocuments, letterDraftBlank, letterDraftFrom, letterDraftOf,
-  letterDraftTitle, letterLock, letterOf, letterPreview, lettersFinding, lettersLine, lettersOf, lettersWaiting, lettersWithHr, names, newLetter, officeOf, pdfName, prints, REASON_LEAST, REASON_MOST, reasonText,
+  ACCOUNTS_UNREAD, answerLine, answerRefusal, APPROVER, approves, blankOther, CATEGORIES, daysText, deleteLetter, deletes, HALF_HOURS, hasKept, ID, isGroup, letterDocuments, letterDraftBlank, letterDraftFrom, letterDraftOf,
+  letterDraftTitle, letterLock, letterOf, letterPreview, lettersFinding, lettersLine, lettersOf, lettersWaiting, lettersWithHr, monthOf, names, newLetter, officeOf, pdfName, prints, REASON_LEAST, REASON_MOST, reasonText,
   sendLetter, setsOffice, statusTone, TAG, waitingLetters, whatTheyAre, whenText, whose, withdrawLetter,
   type Known, type Letter, type LetterDraft, type Signing, type Span, type Status,
 } from './rules';
@@ -19,12 +20,15 @@ import {
 /** The form's draft key; Overview's "New excuse letter" sets it through ModuleApp.setDraft. */
 const DRAFT = `${ID}.draft`;
 
-type View = 'review' | 'register' | 'entry';
+type View = 'review' | 'register' | 'calendar' | 'entry';
 
 const VIEW = `${ID}.view`;
 
 /** The waiting letter HR looks at. */
 const PICKED = `${ID}.picked`;
+
+/** The month the calendar shows. */
+const MONTH = `${ID}.month`;
 
 const KINDS = [{ value: 'intern', label: 'Intern' }, { value: 'employee', label: 'Employee' }];
 const SPANS = [{ value: 'full', label: 'A whole day' }, { value: 'half', label: 'Half a day' }, { value: 'multi', label: 'Several days' }] satisfies { value: Span; label: string }[];
@@ -88,6 +92,7 @@ function Excuses() {
   const [draft, setDraft] = useDraft(DRAFT, () => newLetter(state, ctx));
   const [view, setView] = useDraft<View>(VIEW, () => (answers ? 'review' : 'register'));
   const [picked, setPicked] = useDraft(PICKED, () => '');
+  const [month, setMonth] = useDraft(MONTH, () => monthOf(today(ctx)));
   const [settings, setSettings] = useState(false);
   const [error, setError] = useState<Refusal | null>(null);
   const [sending, setSending] = useState(false);
@@ -110,6 +115,19 @@ function Excuses() {
   const set = (patch: Partial<LetterDraft>) => setDraft({ ...draft, ...patch });
 
   const open = (l: Letter) => { setDraft(letterDraftOf(l)); setError(null); setView('entry'); };
+
+  // From the calendar: a letter this person may answer opens where they answer it.
+  const openAbsence = (l: Letter) => {
+    if (answerRefusal(l, ctx)) {
+      open(l);
+
+      return;
+    }
+
+    setPicked(l.no);
+    setView('review');
+  };
+
   const fresh = () => { setDraft(newLetter(state, ctx)); setError(null); setView('entry'); };
 
   const send = useCallback(async () => {
@@ -272,6 +290,7 @@ function Excuses() {
               </>
             ),
           },
+          { value: 'calendar', label: 'Calendar', panel: <Calendar month={month} onMonth={setMonth} onOpen={openAbsence} /> },
           {
             value: 'entry', label: 'Letter entry', note: editing ? editing.no : 'New',
             panel: <Workspace form={form} preview={<LetterPaper ref={paper} letter={live} office={officeOf(state)} company={companyOf(state)} />} previewTitle="Letter" previewNote={locked ? 'As saved' : 'Updates as you type'} />,

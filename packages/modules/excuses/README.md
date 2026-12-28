@@ -11,6 +11,9 @@ and its letterhead come from the Excuse Letter System (`luanglorenz234/Excuse-Le
     signed, Print and Export PDF, and the answer. Returning and declining need a note.
   - **My letters**, or **All letters** for whoever answers them: number, reason or who, days and status. A row opens the
     letter; its menu withdraws it, or deletes it (the CEO). Saved drafts show above.
+  - **Calendar** (`src/Calendar.tsx`): a month with who is absent on each day, by the letters waiting or approved, and each
+    opens its letter: one to answer under To review, any other in Letter entry. HR and the CEO see everyone's; anyone else,
+    the letters they are on. Where a month's grid has no room, it lists the days someone is absent.
   - **Letter entry:** the form beside its letter. For one person or a group of up to six (`src/Others.tsx`), each signing
     on the device passed around.
   - **Letter settings…** (`src/OfficeForm.tsx`): who letters are addressed to, the greeting, and who notes interns' and

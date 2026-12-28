@@ -1,0 +1,49 @@
+import { test } from '@e2e-dev/web';
+import { expect } from 'e2e';
+import { layoutProblems } from '../support/mobile';
+import { keepBeside } from '../support/sample-records';
+import { SIZES } from '../support/touch';
+
+// The absence calendar with people on it, by touch (packages/modules/excuses): a month's grid where there is room, as on a
+// tablet on its side, and only the days someone is absent where there is none. layout.e2e.ts walks every screen, but with no letters.
+
+const letter = (no: string, people: string[], from: string, to: string, status: string) => ({
+  no, date: '2026-11-02', people: people.map((name) => ({ name, position: '' })), kind: 'intern', department: 'IT', span: from === to ? 'full' : 'multi', from, to,
+  category: 'Academic', reason: 'as we are required to attend our thesis defense at the university', signing: 'hand', status,
+});
+
+const LETTERS = [
+  letter('EL-2026-0001', ['Bianca Torres', 'Carlo Mendoza'], '2026-11-05', '2026-11-10', 'Approved'),
+  letter('EL-2026-0002', ['Maria Concepcion Villanueva-Santos'], '2026-11-05', '2026-11-05', 'For Review'),
+  letter('EL-2026-0003', ['Paolo Santos'], '2026-11-21', '2026-11-21', 'For Review'),
+];
+
+test('the calendar with people on it fits, takes a finger at every size, and opens a letter by touch', { timeout: 120_000 }, async ({ app, screen, browser }) => {
+  await app.open('/');
+  await keepBeside(browser, { excuses: { letters: LETTERS, last: 'EL-2026-0003' } });
+  await app.open('/?with-letters#excuses');
+  await screen.getByRole('tab', 'Calendar').tap();
+  const calendar = screen.getByRole('region', 'Absence calendar');
+  const day = (name: string) => calendar.getByRole('listitem', name, { exact: true });
+
+  await expect(day('November 5, 2026').getByRole('button')).toHaveCount(2);
+  await expect(day('November 21, 2026').getByRole('button', 'Paolo Santos For Review')).toBeVisible();
+
+  // Nobody is absent on Nov 4: a month's grid has the day, a list leaves it out.
+  await browser.setViewport({ width: 1280, height: 800 });
+  await expect(day('November 4, 2026')).toBeVisible();
+  await browser.setViewport({ width: 390, height: 844 });
+  await expect(day('November 4, 2026')).toBeHidden();
+
+  await day('November 6, 2026').getByRole('button', 'Bianca Torres, Carlo Mendoza Approved').tap();
+  await expect(screen.getByRole('form', 'Viewing EL-2026-0001')).toBeVisible();
+  await expect(screen.getByRole('article', 'Excuse letter EL-2026-0001')).toBeVisible();
+  const problems: string[] = [];
+
+  for (const [width, height] of SIZES) {
+    await browser.setViewport({ width, height });
+    problems.push(...(await layoutProblems(browser)).map((p) => `${width}×${height} ${p}`));
+  }
+
+  expect(problems).toEqual([]);
+});
