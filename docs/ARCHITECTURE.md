@@ -81,7 +81,7 @@ An app installed twice on Windows, once for the person and once for the whole co
 
 Keystone keeps no password for any of these systems and reads nothing from them, but for two lists on User Accounts
 (docs/adr/0083): interns' issued ID cards, and the last days APG Onboard shares, so the CEO is reminded of an account a
-finished intern still has. Besides, Tarps asks List-It's `findOwner` which listings have an owner's number, as the member
+finished intern still has. Besides, Property Leads asks List-It's `findOwner` which listings have an owner's number, as the member
 signed in (docs/adr/0096).
 
 ## Data
@@ -119,7 +119,7 @@ signed in (docs/adr/0096).
 - **Another system's server in the project (docs/adr/0073):** List-It's functions, database `list-it` and bucket run
   in the same Firebase project, deployed from List-It's repository. One of its functions is called when a member
   document changes and gives the account List-It's role from the member's `role`; it reads nothing else here, and
-  Keystone reads none of its records. Tarps asks one of its functions, `findOwner` (docs/adr/0096).
+  Keystone reads none of its records. Property Leads asks one of its functions, `findOwner` (docs/adr/0096).
 - **Passwords (docs/adr/0016):** anyone signed in changes theirs on My Profile (the `accounts` service's `changePassword`,
   which signs in again with the current one first). The sign-in screen remembers who used the
   device last, unless they say not to (docs/adr/0086). Its Forgot password? has Firebase email a link to

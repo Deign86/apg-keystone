@@ -13,7 +13,8 @@ Status: Accepted · Date: 2026-12-28 · Extends [0007](0007-connected-systems-ar
 
 ## Decision
 
-- **A new part, `@keystone/module-tarps`** (route `#tarps`, log tag `TRP`), after Payroll, open to every role and released.
+- **A new part, `@keystone/module-tarps`** (route `#tarps`, log tag `PL`), after Payroll, open to every role and released.
+  People see it as **Property Leads**, and each tarp as a lead (`PL-2026-0001`), the name the owner chose; the code and the records say tarp.
 - **Where a tarp stands is worked out, never typed:** To call, Call back, In talks, Listed, Already listed, Closed or No number,
   from its calls and its listing.
 - **Each tarp is a document in `keystone/apg/tarps/{no}`,** which every member reads, writes and deletes, as the Directory's are.
@@ -36,7 +37,7 @@ Status: Accepted · Date: 2026-12-28 · Extends [0007](0007-connected-systems-ar
     does not open when one of its lists is refused. The new rule changes nothing for the Keystone that is live, so it may go
     first.
   - Every member, interns too, sees the numbers on the tarps, which are put up in public, and what owners said on a call.
-  - Roles the company made (0095) do not open Tarps until it is ticked for them.
+  - Roles the company made (0095) do not open Property Leads until it is ticked for them.
   - `findOwner` knows Philippine mobile numbers and Metro Manila landlines. It does not find a number on more than 30
     listings, nor one in a listing document that does not open by its link. So "no listing" means List-It knows of none.
   - What List-It said is kept with the day it was asked, and is asked again only when someone presses for it.

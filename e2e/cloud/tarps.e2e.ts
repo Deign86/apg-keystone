@@ -4,7 +4,7 @@ import { expect, type Screen } from 'e2e';
 import { pick } from '../support/letters';
 import { asMember, deleteAsMember, documentIds, emptyCloud, emptyFiles, expectHome, filesInCloud, idToken, makeAccount, record, recordsInCloud, signIn } from './emulators';
 
-// Tarps in the cloud (docs/adr/0096): an intern adds some, List-It says its number is on a listing, and
+// Property Leads in the cloud (docs/adr/0096): an intern adds some, List-It says its number is on a listing, and
 // another caller on another computer sees it and calls. List-It's own server is never reached: a stand-in answers here.
 
 const FOLDER = '1AbCdEfGhIjKlMnOp';
@@ -23,7 +23,7 @@ async function openAs(app: { clearState(): Promise<void>; open(path: string): Pr
   await signIn(screen, account);
   await expectHome(screen);
   await app.open('/#tarps');
-  await expect(screen.getByRole('heading', { name: 'Tarps', level: 1 })).toBeVisible();
+  await expect(screen.getByRole('heading', { name: 'Property Leads', level: 1 })).toBeVisible();
 }
 
 /** Answers for List-It: the folders with each number, or a refusal. Returns the numbers it was asked about. */
@@ -55,18 +55,18 @@ test('an intern imports tarps, List-It has its number, and another caller sees b
 
   await openAs(app, screen, bianca);
   await screen.getByRole('button', 'Import photos…').setInputFiles('e2e/support/fixtures/tarps.csv');
-  await expect(screen.getByRole('dialog', '2 tarps added.')).toBeVisible();
-  await expect.poll(() => documentIds('tarps'), { timeout: 10_000 }).toEqual(['TRP-2026-0001', 'TRP-2026-0002']);
+  await expect(screen.getByRole('dialog', '2 leads added.')).toBeVisible();
+  await expect.poll(() => documentIds('tarps'), { timeout: 10_000 }).toEqual(['PL-2026-0001', 'PL-2026-0002']);
 
   // The one with a number that can be read is looked for; its other number is on no listing.
   await screen.getByRole('button', 'Check 1 in List-It').tap();
-  await expect(screen.getByRole('table', 'Tarps').getByRole('row', /^TRP-2026-0001 .* 1 listing To call/)).toBeVisible();
+  await expect(screen.getByRole('table', 'Leads').getByRole('row', /^PL-2026-0001 .* 1 listing To call/)).toBeVisible();
   expect(asked.sort()).toEqual(['0285550199', '09175550142']);
-  await expect.poll(async () => JSON.stringify(await record('tarps', 'TRP-2026-0001')), { timeout: 10_000 }).toContain(FOLDER);
+  await expect.poll(async () => JSON.stringify(await record('tarps', 'PL-2026-0001')), { timeout: 10_000 }).toContain(FOLDER);
 
   await openAs(app, screen, ana);
-  await screen.getByRole('table', 'Tarps').getByText('Shaw Boulevard, Mandaluyong').tap();
-  const sheet = screen.getByRole('dialog', 'TRP-2026-0001 · Shaw Boulevard, Mandaluyong');
+  await screen.getByRole('table', 'Leads').getByText('Shaw Boulevard, Mandaluyong').tap();
+  const sheet = screen.getByRole('dialog', 'PL-2026-0001 · Shaw Boulevard, Mandaluyong');
 
   await expect(sheet.getByText('This number is on 1 listing in List-It already. Open it to see if this property is there.')).toBeVisible();
   await expect(sheet.getByRole('link', 'Open listing 1')).toHaveAttribute('href', `https://drive.google.com/drive/folders/${FOLDER}`);
@@ -78,7 +78,7 @@ test('an intern imports tarps, List-It has its number, and another caller sees b
   await sheet.getByRole('button', 'Listing 1 is this property').tap();
   await sheet.getByRole('form', 'Mark as listed').getByRole('button', 'Mark as listed').tap();
   await expect(sheet.getByText('Already listed')).toBeVisible();
-  await expect.poll(async () => JSON.stringify(await record('tarps', 'TRP-2026-0001')), { timeout: 10_000 }).toContain('"had"');
+  await expect.poll(async () => JSON.stringify(await record('tarps', 'PL-2026-0001')), { timeout: 10_000 }).toContain('"had"');
   await browser.unroute(LIST_IT);
 });
 
@@ -89,8 +89,8 @@ test('a photo one member imports, another sees', async ({ app, screen }) => {
   await expect.poll(() => filesInCloud('keystone/apg/files/tarps/'), { timeout: 10_000 }).toHaveLength(1);
 
   await openAs(app, screen, await makeAccount('marketing', 'Ana Cruz'));
-  await screen.getByRole('table', 'Tarps').getByText('Shaw Boulevard, Mandaluyong').tap();
-  await expect(screen.getByRole('dialog', /^TRP-2026-0001/).getByRole('img', 'Photo 1 of TRP-2026-0001')).toBeVisible();
+  await screen.getByRole('table', 'Leads').getByText('Shaw Boulevard, Mandaluyong').tap();
+  await expect(screen.getByRole('dialog', /^PL-2026-0001/).getByRole('img', 'Photo 1 of PL-2026-0001')).toBeVisible();
 });
 
 test('List-It refusing is said, and never shown as no listing found', async ({ app, screen, browser }) => {
@@ -100,7 +100,7 @@ test('List-It refusing is said, and never shown as no listing found', async ({ a
   await screen.getByRole('button', 'Import photos…').setInputFiles('e2e/support/fixtures/tarps.csv');
   await screen.getByRole('button', 'Check 1 in List-It').tap();
   await expect(screen.getByRole('alert')).toContainText('List-It does not open for this account yet, so its listings could not be checked.');
-  await expect(screen.getByRole('table', 'Tarps').getByRole('row', /^TRP-2026-0001 .* Not checked To call/)).toBeVisible();
+  await expect(screen.getByRole('table', 'Leads').getByRole('row', /^PL-2026-0001 .* Not checked To call/)).toBeVisible();
   await browser.unroute(LIST_IT);
 });
 
@@ -111,13 +111,13 @@ test('firestore.rules open tarps to every member and to nobody else', async () =
   for (const role of ['owner', 'marketing', 'intern'] as const) {
     const token = await idToken(await makeAccount(role, 'Bianca Torres'));
 
-    expect(await asMember(token, '/tarps/TRP-2026-0001', { body: '{}' })).toBe(200);
+    expect(await asMember(token, '/tarps/PL-2026-0001', { body: '{}' })).toBe(200);
     expect(await asMember(token, '/tarps')).toBe(200);
     // Only a record as Keystone writes one.
-    expect(await asMember(token, '/tarps/TRP-2026-0002', { body: '{}', uid: 'someone' })).toBe(403);
-    expect(await deleteAsMember(token, '/tarps/TRP-2026-0001')).toBe(200);
+    expect(await asMember(token, '/tarps/PL-2026-0002', { body: '{}', uid: 'someone' })).toBe(403);
+    expect(await deleteAsMember(token, '/tarps/PL-2026-0001')).toBe(200);
   }
 
   expect(await asMember(outsider, '/tarps')).toBe(403);
-  expect(await asMember(outsider, '/tarps/TRP-2026-0001', { body: '{}' })).toBe(403);
+  expect(await asMember(outsider, '/tarps/PL-2026-0001', { body: '{}' })).toBe(403);
 });

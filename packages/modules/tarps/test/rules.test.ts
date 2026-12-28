@@ -18,9 +18,9 @@ const add = (s: TerminalState, d: Partial<TarpDraft>, c = ctx) => saveTarp(s, { 
 const one = (d: Partial<TarpDraft> = {}) => add(emptyState(), { numbers: MOBILE, place: 'Shaw Boulevard', ...d }).state;
 
 const call = (s: TerminalState, outcome: Outcome, more: { number?: string; again?: string; ctx?: Ctx } = {}) =>
-  logCall(s, 'TRP-2026-0001', { number: more.number ?? MOBILE, outcome, again: more.again ?? '2026-11-03', note: '' }, more.ctx ?? ctx).state;
+  logCall(s, 'PL-2026-0001', { number: more.number ?? MOBILE, outcome, again: more.again ?? '2026-11-03', note: '' }, more.ctx ?? ctx).state;
 
-const status = (s: TerminalState) => statusOf(tarpOf(s, 'TRP-2026-0001')!);
+const status = (s: TerminalState) => statusOf(tarpOf(s, 'PL-2026-0001')!);
 
 describe('numbers', () => {
   it.each([
@@ -37,9 +37,9 @@ describe('numbers', () => {
 describe('adding a tarp', () => {
   it('numbers them, never gives a deleted one\'s number again, and keeps the owner\'s number out of the log', () => {
     let s = one();
-    s = deleteTarp(add(s, { place: 'Pasig' }).state, 'TRP-2026-0002', ctx).state;
+    s = deleteTarp(add(s, { place: 'Pasig' }).state, 'PL-2026-0002', ctx).state;
     s = add(s, { place: 'Makati' }).state;
-    expect(tarpsOf(s).map((t) => t.no)).toEqual(['TRP-2026-0003', 'TRP-2026-0001']);
+    expect(tarpsOf(s).map((t) => t.no)).toEqual(['PL-2026-0003', 'PL-2026-0001']);
     expect(JSON.stringify(s.log)).not.toContain('555');
   });
 
@@ -51,8 +51,8 @@ describe('adding a tarp', () => {
 
   it('changes one and keeps its calls, and what List-It said only while its numbers stay', () => {
     let s = call(one(), 'Interested');
-    s = keepChecks(s, [{ no: 'TRP-2026-0001', found: [{ number: '09175550142', folders: [FOLDER] }] }], ctx).state;
-    const draft = tarpDraftOf(tarpOf(s, 'TRP-2026-0001')!);
+    s = keepChecks(s, [{ no: 'PL-2026-0001', found: [{ number: '09175550142', folders: [FOLDER] }] }], ctx).state;
+    const draft = tarpDraftOf(tarpOf(s, 'PL-2026-0001')!);
     const same = saveTarp(s, { ...draft, place: 'EDSA' }, ctx).record;
     expect([same.place, same.calls.length, matchText(same)]).toEqual(['EDSA', 1, '1 listing']);
     expect(matchText(saveTarp(s, { ...draft, numbers: LANDLINE }, ctx).record)).toBe('Not checked');
@@ -73,56 +73,56 @@ describe('where a tarp stands', () => {
     const two = one({ numbers: `${MOBILE}\n${LANDLINE}` });
     const wrong = call(two, 'Wrong number');
     expect(status(wrong)).toBe('To call');
-    expect(numbersToCall(tarpOf(wrong, 'TRP-2026-0001')!)).toEqual([LANDLINE]);
+    expect(numbersToCall(tarpOf(wrong, 'PL-2026-0001')!)).toEqual([LANDLINE]);
     expect(status(call(call(two, 'No answer', { number: LANDLINE }), 'Wrong number'))).toBe('Call back');
     expect(status(call(wrong, 'Wrong number', { number: LANDLINE }))).toBe('Closed');
   });
 
   it('is due a call back on its day, not before', () => {
     const s = call(one(), 'Call back', { again: '2026-11-04' });
-    const t = tarpOf(s, 'TRP-2026-0001')!;
+    const t = tarpOf(s, 'PL-2026-0001')!;
     expect([3, 4, 5].map((d) => isDue(t, at(d)))).toEqual([false, true, true]);
     expect(waitingCalls(s, ctx)).toBe(0);
     expect(tarpsFinding(s, ctx)).toBeNull();
-    expect(tarpsFinding(s, at(4))?.text).toBe('1 tarp owner is due a call back.');
+    expect(tarpsFinding(s, at(4))?.text).toBe('1 property owner is due a call back.');
     // Friday's next try is Monday.
     expect(nextTry(at(6))).toBe('2026-11-09');
   });
 
   it('refuses a call with no outcome, to a number not on it, or to be made again in the past', () => {
     const d = { number: MOBILE, outcome: 'No answer' as const, again: '2026-11-03', note: '' };
-    expect(refusalOf(() => logCall(one(), 'TRP-2026-0001', { ...d, outcome: '' }, ctx))?.fields).toEqual(['outcome']);
-    expect(refusalOf(() => logCall(one(), 'TRP-2026-0001', { ...d, number: LANDLINE }, ctx))?.fields).toEqual(['number']);
-    expect(refusalOf(() => logCall(one(), 'TRP-2026-0001', { ...d, again: '2026-11-01' }, ctx))?.fields).toEqual(['again']);
+    expect(refusalOf(() => logCall(one(), 'PL-2026-0001', { ...d, outcome: '' }, ctx))?.fields).toEqual(['outcome']);
+    expect(refusalOf(() => logCall(one(), 'PL-2026-0001', { ...d, number: LANDLINE }, ctx))?.fields).toEqual(['number']);
+    expect(refusalOf(() => logCall(one(), 'PL-2026-0001', { ...d, again: '2026-11-01' }, ctx))?.fields).toEqual(['again']);
   });
 
   it('takes back a call logged by mistake', () => {
-    expect(status(undoCall(call(one(), 'Refused'), 'TRP-2026-0001', ctx).state)).toBe('To call');
-    expect(refusalOf(() => undoCall(one(), 'TRP-2026-0001', ctx))?.error).toBe('TRP-2026-0001 has no call to take back.');
+    expect(status(undoCall(call(one(), 'Refused'), 'PL-2026-0001', ctx).state)).toBe('To call');
+    expect(refusalOf(() => undoCall(one(), 'PL-2026-0001', ctx))?.error).toBe('PL-2026-0001 has no call to take back.');
   });
 
   it('is listed once marked, and stands where it did when that is taken back', () => {
     const talking = call(one(), 'Interested');
-    const listed = markListed(talking, 'TRP-2026-0001', { kind: 'made', link: `https://drive.google.com/drive/folders/${FOLDER}` }, ctx).state;
+    const listed = markListed(talking, 'PL-2026-0001', { kind: 'made', link: `https://drive.google.com/drive/folders/${FOLDER}` }, ctx).state;
     expect(status(listed)).toBe('Listed');
-    expect(tarpsLine(listed, ctx)).toBe('0 tarps to call. 1 of 1 became a listing.');
-    expect(status(unmarkListed(listed, 'TRP-2026-0001', ctx).state)).toBe('In talks');
-    expect(refusalOf(() => markListed(talking, 'TRP-2026-0001', { kind: 'made', link: 'javascript:alert(1)' }, ctx))?.fields).toEqual(['link']);
+    expect(tarpsLine(listed, ctx)).toBe('0 leads to call. 1 of 1 became a listing.');
+    expect(status(unmarkListed(listed, 'PL-2026-0001', ctx).state)).toBe('In talks');
+    expect(refusalOf(() => markListed(talking, 'PL-2026-0001', { kind: 'made', link: 'javascript:alert(1)' }, ctx))?.fields).toEqual(['link']);
   });
 });
 
 describe('numbers in List-It already', () => {
-  const answer = (s: TerminalState, folders: string[], number = '09175550142'): Change<number> => keepChecks(s, [{ no: 'TRP-2026-0001', found: [{ number, folders }] }], ctx);
+  const answer = (s: TerminalState, folders: string[], number = '09175550142'): Change<number> => keepChecks(s, [{ no: 'PL-2026-0001', found: [{ number, folders }] }], ctx);
 
   it('says how many listings have them, and offers one as this property', () => {
-    const t = tarpOf(answer(one(), [FOLDER, 'not a folder/../x']).state, 'TRP-2026-0001')!;
+    const t = tarpOf(answer(one(), [FOLDER, 'not a folder/../x']).state, 'PL-2026-0001')!;
     expect(matchesOf(t)).toEqual([FOLDER]);
     expect(listingDraft(t, FOLDER)).toEqual({ kind: 'had', link: `https://drive.google.com/drive/folders/${FOLDER}` });
-    expect(matchText(tarpOf(answer(one(), []).state, 'TRP-2026-0001')!)).toBe('None found');
+    expect(matchText(tarpOf(answer(one(), []).state, 'PL-2026-0001')!)).toBe('None found');
   });
 
   it('are asked about once a day, while the tarp is open, and an answer about other numbers is dropped', () => {
-    const t = (s: TerminalState) => tarpOf(s, 'TRP-2026-0001')!;
+    const t = (s: TerminalState) => tarpOf(s, 'PL-2026-0001')!;
     expect(needsCheck(t(one()), ctx)).toBe(true);
     expect([needsCheck(t(answer(one(), []).state), ctx), needsCheck(t(answer(one(), []).state), at(3))]).toEqual([false, true]);
     expect(needsCheck(t(call(one(), 'Refused')), ctx)).toBe(false);
@@ -131,7 +131,7 @@ describe('numbers in List-It already', () => {
 
   it('finds other tarps of the same owner, a landline with or without its 02', () => {
     const s = add(add(one({ numbers: LANDLINE }), { numbers: '8555 0199' }).state, { numbers: MOBILE }).state;
-    expect(sameOwner(s, tarpOf(s, 'TRP-2026-0001')!).map((t) => t.no)).toEqual(['TRP-2026-0002']);
+    expect(sameOwner(s, tarpOf(s, 'PL-2026-0001')!).map((t) => t.no)).toEqual(['PL-2026-0002']);
   });
 });
 
@@ -140,13 +140,13 @@ describe('the list', () => {
     let s = one();
     s = add(s, { numbers: LANDLINE, place: 'Pasig' }).state;
     const find = (q: string) => shownTarps(tarpsOf(s), 'all', q).map((t) => t.no);
-    expect(find('shaw')).toEqual(['TRP-2026-0001']);
-    expect(find('09175550')).toEqual(['TRP-2026-0001']);
+    expect(find('shaw')).toEqual(['PL-2026-0001']);
+    expect(find('09175550')).toEqual(['PL-2026-0001']);
     expect(find('+63 917')).toEqual([]);
-    expect(find('8555-0199')).toEqual(['TRP-2026-0002']);
+    expect(find('8555-0199')).toEqual(['PL-2026-0002']);
     s = call(s, 'No answer', { again: '2026-11-04' });
-    s = logCall(s, 'TRP-2026-0002', { number: LANDLINE, outcome: 'Call back', again: '2026-11-06', note: '' }, ctx).state;
-    expect(shownTarps(tarpsOf(s), 'back', '').map((t) => t.no)).toEqual(['TRP-2026-0001', 'TRP-2026-0002']);
+    s = logCall(s, 'PL-2026-0002', { number: LANDLINE, outcome: 'Call back', again: '2026-11-06', note: '' }, ctx).state;
+    expect(shownTarps(tarpsOf(s), 'back', '').map((t) => t.no)).toEqual(['PL-2026-0001', 'PL-2026-0002']);
   });
 });
 
@@ -165,10 +165,10 @@ IMG_3.jpg,soon,900,1,Pasig,both,0918 5?5 0000,,,,yes,,
     expect(r.record).toEqual({ added: 2, filled: 0, known: 0 });
     const [second, first] = tarpsOf(r.state);
     expect(first).toMatchObject({
-      no: 'TRP-2026-0001', offer: 'Lease or sale', numbers: ['0917 555 0142', '8555 0199'], place: 'Shaw Blvd, Mandaluyong', taken: '2026-10-29', spot: { lat: 14.58, lng: 121.05 },
+      no: 'PL-2026-0001', offer: 'Lease or sale', numbers: ['0917 555 0142', '8555 0199'], place: 'Shaw Blvd, Mandaluyong', taken: '2026-10-29', spot: { lat: 14.58, lng: 121.05 },
       notes: 'Says "rush"\nHard to read: last digit', photos: [pic('IMG_1.jpg'), pic('img_2.jpg')],
     });
-    expect(second).toMatchObject({ no: 'TRP-2026-0002', offer: 'Lease or sale', photos: [{ name: 'IMG_3.jpg' }], notes: 'Something on it is hard to read.' });
+    expect(second).toMatchObject({ no: 'PL-2026-0002', offer: 'Lease or sale', photos: [{ name: 'IMG_3.jpg' }], notes: 'Something on it is hard to read.' });
     expect([second.taken, second.spot, statusOf(second)]).toEqual([undefined, undefined, 'No number']);
     expect(refusalOf(() => sheetRows('name,total\nx,1'))?.error).toContain('photo');
   });

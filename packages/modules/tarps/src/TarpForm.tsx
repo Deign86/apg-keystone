@@ -46,7 +46,7 @@ export function TarpForm({ start, onSaved, onCancel }: { start: TarpDraft; onSav
   };
 
   return (
-    <form className="flex flex-col gap-4" aria-label={d.editing ? `Editing ${d.editing}` : 'New tarp'} onSubmit={save}>
+    <form className="flex flex-col gap-4" aria-label={d.editing ? `Editing ${d.editing}` : 'New lead'} onSubmit={save}>
       <FieldMarks refusal={error} describedBy={said}>
         <div className="flex flex-wrap items-center gap-2">
           {stored && <Button disabled={adding} onClick={() => void addPhotos()}>{adding ? 'Adding photos…' : 'Add photos…'}</Button>}
@@ -76,7 +76,7 @@ export function TarpForm({ start, onSaved, onCancel }: { start: TarpDraft; onSav
       <SheetActions>
         {error && <p id={said} role="alert" className="m-0 mr-auto max-w-[36ch] text-xs text-pretty text-bad">{error.error}</p>}
         <Button onClick={onCancel}>Cancel</Button>
-        <Button kind="primary" type="submit" disabled={adding}>Save tarp</Button>
+        <Button kind="primary" type="submit" disabled={adding}>Save lead</Button>
       </SheetActions>
     </form>
   );

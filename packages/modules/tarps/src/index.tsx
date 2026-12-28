@@ -115,7 +115,7 @@ function Tarps() {
   });
 
   const columns: Column<Tarp>[] = [
-    { key: 'no', header: 'Tarp', width: 128, cell: (t) => <><span className="block font-semibold text-gold-bright tabular-nums">{t.no}</span> <span className="block text-xs text-ink-2 tabular-nums">{shortDate(t.taken ?? t.date)}</span></> },
+    { key: 'no', header: 'Lead', width: 128, cell: (t) => <><span className="block font-semibold text-gold-bright tabular-nums">{t.no}</span> <span className="block text-xs text-ink-2 tabular-nums">{shortDate(t.taken ?? t.date)}</span></> },
     { key: 'what', header: 'Property', cell: (t) => <><span className="block truncate">{titleOf(t)}</span> <span className="block truncate text-xs text-ink-2">{[offerText(t.offer), t.place && t.property, t.contact].filter(Boolean).join(' · ')}</span></> },
     { key: 'numbers', header: 'Number', width: 150, cell: (t) => <span className="tabular-nums">{t.numbers[0] ?? 'None'}{t.numbers.length > 1 && <span className="text-ink-2"> +{t.numbers.length - 1}</span>}</span> },
     { key: 'call', header: 'Last call', width: 230, cell: (t) => <span className={isDue(t, ctx) ? 'font-semibold text-warn' : t.calls.length ? undefined : 'text-ink-2'}>{lastCallText(t)}</span> },
@@ -124,26 +124,26 @@ function Tarps() {
   ];
 
   const empty = tarps.length
-    ? <EmptyState text={query ? 'No tarp here matches that.' : 'No tarps here.'} />
-    : <EmptyState text="No tarps yet. Import the photos from an ocular, or add one by hand." action={<Button size="sm" kind="primary" onClick={() => show('new')}>Add a tarp</Button>} />;
+    ? <EmptyState text={query ? 'No lead here matches that.' : 'No leads here.'} />
+    : <EmptyState text="No leads yet. Import the photos from an ocular, or add one by hand." action={<Button size="sm" kind="primary" onClick={() => show('new')}>Add a lead</Button>} />;
 
   return (
     <>
       <ScreenHeader
-        eyebrow="People" title="Tarps" line={tarpsLine(state, ctx)}
+        eyebrow="People" title="Property Leads" line={tarpsLine(state, ctx)}
         actions={<>
           {listIt.ask && unchecked.length > 0 && <Button disabled={listIt.busy} onClick={() => void listIt.ask?.(unchecked)}>{listIt.busy ? 'Asking List-It…' : `Check ${unchecked.length} in List-It`}</Button>}
           {stored && <Button disabled={importing !== null} onClick={() => void importFiles()}>{importing ?? 'Import photos…'}</Button>}
-          <Button kind="primary" onClick={() => show('new')}>Add a tarp</Button>
+          <Button kind="primary" onClick={() => show('new')}>Add a lead</Button>
         </>}
       />
       {listIt.error && !open && <p role="alert" className="mt-0 mb-4 text-[13px] text-pretty text-bad">{listIt.error}</p>}
       <FilterBar chips={<FilterChips<View> label="Show" value={view} onChange={setView} options={viewsOf(tarps)} />}>
-        <TextInput search aria-label="Find a tarp" placeholder="Place, name or number" value={query} onChange={setQuery} />
+        <TextInput search aria-label="Find a lead" placeholder="Place, name or number" value={query} onChange={setQuery} />
       </FilterBar>
       <Panel>
         <Register
-          label="Tarps" columns={columns} rows={shown} rowKey={(t) => t.no} rowLabel={(t) => `${t.no}, ${titleOf(t)}`} current={open} paged onOpen={(t) => show(t.no)}
+          label="Leads" columns={columns} rows={shown} rowKey={(t) => t.no} rowLabel={(t) => `${t.no}, ${titleOf(t)}`} current={open} paged onOpen={(t) => show(t.no)}
           actions={(t) => [
             { label: 'Open', onSelect: () => show(t.no) },
             { label: 'Edit', onSelect: () => { setOpen(t.no); setEditing(true); } },
@@ -152,7 +152,7 @@ function Tarps() {
           empty={empty}
         />
       </Panel>
-      <Sheet open={open === 'new' || !!tarp} onOpenChange={(o) => { if (!o) show(''); }} title={tarp ? `${tarp.no} · ${titleOf(tarp)}` : 'New tarp'}>
+      <Sheet open={open === 'new' || !!tarp} onOpenChange={(o) => { if (!o) show(''); }} title={tarp ? `${tarp.no} · ${titleOf(tarp)}` : 'New lead'}>
         {tarp && !editing ? <Detail key={tarp.no} tarp={tarp} listIt={listIt} onOpen={show} onEdit={() => setEditing(true)} /> : (
           <TarpForm
             key={open}
@@ -168,7 +168,7 @@ function Tarps() {
 
 export const tarpsModule: ModuleDef = {
   id: ID,
-  title: 'Tarps',
+  title: 'Property Leads',
   blurb: 'Photos of “for lease” and “for sale” tarps: who was called, which are in List-It already, and which became listings.',
   // After Payroll: it is worked by whoever calls, interns too, and takes no other screen's key.
   order: 8.2,
@@ -177,10 +177,10 @@ export const tarpsModule: ModuleDef = {
   onHome: true,
   stat: (s, ctx) => ['To call', String(waitingCalls(s, ctx))],
   finding: tarpsFinding,
-  create: { label: 'New tarp', run: (app) => { app.setDraft(OPEN, 'new'); app.go(ID); } },
+  create: { label: 'New lead', run: (app) => { app.setDraft(OPEN, 'new'); app.go(ID); } },
   finds: (s) => tarpsOf(s).map((t) => ({ id: t.no, label: `${t.no} · ${titleOf(t)}`, also: [t.contact, ...t.numbers].join(' ') })),
   openFound: (no, app) => { if (tarpOf(app.state, no)) app.setDraft(OPEN, no); app.go(ID); },
-  logTags: { [TAG]: 'Tarps' },
+  logTags: { [TAG]: 'Property Leads' },
   documents: tarpDocuments,
   Screen: Tarps,
 };

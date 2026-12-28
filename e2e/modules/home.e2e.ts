@@ -49,7 +49,7 @@ test('has a tile for each screen, in the rail\'s groups, with its figure, that o
   await expect(people.getByRole('button', /^Timekeeping In today 0 of 4$/)).toBeVisible();
   await expect(people.getByRole('button', /^Excuse Letters Waiting for HR 0$/)).toBeVisible();
   await expect(people.getByRole('button', /^Payroll On payroll 0$/)).toBeVisible();
-  await expect(people.getByRole('button', /^Tarps To call 0$/)).toBeVisible();
+  await expect(people.getByRole('button', /^Property Leads To call 0$/)).toBeVisible();
 
   await finance.getByRole('button', /^Billing Statements /).tap();
 

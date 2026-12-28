@@ -105,7 +105,7 @@ describe('a build with the interns\' apps', () => {
 describe('a build that is not a beta', () => {
   const stable = buildRegistry(shippedModules(false), connectors);
 
-  it('opens Home, with the connected systems, Check Vouchers, Requests for Funds, Budget Proposals, Billing Statements, Statements of Account, Acknowledgement Receipts, the Directory, Excuse Letters, Timekeeping, Payroll, Tarps, Settings with My Profile, This Device, Appearance, Preferences, Company Details, Bank Accounts, User Accounts and Roles, and nothing else', () => {
+  it('opens Home, with the connected systems, Check Vouchers, Requests for Funds, Budget Proposals, Billing Statements, Statements of Account, Acknowledgement Receipts, the Directory, Excuse Letters, Timekeeping, Payroll, Property Leads, Settings with My Profile, This Device, Appearance, Preferences, Company Details, Bank Accounts, User Accounts and Roles, and nothing else', () => {
     expect(stable.refused).toEqual([]);
     expect(registryFor(stable, undefined).modules.filter((m) => !m.soon).map((m) => m.id)).toEqual(['home', 'vouchers', 'funds', 'proposals', 'billing', 'soa', 'receipts', 'directory', 'excuses', 'timekeeping', 'payroll', 'tarps', 'settings', 'profile', 'device', 'appearance', 'preferences', 'company', 'banks', 'accounts', 'roles']);
     expect(stable.modules.map((m) => m.id)).toEqual(buildRegistry(builtInModules, connectors).modules.map((m) => m.id));

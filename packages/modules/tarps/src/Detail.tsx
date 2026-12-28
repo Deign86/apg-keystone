@@ -14,7 +14,7 @@ const LINK = 'text-gold-bright underline underline-offset-2 hover:text-ink';
 
 const OUTCOME_OPTIONS = OUTCOMES.map((o) => ({ value: o, label: OUTCOME_WORDS[o].label }));
 
-const KINDS = [{ value: 'made', label: 'Made from this tarp' }, { value: 'had', label: 'We had it already' }];
+const KINDS = [{ value: 'made', label: 'Made from this lead' }, { value: 'had', label: 'We had it already' }];
 
 /** One part of a tarp's page, under its heading. */
 function Part({ title, children }: { title: string; children: ReactNode }) {
@@ -149,7 +149,7 @@ export function Detail({ tarp: t, listIt, onOpen, onEdit }: { tarp: Tarp; listIt
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <StatusPill status={status} tone={statusTone(status)} />
-        <Button size="sm" onClick={onEdit}>Edit tarp</Button>
+        <Button size="sm" onClick={onEdit}>Edit lead</Button>
       </div>
       {t.photos.map((p, i) => <Picture key={p.path ?? p.name} photo={p} label={`Photo ${i + 1} of ${t.no}`} />)}
       <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-[13px]">
@@ -167,7 +167,7 @@ export function Detail({ tarp: t, listIt, onOpen, onEdit }: { tarp: Tarp; listIt
               </li>
             ))}
           </ul>
-        ) : <p className="m-0 text-[13px] text-ink-2">None noted. Read it from the photo, then Edit tarp.</p>}
+        ) : <p className="m-0 text-[13px] text-ink-2">None noted. Read it from the photo, then Edit lead.</p>}
         {others.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 text-[13px] text-ink-2">
             <span>Same number on:</span>

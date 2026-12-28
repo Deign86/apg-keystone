@@ -2,10 +2,10 @@ import { test } from '@e2e-dev/web';
 import { expect, type Locator, type Screen } from 'e2e';
 import { pick } from '../support/letters';
 
-// Tarps (packages/modules/tarps, docs/adr/0096). This suite runs the build that keeps its records on the computer, where
+// Property Leads (packages/modules/tarps, docs/adr/0096). This suite runs the build that keeps its records on the computer, where
 // nobody signs in, so List-It is not asked: e2e/cloud/tarps.e2e.ts does that. Today is Monday, Nov 2, 2026.
 
-const row = (screen: Screen, name: RegExp) => screen.getByRole('table', 'Tarps').getByRole('row', name);
+const row = (screen: Screen, name: RegExp) => screen.getByRole('table', 'Leads').getByRole('row', name);
 
 async function logCall(screen: Screen, sheet: Locator, outcome: string) {
   await pick(screen, sheet, 'How it went', outcome);
@@ -14,20 +14,20 @@ async function logCall(screen: Screen, sheet: Locator, outcome: string) {
 
 test('a caller adds a tarp, logs its calls, and marks the listing it became', async ({ app, screen }) => {
   await app.open('/#tarps');
-  await expect(screen.getByRole('heading', { name: 'Tarps', level: 1 })).toBeVisible();
-  await expect(screen.getByText('No tarps yet. Import the photos from an ocular, or add one by hand.')).toBeVisible();
-  await screen.getByRole('button', 'Add a tarp').first().tap();
-  const form = screen.getByRole('form', 'New tarp');
+  await expect(screen.getByRole('heading', { name: 'Property Leads', level: 1 })).toBeVisible();
+  await expect(screen.getByText('No leads yet. Import the photos from an ocular, or add one by hand.')).toBeVisible();
+  await screen.getByRole('button', 'Add a lead').first().tap();
+  const form = screen.getByRole('form', 'New lead');
 
-  await form.getByRole('button', 'Save tarp').tap();
+  await form.getByRole('button', 'Save lead').tap();
   await expect(form.getByRole('alert')).toHaveText('Enter the number on the tarp or its place, or add its photo.');
   await form.getByRole('textbox', 'Phone numbers').fill('0917 555 0142\n(02) 8555 0199');
   await form.getByRole('textbox', 'Place').fill('Shaw Boulevard');
   await pick(screen, form, 'Offer', 'For lease');
-  await form.getByRole('button', 'Save tarp').tap();
+  await form.getByRole('button', 'Save lead').tap();
 
   // Saved, it opens ready to be called.
-  const sheet = screen.getByRole('dialog', 'TRP-2026-0001 · Shaw Boulevard');
+  const sheet = screen.getByRole('dialog', 'PL-2026-0001 · Shaw Boulevard');
 
   await expect(sheet.getByRole('link', 'Call 0917 555 0142')).toBeVisible();
   await expect(sheet.getByText('List-It is checked where you sign in to Keystone.')).toBeVisible();
@@ -53,14 +53,14 @@ test('a caller adds a tarp, logs its calls, and marks the listing it became', as
   await expect(sheet.getByRole('link', 'Open the listing')).toBeVisible();
   await sheet.getByRole('button', 'Close').tap();
 
-  await expect(screen.getByText('0 tarps to call. 1 of 1 became a listing.')).toBeVisible();
+  await expect(screen.getByText('0 leads to call. 1 of 1 became a listing.')).toBeVisible();
   await screen.getByRole('group', 'Show').getByRole('button', /^Listed/).tap();
-  await expect(row(screen, /^TRP-2026-0001 .* Listed/)).toBeVisible();
+  await expect(row(screen, /^PL-2026-0001 .* Listed/)).toBeVisible();
 
   // The log says who did what to which tarp, never the owner's number.
   await app.open('/#activity');
-  await screen.getByRole('group', 'Module').getByRole('button', 'Tarps').tap();
-  await expect(screen.getByText('TRP-2026-0001 called: wrong number.')).toBeVisible();
+  await screen.getByRole('group', 'Module').getByRole('button', 'Property Leads').tap();
+  await expect(screen.getByText('PL-2026-0001 called: wrong number.')).toBeVisible();
   await expect(screen.getByRole('main')).not.toContainText('555');
 });
 
@@ -69,62 +69,62 @@ test('photos and the sheet about them are imported once, and a photo with no she
   const importing = screen.getByRole('button', 'Import photos…');
 
   await importing.setInputFiles(['e2e/support/fixtures/tarps.csv', 'shared/logo.png']);
-  await expect(screen.getByRole('dialog', '2 tarps added.')).toBeVisible();
-  await row(screen, /^TRP-2026-0001/).getByText('Shaw Boulevard, Mandaluyong').tap();
-  const sheet = screen.getByRole('dialog', 'TRP-2026-0001 · Shaw Boulevard, Mandaluyong');
+  await expect(screen.getByRole('dialog', '2 leads added.')).toBeVisible();
+  await row(screen, /^PL-2026-0001/).getByText('Shaw Boulevard, Mandaluyong').tap();
+  const sheet = screen.getByRole('dialog', 'PL-2026-0001 · Shaw Boulevard, Mandaluyong');
 
-  await expect(sheet.getByRole('img', 'Photo 1 of TRP-2026-0001')).toBeVisible();
+  await expect(sheet.getByRole('img', 'Photo 1 of PL-2026-0001')).toBeVisible();
   await expect(sheet).toContainText('Warehouse, 500 sqm');
   await sheet.getByRole('button', 'Close').tap();
 
   // One whose number has a digit nobody could read cannot be called yet.
   await screen.getByRole('group', 'Show').getByRole('button', /^No number/).tap();
-  await expect(row(screen, /^TRP-2026-0002 .* No number/)).toBeVisible();
+  await expect(row(screen, /^PL-2026-0002 .* No number/)).toBeVisible();
 
   await importing.setInputFiles(['e2e/support/fixtures/tarps.csv', 'shared/logo.png']);
   await expect(screen.getByRole('dialog', 'Those are all here already.')).toBeVisible();
 
   await importing.setInputFiles(['packages/ui/src/assets/keystone-mark.png', 'e2e/support/fixtures/damaged-photo.jpg']);
   await expect(screen.getByRole('dialog', /^1 photo could not be kept, so import it again\. damaged-photo\.jpg/)).toBeVisible();
-  await screen.getByRole('button', 'Actions for TRP-2026-0003, Place not noted').tap();
+  await screen.getByRole('button', 'Actions for PL-2026-0003, Place not noted').tap();
   await screen.getByRole('menuitem', 'Edit').tap();
-  const form = screen.getByRole('form', 'Editing TRP-2026-0003');
+  const form = screen.getByRole('form', 'Editing PL-2026-0003');
 
   await form.getByRole('textbox', 'Phone numbers').fill('0917 555 0142');
-  await form.getByRole('button', 'Save tarp').tap();
+  await form.getByRole('button', 'Save lead').tap();
 
   // The same owner's other tarp is a tap away.
-  await screen.getByRole('dialog', 'TRP-2026-0003 · Place not noted').getByRole('button', 'TRP-2026-0001 · To call').tap();
-  await expect(screen.getByRole('dialog', 'TRP-2026-0001 · Shaw Boulevard, Mandaluyong')).toBeVisible();
+  await screen.getByRole('dialog', 'PL-2026-0003 · Place not noted').getByRole('button', 'PL-2026-0001 · To call').tap();
+  await expect(screen.getByRole('dialog', 'PL-2026-0001 · Shaw Boulevard, Mandaluyong')).toBeVisible();
 });
 
 test('a tarp is found by its number, comes back when its call is due, and is deleted with a tick', async ({ app, screen }) => {
   await app.open('/#tarps');
   await screen.getByRole('button', 'Import photos…').setInputFiles('e2e/support/fixtures/tarps.csv');
-  await expect(screen.getByRole('dialog', '2 tarps added.')).toBeVisible();
-  await screen.getByRole('textbox', 'Find a tarp').fill('0285550199');
-  await row(screen, /^TRP-2026-0001/).getByText('Shaw Boulevard, Mandaluyong').tap();
-  const sheet = screen.getByRole('dialog', 'TRP-2026-0001 · Shaw Boulevard, Mandaluyong');
+  await expect(screen.getByRole('dialog', '2 leads added.')).toBeVisible();
+  await screen.getByRole('textbox', 'Find a lead').fill('0285550199');
+  await row(screen, /^PL-2026-0001/).getByText('Shaw Boulevard, Mandaluyong').tap();
+  const sheet = screen.getByRole('dialog', 'PL-2026-0001 · Shaw Boulevard, Mandaluyong');
 
   await expect(sheet.getByText('logo.png is not in Keystone yet. Import it to see it here.')).toBeVisible();
   await pick(screen, sheet, 'How it went', 'Asked to call back');
   await sheet.getByLabel('Call again on').fill('2026-11-02');
   await sheet.getByRole('button', 'Save call').tap();
   await sheet.getByRole('button', 'Close').tap();
-  await expect(screen.getByText('0 tarps to call, and 1 due a call back. 0 of 2 became listings.')).toBeVisible();
+  await expect(screen.getByText('0 leads to call, and 1 due a call back. 0 of 2 became listings.')).toBeVisible();
 
   await app.open('/#home');
-  await expect(screen.getByRole('main').getByRole('button', /^Tarps To call 1$/)).toBeVisible();
+  await expect(screen.getByRole('main').getByRole('button', /^Property Leads To call 1$/)).toBeVisible();
 
   await app.open('/#tarps');
   await screen.getByRole('group', 'Show').getByRole('button', /^Call back/).tap();
-  await screen.getByRole('button', 'Actions for TRP-2026-0001, Shaw Boulevard, Mandaluyong').tap();
+  await screen.getByRole('button', 'Actions for PL-2026-0001, Shaw Boulevard, Mandaluyong').tap();
   await screen.getByRole('menuitem', 'Delete…').tap();
-  const asked = screen.getByRole('alertdialog', 'Delete TRP-2026-0001?');
+  const asked = screen.getByRole('alertdialog', 'Delete PL-2026-0001?');
 
   await expect(asked.getByRole('button', 'Delete')).toBeDisabled();
   await asked.getByRole('checkbox').tap();
   await asked.getByRole('button', 'Delete').tap();
-  await expect(screen.getByRole('dialog', 'TRP-2026-0001 deleted.')).toBeVisible();
-  await expect(screen.getByText('No tarps here.')).toBeVisible();
+  await expect(screen.getByRole('dialog', 'PL-2026-0001 deleted.')).toBeVisible();
+  await expect(screen.getByText('No leads here.')).toBeVisible();
 });

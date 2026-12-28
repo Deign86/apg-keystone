@@ -122,7 +122,7 @@ up Auth and Firestore, and deploy `firestore.rules`.
 - **Employees' days and pay** (docs/adr/0090): days are in `keystone/apg/dtr`, which every member reads and records; pay is in
   `keystone/apg/pay`, which only the CEO, and whoever the CEO makes a **Payroll user** in User Accounts, reads or writes. Publish the
   rules before the merge that brings them.
-- **Tarps** (docs/adr/0096): each is a document under `keystone/apg/tarps`, which every member reads, writes and deletes, and its
+- **Property Leads** (docs/adr/0096): each lead is a document under `keystone/apg/tarps`, which every member reads, writes and deletes, and its
   photos are under `files/tarps/`, which `storage.rules` open already. Publish `firestore.rules` before the merge that brings them.
 - **What connects an intern's systems** (docs/adr/0083): the kiosk writes interns' hours from the INTERN DTR sheet under
   `keystone/apg/internhours`, and APG Onboard their last days under `keystone/apg/internended`. Publish the rules

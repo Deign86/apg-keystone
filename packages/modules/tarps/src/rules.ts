@@ -4,13 +4,13 @@ import {
   type Change, type Ctx, type Finding, type ISODate, type JsonObject, type JsonValue, type RecordDocuments, type TerminalState, type Tone,
 } from '@keystone/core';
 
-// Tarps (docs/adr/0096): each "for lease" or "for sale" tarp someone photographed on an ocular, the numbers on it, every
+// Property Leads (docs/adr/0096). A lead, `Tarp` here and in the records, is a "for lease" or "for sale" tarp someone photographed on an ocular, the numbers on it, every
 // call made to them, and the listing it became. Where a tarp stands is worked out from its calls and its listing, never
 // typed, so the two cannot disagree.
 
 /** This module's id, written once: its route, its ModuleDef.id, its key under state.ext and its draft key. */
 export const ID = 'tarps';
-export const TAG = 'TRP';
+export const TAG = 'PL';
 
 export const OFFERS = ['Lease', 'Sale', 'Lease or sale'] as const;
 
@@ -27,9 +27,9 @@ export const OUTCOME_WORDS: Record<Outcome, { label: string; hint: string }> = {
   Interested: { label: 'Answered, will list with us', hint: 'Moves to In talks, until its listing is made.' },
   'Call back': { label: 'Asked to call back', hint: 'Shows under Call back, on the day you pick.' },
   'No answer': { label: 'No answer', hint: 'Shows under Call back, from the day you pick.' },
-  'Not available': { label: 'Already leased or sold', hint: 'Closes the tarp.' },
-  Refused: { label: 'Does not want to list with us', hint: 'Closes the tarp.' },
-  'Wrong number': { label: 'Wrong number', hint: 'Leaves this number out. The tarp closes when none is left.' },
+  'Not available': { label: 'Already leased or sold', hint: 'Closes the lead.' },
+  Refused: { label: 'Does not want to list with us', hint: 'Closes the lead.' },
+  'Wrong number': { label: 'Wrong number', hint: 'Leaves this number out. The lead closes when none is left.' },
 };
 
 export type Call = {
@@ -300,13 +300,13 @@ export function tarpsLine(s: TerminalState, ctx: Ctx): string {
   const toCall = tarps.filter((t) => statusOf(t) === 'To call').length;
   const made = tarps.filter((t) => statusOf(t) === 'Listed').length;
 
-  return `${count(toCall, 'tarp')} to call${due ? `, and ${due} due a call back` : ''}. ${made} of ${tarps.length} became ${made === 1 ? 'a listing' : 'listings'}.`;
+  return `${count(toCall, 'lead')} to call${due ? `, and ${due} due a call back` : ''}. ${made} of ${tarps.length} became ${made === 1 ? 'a listing' : 'listings'}.`;
 }
 
 export function tarpsFinding(s: TerminalState, ctx: Ctx): Finding | null {
   const due = tarpsOf(s).filter((t) => isDue(t, ctx)).length;
 
-  return due ? { priority: 8, text: `${count(due, 'tarp owner')} ${due === 1 ? 'is' : 'are'} due a call back.` } : null;
+  return due ? { priority: 8, text: `${count(due, 'property owner')} ${due === 1 ? 'is' : 'are'} due a call back.` } : null;
 }
 
 /** How many wait for a caller: never called, or due a call back. */
@@ -627,10 +627,10 @@ export function importTarps(s: TerminalState, rows: Row[], pictures: Required<Ph
 
   done.added = tarps.length;
 
-  if (!done.added && !done.filled) return { state: s, record: done, message: done.known ? 'Those are all here already.' : 'There was no tarp in those files.' };
+  if (!done.added && !done.filled) return { state: s, record: done, message: done.known ? 'Those are all here already.' : 'There was no lead in those files.' };
 
   const message = [
-    done.added && `${count(done.added, 'tarp')} added`, done.filled && `${count(done.filled, 'missing photo')} filled in`, done.known && `${done.known} here already`,
+    done.added && `${count(done.added, 'lead')} added`, done.filled && `${count(done.filled, 'missing photo')} filled in`, done.known && `${done.known} here already`,
   ].filter(Boolean).join(', ');
 
   return { state: logged(withNew(withTarps(s, [...changed.values()]), tarps), TAG, `${message}${byWhom(ctx)}.`, ctx), record: done, message: `${message}.` };

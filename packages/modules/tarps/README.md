@@ -1,8 +1,8 @@
-# Tarps
+# Property Leads
 
 Every "for lease" or "for sale" tarp photographed on an ocular, and whether it became a listing: who called its number and
 what came of it, and whether List-It has that number on a listing already (docs/adr/0096). It is made for the company's
-callers.
+callers. Each tarp is a lead on the screen; the code and the records, named before the screen was, say tarp.
 
 ## Owns
 - `src/index.tsx`: the screen.
@@ -15,7 +15,7 @@ callers.
 - `src/TarpForm.tsx`: adding and editing one.
 - `src/photos.ts`, `src/Picture.tsx`: a photo made small enough to keep (1600px on its long side), and showing one.
 - `src/rules.ts`, tested in `test/rules.test.ts`:
-  - `TRP-2026-0001` and on; a deleted number is never given out again;
+  - `PL-2026-0001` and on; a deleted number is never given out again;
   - where a tarp stands is worked out from its calls and its listing, never typed;
   - a digit nobody could read is `?`, and such a number is neither called nor looked for;
   - a wrong number is left out, and the tarp closes when none is left;
@@ -27,8 +27,8 @@ The sheet's columns: `photo` (the file's name), `taken`, `lat`, `lng`, `place`, 
 
 ## Contributes
 - **Home:** a tile, with how many tarps to call.
-- **Overview:** the finding (owners due a call back), and the "New tarp" button.
-- **Activity:** log tag `TRP`. A line names the tarp and what was done, never the owner's number.
+- **Overview:** the finding (owners due a call back), and the "New lead" button.
+- **Activity:** log tag `PL`. A line names the tarp and what was done, never the owner's number.
 - **Cloud documents:** `documents` keeps each tarp in `keystone/apg/tarps/{no}`, which every member reads, writes and
   deletes. The last number given stays in `ext/tarps`.
 - **Go to a screen (Ctrl+K):** each tarp, by its number, place, contact or phone number.

@@ -15,13 +15,13 @@ test.beforeEach(async () => {
 /** Every screen the menu lists for IT, who opens them all, by its title. */
 const SCREENS = [
   'Home', 'Overview', 'Check Vouchers', 'Requests for Funds', 'Billing Statements', 'Statements of Account', 'Acknowledgement Receipts',
-  'Directory', 'Excuse Letters', 'Timekeeping', 'Payroll', 'Tarps', 'Onboard', 'Daily Progress', 'Certify', 'Activity Log', 'Settings',
+  'Directory', 'Excuse Letters', 'Timekeeping', 'Payroll', 'Property Leads', 'Onboard', 'Daily Progress', 'Certify', 'Activity Log', 'Settings',
 ];
 
 /** Every connected system on IT's Home, by its shortcut's name. */
 const SYSTEMS = ['Attendance Tracker', 'Alpha Premier ID Maker', 'Alpha Branding Studio', 'APG Website', 'APG List-It', 'APG Post-It'];
 
-const INTERN = ['Home', 'Excuse Letters', 'Tarps', 'Daily Progress', 'Settings'];
+const INTERN = ['Home', 'Excuse Letters', 'Property Leads', 'Daily Progress', 'Settings'];
 const EMPLOYEE = [...INTERN, 'Directory', 'Requests for Funds'];
 const NOT_THE_WEBSITE = SYSTEMS.filter((s) => s !== 'APG Website');
 
@@ -155,7 +155,7 @@ test('IT makes a role and ticks its screens, the CEO gives it, and that person o
   await dialog.getByRole('checkbox', 'Requests for Funds').tap();
   await dialog.getByRole('checkbox', 'APG Website').tap();
   await dialog.getByRole('button', 'Make role').tap();
-  await expect(table.getByRole('row', /^Executive Assistant Check Vouchers, Directory, Excuse Letters, Tarps, Daily Progress and User Accounts/)).toBeVisible();
+  await expect(table.getByRole('row', /^Executive Assistant Check Vouchers, Directory, Excuse Letters, Property Leads, Daily Progress and User Accounts/)).toBeVisible();
   await expect.poll(() => documentIds('roles')).toEqual(['executive-assistant']);
 
   // IT gives it to nobody: that is the CEO's.
@@ -192,7 +192,7 @@ test('IT makes a role and ticks its screens, the CEO gives it, and that person o
   await signIn(screen, jo);
   await expectHome(screen);
   await expectSignedInAs(screen, 'Jo Lim', 'Executive Assistant');
-  const opens = ['Home', 'Check Vouchers', 'Directory', 'Excuse Letters', 'Tarps', 'Daily Progress', 'Settings'];
+  const opens = ['Home', 'Check Vouchers', 'Directory', 'Excuse Letters', 'Property Leads', 'Daily Progress', 'Settings'];
 
   for (const title of SCREENS) await expect(entry(screen, title)).toHaveCount(opens.includes(title) ? 1 : 0);
   await expect(screen.getByRole('region', 'Connected systems').getByRole('button', 'Open APG Website')).toHaveCount(0);
