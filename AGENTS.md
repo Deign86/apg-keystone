@@ -22,7 +22,7 @@ Alpha Premier Group's admin app: check vouchers, requests for funds, billing sta
 activity log, excuse letters (docs/adr/0084), employee timekeeping and payroll. HR's interns and their daily progress report are hidden, since APG Intern Systems does that work (docs/adr/0082). It connects to the other APG systems: the attendance tracker (`Deign86/alpha-premier-attendance`),
 the Alpha Premier ID Maker (`Deign86/apg-id-creator`), which makes the employee IDs (docs/adr/0079), Alpha Branding
 Studio (`Deign86/Alpha_Branding`), the website (`Deign86/apg-website`), the interns' systems, APG Intern Systems
-(`Deign86/apg-onboarding-system`, docs/adr/0070; their pages open inside a Keystone built with them, docs/adr/0088), and the listings app, APG List-It (`imainzed5/apg-list-it`, docs/adr/0077). It is one Tauri 2 + React 18
+(`Deign86/apg-onboarding-system`, docs/adr/0070; their pages open inside a Keystone built with them, docs/adr/0088), the listings app, APG List-It (`imainzed5/apg-list-it`, docs/adr/0077), and APG Post-It (`azure-cj/apr-post-it`, docs/adr/0091), which posts the listings to Facebook. It is one Tauri 2 + React 18
 + TypeScript codebase for macOS and Windows, which is also a web app for phones, tablets and browsers, served from
 Vercel (docs/adr/0047, docs/WEB.md).
 
@@ -90,8 +90,8 @@ COMPOSITION (the only place that knows the full list)
    an app's latest release, fetch and open its installer. Never import `@tauri-apps/*` outside
    `apps/keystone/src/platform/`. Opening is time-limited and caught; a failure is a message on screen and nothing
    else. Every desktop app's connector is `desktopAppShortcut`, so its newer version shows on Home whether or not it
-   also updates itself (docs/adr/0035); a failed check rejects and changes nothing on screen. The one exception is
-   List-It on Windows, which Keystone leaves to update itself (docs/adr/0077). The native side, not
+   also updates itself (docs/adr/0035); a failed check rejects and changes nothing on screen. The exceptions are
+   List-It on Windows (docs/adr/0077) and Post-It (docs/adr/0091), which Keystone starts but neither installs nor updates. The native side, not
    the page, decides which repositories and files are allowed.
 9. **The saved state keeps the prototype's schema.**
    - `state.json` keeps the keys `dir`, `cv`, `bs`, `ids`, `log`.
