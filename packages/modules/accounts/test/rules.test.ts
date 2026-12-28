@@ -199,8 +199,9 @@ describe('a member\'s role (docs/adr/0072)', () => {
   const [ana, mark] = members;
   const screens = [{ id: 'home', title: 'Home' }, { id: 'vouchers', title: 'Check Vouchers' }, { id: 'ledger', title: 'Ledger' }, { id: 'accounts', title: 'User Accounts' }];
 
-  it('offers staff first, then the roles this Keystone names', () => {
-    expect(roleOptions(roles)).toEqual([{ value: 'staff', label: 'Staff' }, { value: 'desk-intern', label: 'Desk Intern' }, { value: 'it-intern', label: 'IT Intern' }]);
+  it('offers the roles this Keystone names, then staff, and picks none for a new account', () => {
+    expect(roleOptions(roles)).toEqual([{ value: 'desk-intern', label: 'Desk Intern' }, { value: 'it-intern', label: 'IT Intern' }, { value: 'staff', label: 'Staff' }]);
+    expect([newAccountDraft(roles).role, newAccountDraft().role]).toEqual(['', 'staff']);
     expect(roleOptions([])).toEqual([{ value: 'staff', label: 'Staff' }]);
   });
 
@@ -211,6 +212,15 @@ describe('a member\'s role (docs/adr/0072)', () => {
     // A screen the role names that is not installed is not said.
     expect(roleOpens('desk-intern', roles, screens.slice(0, 2))).toBe('Opens only Home.');
     expect(roleOpens('desk-intern', roles, [])).toBe('Opens none of the screens installed here.');
+    expect(roleOpens('', roles, screens)).toBe('Decides which screens and systems they open.');
+  });
+
+  it('says which connected systems are on its Home, where not all are (docs/adr/0092)', () => {
+    const some = roles.map((r) => (r.id === 'desk-intern' ? { ...r, systems: ['tracker', 'gone'] } : r));
+    const systems = [{ id: 'tracker', name: 'Attendance Tracker' }, { id: 'site', name: 'APG Website' }];
+
+    expect(roleOpens('desk-intern', some, screens.slice(0, 1), [], systems)).toBe('Opens only Home. On Home: Attendance Tracker.');
+    expect(roleOpens('it-intern', some, screens, [], systems)).toBe('Opens every screen.');
   });
 
   it('says what a role comes with, which is then neither given nor taken back one by one (docs/adr/0084)', () => {

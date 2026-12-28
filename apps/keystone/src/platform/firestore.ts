@@ -1,6 +1,6 @@
 import {
   ceoRoleStays, COLLECTIONS, isOwner, jsonText, LIVE_REREAD_MS, memberRoleOf, NOT_YOUR_OWN_ACCOUNT, ONLY_OWNER_CHANGES_ROLES, ONLY_OWNER_MAKES, MEMBER_FIELD, ONLY_OWNER_LINKS, ONLY_OWNER_LINKS_CARDS, ONLY_OWNER_REMOVES, onlyOwnerGrants,
-  onboardSharedFrom, payoutAccountOf, progressSharedFrom, roleGives, sentenceOf, sharedOf,
+  onboardSharedFrom, payoutAccountOf, progressSharedFrom, roleGives, sentenceOf, sharedOf, withheldFrom,
   type Accounts, type DocumentChanges, type DocumentLayout, type DocumentRef, type InternsShared, type JsonObject, type JsonValue, type Member, type MemberAccount, type MemberGrant,
   type MemberRole, type StateDocument,
 } from '@keystone/core';
@@ -140,6 +140,11 @@ export function openFirebase(
   let owner = false;
   // What the CEO gave them, read with it: a list may be read whole by whoever holds a grant (RecordDocuments.readAllWith).
   let given: readonly string[] = [];
+  // The lists their role leaves on the server (docs/adr/0092): never asked for, so firestore.rules may refuse them.
+  let withheld: readonly string[] = [];
+
+  /** Every collection the records are read from, for the member signed in. */
+  const collections = () => [...COLLECTIONS, ...Object.values(layout).map((l) => l.collection)].filter((c) => !withheld.includes(c));
 
   /** Hands every write to Firestore now, in batches, and resolves when the cloud has them all. */
   function commit(ops: ((b: WriteBatch) => void)[]): Promise<void> {
@@ -223,7 +228,7 @@ export function openFirebase(
 
       if (marker.get('status') !== 'ready') return null;
 
-      const lists = await Promise.all([...COLLECTIONS, ...Object.values(layout).map((l) => l.collection)].map(read));
+      const lists = await Promise.all(collections().map(read));
 
       return lists.flat();
     },
@@ -242,7 +247,7 @@ export function openFirebase(
      * false, and the platform reads the records again instead.
      */
     watch({ change, live }) {
-      const lists = [...COLLECTIONS, ...Object.values(layout).map((l) => l.collection)];
+      const lists = collections();
       const stops = new Map<string, () => void>();
       const down = new Map<string, { tries: number; timer: ReturnType<typeof setTimeout> }>();
       let arrived = new Map<string, StateDocument[]>();
@@ -574,6 +579,9 @@ export function openFirebase(
 
       owner = isOwner(who);
       given = held;
+      withheld = withheldFrom(roles, who.role, held);
+
+      if (withheld.length) who.withheld = withheld;
 
       return who;
     },

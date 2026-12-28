@@ -57,8 +57,8 @@ up Auth and Firestore, and deploy `firestore.rules`.
    **Settings › User Accounts › Make account**, with their name, email and the password they first sign in with,
    which the CEO hands over (docs/adr/0014). It makes the sign-in and the member document together. The CEO picks
    the account's role there too, and changes it later with **Change role…** on its row: `staff`, or a role Keystone
-   names, saved as its id (`accounting-intern`, `hr-intern`, `marketing-intern`, `it-intern`), which opens only its
-   own screens (docs/adr/0072). A role Keystone does not name opens what staff open. A second CEO, or a CEO made
+   names, saved as its id (`it-intern` for IT, `hr`, `marketing`, `intern`, `hr-intern`), which opens only its
+   own screens and connected systems (docs/adr/0072, 0092). A role Keystone does not name opens what staff open. A second CEO, or a CEO made
    staff, is still made here in the console. Every member reads every request for funds
    (docs/adr/0051); only a CEO approves, declines or deletes one (docs/adr/0011).
 8. **Start the records:** sign in to a build with the variables set as a CEO. Keystone starts APG's records in

@@ -69,7 +69,7 @@ function RecordForm({ draft, onDone }: { draft: DirectoryDraft; onDone: (saved?:
 }
 
 function Directory() {
-  const { state, run, registry } = useKeystone();
+  const { state, ctx, run, registry } = useKeystone();
   const confirm = useConfirm();
   const [filter, setFilter] = useState<RecordType | 'All'>('All');
   const [query, setQuery] = useState('');
@@ -87,6 +87,8 @@ function Directory() {
   // Each module reads everything it has saved to answer, so they are asked once for a state and the rows look here.
   const used = useMemo(() => usedByCode(state, references), [state, references]);
   const usedBy = (code: string) => used.get(code) ?? [];
+  // Someone whose role leaves records on the server (docs/adr/0092) cannot be told what names one, so they remove none.
+  const removes = !ctx.who?.withheld?.length;
 
   // What removing records does: those nothing names go quietly; for one a document names, say which and what it keeps.
   const removing = (picked: DirectoryRecord[]) => {
@@ -169,12 +171,12 @@ function Directory() {
           actions={(d) => [
             { label: 'Edit…', onSelect: () => setEditing(directoryDraftOf(d)) },
             { label: 'Copy code', onSelect: () => void navigator.clipboard?.writeText(d.code) },
-            {
+            ...(removes ? [{
               label: 'Remove…', danger: true,
               onSelect: () => confirm({ title: `Remove ${d.code}?`, body: removing([d]), confirm: 'Remove record', danger: true, onConfirm: () => run((s, c) => removeDirectoryRecord(s, d.code, c, references, true)) }),
-            },
+            }] : []),
           ]}
-          bulk={(picked, clear): RowAction[] => [{
+          bulk={removes ? (picked, clear): RowAction[] => [{
             label: `Remove (${picked.length})…`, danger: true,
             onSelect: () => confirm({
               title: `Remove ${count(picked.length, 'record')}?`,
@@ -182,7 +184,7 @@ function Directory() {
               confirm: 'Remove records', danger: true,
               onConfirm: () => { if (run((s, c) => changeEach(s, picked.map((d) => d.code), (x, code) => removeDirectoryRecord(x, code, c, references, true), (r) => `${count(r.length, 'record')} removed.`)).ok) clear(); },
             }),
-          }]}
+          }] : undefined}
           empty={<EmptyState text={q ? `Nothing matches “${query}”.` : 'No records of this type yet.'} action={q ? <Button size="sm" onClick={() => setQuery('')}>Clear search</Button> : <Button size="sm" kind="primary" onClick={() => setEditing(newDirectoryDraft(filter === 'All' ? 'Vendor' : filter))}>Add one</Button>} />}
         />
       </Panel>

@@ -26,7 +26,7 @@ service firebase.storage {
     // firestore.rules › opensOnboard.
     function opensOnboard(company) {
       return member(company)
-        && firestore.get(/databases/(default)/documents/keystone/$(company)/members/$(request.auth.uid)).data.role in ['owner', 'staff', 'hr-intern', 'it-intern'];
+        && firestore.get(/databases/(default)/documents/keystone/$(company)/members/$(request.auth.uid)).data.role in ['owner', 'staff', 'hr', 'hr-intern', 'it-intern'];
     }
 
     function keptFile() {

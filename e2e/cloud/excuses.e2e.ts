@@ -31,7 +31,7 @@ test('an intern sends a group\'s letter, HR returns it, an HR intern approves it
   const owner = await makeAccount('owner', 'Mark Reyes');
   const hr = await makeAccount('staff', 'Ines Navarro');
   const bianca = await makeAccount('marketing-intern', 'Bianca Torres');
-  const carlo = await makeAccount('it-intern', 'Carlo Mendoza');
+  const carlo = await makeAccount('accounting-intern', 'Carlo Mendoza');
   const ana = await makeAccount('staff', 'Ana Cruz');
   const liza = await makeAccount('hr-intern', 'Liza Bautista');
 
@@ -264,7 +264,7 @@ test('firestore.rules let a letter be read by the people on it, an approver and 
   const owner = await makeAccount('owner', 'Mark Reyes');
   const hr = await makeAccount('staff', 'Ines Navarro');
   const bianca = await makeAccount('marketing-intern', 'Bianca Torres');
-  const carlo = await makeAccount('it-intern', 'Carlo Mendoza');
+  const carlo = await makeAccount('accounting-intern', 'Carlo Mendoza');
   const ana = await makeAccount('staff', 'Ana Cruz');
   const liza = await makeAccount('hr-intern', 'Liza Bautista');
   const outsider = await makeAccount();
@@ -334,6 +334,25 @@ test('firestore.rules let a letter be read by the people on it, an approver and 
   expect(await put(asLiza, 'EL-2026-0004', letter(bianca, [bianca], 'Declined', answer(hr)))).toBe(403);
   expect(await put(asLiza, 'EL-2026-0004', letter(bianca, [bianca], 'Declined', answer(liza)))).toBe(200);
   expect(await deleteAsMember(asLiza, '/el/EL-2026-0004')).toBe(403);
+
+  // HR and IT read and answer them by their role too (docs/adr/0092).
+  for (const role of ['hr', 'it-intern'] as const) {
+    const by = await makeAccount(role, 'Rafael Dizon');
+    const token = await idToken(by);
+
+    expect(await asMember(token, '/el')).toBe(200);
+    expect(await put(asBianca, `EL-2026-1${role.length}`, letter(bianca, [bianca]))).toBe(200);
+    expect(await put(token, `EL-2026-1${role.length}`, letter(bianca, [bianca], 'Approved', answer(by)))).toBe(200);
+  }
+
+  // Marketing and interns read only the letters they are on.
+  for (const role of ['marketing', 'intern'] as const) {
+    const token = await idToken(await makeAccount(role, 'Bea Santos'));
+
+    expect(await asMember(token, '/el')).toBe(403);
+    expect(await asMember(token, '/el/EL-2026-0004')).toBe(403);
+  }
+
   expect(await put(asLiza, 'EL-2026-0005', letter(liza, [liza]))).toBe(200);
   expect(await put(asLiza, 'EL-2026-0005', letter(liza, [liza], 'Approved', answer(liza)))).toBe(403);
 });

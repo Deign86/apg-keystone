@@ -20,7 +20,7 @@ function AccountForm({ accounts, members, known, onDone, onCancel }: {
 }) {
   const { ctx, run, registry } = useKeystone();
   const { roles } = registry;
-  const [d, setD] = useState(newAccountDraft);
+  const [d, setD] = useState(() => newAccountDraft(roles));
   const [error, setError] = useState<Refusal | null>(null);
   const said = useId();
   const [busy, setBusy] = useState(false);
@@ -69,7 +69,7 @@ function AccountForm({ accounts, members, known, onDone, onCancel }: {
           <TextInput type="password" autoComplete="new-password" value={d.password} onChange={(password) => setD({ ...d, password })} />
         </Field>
         {roles.length > 0 && (
-          <Field name="role" label="Role" hint={roleOpens(d.role, roles, screensOf(registry), registry.grants)}>
+          <Field name="role" label="Role" hint={roleOpens(d.role, roles, screensOf(registry), registry.grants, registry.connectors)}>
             <SelectInput label="Role" value={d.role} onChange={(role) => setD({ ...d, role })} options={roleOptions(roles)} />
           </Field>
         )}
@@ -117,7 +117,7 @@ function RoleForm({ accounts, member, onDone, onCancel }: {
   return (
     <form className="flex flex-col gap-3.5" aria-label="Change role" onSubmit={(e) => void change(e)}>
       <FieldMarks refusal={error} describedBy={said}>
-        <Field name="role" label="Role" hint={roleOpens(role, roles, screensOf(registry), registry.grants)}>
+        <Field name="role" label="Role" hint={roleOpens(role, roles, screensOf(registry), registry.grants, registry.connectors)}>
           <SelectInput label="Role" value={role} onChange={setRole} options={roleOptions(roles)} />
         </Field>
       </FieldMarks>
@@ -322,7 +322,7 @@ function Members({ accounts }: { accounts: Accounts }) {
         open={making}
         onOpenChange={(o) => !o && setMaking(false)}
         title="Make account"
-        description={`A staff account opens APG's records, files requests for funds and reads everyone's. Only the CEO decides them.${roles.length > 0 ? ' Any other role opens only its own screens.' : ''}`}
+        description={`A staff account opens APG's records, files requests for funds and reads everyone's. Only the CEO decides them.${roles.length > 0 ? ' Any other role opens only its own screens and systems.' : ''}`}
       >
         {making && members && (
           <AccountForm
