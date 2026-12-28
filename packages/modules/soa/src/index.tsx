@@ -245,6 +245,7 @@ export const soaModule: ModuleDef = {
   title: 'Statements of Account',
   blurb: 'Work out a lease’s rent from the floor area and rate, the deposit, escalation and postdated checks.',
   order: 3.5,
+  reads: ['drafts'],
   section: 'finance',
   icon: Building2,
   onHome: true,

@@ -40,6 +40,7 @@ export const preferencesModule: ModuleDef = {
   title: 'Preferences',
   blurb: 'The first screen, the side menu, lists and messages.',
   order: 90.2,
+  opensTo: 'everyone',
   settings: 'you',
   icon: SlidersHorizontal,
   Screen: Preferences,

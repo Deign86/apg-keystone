@@ -33,6 +33,8 @@ async function start() {
   let explain: (cause: unknown) => string = sentenceOf;
   let signOut: (() => void) | undefined;
   let signedInAs: (() => Promise<Platform>) | undefined;
+  // What the roles open now, once read from the cloud with the member (docs/adr/0095).
+  let shown = registry;
   // The email just signed in with, when this device is to remember whose it is (docs/adr/0086).
   let toRemember: string | undefined;
 
@@ -72,14 +74,16 @@ async function start() {
     signedInAs = async () => {
       const who = await cloud.member();
 
+      shown = { ...registry, roles: cloud.roles() };
+
       // Kept files go to the cloud with the records, so every member opens them (docs/adr/0064). A build whose project
       // has no Storage keeps none: a file on one computer would be missing from everyone else's.
       const { storedFiles: _onThisComputer, ...here } = local;
 
       return {
         ...cloudPlatform(here, cloud.remote, layout, who), session,
-        provides: { [SERVICES.accounts]: cloud.accounts(who), ...(withInterns && { [SERVICES.internApps]: internApps }) },
-        ...(withInterns && { watchInterns: (onChange) => cloud.watchInterns(opensFor({ id: 'onboard' }, who, registry.roles), onChange) }),
+        provides: { [SERVICES.accounts]: cloud.accounts(who), [SERVICES.roles]: cloud.rolesDesk(who), ...(withInterns && { [SERVICES.internApps]: internApps }) },
+        ...(withInterns && { watchInterns: (onChange) => cloud.watchInterns(opensFor({ id: 'onboard' }, who, shown.roles), onChange) }),
         ...(cloud.files && { storedFiles: cloud.files }),
       };
     };
@@ -110,7 +114,7 @@ async function start() {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') void store.flush();
   });
-  root.render(<App store={store} registry={registry} />);
+  root.render(<App store={store} registry={shown} />);
 }
 
 void start();

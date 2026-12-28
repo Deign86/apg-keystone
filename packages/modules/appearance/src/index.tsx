@@ -94,6 +94,7 @@ export const appearanceModule: ModuleDef = {
   title: 'Appearance',
   blurb: 'Light or dark, the size of the text and of everything.',
   order: 90.1,
+  opensTo: 'everyone',
   settings: 'you',
   icon: Palette,
   Screen: Appearance,

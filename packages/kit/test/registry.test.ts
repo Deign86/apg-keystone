@@ -137,7 +137,7 @@ describe('registry', () => {
     expect(r.refused).toEqual([
       { id: 'desk-intern', reason: 'The role "Second Desk" cannot be given: two roles use this id.' },
       { id: 'owner', reason: 'The role "Second CEO" cannot be given: "owner" is Keystone\'s own.' },
-      { id: 'Front Desk', reason: 'The role "Front Desk" cannot be given: the id "Front Desk" must be lowercase letters and dashes.' },
+      { id: 'Front Desk', reason: 'The role "Front Desk" cannot be given: the id "Front Desk" must be lowercase letters, digits and dashes.' },
     ]);
     expect(buildRegistry([mod('home')], []).roles).toEqual([]);
   });

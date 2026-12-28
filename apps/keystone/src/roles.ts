@@ -29,7 +29,8 @@ const EMPLOYEES_ONLY = [...MONEY, TIME, { list: 'rf' }, { list: 'dir' }];
 const INTERNS_PAPERS = ['onboard', 'certify', 'interns', 'daily-progress'];
 
 /**
- * The roles the CEO may give a member besides staff, each with the screens it opens (docs/adr/0072) and the connected
+ * Where each role starts, until the CEO or IT ticks something else for it on the Roles screen (docs/adr/0095): the roles the
+ * CEO may give a member besides staff, each with the screens it opens (docs/adr/0072) and the connected
  * systems on its Home (docs/adr/0092). With the CEO they are the kinds of account the owner named: CEO, IT, HR, Marketing
  * and Intern; an intern in HR also opens the interns' papers. The CEO and staff open every screen and are not listed; staff
  * is for a member nobody has given one of these yet. To add a role, add a line; to open a screen or a system for one, add
@@ -37,14 +38,14 @@ const INTERNS_PAPERS = ['onboard', 'certify', 'interns', 'daily-progress'];
  * (docs/adr/0082), which opens for no role.
  *
  * `gives` is what a role's members may do without the CEO giving it to each: HR and its interns answer excuse letters
- * (docs/adr/0084), HR sets employees' pay (docs/adr/0090), and IT opens everything, to help with it. firestore.rules name
- * the same roles (`excuseApprover`, `payroller`), so change both together.
+ * (docs/adr/0084), HR sets employees' pay (docs/adr/0090), and IT opens everything, to help with it. firestore.rules say
+ * the same of a role nobody has ticked (`atFirst`), so change both together.
  *
  * `withholds` are the cloud's lists a role is never sent, being the records of screens it does not open.
  *
  * Onboard opens for the CEO, staff, IT, HR and its interns, since it holds interns' medical papers, and Certify with it,
- * since it works from the same records (docs/adr/0088). firestore.rules and storage.rules hold it (`opensOnboard`), so
- * change them with these lines.
+ * since it works from the same records (docs/adr/0088). firestore.rules (`atFirst`) and storage.rules (`opensOnboard`)
+ * hold it, so change them with these lines.
  *
  * The ids are saved on the member in the cloud, and the other APG systems that share Keystone's sign-in read them there:
  * renaming one, or adding one, is a change in those systems too. So IT keeps the id `it-intern`, whoever in IT holds it, and

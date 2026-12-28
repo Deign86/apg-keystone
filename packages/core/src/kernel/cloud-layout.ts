@@ -6,6 +6,8 @@ import layout from './cloud-layout.json';
  *
  * - `lists`: the collections every member reads and writes, one { pos, body } document per record (`recordFields`),
  *   its body shorter than `maxBody` characters. A module's whole `ext` data is one such document.
+ * - `byRole`: the lists, among those and `own`, that a role may be refused (docs/adr/0095): a role opens one when a screen it
+ *   opens works from it (ModuleDef.reads). The rest every member reads, or their own rules decide.
  * - `company`: the collection of the company's details: `id`, the document only an owner writes, and `layout`, the
  *   sizes and places of its signatures, which any member writes from a paper (docs/adr/0045).
  * - `own`: a collection the rules name for one module's records (ModuleDef.documents), or for the kernel's saved drafts

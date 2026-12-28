@@ -29,8 +29,8 @@ describe('what a role is called', () => {
 describe('a role a Keystone may name', () => {
   it('has an id of lowercase letters and dashes, and a name', () => {
     expect(roles.map(roleProblem)).toEqual([null, null]);
-    expect(roleProblem({ id: 'HR Intern', label: 'HR Intern', opens: 'all' })).toBe('the id "HR Intern" must be lowercase letters and dashes');
-    expect(roleProblem({ id: 'hr_intern', label: 'HR Intern', opens: 'all' })).toBe('the id "hr_intern" must be lowercase letters and dashes');
+    expect(roleProblem({ id: 'HR Intern', label: 'HR Intern', opens: 'all' })).toBe('the id "HR Intern" must be lowercase letters, digits and dashes');
+    expect(roleProblem({ id: 'hr_intern', label: 'HR Intern', opens: 'all' })).toBe('the id "hr_intern" must be lowercase letters, digits and dashes');
     expect(roleProblem({ id: 'hr-intern', label: '  ', opens: 'all' })).toBe('it has no name');
   });
 

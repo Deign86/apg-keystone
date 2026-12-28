@@ -312,6 +312,7 @@ export const vouchersModule: ModuleDef = {
   title: 'Check Vouchers',
   blurb: 'Prepare check vouchers, print each twice on one A4 sheet to cut in half, and route them for signatures.',
   order: 2,
+  reads: ['cv', 'drafts', 'dir'],
   section: 'finance',
   icon: FileCheck,
   onHome: true,

@@ -146,6 +146,7 @@ export const settingsModule: ModuleDef = {
   title: 'Settings',
   blurb: 'Your profile and this device, the company’s details, and who may use Keystone.',
   order: 88,
+  opensTo: 'everyone',
   // One entry, always in view under the rail's list.
   section: 'foot',
   icon: SettingsIcon,

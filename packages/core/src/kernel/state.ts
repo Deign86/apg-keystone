@@ -95,6 +95,14 @@ export interface MemberRole {
   /** As Keystone shows it: "HR Intern". */
   label: string;
   /**
+   * For a role made on the Roles screen (docs/adr/0095): the role this Keystone names that it was made from, by id. Their
+   * member document keeps that one as `role`, so another APG system that reads it, and knows no made role, treats them as
+   * that; and this one's id beside it. Absent for a role this Keystone names itself.
+   */
+  kind?: string;
+  /** Whether what it opens was ticked on the Roles screen, not only as Keystone came (docs/adr/0095). */
+  ticked?: true;
+  /**
    * Ids this role had before, or roles it took in (docs/adr/0092): a member saved under one is read as this role. Their
    * member document keeps the old id until the CEO next changes their role, so another APG system that reads it goes on.
    */

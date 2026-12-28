@@ -219,6 +219,7 @@ export const receiptsModule: ModuleDef = {
   blurb: 'Acknowledge a payment received, by cash, bank transfer or check, on the company’s receipt form.',
   // After Statements of Account, with the other documents.
   order: 3.7,
+  reads: ['drafts'],
   section: 'finance',
   icon: ReceiptIcon,
   short: 'Receipts',

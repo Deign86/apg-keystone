@@ -21,6 +21,7 @@ modules is `apps/keystone/src/modules.ts`, the only place modules are named toge
 | `device/` | Settings › You | Installing Keystone on this device, its version and updates | Nothing | |
 | `profile/` | Settings › You, and the menu under the name | The name, password, signature and bank account of whoever is signed in | log tag `PROF` | |
 | `accounts/` | Settings › Admin | Who can open the records in the cloud, the CEO making and removing staff accounts, and what an installed connected system lets the CEO give a member | log tag `ACCT` | |
+| `roles/` | Settings › Admin, for the CEO and IT | What each role opens, ticked, and the company's own roles | log tag `ROLE` | |
 | `data/` | Settings › Admin | Backup and restore, and the parts left out | Nothing | |
 | `banks/` | Settings › Company | The company's bank accounts | log tag `BANK` | `banks.bank-accounts` |
 | `company/` | Settings › Company | Changing the company's details (the details themselves are kernel, in core: `state.company`) | finding, log tag `CO` | `company.signature-sizes` |
@@ -39,6 +40,7 @@ Employee IDs have no module: the Alpha Premier ID Maker desktop app, the `id-mak
 No shipped part asks for `billing.statement-payments` yet: docs/adr/0007 keeps it for a part that settles statements
 from outside billing (the website connector is a shortcut and has no screen). My Profile and User Accounts ask for
 `platform.accounts`, which the platform of a build that signs in provides, and say there is no sign-in without it.
+Roles and User Accounts ask for `platform.roles`, which it provides too.
 Billing asks for `banks.bank-accounts` to offer
 "Pay into" on a statement, and without it the payment instructions are typed as before. Requests for Funds asks for
 `vouchers.drafts` to draft the check voucher when the CEO approves; without it the approval stands and no voucher is

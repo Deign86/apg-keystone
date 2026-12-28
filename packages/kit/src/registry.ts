@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 import type { RailIcon, RailSection } from './rail-layout';
 import type { SettingsGroupId } from './settings-layout';
 import {
-  CLOUD_LAYOUT, COLLECTIONS, DRAFT_DOCUMENTS, grantProblem, isOwner, roleProblem, validateConnector, type Connector, type Ctx, type DocumentLayout, type Figure, type Finding, type Member, type MemberGrant, type MemberRole, type RecordDocuments, type Reference,
+  CLOUD_LAYOUT, COLLECTIONS, DRAFT_DOCUMENTS, editsRoles, grantProblem, isOwner, roleProblem, validateConnector, type Connector, type Ctx, type DocumentLayout, type Figure, type Finding, type Member, type MemberGrant, type MemberRole, type RecordDocuments, type Reference,
   type RecordType, type ServiceContracts, type ServiceName, type ServiceProviders, type TerminalState, type WaitingItem,
 } from '@keystone/core';
 
@@ -104,6 +104,18 @@ export interface ModuleDef {
    * directory, and the Directory marks it with this tag.
    */
   refersTo?: Reference;
+  /**
+   * The cloud's lists this screen works from, among those a role may be refused (`ROLE_LISTS` in core, docs/adr/0095): its own
+   * records and the ones it picks from. Ticking the screen for a role opens them to it; a list no screen of a role reads
+   * is refused to it.
+   */
+  reads?: readonly string[];
+  /**
+   * Who it opens for, where a role does not decide (docs/adr/0095), so the Roles screen offers no tick for it: `everyone`,
+   * whatever their role; `full`, only whoever opens every screen, since it works on every record; `admins`, only the CEO
+   * and a role that opens every screen, not staff.
+   */
+  opensTo?: 'everyone' | 'full' | 'admins';
   /** The activity-log tags this module writes, with their filter label: { CV: 'Vouchers' }. */
   logTags?: Record<string, string>;
   /** Housekeeping when Keystone opens (statements past due become Overdue). */
@@ -288,15 +300,18 @@ export function buildRegistry(builtIn: ModuleDef[], installed: Connector[], name
  * Whether a screen opens for whoever is signed in. With nobody signed in, every screen opens. One given to members
  * (`ModuleDef.grant`, docs/adr/0059) opens only for a member holding it, whatever their role, and for the CEO unless it
  * is a member's own (`MemberGrant.personal`). Any other opens for the
- * CEO, for staff, and for a member whose role (`roles`, docs/adr/0072) opens it.
+ * CEO, for staff, and for a member whose role (`roles`, docs/adr/0072) opens it, but for one that says whom it opens for
+ * (`ModuleDef.opensTo`, docs/adr/0095).
  */
-export function opensFor(m: Pick<ModuleDef, 'id' | 'grant'>, who: Member | undefined, roles: readonly MemberRole[] = []): boolean {
-  if (!who) return true;
+export function opensFor(m: Pick<ModuleDef, 'id' | 'grant' | 'opensTo'>, who: Member | undefined, roles: readonly MemberRole[] = []): boolean {
+  if (!who || m.opensTo === 'everyone') return true;
+
+  if (m.opensTo === 'admins') return editsRoles(who, roles);
 
   if (m.grant) return (!m.grant.personal && isOwner(who)) || (who.grants?.includes(m.grant.field) ?? false);
   const role = roles.find((r) => r.id === who.role);
 
-  return !role || role.opens === 'all' || role.opens.includes(m.id);
+  return !role || role.opens === 'all' || (m.opensTo !== 'full' && role.opens.includes(m.id));
 }
 
 /** Whether a connected system is on Home for whoever is signed in: as their role says (`MemberRole.systems`, docs/adr/0092), or always. */

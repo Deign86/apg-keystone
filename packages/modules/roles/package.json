@@ -1,0 +1,20 @@
+{
+  "name": "@keystone/module-roles",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Roles: the kinds of account the company gives, and the screens and connected systems each opens, ticked by the CEO and IT.",
+  "main": "src/index.tsx",
+  "types": "src/index.tsx",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@keystone/core": "*",
+    "@keystone/kit": "*",
+    "@keystone/ui": "*",
+    "lucide-react": "^1.65.0",
+    "react": "^18.3.1"
+  }
+}

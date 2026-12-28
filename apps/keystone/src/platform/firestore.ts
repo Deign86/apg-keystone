@@ -1,8 +1,8 @@
 import {
-  ceoRoleStays, COLLECTIONS, isOwner, jsonText, LIVE_REREAD_MS, memberRoleOf, NOT_YOUR_OWN_ACCOUNT, ONLY_OWNER_CHANGES_ROLES, ONLY_OWNER_MAKES, MEMBER_FIELD, ONLY_OWNER_LINKS, ONLY_OWNER_LINKS_CARDS, ONLY_OWNER_REMOVES, onlyOwnerGrants,
-  onboardSharedFrom, payoutAccountOf, progressSharedFrom, roleGives, sentenceOf, sharedOf, withheldFrom,
+  ceoRoleStays, COLLECTIONS, editsRoles, isOwner, jsonText, LIVE_REREAD_MS, memberRoleOf, NOT_YOUR_OWN_ACCOUNT, ONLY_ADMINS_EDIT_ROLES, ONLY_OWNER_CHANGES_ROLES, ONLY_OWNER_MAKES, MEMBER_FIELD, ONLY_OWNER_LINKS, ONLY_OWNER_LINKS_CARDS, ONLY_OWNER_REMOVES, onlyOwnerGrants,
+  onboardSharedFrom, payoutAccountOf, progressSharedFrom, roleGives, roleInUse, roleKept, rolesInForce, savedRoleOf, sentenceOf, sharedOf, withheldFrom,
   type Accounts, type DocumentChanges, type DocumentLayout, type DocumentRef, type InternsShared, type JsonObject, type JsonValue, type Member, type MemberAccount, type MemberGrant,
-  type MemberRole, type StateDocument,
+  type MemberRole, type Roles, type StateDocument,
 } from '@keystone/core';
 import { deleteApp, FirebaseError, initializeApp, type FirebaseOptions } from 'firebase/app';
 import {
@@ -18,16 +18,18 @@ import type { StoredFiles } from '@keystone/kit';
 import type { RemoteDocs } from './cloud';
 import { cloudFiles } from './storage';
 import type { FirebaseEmulators } from './config';
-import { grantsHeld, grantToWrite, roleToStart, roleToWrite } from './grants';
+import { grantsHeld, grantToWrite, roleToSave, roleToStart, roleToWrite } from './grants';
 
 // The company's records in Firestore, behind the RemoteDocs interface (docs/adr/0009). Loaded only when the build
 // has a Firebase project (VITE_FIREBASE_*), so the SDK never reaches a build without one.
 //
 //   keystone/apg                  { status: 'ready', by, at }: the records have been started, by an owner (docs/adr/0018)
-//   keystone/apg/members/{uid}    { role, name, email, bank?, signatory?, internId?, …a yes-or-no field per grant }: who may open them
+//   keystone/apg/members/{uid}    { role, name, email, bank?, signatory?, internId?, madeRole?, …a yes-or-no field per grant }: who may open them
 //                                 (firestore.rules), as `owner`, `staff` or a role this Keystone names (docs/adr/0072),
 //                                 and what the CEO gave them: what a connected system lets them do (docs/adr/0030), and
 //                                 a screen of their own (docs/adr/0059)
+//   keystone/apg/roles/{id}       { name, kind, opens, systems?, gives, lists, by, at }: what a role opens, as ticked on the
+//                                 Roles screen (docs/adr/0095); a member given one of the company's own names it as `madeRole`
 //   keystone/apg/{dir|cv|bs|ids|log|ext}/{id}   { pos, body }: one record each (StateDocument)
 //   keystone/apg/company/details  { pos, body }: the company's details, which only an owner writes (docs/adr/0018)
 //   keystone/apg/idreg/{no}       an issued ID card, which the ID Maker writes; read here for interns' numbers and names (docs/adr/0025)
@@ -35,6 +37,9 @@ import { grantsHeld, grantToWrite, roleToStart, roleToWrite } from './grants';
 //   keystone/apg/{a module's own}/{id}          { pos, body, ...its checked fields }: one record each (docs/adr/0011)
 
 const COMPANY = 'apg';
+
+/** What each role opens, as the CEO and IT ticked it (docs/adr/0095). */
+const ROLES = 'roles';
 
 /** Firestore takes at most 500 writes in one batch. */
 const BATCH = 500;
@@ -67,6 +72,10 @@ export interface CloudSession {
    * for the member `member()` answered: what they may do is decided from who they are, not from the order of calls.
    */
   accounts(who: Member): Accounts;
+  /** The roles in force, as `member()` or a later read last heard them (docs/adr/0095). */
+  roles(): MemberRole[];
+  /** What each role opens, and the CEO and IT changing it, for the member `member()` answered (docs/adr/0095). */
+  rolesDesk(who: Member): Roles;
   /** Hears what the interns' apps share (docs/adr/0088); Onboard's list only for whoever opens Onboard. Returns the way to stop. */
   watchInterns(opensOnboard: boolean, onChange: (shared: InternsShared) => void): () => void;
   /** A cloud failure as a sentence for the person. */
@@ -114,11 +123,13 @@ function explainCloudError(cause: unknown): string {
  * `layout` names the lists modules keep as documents of their own, so they are read and written too. `grants` are what
  * the CEO may give a member (Registry.grants: Connector.memberGrant, ModuleDef.grant): the only fields beside a member's
  * own that are read from and written to a member document. `roles` are the roles the CEO may give besides staff
- * (Registry.roles, docs/adr/0072): the only ones read from a member document as themselves, and written to one.
+ * (Registry.roles, docs/adr/0072), as Keystone came; those ticked on the Roles screen since (docs/adr/0095) are read from the
+ * cloud with the member, and go before them. Those in force are the only ones read from a member document as themselves,
+ * and written to one.
  */
 export function openFirebase(
   options: FirebaseOptions, emulators: FirebaseEmulators | null = null, layout: DocumentLayout = {}, grants: readonly MemberGrant[] = [],
-  roles: readonly MemberRole[] = [],
+  shippedRoles: readonly MemberRole[] = [],
 ): CloudSession {
   const app = initializeApp(options);
   // Signed in until signing out, on this computer only. No popup or redirect sign-in, so no Google frames.
@@ -142,6 +153,25 @@ export function openFirebase(
   let given: readonly string[] = [];
   // The lists their role leaves on the server (docs/adr/0092): never asked for, so firestore.rules may refuse them.
   let withheld: readonly string[] = [];
+
+  const savedRoles = collection(company, ROLES);
+  // The roles in force, once member() or a later read has heard which were ticked (docs/adr/0095). Until then, as shipped.
+  let roles: MemberRole[] = [...shippedRoles];
+
+  /** Reads the roles ticked on the Roles screen, so a role changed on another computer is what is shown and given here. */
+  async function readRoles(): Promise<MemberRole[]> {
+    try {
+      const found = await getDocs(savedRoles);
+
+      roles = rolesInForce(shippedRoles, found.docs.flatMap((d) => savedRoleOf(d.id, d.data()) ?? []));
+    } catch (e) {
+      // Every member reads them, so a refusal means a project whose rules are from before there were any: none is ticked.
+      if (!(e instanceof FirebaseError) || e.code !== 'permission-denied') throw e;
+      console.warn('The published firestore.rules have no roles yet (docs/adr/0095), so each opens what Keystone came with.');
+    }
+
+    return roles;
+  }
 
   /** Every collection the records are read from, for the member signed in. */
   const collections = () => [...COLLECTIONS, ...Object.values(layout).map((l) => l.collection)].filter((c) => !withheld.includes(c));
@@ -326,7 +356,7 @@ export function openFirebase(
   const accounts = (who: Member): Accounts => ({
     async list() {
       try {
-        const found = await getDocs(members);
+        const [found] = await Promise.all([getDocs(members), readRoles()]);
 
         return found.docs.map((d): MemberAccount => {
           const email = jsonText(d.get(MEMBER_FIELD.email));
@@ -334,7 +364,7 @@ export function openFirebase(
           const internId = jsonText(d.get(MEMBER_FIELD.internId));
 
           return {
-            uid: d.id, name: jsonText(d.get(MEMBER_FIELD.name)) || email || 'A member', role: memberRoleOf(d.get(MEMBER_FIELD.role), roles), email,
+            uid: d.id, name: jsonText(d.get(MEMBER_FIELD.name)) || email || 'A member', role: memberRoleOf(d.get(MEMBER_FIELD.role), roles, d.get(MEMBER_FIELD.madeRole)), email,
             grants: grantsHeld(grants, (field) => d.get(field) === true), ...(signatory && { signatory }), ...(internId && { internId }),
           };
         });
@@ -348,6 +378,7 @@ export function openFirebase(
       if (!isOwner(who)) throw new Error(ONLY_OWNER_MAKES);
       // Staff, or a role this Keystone names (docs/adr/0072); refused before any sign-in is made.
       const role = roleToStart(roles, asked);
+      const kept = roleKept(roles, role);
 
       try {
         return await withHelper(async (helper) => {
@@ -355,7 +386,7 @@ export function openFirebase(
           const made: MemberAccount = { uid: user.uid, name, role, email, ...(internId && { internId }) };
 
           try {
-            await setDoc(doc(members, user.uid), { [MEMBER_FIELD.role]: made.role, [MEMBER_FIELD.name]: name, [MEMBER_FIELD.email]: email, ...(internId && { [MEMBER_FIELD.internId]: internId }) });
+            await setDoc(doc(members, user.uid), { [MEMBER_FIELD.role]: kept.role, ...(kept.made && { [MEMBER_FIELD.madeRole]: kept.made }), [MEMBER_FIELD.name]: name, [MEMBER_FIELD.email]: email, ...(internId && { [MEMBER_FIELD.internId]: internId }) });
           } catch (e) {
             // A sign-in that is not a member opens nothing; take it back, so the email can be used again.
             await deleteUser(user).catch(() => {});
@@ -457,14 +488,17 @@ export function openFirebase(
     // A member's role, changed to staff or to one this Keystone names (docs/adr/0072). firestore.rules hold the same
     // line: only an owner writes another member's document, and a member never their own role. A CEO's stays: nobody
     // is made an owner here, and no owner stops being one.
+    // A role of the company's own (docs/adr/0095) is kept beside the one it was made from, which other APG systems read.
     async setRole(uid, asked) {
-      const role = roleToWrite(roles, asked, uid, who);
+      // Another computer may have deleted the role since this one read them.
+      if (isOwner(who)) await readRoles().catch(() => roles);
+      const kept = roleKept(roles, roleToWrite(roles, asked, uid, who));
 
       try {
         const found = await getDoc(doc(members, uid));
 
         if (found.get(MEMBER_FIELD.role) === 'owner') throw new Error(ceoRoleStays(jsonText(found.get(MEMBER_FIELD.name)) || 'This member'));
-        await updateDoc(doc(members, uid), { [MEMBER_FIELD.role]: role });
+        await updateDoc(doc(members, uid), { [MEMBER_FIELD.role]: kept.role, [MEMBER_FIELD.madeRole]: kept.made ?? deleteField() });
       } catch (e) {
         // A refusal of our own (a CEO's role) passes through as its sentence.
         throw new Error(e instanceof FirebaseError && e.code === 'permission-denied' ? ONLY_OWNER_CHANGES_ROLES : explainCloudError(e));
@@ -514,8 +548,47 @@ export function openFirebase(
     },
   });
 
+  // What each role opens (docs/adr/0095). firestore.rules hold the same lines: only an owner and IT write a role, never one that
+  // opens everything, and only an owner gives a member one.
+  const rolesDesk = (who: Member): Roles => {
+    return {
+      async list() {
+        try {
+          return await readRoles();
+        } catch (e) {
+          throw new Error(explainCloudError(e));
+        }
+      },
+
+      async save(role) {
+        const { id, ...kept } = roleToSave(shippedRoles, role, who);
+
+        try {
+          await setDoc(doc(savedRoles, id), { ...kept, by: who.uid, at: serverTimestamp() });
+        } catch (e) {
+          throw new Error(e instanceof FirebaseError && e.code === 'permission-denied' ? ONLY_ADMINS_EDIT_ROLES : explainCloudError(e));
+        }
+      },
+
+      async remove(id) {
+        if (!editsRoles(who, shippedRoles)) throw new Error(ONLY_ADMINS_EDIT_ROLES);
+
+        try {
+          const have = await getDocs(query(members, where(MEMBER_FIELD.madeRole, '==', id)));
+
+          if (!have.empty) throw new Error(roleInUse(roles.find((r) => r.id === id)?.label ?? id, have.docs.map((d) => jsonText(d.get(MEMBER_FIELD.name)) || 'A member')));
+          await deleteDoc(doc(savedRoles, id));
+        } catch (e) {
+          throw new Error(e instanceof FirebaseError && e.code === 'permission-denied' ? ONLY_ADMINS_EDIT_ROLES : explainCloudError(e));
+        }
+      },
+    };
+  };
+
   return {
     remote,
+    roles: () => roles,
+    rolesDesk,
     // A demo project keeps files only in a Storage emulator: Google serves no bucket for it.
     files: options.projectId?.startsWith('demo-') && !emulators?.storage ? null : cloudFiles(app, emulators?.storage ?? null),
     accounts,
@@ -564,7 +637,8 @@ export function openFirebase(
       const found = uid ? await getDoc(doc(members, uid)) : null;
 
       if (!uid || !found?.exists()) throw new Error(NOT_A_MEMBER);
-      const who: Member = { uid, name: jsonText(found.get(MEMBER_FIELD.name)) || auth.currentUser?.email || 'A member', role: memberRoleOf(found.get(MEMBER_FIELD.role), roles) };
+      await readRoles();
+      const who: Member = { uid, name: jsonText(found.get(MEMBER_FIELD.name)) || auth.currentUser?.email || 'A member', role: memberRoleOf(found.get(MEMBER_FIELD.role), roles, found.get(MEMBER_FIELD.madeRole)) };
       const bank = payoutAccountOf(found.get(MEMBER_FIELD.bank));
 
       if (bank) who.bank = bank;

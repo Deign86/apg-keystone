@@ -260,6 +260,7 @@ export const billingModule: ModuleDef = {
   title: 'Billing Statements',
   blurb: 'Issue statements of account, with VAT and withholding from each client’s setup.',
   order: 3,
+  reads: ['bs', 'drafts', 'dir'],
   section: 'finance',
   icon: FileText,
   onHome: true,
