@@ -81,7 +81,7 @@ function SourceRows({ intern }: { intern: Intern }) {
       <SectionLabel id="intern-source">From the spreadsheet</SectionLabel>
       <p className="m-0 text-[13px] text-ink-2">
         {src.file}, tab “{src.sheet}”, row {src.row}
-        {src.fill && src.fill !== 'FFFFFFFF' && <>, marked <span aria-hidden="true" className="inline-block size-3 rounded-[2px] border border-line-bright align-[-1px]" style={{ background: `#${src.fill.slice(2)}` }} /> #{src.fill.slice(2)}</>}.
+        {src.fill && src.fill !== 'FFFFFFFF' && <>, marked <span aria-hidden="true" className="inline-block size-3 rounded-inner border border-line-bright align-[-1px]" style={{ background: `#${src.fill.slice(2)}` }} /> #{src.fill.slice(2)}</>}.
         {' '}Each cell as it was written:
       </p>
       <dl className="m-0 grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] gap-x-3 gap-y-1 text-[13px]">
@@ -113,7 +113,7 @@ function InternForm({ draft, onDone }: { draft: InternDraft; onDone: () => void 
   };
 
   return (
-    <form aria-label={d.editing ? `Edit ${draft.name}` : 'New intern'} className="flex flex-col gap-3.5" onSubmit={(e) => { e.preventDefault(); save(); }}>
+    <form aria-label={d.editing ? `Edit ${draft.name}` : 'New intern'} className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <FieldMarks refusal={error} describedBy={said}>
         <Field name="name" label="Name"><TextInput capitalize autoFocus value={d.name} onChange={(name) => set({ name })} /></Field>
         <Field label="School"><TextInput suggestions={schools} value={d.school} onChange={(school) => set({ school })} /></Field>
@@ -270,7 +270,7 @@ function InternRegister({ onOpen, onEdit, onAdd, lastOpened }: { onOpen: (i: Int
           <Field label="Search" className="sr-only-label"><TextInput placeholder="Name, school or ID number" value={query} onChange={setQuery} /></Field>
         </div>
       </FilterBar>
-      <Panel className="px-2.5 sm:px-3">
+      <Panel>
         <Register
           // A change of filter starts again from the first page.
           key={`${show}|${batch}|${q}`}
@@ -308,7 +308,7 @@ function Requirements({ onOpen, onEdit }: { onOpen: (i: Intern) => void; onEdit:
   ];
 
   return (
-    <Panel className="px-2.5 sm:px-3">
+    <Panel>
       <Register
         label="Requirements owed"
         columns={columns}

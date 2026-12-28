@@ -44,7 +44,7 @@ function AssistForm({ assist, onDone }: { assist: Assist; onDone: () => void }) 
   };
 
   return (
-    <form aria-label={`${does} ${assist.name}`} className="flex flex-col gap-3.5" onSubmit={(e) => { e.preventDefault(); save(); }}>
+    <form aria-label={`${does} ${assist.name}`} className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <FieldMarks refusal={error} describedBy={said}>
         <Field label="Reason"><SelectInput value={reason} onChange={setReason} options={ASSIST_REASONS.map((r) => ({ value: r, label: r }))} /></Field>
         {reason === 'Other' && <Field name="why" label="What happened"><TextInput autoFocus value={other} onChange={setOther} /></Field>}
@@ -71,7 +71,7 @@ function CardForm({ emp, name, onDone }: { emp: string; name: string; onDone: ()
   };
 
   return (
-    <form aria-label={`ID card of ${name}`} className="flex flex-col gap-3.5" onSubmit={(e) => { e.preventDefault(); save(); }}>
+    <form aria-label={`ID card of ${name}`} className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <FieldMarks refusal={error} describedBy={said}>
         <Field name="card" label="Card number" hint="Tap the card on the reader, which types it here.">
           <TextInput autoFocus autoComplete="off" value={card} onChange={setCardNo} />
@@ -106,7 +106,7 @@ function TapPanel() {
           <Field label="ID card"><TextInput autoComplete="off" placeholder="Tap a card on the reader" value={card} onChange={setCardNo} /></Field>
         </div>
         <Button kind="primary" type="submit">Time in or out</Button>
-        <p role="status" className={`m-0 min-w-0 flex-1 basis-60 self-center text-pretty ${said ? `text-[15px] font-semibold ${said.bad ? 'text-bad' : 'text-ink'}` : 'text-[13px] text-ink-2'}`}>{said?.text ?? 'Tap once to time in and again to time out.'}</p>
+        <p role="status" className={`m-0 flex min-h-9 min-w-0 flex-1 basis-60 items-center text-pretty ${said ? `text-[15px] font-semibold ${said.bad ? 'text-bad' : 'text-ink'}` : 'text-[13px] text-ink-2'}`}>{said?.text ?? 'Tap once to time in and again to time out.'}</p>
       </form>
     </Panel>
   );
@@ -125,7 +125,7 @@ function DayForm({ draft, name, onDone }: { draft: DayDraft; name: string; onDon
   };
 
   return (
-    <form aria-label={`Correct ${shortDate(d.date)}`} className="flex flex-col gap-3.5" onSubmit={(e) => { e.preventDefault(); save(); }}>
+    <form aria-label={`Correct ${shortDate(d.date)}`} className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <p className="m-0 text-[13px] text-ink-2">{name} · {shortDate(d.date)}</p>
       <FieldMarks refusal={error} describedBy={said}>
         <FieldRow min={120}>
@@ -160,7 +160,7 @@ function HolidayForm() {
   };
 
   return (
-    <form aria-label="Add a holiday" className="mt-3 flex flex-col gap-2.5 border-t border-line pt-3" onSubmit={(e) => { e.preventDefault(); add(); }}>
+    <form aria-label="Add a holiday" className="mt-5 flex flex-col gap-4 border-t border-line pt-5" onSubmit={(e) => { e.preventDefault(); add(); }}>
       <FieldMarks refusal={error} describedBy={said}>
         <FieldRow min={140}>
           <Field name="date" label="Date"><TextInput type="date" value={h.date} onChange={(date) => setH({ ...h, date })} /></Field>
@@ -311,7 +311,7 @@ function Timekeeping() {
       <Panel className="mb-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <SectionLabel>Daily time record</SectionLabel>
-          <div className="flex flex-wrap gap-2.5">
+          <div className="flex flex-wrap gap-3">
             <div className="w-64"><SelectInput label="Employee" value={shown?.code ?? ''} onChange={setEmp} options={employees.map((e) => ({ value: e.code, label: e.name }))} /></div>
             <div className="w-48"><SelectInput label="Cut-off" value={period.from} onChange={setPeriodFrom} options={periods.map((p) => ({ value: p.from, label: periodLabel(p) }))} /></div>
           </div>
@@ -336,7 +336,7 @@ function Timekeeping() {
       </Panel>
 
       <Panel>
-        <SectionLabel className="mb-2">Holidays</SectionLabel>
+        <SectionLabel className="mb-3">Holidays</SectionLabel>
         <Register
           label="Holidays"
           columns={holidayColumns}

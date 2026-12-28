@@ -21,7 +21,7 @@ function AccountForm({ draft, onDone }: { draft: AccountDraft; onDone: () => voi
   };
 
   return (
-    <form className="flex flex-col gap-3.5" onSubmit={(e) => { e.preventDefault(); save(); }}>
+    <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <FieldMarks refusal={error} describedBy={said}>
         <FieldRow>
           <Field name="bank" label="Bank"><TextInput autoFocus value={d.bank} onChange={(bank) => setD({ ...d, bank })} /></Field>
@@ -64,7 +64,7 @@ function Banks() {
         line={banksLine(accounts)}
         actions={<Button kind={accounts.length ? 'primary' : 'secondary'} onClick={add}>Add account</Button>}
       />
-      <Panel className="px-2.5 sm:px-3">
+      <Panel>
         <Register
           label="Bank accounts"
           columns={columns}

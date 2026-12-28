@@ -7,16 +7,16 @@ function Picture({ theme }: { theme: 'dark' | 'light' }) {
   return (
     <span data-picture={theme} className="flex h-full bg-bg">
       <span className="flex w-1/4 flex-col gap-1.5 bg-rail p-2">
-        <span className="h-2 w-3/4 rounded-[2px] bg-gold" />
-        <span className="h-1.5 rounded-[2px] bg-ink/25" />
-        <span className="h-1.5 rounded-[2px] bg-ink/25" />
-        <span className="h-1.5 rounded-[2px] bg-ink/25" />
+        <span className="h-2 w-3/4 rounded-full bg-gold" />
+        <span className="h-1.5 rounded-full bg-ink/25" />
+        <span className="h-1.5 rounded-full bg-ink/25" />
+        <span className="h-1.5 rounded-full bg-ink/25" />
       </span>
       <span className="flex flex-1 flex-col gap-2 p-2.5">
-        <span className="h-2 w-1/2 rounded-[2px] bg-ink" />
-        <span className="flex flex-1 flex-col justify-center gap-1.5 rounded-[4px] bg-surface-2 px-2">
-          <span className="h-1.5 w-4/5 rounded-[2px] bg-ink/25" />
-          <span className="h-1.5 w-3/5 rounded-[2px] bg-ink/25" />
+        <span className="h-2 w-1/2 rounded-full bg-ink" />
+        <span className="flex flex-1 flex-col justify-center gap-1.5 rounded-inner bg-surface-2 px-2">
+          <span className="h-1.5 w-4/5 rounded-full bg-ink/25" />
+          <span className="h-1.5 w-3/5 rounded-full bg-ink/25" />
         </span>
       </span>
     </span>

@@ -128,7 +128,7 @@ function Proposals() {
         </p>
       )}
       {editing && !funds && <p className="m-0 text-[13px] text-pretty text-ink-2">Requests for Funds is not installed, so a budget cannot be asked for from here. The proposal still prints.</p>}
-      <fieldset disabled={!!locked} className="m-0 flex min-w-0 flex-col gap-3.5 border-0 p-0">
+      <fieldset disabled={!!locked} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
         <Fills part="title">
           <Field name="title" label="Title" hint="What the proposal is, in a few words: Year-end party, New hire onboarding kits.">
             <TextInput value={shown.title} onChange={(title) => setDraft({ ...draft, title })} />
@@ -185,7 +185,7 @@ function Proposals() {
             panel: (
               <>
                 <SavedDrafts drafts={drafts} noun="proposal" onOpen={() => { setError(null); setView('entry'); }} />
-                <Panel className="px-2.5 sm:px-3">
+                <Panel>
                   <Register
                     label="Budget proposals"
                     columns={columns}

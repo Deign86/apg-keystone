@@ -102,6 +102,7 @@ Consequences**.
 | [0090](0090-employees-attendance-and-payroll-as-the-attendance-app-has-them.md) | Timekeeping and Payroll do for employees what the attendance app does for interns: ID cards, late by the started hour after one weekly grace, pay HR can change for one cut-off; pay read only by the CEO and whoever has Payroll | Accepted |
 | [0091](0091-post-it-is-a-connected-system.md) | APG Post-It is a connected system: its shortcut on Home starts the app or opens its download page, and Keystone neither installs nor updates it | Accepted |
 | [0092](0092-five-kinds-of-account.md) | Five kinds of account: CEO, IT, HR, Marketing and Intern, each with its screens and connected systems; a role's Keystone does not ask for the records it does not open | Accepted |
+| [0093](0093-one-scale-of-space-and-corners.md) | One scale of space and corners: every card inset alike, registers in line with their card, corners of 12, 8 and 4, and one look for what is chosen | Accepted |
 
 Template:
 

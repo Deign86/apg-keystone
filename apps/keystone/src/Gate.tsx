@@ -30,7 +30,7 @@ function Frame({ title, line, children }: { title: string; line?: string; childr
           <div className="mx-auto w-full max-w-[24.5rem] shrink-0 px-6 pt-[clamp(1.5rem,calc(var(--window-h)*0.1),7rem)] pb-10">
             <h1 className="m-0 text-center text-2xl leading-[1.3] font-semibold text-balance">{title}</h1>
             {line && <p className="mt-1.5 mb-0 text-center text-sm text-pretty text-ink-2">{line}</p>}
-            <div className="mt-7">{children}</div>
+            <div className="mt-8">{children}</div>
           </div>
           <Skyline />
         </main>

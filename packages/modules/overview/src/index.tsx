@@ -14,8 +14,8 @@ function Waiting({ all, onAll }: { all: boolean; onAll: (all: boolean) => void }
   const waiting = waitingOf(registry.modules, state, ctx);
 
   return (
-    <Panel aria-labelledby="waiting" className="@container flex min-w-0 flex-col px-2.5 pb-2.5 sm:px-3 sm:pb-3">
-      <div className="flex min-h-7 items-center gap-2 px-2.5">
+    <Panel aria-labelledby="waiting" className="@container flex min-w-0 flex-col">
+      <div className="flex min-h-7 items-center gap-2">
         <SectionLabel><span id="waiting">Waiting on you</span>{waiting.length > 0 && <span className="ml-1 font-medium text-ink-2"> {waiting.length}</span>}</SectionLabel>
         {waiting.length > FIRST && (
           <button type="button" aria-expanded={all} onClick={() => onAll(!all)} className="ml-auto h-7 rounded-control px-2.5 text-[13px] font-semibold text-ink-2 hover:bg-ink/8 hover:text-ink">
@@ -24,7 +24,7 @@ function Waiting({ all, onAll }: { all: boolean; onAll: (all: boolean) => void }
         )}
       </div>
       {waiting.length === 0 ? <EmptyState text="Nothing is waiting on you." /> : (
-        <ul className="m-0 mt-1.5 list-none p-0">
+        <ul className="-mx-2.5 mt-1.5 mb-0 list-none p-0">
           {(all ? waiting : waiting.slice(0, FIRST)).map((w) => (
             <li key={`${w.owner.id}-${w.no}`} className="border-t border-line first:border-t-0">
               <button
@@ -66,7 +66,7 @@ function Lead({ figure, owner }: { figure: Figure; owner: ModuleDef }) {
       {parts.length > 0 && (
         <>
           {/* The rows under it say the same in words and amounts. */}
-          <div aria-hidden="true" className="mt-6 flex h-3 shrink-0 gap-0.5 overflow-hidden rounded-[4px] bg-surface-3">
+          <div aria-hidden="true" className="mt-6 flex h-3 shrink-0 gap-0.5 overflow-hidden rounded-inner bg-surface-3">
             {parts.filter((p) => p.amount > 0).map((p) => <Tip key={p.label} text={`${p.label}: ${peso(p.amount)}`}><span className={cn('min-w-1', MARK[p.tone])} style={{ flexGrow: p.amount / total, flexBasis: 0 }} /></Tip>)}
           </div>
           <dl className="m-0 mt-2">
@@ -121,9 +121,9 @@ function Overview() {
       </div>
       {others.length > 0 && (
         // One quiet row under a thin line: a figure each, no surface of its own, each opening the screen it comes from.
-        <dl aria-label="Other figures" className="m-0 mt-6 grid grid-cols-2 gap-x-4 gap-y-1 border-t border-line-bright/60 pt-2 @min-[690px]:grid-cols-[repeat(auto-fit,minmax(160px,1fr))]">
+        <dl aria-label="Other figures" className="m-0 mt-6 grid grid-cols-2 gap-x-4 gap-y-1 border-t border-line pt-2 @min-[690px]:grid-cols-[repeat(auto-fit,minmax(160px,1fr))]">
           {others.map(({ figure: f, owner }) => (
-            <div key={f.label} className="relative isolate flex min-w-0 flex-col pt-3.5 pb-2 before:absolute before:inset-y-0 before:-inset-x-2 before:-z-10 before:rounded-control hover:before:bg-ink/6">
+            <div key={f.label} className="relative isolate flex min-w-0 flex-col pt-4 pb-3 before:absolute before:inset-y-0 before:-inset-x-2 before:-z-10 before:rounded-control hover:before:bg-ink/6">
               <dt className="text-[13px] text-ink-2">
                 {/* The name is the button, and takes a press anywhere on the figure. */}
                 <Tip text={`Open ${owner.title}`}><button type="button" data-touch-inline="" onClick={() => go(owner.id)} className="text-left after:absolute after:inset-y-0 after:-inset-x-2 after:rounded-control">{f.label}</button></Tip>

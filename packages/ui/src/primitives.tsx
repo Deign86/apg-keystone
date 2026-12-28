@@ -1,7 +1,10 @@
 import { clsx, type ClassValue } from 'clsx';
 import { TriangleAlert } from 'lucide-react';
-import { twMerge } from 'tailwind-merge';
+import { extendTailwindMerge } from 'tailwind-merge';
 import { forwardRef, useId, type ButtonHTMLAttributes, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
+
+// The names tokens.json gives a corner and a card's inset, so a class passed in replaces the component's own.
+const twMerge = extendTailwindMerge({ extend: { theme: { radius: ['card', 'control', 'inner'], spacing: ['card'] } } });
 
 export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
 
@@ -38,7 +41,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         'inline-flex shrink-0 items-center justify-center gap-2 rounded-control font-semibold whitespace-nowrap select-none',
         'transition-[background-color,transform] duration-150 ease-out active:scale-[0.97]',
         'disabled:pointer-events-none disabled:opacity-40',
-        size === 'md' ? 'h-9 px-3.5 text-[13px]' : 'h-7 px-2.5 text-[13px]',
+        size === 'md' ? 'h-9 px-4 text-[13px]' : 'h-7 px-2.5 text-[13px]',
         BUTTON[kind],
         className,
       )}
@@ -64,7 +67,7 @@ export function SectionLabel({ children, id, className }: { children: ReactNode;
 
 /** A section of a long form ("Payment details"): a line over it sets it apart from the fields above. */
 export function FormSection({ children }: { children: ReactNode }) {
-  return <h2 className="mt-2 mb-0 border-t border-line pt-4 text-sm font-semibold text-ink">{children}</h2>;
+  return <h2 className="mt-1 mb-0 border-t border-line pt-5 text-sm font-semibold text-ink">{children}</h2>;
 }
 
 /** The screen's title with what it belongs to beside it, the one line that says what matters, actions on the right. */
@@ -86,7 +89,7 @@ export function ScreenHeader({ eyebrow, title, line, actions }: { eyebrow?: stri
 /** A card: a surface one tone up from the ground, lit along its top edge. */
 export function Panel({ children, className, as: As = 'section', ...rest }: { children: ReactNode; className?: string; as?: 'section' | 'div' | 'form' } & Omit<HTMLAttributes<HTMLElement>, 'children' | 'className'>) {
   return (
-    <As className={cn('plane rounded-card p-3.5 sm:p-[18px]', className)} {...rest}>
+    <As className={cn('plane rounded-card p-card', className)} {...rest}>
       {children}
     </As>
   );
@@ -102,7 +105,7 @@ export function SettingRow({ title, line, grave, ...more }: { title: string; lin
 
   return (
     <section aria-labelledby={id} className="@container border-t border-line py-5 first:border-t-0 first:pt-0 last:pb-0">
-      <div className={cn('gap-x-10 gap-y-3', children ? 'grid @min-[680px]:grid-cols-[260px_minmax(0,1fr)]' : 'flex flex-wrap items-center justify-between')}>
+      <div className={cn('gap-x-8 gap-y-3', children ? 'grid @min-[680px]:grid-cols-[260px_minmax(0,1fr)]' : 'flex flex-wrap items-center justify-between')}>
         <div className={cn('flex min-w-0 items-start gap-3', !children && 'flex-1 basis-64')}>
           {grave && <span aria-hidden="true" className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-control bg-bad-soft text-bad"><TriangleAlert size={18} strokeWidth={1.75} /></span>}
           <div className="min-w-0">
@@ -122,7 +125,7 @@ export function KeyBadge({ n, active = false }: { n: number | string; active?: b
     <span
       aria-hidden="true"
       className={cn(
-        'grid size-[22px] shrink-0 place-items-center rounded-pill text-[11px] font-bold tabular-nums',
+        'grid size-[22px] shrink-0 place-items-center rounded-inner text-[11px] font-bold tabular-nums',
         active ? 'bg-gold text-gold-ink' : 'bg-surface-3 text-ink-2',
       )}
     >
@@ -146,7 +149,7 @@ export function StatusPill({ status, tone }: { status: string; tone: Tone }) {
 /** A module tag in the activity log ("CV"). */
 export function Tag({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-block min-w-[38px] rounded-[4px] bg-ink/8 px-1.5 py-0.5 text-center text-[11px] font-semibold text-ink-2">
+    <span className="inline-block min-w-[38px] rounded-inner bg-ink/8 px-1.5 py-0.5 text-center text-[11px] font-semibold text-ink-2">
       {children}
     </span>
   );
@@ -163,7 +166,7 @@ export function KeystoneMark({ className }: { className?: string }) {
 /** An empty screen: one sentence and the one action that fixes it. */
 export function EmptyState({ text, action }: { text: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-2.5 py-5 text-[13px] text-ink-2">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 py-5 text-[13px] text-ink-2">
       <KeystoneMark className="h-8 w-[25px] text-surface-3" />
       <p className="m-0 max-w-[68ch] text-pretty">{text}</p>
       {action}
@@ -195,7 +198,7 @@ export function FigureStrip({ figures, lead }: { figures: Figure[]; lead?: numbe
       {/* The lead figure is drawn larger, so its column is wider: a peso amount must never be cut off. */}
       <dl
         className={cn(
-          'm-0 grid grid-flow-dense grid-cols-2 gap-2.5 min-[700px]:gap-3 min-[700px]:grid-cols-[repeat(auto-fit,minmax(200px,1fr))]',
+          'm-0 grid grid-flow-dense grid-cols-2 gap-3 min-[700px]:grid-cols-[repeat(auto-fit,minmax(200px,1fr))]',
           oneRow ? 'xl:[grid-template-columns:var(--figure-columns)]' : 'min-[1000px]:grid-cols-4',
         )}
         // SAFETY: a custom property is a valid inline style, which React passes on as it is; CSSProperties lists none.
@@ -205,7 +208,7 @@ export function FigureStrip({ figures, lead }: { figures: Figure[]; lead?: numbe
           <div
             key={f.label}
             className={cn(
-              'plane @container min-w-0 rounded-card px-3.5 py-3 min-[700px]:px-[18px] min-[700px]:py-3.5',
+              'plane @container min-w-0 rounded-card px-card py-4',
               (i === lead || (oddEnd && i === figures.length - 1)) && 'max-[699px]:col-span-2',
             )}
           >

@@ -27,11 +27,11 @@ class ModuleBoundary extends Component<{ module: ModuleDef; children: ReactNode 
     if (!this.state.error) return this.props.children;
 
     return (
-      <div role="alert" className="plane rounded-card p-6">
+      <div role="alert" className="plane rounded-card p-card">
         <p className="eyebrow m-0 text-bad">{this.props.module.title}</p>
         <h1 className="mt-2 mb-0 text-xl font-bold">This screen hit a problem</h1>
         <p className="mt-2 mb-4 text-sm text-ink-2">{this.state.error.message}. The rest of Keystone is unaffected and your data is safe.</p>
-        <button type="button" className="h-9 rounded-control bg-ink/8 px-3.5 text-[13px] font-semibold text-ink hover:bg-ink/14" onClick={() => this.setState({ error: null })}>
+        <button type="button" className="h-9 rounded-control bg-ink/8 px-4 text-[13px] font-semibold text-ink hover:bg-ink/14" onClick={() => this.setState({ error: null })}>
           Try again
         </button>
       </div>
@@ -102,7 +102,7 @@ function TopBar({ layout, fresh, onGoTo }: { layout: RailLayout; fresh: Readonly
         <nav aria-label="Keystone" className={cn('-mx-3 flex min-h-0 flex-1 flex-col gap-3 px-3', COLUMN)}>
           <GoToButton onOpen={() => { close(); onGoTo(); }} />
           {/* As in the rail: no scroll bar, and the list reaches the drawer's edge, where the selection mark is. */}
-          <RailScroll className="-mr-3 -ml-1" inner="pr-3.5 pl-1">
+          <RailScroll className="-mr-3 -ml-1" inner="pr-3 pl-1">
             <RailList layout={layout} fresh={fresh} keys={false} onGo={close} />
           </RailScroll>
           <RailPinned layout={layout} fresh={fresh} keys={false} onGo={close} />
@@ -133,7 +133,7 @@ function ShortcutsSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (
           {rows.map(([keys, does]) => (
             <tr key={keys} className="border-t border-line first:border-t-0">
               <th scope="row" className="w-24 py-2.5 pr-4 text-left align-top font-normal whitespace-nowrap">
-                <kbd className="rounded-pill bg-ink/8 px-1.5 font-body text-[12px] text-ink">{keys}</kbd>
+                <kbd className="rounded-inner bg-ink/8 px-1.5 font-body text-[12px] text-ink">{keys}</kbd>
               </th>
               <td className="py-2.5 text-ink-2">{does}</td>
             </tr>

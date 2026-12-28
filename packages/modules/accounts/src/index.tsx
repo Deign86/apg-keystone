@@ -52,7 +52,7 @@ function AccountForm({ accounts, members, known, onDone, onCancel }: {
   };
 
   return (
-    <form className="flex flex-col gap-3.5" aria-label="New account" onSubmit={(e) => void make(e)}>
+    <form className="flex flex-col gap-4" aria-label="New account" onSubmit={(e) => void make(e)}>
       <FieldMarks refusal={error} describedBy={said}>
         {cards.length > 0 && (
           <Field name="internId" label="ID card" hint="For an intern. Keystone then reminds you when they finish.">
@@ -115,7 +115,7 @@ function RoleForm({ accounts, member, onDone, onCancel }: {
   };
 
   return (
-    <form className="flex flex-col gap-3.5" aria-label="Change role" onSubmit={(e) => void change(e)}>
+    <form className="flex flex-col gap-4" aria-label="Change role" onSubmit={(e) => void change(e)}>
       <FieldMarks refusal={error} describedBy={said}>
         <Field name="role" label="Role" hint={roleOpens(role, roles, screensOf(registry), registry.grants, registry.connectors)}>
           <SelectInput label="Role" value={role} onChange={setRole} options={roleOptions(roles)} />
@@ -163,7 +163,7 @@ function CardForm({ accounts, member, members, known, onDone, onCancel }: {
   };
 
   return (
-    <form className="flex flex-col gap-3.5" aria-label="ID card" onSubmit={(e) => void save(e)}>
+    <form className="flex flex-col gap-4" aria-label="ID card" onSubmit={(e) => void save(e)}>
       <FieldMarks refusal={error} describedBy={said}>
         <Field name="internId" label="ID card" hint="The interns whose card no other account is for.">
           <SelectInput label="ID card" value={card} onChange={setCard} options={cardOptions(known, members, ctx, member)} />
@@ -277,7 +277,7 @@ function Members({ accounts }: { accounts: Accounts }) {
         actions={owner && <Button kind="primary" disabled={!members} onClick={() => setMaking(true)}>Make account</Button>}
       />
       {reminder && (
-        <Panel className="mb-3">
+        <Panel className="mb-4">
           <p role="status" className="m-0 text-[13px] text-pretty text-ink-2">
             <strong className="mb-0.5 block text-sm font-semibold text-ink">{reminder.title}</strong>
             {reminder.body}
@@ -285,7 +285,7 @@ function Members({ accounts }: { accounts: Accounts }) {
         </Panel>
       )}
       {filters.length > 0 && <FilterBar chips={<FilterChips label="Role" value={shown} onChange={setRole} options={filters} />} />}
-      <Panel className="px-2.5 sm:px-3">
+      <Panel>
         {error && (
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <p role="alert" className="m-0 text-[13px] text-pretty text-bad">{error}</p>

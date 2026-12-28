@@ -47,7 +47,7 @@ export function FilterChips<T extends string>({ label, value, onChange, options 
  */
 export function FilterBar({ chips, children }: { chips: ReactNode; children?: ReactNode }) {
   return (
-    <div className="mb-3 flex gap-x-3 gap-y-2.5 max-md:flex-col-reverse md:flex-wrap md:items-start md:justify-between md:[&>:first-child]:flex-[1_1_180px]">
+    <div className="mb-4 flex gap-3 max-md:flex-col-reverse md:flex-wrap md:items-start md:justify-between md:[&>:first-child]:flex-[1_1_180px]">
       {chips}
       {children && <div className="flex shrink-0 flex-wrap gap-2 max-md:[&>*]:w-full">{children}</div>}
     </div>

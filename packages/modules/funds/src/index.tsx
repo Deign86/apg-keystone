@@ -54,7 +54,7 @@ function Waiting({ request: r, onApproved }: { request: FundsRequest; onApproved
 
   return (
     <li>
-      <article aria-label={r.no} className="plane flex h-full flex-col gap-3 rounded-card p-4">
+      <article aria-label={r.no} className="plane flex h-full flex-col gap-3 rounded-card p-card">
         <div className="flex items-baseline justify-between gap-3">
           <span className="font-semibold text-gold-bright tabular-nums">{r.no}</span>
           <StatusPill status={r.settle === ASAP ? 'ASAP' : `By ${shortDate(r.settle)}`} tone={r.settle === ASAP ? 'warn' : 'neutral'} />
@@ -225,7 +225,7 @@ function Funds() {
         </p>
       )}
       {/* A disabled fieldset turns every control inside it off at once. */}
-      <fieldset disabled={!!locked} className="m-0 flex min-w-0 flex-col gap-3.5 border-0 p-0">
+      <fieldset disabled={!!locked} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
         <Fills part="purpose">
           <Field name="purpose" label="What it is for" hint="In a line: the fund, event or purchase the expenses below are for.">
             <TextArea value={shown.purpose} onChange={(purpose) => setDraft({ ...draft, purpose })} />
@@ -313,7 +313,7 @@ function Funds() {
       {/* Above the tabs, so what waits for a decision and who may give it show on both. */}
       {waiting.length > 0 && (
         <section aria-labelledby="rf-waiting" className="mb-4">
-          <div className="mb-2 flex items-baseline justify-between">
+          <div className="mb-3 flex items-baseline justify-between">
             <SectionLabel id="rf-waiting">Waiting for your decision</SectionLabel>
             <span className="text-xs text-ink-2">{count(waiting.length, 'request')}</span>
           </div>
@@ -337,7 +337,7 @@ function Funds() {
             panel: (
               <>
               <SavedDrafts drafts={drafts} noun="request" onOpen={() => { setError(null); setView('entry'); }} />
-              <Panel className="px-2.5 sm:px-3">
+              <Panel>
                 <Register
                   label="Requests for funds"
                   columns={columns}

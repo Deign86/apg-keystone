@@ -10,7 +10,7 @@ import { TipProvider } from './tip';
 
 // Dialogs and toasts are real overlays, so they may float.
 const POPUP = cn(
-  'ui-scaled fixed top-1/2 left-1/2 z-60 max-h-[calc(var(--window-h)-32px)] w-[min(460px,calc(var(--window-w)-32px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-tile border border-surface-3 bg-surface p-6',
+  'ui-scaled fixed top-1/2 left-1/2 z-60 max-h-[calc(var(--window-h)-32px)] w-[min(460px,calc(var(--window-w)-32px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-card border border-surface-3 bg-surface p-card',
   'shadow-[0_16px_48px_rgb(0_0_0/0.55)] outline-none transition-[opacity,transform] duration-150 ease-out', // taste-skill-ignore: a dialog floats
   'data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0',
 );
@@ -106,7 +106,7 @@ export function AlertSheet({ open, title, description, initialFocus, children }:
  * Save is never out of sight.
  */
 export function SheetActions({ children }: { children: ReactNode }) {
-  return <div className="sticky -bottom-6 z-10 -mx-6 mt-1 -mb-6 flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface px-6 py-3.5">{children}</div>;
+  return <div className="sticky -bottom-card z-10 -mx-card mt-1 -mb-card flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface px-card py-3">{children}</div>;
 }
 
 /** A plain dialog for forms and pickers. */
@@ -245,7 +245,7 @@ export function Palette({ open, onOpenChange, title, placeholder, items, onPick,
         <Dialog.Popup
           finalFocus={() => (picked.current && focusAfter ? focusAfter() : true)}
           className={cn(
-            'ui-scaled fixed top-[max(16px,calc(var(--window-h)*0.12))] left-1/2 z-60 flex max-h-[min(520px,calc(var(--window-h)-32px))] w-[min(520px,calc(var(--window-w)-32px))] -translate-x-1/2 flex-col overflow-hidden rounded-tile border border-surface-3 bg-surface outline-none',
+            'ui-scaled fixed top-[max(16px,calc(var(--window-h)*0.12))] left-1/2 z-60 flex max-h-[min(520px,calc(var(--window-h)-32px))] w-[min(520px,calc(var(--window-w)-32px))] -translate-x-1/2 flex-col overflow-hidden rounded-card border border-surface-3 bg-surface outline-none',
             'shadow-[0_16px_48px_rgb(0_0_0/0.55)] transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none', // taste-skill-ignore: a dialog floats
             'data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0',
           )}
@@ -492,7 +492,7 @@ function Toasts() {
             <Toast.Content className="min-w-0 flex-1">
               <Toast.Title className="m-0 text-pretty" />
             </Toast.Content>
-            <Toast.Close aria-label="Dismiss" className="-mr-1 grid size-6 shrink-0 place-items-center rounded-[4px] opacity-70 hover:opacity-100">
+            <Toast.Close aria-label="Dismiss" className="-mr-1 grid size-6 shrink-0 place-items-center rounded-inner opacity-70 hover:opacity-100">
               <X size={14} aria-hidden="true" />
             </Toast.Close>
           </Toast.Root>

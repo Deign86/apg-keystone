@@ -77,7 +77,7 @@ function Receipts() {
             panel: (
               <>
                 <SavedDrafts drafts={drafts} noun="receipt" onOpen={() => { setError(null); setView('entry'); }} />
-                <Panel className="px-2.5 sm:px-3">
+                <Panel>
                   <Register
                     label="Receipts issued"
                     columns={columns}

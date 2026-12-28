@@ -43,7 +43,7 @@ function SetupForm({ draft, period, onDone }: { draft: SetupDraft; period: Perio
   };
 
   return (
-    <form aria-label={`Pay setup for ${name}`} className="flex flex-col gap-3.5" onSubmit={(ev) => { ev.preventDefault(); save(); }}>
+    <form aria-label={`Pay setup for ${name}`} className="flex flex-col gap-4" onSubmit={(ev) => { ev.preventDefault(); save(); }}>
       <FieldMarks refusal={error} describedBy={said}>
         <FieldRow>
           <Field name="empNo" label="Employee no."><TextInput autoFocus placeholder="APGCO-0013" value={d.empNo} onChange={(empNo) => setD({ ...d, empNo })} /></Field>
@@ -106,7 +106,7 @@ function EditForm({ line, period, onDone }: { line: PayLine; period: Period; onD
   ));
 
   return (
-    <form aria-label={`Pay of ${line.name}`} className="flex flex-col gap-3.5" onSubmit={(ev) => { ev.preventDefault(); save(); }}>
+    <form aria-label={`Pay of ${line.name}`} className="flex flex-col gap-4" onSubmit={(ev) => { ev.preventDefault(); save(); }}>
       <FieldMarks refusal={error} describedBy={said}>
         <p className="m-0 text-[13px] text-ink-2">Empty fields are worked out from their days and pay setup (shown in grey). Type an amount, 0 included, to use it for this cut-off only.</p>
         <FieldGroup legend="Earnings"><FieldRow min={130}>{amounts(EARNED)}</FieldRow></FieldGroup>
@@ -257,7 +257,7 @@ function Payroll() {
   // there is nobody on it.
   const setups = (
       <Panel className={cn(cut.lines.length ? 'mt-4' : 'mb-4')}>
-        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <SectionLabel>Pay setup</SectionLabel>
           <span className="text-[13px] text-ink-2">Set by HR for each employee, and read only by the CEO and whoever has Payroll. Open one to change it.</span>
         </div>
@@ -309,14 +309,14 @@ function Payroll() {
               : <Button kind="primary" onClick={() => run((s, c) => closeCutoff(s, period, attendance, c))}>Close cut-off</Button>}
           </div>
         </div>
-        <p className="m-0 mb-2 text-[13px] text-ink-2">
+        <p className="m-0 mb-3 text-[13px] text-ink-2">
           {cut.closed
             ? `Closed ${cut.closed}. Its figures are frozen: later corrections and rate changes do not reprice it.`
             : cut.assumed
               ? 'Timekeeping is not installed, so every weekday of the cut-off is paid in full.'
               : 'Open: days come from Timekeeping and follow its corrections until the cut-off is closed.'}
         </p>
-        {untimed.length > 0 && <p className="m-0 mb-2 text-[13px] text-pretty text-bad">{`Not paid for a day with no time out: ${untimed.map((l) => l.name).join(', ')}. Add it in Timekeeping before closing.`}</p>}
+        {untimed.length > 0 && <p className="m-0 mb-3 text-[13px] text-pretty text-bad">{`Not paid for a day with no time out: ${untimed.map((l) => l.name).join(', ')}. Add it in Timekeeping before closing.`}</p>}
         <Register
           label="Cut-off"
           caption={label}
@@ -353,7 +353,7 @@ function Payroll() {
       {/* The payroll sheet and payslips once someone is on the cut-off: with no one, there is nothing to print yet. */}
       {cut.lines.length > 0 ? (
         <section ref={papers} aria-label="Payroll documents" className="scroll-mt-4">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="w-[min(100%,320px)]">
               <SelectInput
                 label="Show"
@@ -369,7 +369,7 @@ function Payroll() {
           </div>
           {/* Who signs, as every signed paper picks them (docs/adr/0063): the payslip has Prepared by and the employee. */}
           <Panel>
-            <div className="flex flex-col gap-3.5">
+            <div className="flex flex-col gap-4">
               <FieldRow>
                 <SignatoryPicker label="Prepared by" value={signers.prepared} onChange={(prepared) => setSigners({ ...signers, prepared })} />
                 {!slip && <SignatoryPicker label="Checked by" value={signers.checked} onChange={(checked) => setSigners({ ...signers, checked })} />}
@@ -392,7 +392,7 @@ function Payroll() {
         </section>
       ) : (
         <Panel>
-          <div className="mb-2"><SectionLabel>Payroll documents</SectionLabel></div>
+          <div className="mb-3"><SectionLabel>Payroll documents</SectionLabel></div>
           <EmptyState text="The payroll sheet and payslips show here, to print or save as a PDF, once someone has pay set up." />
         </Panel>
       )}
@@ -400,7 +400,7 @@ function Payroll() {
 
       {past.length > 0 && (
         <Panel className="mt-4">
-          <SectionLabel className="mb-2">All cut-offs</SectionLabel>
+          <SectionLabel className="mb-3">All cut-offs</SectionLabel>
           <Register
             label="All cut-offs"
             columns={pastColumns}

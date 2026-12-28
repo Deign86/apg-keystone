@@ -70,7 +70,7 @@ function CompanyDetailsScreen() {
           : <p className="m-0 text-xs text-ink-2">Only the CEO changes these.</p>}
       >
         <Section title="Check vouchers" line="Who signs each new voucher.">
-          <FieldRow min={180}>
+          <FieldRow min={160}>
             {signatory('preparedBy', 'Prepared by', 'When nobody is signed in. Signed in, it is the person preparing it.')}
             {signatory('checkedBy', 'Audited by')}
             {signatory('approvedBy', 'Approved by')}

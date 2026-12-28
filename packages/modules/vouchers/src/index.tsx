@@ -19,7 +19,7 @@ type View = 'register' | 'entry';
 const VIEW = `${ID}.view`;
 
 /** A group of the form's fields, turned off together while the voucher is locked. */
-const FIELDS = 'm-0 flex min-w-0 flex-col gap-3.5 border-0 p-0';
+const FIELDS = 'm-0 flex min-w-0 flex-col gap-4 border-0 p-0';
 
 /** The first account Bank Accounts keeps, as printed: a new voucher's bank before any voucher names one. "" without it. */
 function firstBank(app: ModuleApp): string {
@@ -167,8 +167,8 @@ function Vouchers() {
             panel: (
               <>
               <SavedDrafts drafts={drafts} noun="voucher" onOpen={() => { setError(null); toForm(); }} />
-              {state.cv.length > 0 && <div className="mb-3"><FigureStrip figures={voucherStages(state, ctx)} /></div>}
-              <Panel className="px-2.5 sm:px-3">
+              {state.cv.length > 0 && <div className="mb-4"><FigureStrip figures={voucherStages(state, ctx)} /></div>}
+              <Panel>
                 <Register
                   label="Voucher register"
                   columns={columns}
@@ -185,8 +185,8 @@ function Vouchers() {
               </Panel>
                 {/* Earlier months' released and void vouchers, folded away, newest month first, each on a surface of its own. */}
                 {register.earlier.map((m) => (
-                  <details key={m.month} className="group plane mt-2.5 rounded-card px-2.5 py-2 sm:px-3">
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-control px-2.5 py-1.5 hover:bg-ink/6 [&::-webkit-details-marker]:hidden">
+                  <details key={m.month} className="group plane mt-3 rounded-card px-card py-2">
+                    <summary className="-mx-2.5 flex cursor-pointer list-none items-center justify-between gap-3 rounded-control px-2.5 py-1.5 hover:bg-ink/6 [&::-webkit-details-marker]:hidden">
                       <span className="flex items-center gap-1.5 font-semibold">
                         <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-ink-2 transition-transform duration-150 group-open:rotate-90" />
                         <span className="whitespace-nowrap">{m.label}</span>

@@ -123,10 +123,10 @@ export function SignaturesPanel({ editable }: { editable: boolean }) {
   return (
     <Panel as="div" className="mt-4">
       <SettingRow title="Signatures" line="Each person's signature prints above their name on every voucher, statement, request and intern’s certificate they sign.">
-      <div className="flex flex-col gap-3.5">
+      <div className="flex flex-col gap-4">
       {editable && (
         <div className="flex flex-wrap items-end gap-2">
-          <div className="w-64 max-w-full">
+          <div className="w-60 max-w-full">
             <SignatoryPicker anyone label="Whose signature" names={(companyOf(state).certificates ?? []).map((c) => signerName(c.name))} value={who} onChange={setWho} />
           </div>
           <Button disabled={!who.trim()} onClick={() => void upload()}>Upload signature…</Button>

@@ -35,7 +35,7 @@ function Decide({ letter: l, paper }: { letter: Letter; paper: RefObject<HTMLEle
   ];
 
   return (
-    <Panel as="section" aria-label={`${l.no}, ${whose(l)}`} className="flex flex-col gap-3.5">
+    <Panel as="section" aria-label={`${l.no}, ${whose(l)}`} className="flex flex-col gap-4">
       <div className="flex items-baseline justify-between gap-3">
         <SectionLabel>{whose(l)}</SectionLabel>
         <span className="text-[13px] font-semibold text-gold-bright tabular-nums">{l.no}</span>
@@ -89,7 +89,7 @@ export function Review({ picked, onPick }: { picked: string; onPick: (no: string
       preview={<LetterPaper ref={paper} letter={current} office={officeOf(state)} company={companyOf(state)} />}
       form={
         <div className="flex min-w-0 flex-col gap-4">
-          <Panel className="p-2 sm:p-2">
+          <Panel className="p-1">
             <ul aria-label="Letters to review" className="m-0 flex list-none flex-col gap-0.5 p-0">
               {waiting.map((l) => (
                 <li key={l.no}>

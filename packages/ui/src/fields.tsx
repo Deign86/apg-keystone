@@ -226,7 +226,7 @@ export function TextInput({ value, onChange, placeholder, readOnly, figures, ali
         aria-label={seen ? 'Hide what is typed' : 'Show what is typed'}
         aria-pressed={seen}
         onClick={() => setSeen(!seen)}
-        className="absolute inset-y-0 right-0 grid w-10 place-items-center rounded-input text-ink-3 hover:text-ink"
+        className="absolute inset-y-0 right-0 grid w-10 place-items-center rounded-control text-ink-3 hover:text-ink"
       >
         <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
       </button>
@@ -318,7 +318,7 @@ export function SelectInput({ value, onChange, options, label }: { value: string
                 <Select.Item
                   key={o.value}
                   value={o.value}
-                  className="grid cursor-default grid-cols-[16px_1fr] items-center gap-2 rounded-[4px] py-1.5 pr-3 pl-2 text-[13px] text-ink -outline-offset-2 select-none data-[highlighted]:bg-ink/8"
+                  className="grid cursor-default grid-cols-[16px_1fr] items-center gap-2 rounded-inner py-1.5 pr-3 pl-2 text-[13px] text-ink -outline-offset-2 select-none data-[highlighted]:bg-ink/8"
                 >
                   <Select.ItemIndicator className="col-start-1">
                     <Check size={13} aria-hidden="true" />
@@ -343,7 +343,7 @@ export function Checkbox({ checked, onChange, children }: { checked: boolean; on
       <BaseCheckbox.Root
         checked={checked}
         onCheckedChange={(v) => { edited(); onChange(v); }}
-        className="grid size-4 shrink-0 place-items-center rounded-[3px] border border-line-bright bg-input data-[checked]:border-gold data-[checked]:bg-gold"
+        className="grid size-4 shrink-0 place-items-center rounded-inner border border-line-bright bg-input data-[checked]:border-gold data-[checked]:bg-gold"
       >
         <BaseCheckbox.Indicator className="text-gold-ink">
           <Check size={11} strokeWidth={3.5} aria-hidden="true" />
@@ -358,8 +358,8 @@ export function Checkbox({ checked, onChange, children }: { checked: boolean; on
 export function FieldGroup({ legend, children }: { legend: string; children: ReactNode }) {
   return (
     // The legend floats so the border stays above it instead of being struck through it, as a fieldset draws its own.
-    <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 border-t border-line p-0 pt-3.5 first:border-t-0 first:pt-0">
-      <legend className="float-left mb-0.5 w-full p-0 text-sm font-semibold text-ink">{legend}</legend>
+    <fieldset className="m-0 flex min-w-0 flex-col gap-4 border-0 border-t border-line p-0 pt-5 first:border-t-0 first:pt-0">
+      <legend className="float-left w-full p-0 text-sm font-semibold text-ink">{legend}</legend>
       {children}
     </fieldset>
   );
@@ -373,7 +373,7 @@ export function FieldGroup({ legend, children }: { legend: string; children: Rea
 export function FieldRow({ children, min = 150 }: { children: ReactNode; min?: number }) {
   return (
     <InRow.Provider value>
-      <div className="grid gap-2.5" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(${min}px, 1fr))` }}>{children}</div>
+      <div className="grid gap-x-3 gap-y-4" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(${min}px, 1fr))` }}>{children}</div>
     </InRow.Provider>
   );
 }

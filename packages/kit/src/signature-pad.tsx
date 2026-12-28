@@ -85,7 +85,7 @@ export function SignaturePad({ onSign, start, children }: { onSign: (image: stri
         className="aspect-[3/1] w-full touch-none rounded-control border border-line-bright bg-white"
       />
       <div className="flex items-center justify-end gap-2">
-        <Button kind="quiet" className="mr-auto" onClick={clear}>Clear</Button>
+        <Button className="mr-auto" onClick={clear}>Clear</Button>
         {children}
       </div>
     </div>

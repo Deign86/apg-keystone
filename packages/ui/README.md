@@ -16,6 +16,7 @@ Keystone's design system as React components: APG's gold, black and fonts, in a 
   message stays. `watchLook` draws the page in it, `useLook` and `changeLook` read and change it. `src/kept.ts` keeps one text on
   the device, never in the records. Tested in `test/look.test.tsx`, with the contrast of every theme.
 - `src/choice.tsx`: `Choice` (a few choices on one bar, one picked, or each under a picture; radio buttons to the keyboard).
+- Spaces and corners: `p-card` (every card's inset) and `rounded-card`, `-control`, `-inner` (docs/adr/0093); `npm run check:spacing` refuses others.
 - `src/primitives.tsx`: `Button`, `Panel`, `ScreenHeader`, `SettingRow`, `Eyebrow`, `SectionLabel`, `KeyBadge`, `StatusPill`, `Tag`,
   `EmptyState`, `KeystoneMark` (the logo's keystone, only for the selected screen in the rail and empty screens),
   `FigureStrip`, `initialsOf`, `cn`.
