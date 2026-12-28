@@ -50,7 +50,7 @@ test('HR opens each app from the menu and comes back, signed in once', { timeout
   await expectHome(screen);
 });
 
-for (const role of ['accounting-intern', 'marketing-intern'] satisfies Role[]) {
+for (const role of ['marketing', 'intern', 'accounting-intern', 'marketing-intern'] satisfies Role[]) {
   test(`${role} is told that Onboard and Certify are closed, and opens Daily Progress`, { timeout: 120_000 }, async ({ app, screen }) => {
     const other = await makeAccount(role, 'Bianca Torres');
 
@@ -69,6 +69,25 @@ for (const role of ['accounting-intern', 'marketing-intern'] satisfies Role[]) {
     await startProgress(screen);
     await screen.getByRole('link', 'Keystone').tap();
     await expectHome(screen);
+  });
+}
+
+// HR's own role is newer than the interns' apps' list of who opens them (docs/adr/0092).
+for (const role of ['hr', 'it-intern'] satisfies Role[]) {
+  test(`${role} opens Onboard and Certify`, { timeout: 120_000 }, async ({ app, screen }) => {
+    await recordsInCloud();
+    await app.open('/');
+    await signIn(screen, await makeAccount(role, 'Liza Bautista'));
+    await expectHome(screen);
+
+    await screen.getByRole('navigation', 'Keystone').getByRole('button', 'Onboard').tap();
+    await expect(screen.getByRole('heading', { name: 'Interns', exact: true })).toBeVisible({ timeout: 30_000 });
+
+    const systems = screen.getByRole('navigation', 'Interns\' systems');
+
+    await systems.getByRole('link', 'Certify').tap();
+    await expect(systems.getByRole('link', 'Certify')).toHaveAttribute('aria-current', 'page', { timeout: 30_000 });
+    await expect(screen.getByRole('heading', 'This isn’t open to your account')).toHaveCount(0);
   });
 }
 
