@@ -24,9 +24,21 @@ service firebase.storage {
 
     // Who opens APG Onboard's files, interns' medical papers and clearances among them, and APG Certify's (docs/adr/0088): the same roles as
     // firestore.rules › opensOnboard.
+    // Once a role is ticked on the Roles screen (docs/adr/0095), Onboard or Certify on it opens both, as there.
+    function me(company) {
+      return firestore.get(/databases/(default)/documents/keystone/$(company)/members/$(request.auth.uid)).data;
+    }
+    function roleId(company) {
+      let made = me(company).get('madeRole', '');
+      return made != '' && firestore.exists(/databases/(default)/documents/keystone/$(company)/roles/$(made)) ? made : me(company).get('role', '');
+    }
+    function ticks(company) {
+      return firestore.get(/databases/(default)/documents/keystone/$(company)/roles/$(roleId(company))).data;
+    }
     function opensOnboard(company) {
-      return member(company)
-        && firestore.get(/databases/(default)/documents/keystone/$(company)/members/$(request.auth.uid)).data.role in ['owner', 'staff', 'hr', 'hr-intern', 'it-intern'];
+      return member(company) && (me(company).get('role', '') in ['owner', 'it-intern', 'staff']
+        || (firestore.exists(/databases/(default)/documents/keystone/$(company)/roles/$(roleId(company)))
+          ? ticks(company).opens.hasAny(['onboard', 'certify']) : me(company).get('role', '') in ['hr', 'hr-intern']));
     }
 
     function keptFile() {

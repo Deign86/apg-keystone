@@ -79,6 +79,7 @@ export const dataModule: ModuleDef = {
   title: 'Backup and Data',
   blurb: 'Back up what Keystone holds, or restore it.',
   order: 94,
+  opensTo: 'full',
   settings: 'admin',
   icon: Database,
   Screen: Data,

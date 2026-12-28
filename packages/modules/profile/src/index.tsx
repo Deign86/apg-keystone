@@ -289,6 +289,7 @@ export const profileModule: ModuleDef = {
   blurb: 'Your name, password, signature and bank account.',
   // Their own: a page of Settings, and in the menu under their name at the foot of the rail too (docs/adr/0075).
   order: 89,
+  opensTo: 'everyone',
   section: 'account',
   settings: 'you',
   icon: UserRound,

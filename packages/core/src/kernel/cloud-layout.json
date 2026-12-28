@@ -2,6 +2,7 @@
   "recordFields": ["pos", "body"],
   "maxBody": 900000,
   "lists": ["dir", "cv", "bs", "ids", "log", "ext"],
+  "byRole": ["dir", "cv", "bs", "rf", "dtr", "drafts"],
   "company": { "collection": "company", "id": "details", "layout": "layout" },
   "own": {
     "rf": { "fields": ["status", "uid", "decision"], "statuses": ["For Approval", "Approved", "Paid", "Declined", "Withdrawn"] },
@@ -13,6 +14,6 @@
     "dtr": { "fields": [] },
     "pay": { "fields": ["uid"] }
   },
-  "reserved": ["members", "devices", "idreg", "internhours", "internended", "excused"],
+  "reserved": ["members", "roles", "devices", "idreg", "internhours", "internended", "excused"],
   "maxName": 80
 }

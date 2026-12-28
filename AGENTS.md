@@ -131,7 +131,8 @@ nobody opens it, in any build, while what it kept is still read, saved and backe
   `apps/keystone/src/modules.ts`, add `"@keystone/module-<id>": "*"` to `apps/keystone/package.json`, and run
   `npm install`. A new screen opens only in beta builds and says "Coming soon" in a release until its id is added to
   `RELEASED` in the same file (docs/adr/0017). Signed in, it opens for the CEO, staff and any role that opens every
-  screen; for another role, add its id to that role's line in `apps/keystone/src/roles.ts` (docs/adr/0072).
+  screen; the CEO or IT ticks it for another role on Settings › Roles (docs/adr/0095), and `apps/keystone/src/roles.ts` says where each starts. If its records
+  are a list a role may be refused (`byRole` in `cloud-layout.json`), name it in the module's `reads`.
 - **A connected system:** the same with `packages/connectors/README.md` › Template, `apps/keystone/src/connectors.ts`
   and `@keystone/connector-<id>`.
 - **Its end-to-end tests:** add `e2e/modules/<id>.e2e.ts` (or `e2e/connectors/<id>.e2e.ts`) that walks what a person

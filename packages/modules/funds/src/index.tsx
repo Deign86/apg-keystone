@@ -396,6 +396,7 @@ export const fundsModule: ModuleDef = {
   blurb: 'List the expenses you need money for. The CEO decides; an approval drafts the fund transfer or check voucher.',
   // Right after Check Vouchers, which its approvals feed.
   order: 2.5,
+  reads: ['rf', 'dir'],
   section: 'finance',
   icon: HandCoins,
   onHome: true,

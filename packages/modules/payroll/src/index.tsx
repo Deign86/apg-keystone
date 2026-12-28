@@ -440,6 +440,7 @@ export const payrollModule: ModuleDef = {
   title: 'Payroll',
   blurb: 'Each employee\'s own pay, the cut-off sheet and payslips, priced from Timekeeping.',
   order: 8,
+  reads: ['dtr', 'dir'],
   section: 'people',
   icon: Banknote,
   onHome: true,

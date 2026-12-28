@@ -25,6 +25,7 @@
     "@keystone/module-profile": "*",
     "@keystone/module-proposals": "*",
     "@keystone/module-receipts": "*",
+    "@keystone/module-roles": "*",
     "@keystone/module-settings": "*",
     "@keystone/module-soa": "*",
     "@keystone/module-activity": "*",

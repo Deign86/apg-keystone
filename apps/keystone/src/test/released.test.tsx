@@ -88,9 +88,13 @@ describe('a build with the interns\' apps', () => {
       expect(seenBy(role)).toContain('progress');
     }
 
-    const named = [...`${rules}${storageRules}`.matchAll(/function opensOnboard\(company\) \{[^}]*data\.role in (\[[^\]]*\])/g)].map((m) => m[1]);
+    // Until a role is ticked otherwise (docs/adr/0095), each file of rules names the same ones.
+    const body = (text: string, fn: string) => new RegExp(`function ${fn}\\(\\w+\\) \\{([\\s\\S]*?)\\n {4}\\}`).exec(text)?.[1] ?? '';
+    const quoted = (text: string) => [...text.matchAll(/'([a-z-]+)'/g)].map((m) => m[1]);
+    const all = ['hr', 'hr-intern', 'it-intern', 'owner', 'staff'];
 
-    expect(named).toEqual(["['owner', 'staff', 'hr', 'hr-intern', 'it-intern']", "['owner', 'staff', 'hr', 'hr-intern', 'it-intern']"]);
+    expect(body(rules, 'atFirst').split('\n').flatMap((l) => (l.includes("'onboard'") ? quoted(l.split(/\? [{[]/)[0].replace(/^.*'opens': /, '')) : [])).sort()).toEqual(all);
+    expect([...body(storageRules, 'opensOnboard').matchAll(/ in \[([^\]]*)\]/g)].flatMap((m) => quoted(m[1])).sort()).toEqual(all);
   });
 
   it('never starts on one of them, or coming back would leave again', () => {
@@ -101,9 +105,9 @@ describe('a build with the interns\' apps', () => {
 describe('a build that is not a beta', () => {
   const stable = buildRegistry(shippedModules(false), connectors);
 
-  it('opens Home, with the connected systems, Check Vouchers, Requests for Funds, Budget Proposals, Billing Statements, Statements of Account, Acknowledgement Receipts, the Directory, Excuse Letters, Timekeeping, Payroll, Settings with My Profile, This Device, Appearance, Preferences, Company Details, Bank Accounts and User Accounts, and nothing else', () => {
+  it('opens Home, with the connected systems, Check Vouchers, Requests for Funds, Budget Proposals, Billing Statements, Statements of Account, Acknowledgement Receipts, the Directory, Excuse Letters, Timekeeping, Payroll, Settings with My Profile, This Device, Appearance, Preferences, Company Details, Bank Accounts, User Accounts and Roles, and nothing else', () => {
     expect(stable.refused).toEqual([]);
-    expect(registryFor(stable, undefined).modules.filter((m) => !m.soon).map((m) => m.id)).toEqual(['home', 'vouchers', 'funds', 'proposals', 'billing', 'soa', 'receipts', 'directory', 'excuses', 'timekeeping', 'payroll', 'settings', 'profile', 'device', 'appearance', 'preferences', 'company', 'banks', 'accounts']);
+    expect(registryFor(stable, undefined).modules.filter((m) => !m.soon).map((m) => m.id)).toEqual(['home', 'vouchers', 'funds', 'proposals', 'billing', 'soa', 'receipts', 'directory', 'excuses', 'timekeeping', 'payroll', 'settings', 'profile', 'device', 'appearance', 'preferences', 'company', 'banks', 'accounts', 'roles']);
     expect(stable.modules.map((m) => m.id)).toEqual(buildRegistry(builtInModules, connectors).modules.map((m) => m.id));
     expect(stable.connectors.length).toBe(connectors.length);
     expect(RELEASED.every((id) => builtInModules.some((m) => m.id === id))).toBe(true);

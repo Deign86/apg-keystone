@@ -9,8 +9,11 @@ import {
   emptyFiles,
   fileAs,
   idToken,
+  list,
   makeAccount,
+  setAs,
   setMember,
+  setMemberFieldAs,
   time,
   whole,
   words,
@@ -109,4 +112,26 @@ test('changing a member to a role that does not open Onboard closes both to them
   expect(await fileAs(token, PAPER)).toBe(403);
   expect(await asMember(token, '/isys_certify/head')).toBe(403);
   expect(await fileAs(token, AWARD)).toBe(403);
+});
+
+test('a role ticked on the Roles screen opens both, or neither, as ticked, whatever role it was made from (docs/adr/0095)', async () => {
+  await startOnboard();
+  const owner = await makeAccount('owner');
+  const ownerToken = await idToken(owner);
+  const tick = (id: string, kind: string, opens: string[]) => setAs(ownerToken, `/roles/${id}`, { name: words('Aide'), kind: words(kind), opens: list(opens.map(words)), gives: list([]), lists: list([]), by: words(owner.uid) });
+  const answers = async (who: Account) => Object.values(await everythingOf(who)).filter((status) => status === 200).length;
+  const mara = await makeAccount('marketing', 'Mara Sy');
+  const hugo = await makeAccount('hr', 'Hugo Tan');
+
+  expect(await tick('front', 'marketing', ['onboard', 'certify'])).toBe(200);
+  expect(await tick('back', 'hr', ['directory'])).toBe(200);
+  expect(await setMemberFieldAs(ownerToken, mara.uid, 'madeRole', 'front')).toBe(200);
+  expect(await setMemberFieldAs(ownerToken, hugo.uid, 'madeRole', 'back')).toBe(200);
+  expect(await answers(mara)).toBe(15);
+  expect(await answers(hugo)).toBe(0);
+  // A role Keystone came with, ticked otherwise, too.
+  expect(await setMemberFieldAs(ownerToken, hugo.uid, 'madeRole', '')).toBe(200);
+  expect(await answers(hugo)).toBe(15);
+  expect(await tick('hr', 'hr', ['directory'])).toBe(200);
+  expect(await answers(hugo)).toBe(0);
 });

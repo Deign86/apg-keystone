@@ -48,6 +48,7 @@ export const deviceModule: ModuleDef = {
   title: 'This Device',
   blurb: 'Install Keystone here, its version and updates.',
   order: 90,
+  opensTo: 'everyone',
   settings: 'you',
   icon: MonitorSmartphone,
   Screen: Device,

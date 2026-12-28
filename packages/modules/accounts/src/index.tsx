@@ -1,5 +1,5 @@
 import { Button, cn, EmptyState, Field, FieldMarks, FilterBar, FilterChips, Tip, initialsOf, Panel, Register, ScreenHeader, SelectInput, Sheet, SheetActions, TextInput, useConfirm, type Column, type Refusal } from '@keystone/ui';
-import { CANNOT_KEEP_GRANT, DASH, fieldsOf, MIN_PASSWORD, NO_SUCH_ROLE, roleLabel, sentenceOf, SERVICES, type Accounts, type InternsKnown, type MemberAccount, type MemberGrant } from '@keystone/core';
+import { CANNOT_KEEP_GRANT, DASH, fieldsOf, MIN_PASSWORD, NO_SUCH_ROLE, roleLabel, sentenceOf, SERVICES, type Accounts, type InternsKnown, type MemberAccount, type MemberGrant, type MemberRole, type Roles } from '@keystone/core';
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { useKeystone, useModuleApp, type ModuleDef, type Registry } from '@keystone/kit';
 import { Users } from 'lucide-react';
@@ -15,11 +15,10 @@ const screensOf = (registry: Registry) => registry.modules.filter((m) => !m.coll
  * The CEO's form for a new account: name, email, the password they first sign in with and, where this Keystone names
  * roles besides staff (docs/adr/0072), the role they start with.
  */
-function AccountForm({ accounts, members, known, onDone, onCancel }: {
-  accounts: Accounts; members: MemberAccount[]; known: InternsKnown | null; onDone: (made: MemberAccount) => void; onCancel: () => void;
+function AccountForm({ accounts, roles, members, known, onDone, onCancel }: {
+  accounts: Accounts; roles: MemberRole[]; members: MemberAccount[]; known: InternsKnown | null; onDone: (made: MemberAccount) => void; onCancel: () => void;
 }) {
   const { ctx, run, registry } = useKeystone();
-  const { roles } = registry;
   const [d, setD] = useState(() => newAccountDraft(roles));
   const [error, setError] = useState<Refusal | null>(null);
   const said = useId();
@@ -86,11 +85,10 @@ function AccountForm({ accounts, members, known, onDone, onCancel }: {
 }
 
 /** The CEO giving a member another role (docs/adr/0072): staff, or one this Keystone names. */
-function RoleForm({ accounts, member, onDone, onCancel }: {
-  accounts: Accounts; member: MemberAccount; onDone: (changed: MemberAccount) => void; onCancel: () => void;
+function RoleForm({ accounts, roles, member, onDone, onCancel }: {
+  accounts: Accounts; roles: MemberRole[]; member: MemberAccount; onDone: (changed: MemberAccount) => void; onCancel: () => void;
 }) {
   const { ctx, run, registry } = useKeystone();
-  const { roles } = registry;
   const [role, setRole] = useState(member.role);
   const [error, setError] = useState<Refusal | null>(null);
   const said = useId();
@@ -179,12 +177,13 @@ function CardForm({ accounts, member, members, known, onDone, onCancel }: {
 }
 
 /** Who can open the records in the cloud; for the CEO, making and removing staff accounts. */
-function Members({ accounts }: { accounts: Accounts }) {
+function Members({ accounts, desk }: { accounts: Accounts; desk?: Roles }) {
   const { ctx, run, notify, registry } = useKeystone();
   // What the CEO may give a staff member: the installed connectors' and screens' (Registry.grants). None installed: none offered.
   const grants = registry.grants;
   // The roles this Keystone names besides staff (Registry.roles, docs/adr/0072). None named: no role is picked or changed.
-  const { roles } = registry;
+  // Read again with the accounts, so one made or ticked since Keystone opened is here too (docs/adr/0095).
+  const [roles, setRoles] = useState(registry.roles);
   const confirm = useConfirm();
   const [members, setMembers] = useState<MemberAccount[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -200,12 +199,16 @@ function Members({ accounts }: { accounts: Accounts }) {
 
   const read = useCallback(async () => {
     try {
-      setMembers(await accounts.list());
+      const [who, named] = await Promise.all([accounts.list(), desk?.list()]);
+
+      setMembers(who);
+
+      if (named) setRoles(named);
       setError(null);
     } catch (e) {
       setError(sentenceOf(e));
     }
-  }, [accounts]);
+  }, [accounts, desk]);
 
   useEffect(() => { void read(); }, [read]);
 
@@ -327,6 +330,7 @@ function Members({ accounts }: { accounts: Accounts }) {
         {making && members && (
           <AccountForm
             accounts={accounts}
+            roles={roles}
             members={members}
             known={known}
             onCancel={() => setMaking(false)}
@@ -343,6 +347,7 @@ function Members({ accounts }: { accounts: Accounts }) {
         {roleOf && (
           <RoleForm
             accounts={accounts}
+            roles={roles}
             member={roleOf}
             onCancel={() => setRoleOf(null)}
             onDone={(changed) => { setMembers((ms) => ms && ms.map((x) => (x.uid === changed.uid ? changed : x))); setRoleOf(null); }}
@@ -371,9 +376,10 @@ function Members({ accounts }: { accounts: Accounts }) {
 }
 
 function Accounts() {
-  const accounts = useModuleApp().service(SERVICES.accounts);
+  const app = useModuleApp();
+  const accounts = app.service(SERVICES.accounts);
 
-  if (accounts) return <Members accounts={accounts} />;
+  if (accounts) return <Members accounts={accounts} desk={app.service(SERVICES.roles)} />;
 
   return (
     <>

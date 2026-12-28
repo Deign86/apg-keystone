@@ -104,6 +104,7 @@ Consequences**.
 | [0092](0092-five-kinds-of-account.md) | Five kinds of account: CEO, IT, HR, Marketing and Intern, each with its screens and connected systems; a role's Keystone does not ask for the records it does not open | Accepted |
 | [0093](0093-one-scale-of-space-and-corners.md) | One scale of space and corners: every card inset alike, registers in line with their card, corners of 12, 8 and 4, and one look for what is chosen | Accepted |
 | [0094](0094-six-text-sizes-and-one-set-of-icons.md) | Six text sizes, Poppins throughout, icons at 16 and 20 in one line weight, and a magnifier on every box that finds things | Accepted |
+| [0095](0095-roles-the-company-ticks.md) | What a role opens is ticked on a Roles page in Settings by the CEO and IT, who also make the company's own; the database follows the ticks; the CEO gives a role to a person | Accepted |
 
 Template:
 

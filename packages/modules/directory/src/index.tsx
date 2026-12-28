@@ -200,6 +200,7 @@ export const directoryModule: ModuleDef = {
   title: 'Directory',
   blurb: 'One master list of vendors, clients, and employees shared by every system.',
   order: 5,
+  reads: ['dir'],
   section: 'people',
   icon: BookUser,
   onHome: true,

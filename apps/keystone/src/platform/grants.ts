@@ -1,6 +1,6 @@
 import {
-  CANNOT_KEEP_GRANT, givenRole, isOwner, NO_SUCH_ROLE, NOT_YOUR_OWN_ROLE, ONLY_OWNER_CHANGES_ROLES, onlyOwnerGrants, STAFF,
-  type Member, type MemberAccount, type MemberGrant, type MemberRole,
+  CANNOT_KEEP_GRANT, canTick, editsRoles, givenRole, isOwner, NO_SUCH_ROLE, NOT_YOUR_OWN_ROLE, ONLY_ADMINS_EDIT_ROLES, ONLY_OWNER_CHANGES_ROLES, onlyOwnerGrants, STAFF,
+  type Member, type MemberAccount, type MemberGrant, type MemberRole, type SavedRole,
 } from '@keystone/core';
 
 // What a connected system lets the CEO give a member (Connector.memberGrant, docs/adr/0030), as the cloud platform
@@ -45,6 +45,20 @@ export function roleToWrite(roles: readonly MemberRole[], role: string, uid: str
   if (uid === who.uid) throw new Error(NOT_YOUR_OWN_ROLE);
 
   if (!givenRole(roles, role)) throw new Error(NO_SUCH_ROLE);
+
+  return role;
+}
+
+/**
+ * The role to keep as ticked on the Roles screen (docs/adr/0095), or the sentence that refuses: only by an owner or IT, and made
+ * from a role this Keystone names that does not open everything, or that role itself. firestore.rules hold the same line.
+ */
+export function roleToSave(shipped: readonly MemberRole[], role: SavedRole, who: Member): SavedRole {
+  if (!editsRoles(who, shipped)) throw new Error(ONLY_ADMINS_EDIT_ROLES);
+  const from = shipped.find((r) => r.id === role.kind);
+  const own = shipped.find((r) => r.id === role.id || r.formerly?.includes(role.id));
+
+  if (!from || !canTick(from) || role.id === 'owner' || role.id === STAFF || (own && own !== from)) throw new Error(NO_SUCH_ROLE);
 
   return role;
 }

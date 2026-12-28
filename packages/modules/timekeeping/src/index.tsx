@@ -378,6 +378,7 @@ export const timekeepingModule: ModuleDef = {
   title: 'Timekeeping',
   blurb: 'Employees time in and out here; late, half days, holidays and the weekly grace are counted for payroll.',
   order: 7,
+  reads: ['dtr', 'dir'],
   section: 'people',
   icon: Clock,
   onHome: true,

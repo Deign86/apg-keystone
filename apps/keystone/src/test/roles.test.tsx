@@ -2,12 +2,12 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { memberRoleOf, NO_SUCH_ROLE, NOT_YOUR_OWN_ROLE, ONLY_OWNER_CHANGES_ROLES, SERVICES, withheldFrom, type Member } from '@keystone/core';
+import { canTick, memberRoleOf, NO_SUCH_ROLE, NOT_YOUR_OWN_ROLE, ONLY_ADMINS_EDIT_ROLES, ONLY_OWNER_CHANGES_ROLES, ROLE_LISTS, SERVICES, withheldFrom, type Member, type SavedRole } from '@keystone/core';
 import { App, buildRegistry, findService, KeystoneStore, providersFor, railOf, registryFor, settingsOf, type ModuleDef, type Platform } from '@keystone/kit';
 import { connectors } from '../connectors';
 import { builtInModules } from '../modules';
 import { browserPlatform } from '../platform/browser';
-import { roleToStart, roleToWrite } from '../platform/grants';
+import { roleToSave, roleToStart, roleToWrite } from '../platform/grants';
 import { roles } from '../roles';
 
 // The roles as shipped (docs/adr/0072): the CEO gives an intern the role of their department, and they see only its
@@ -46,11 +46,14 @@ const railTitles = (seen: ModuleDef[]) => {
   return [...keyed, ...account].map((m) => m.title);
 };
 
+/** Whether a screen says itself that a member with this role opens it, or does not, whatever the role lists (docs/adr/0095). */
+const opensItself = (m: ModuleDef, role: string) => (m.opensTo === 'admins' ? role === 'owner' || role === 'it-intern' : undefined);
+
 /** What a role comes with, given to nobody one by one. */
 const givesOf = (role: string) => registry.roles.find((r) => r.id === role)?.gives ?? [];
 
-/** The installed screens anyone opens without being given them one by one, in rail order. */
-const open = registry.modules.filter((m) => !m.grant).map((m) => m.id);
+/** The installed screens staff open: those not given one by one, nor the CEO's and IT's alone, in rail order. */
+const open = registry.modules.filter((m) => !m.grant && m.opensTo !== 'admins').map((m) => m.id);
 
 afterEach(() => {
   window.location.hash = '';
@@ -68,7 +71,7 @@ describe('the roles as shipped', () => {
   it.each(Object.entries(opens))('%s opens its own screens and no other', (role, expected) => {
     // Whatever is installed of what the role names, in rail order: taking a part out takes it from the role too.
     // A screen given one by one opens where the role comes with it: Payroll for IT.
-    const wanted = registry.modules.filter((m) => (m.grant ? givesOf(role).includes(m.grant.field) : expected === 'all' || expected.includes(m.id))).map((m) => m.id);
+    const wanted = registry.modules.filter((m) => opensItself(m, role) ?? (m.grant ? givesOf(role).includes(m.grant.field) : expected === 'all' || expected.includes(m.id))).map((m) => m.id);
 
     expect(registryFor(registry, member(role)).modules.map((m) => m.id)).toEqual(wanted);
   });
@@ -94,6 +97,16 @@ describe('the roles as shipped', () => {
     for (const role of ['it-intern', 'staff', 'owner', 'sales-intern']) expect(sent(role)).toEqual([]);
     // Payroll works from employees' days, so whoever is given it is sent them.
     expect(sent('marketing', ['payroll'])).toEqual(['cv', 'bs', 'drafts']);
+  });
+
+  it('are sent exactly the lists the screens they open say they work from (ModuleDef.reads, docs/adr/0095)', () => {
+    for (const r of registry.roles.filter(canTick)) {
+      const reads = registryFor(registry, member(r.id)).modules.flatMap((m) => m.reads ?? []);
+
+      expect([r.id, ROLE_LISTS.filter((l) => !reads.includes(l))]).toEqual([r.id, ROLE_LISTS.filter((l) => withheldFrom(roles, r.id, givesOf(r.id)).includes(l))]);
+    }
+
+    for (const m of registry.modules) expect((m.reads ?? []).filter((l) => !ROLE_LISTS.includes(l)), m.id).toEqual([]);
   });
 
   it('read accounting\'s and marketing\'s interns, made before, as interns, and every other role as itself', () => {
@@ -134,13 +147,16 @@ describe('the roles as shipped', () => {
 
   it('come with only what an installed part offers, to the roles firestore.rules name for it (docs/adr/0084)', () => {
     const rules = readFileSync(resolve(process.cwd(), 'firestore.rules'), 'utf8');
-    const named = (fn: string) => new RegExp(`function ${fn}\\([\\s\\S]*?data\\.role in \\[([^\\]]*)\\]`).exec(rules)?.[1].split(',').map((r) => r.trim().replace(/'/g, ''));
-    const giving = (field: string) => registry.roles.filter((r) => r.gives?.includes(field)).map((r) => r.id);
+    const first = /function atFirst\(role\) \{([\s\S]*?)\n {4}\}/.exec(rules)?.[1] ?? '';
 
-    expect(giving('excuseApprover')).toEqual(['it-intern', 'hr', 'hr-intern']);
-    expect(named('excuseApprover')?.sort()).toEqual(giving('excuseApprover').sort());
-    expect(giving('payroll')).toEqual(['it-intern', 'hr']);
-    expect(named('payroller')?.sort()).toEqual(giving('payroll').sort());
+    // What the rules open to each until it is ticked (docs/adr/0095): the lists its screens work from, and what it comes with.
+    const texts = (found: string | undefined) => (found ? found.split(', ').map((x) => x.replace(/'/g, '')) : []);
+    const named = (role: string, what: string) => texts(new RegExp(`'${role}'\\]? \\? \\{[^}]*'${what}': \\[([^\\]]*)\\]`).exec(first)?.[1]);
+
+    for (const r of registry.roles) {
+      expect([r.id, named(r.id, 'gives').sort()]).toEqual([r.id, [...(r.gives ?? [])].sort()]);
+      expect([r.id, named(r.id, 'lists').sort()]).toEqual([r.id, ROLE_LISTS.filter((l) => !withheldFrom(roles, r.id, []).includes(l)).sort()]);
+    }
 
     for (const r of registry.roles) expect((r.gives ?? []).filter((f) => !registry.grants.some((g) => g.field === f))).toEqual([]);
   });
@@ -236,5 +252,18 @@ describe('the cloud platform keeping a role', () => {
     expect(() => roleToWrite(roles, 'staff', ceo.uid, ceo)).toThrow(NOT_YOUR_OWN_ROLE);
     expect(() => roleToWrite(roles, 'owner', ana.uid, ceo)).toThrow(NO_SUCH_ROLE);
     expect(() => roleToWrite(roles, 'sales-intern', ana.uid, ceo)).toThrow(NO_SUCH_ROLE);
+  });
+  it('keeps a ticked role only for the CEO and IT, never one that opens everything, and made from one that does not', () => {
+    const it_: Member = { ...ana, role: 'it-intern' };
+    const desk: SavedRole = { id: 'executive-assistant', name: 'Executive Assistant', kind: 'marketing', opens: ['directory'], gives: [], lists: ['dir'] };
+
+    for (const who of [ceo, it_]) expect(roleToSave(roles, desk, who)).toBe(desk);
+    expect(roleToSave(roles, { ...desk, id: 'hr', kind: 'hr' }, it_).id).toBe('hr');
+
+    for (const role of ['staff', 'hr', 'marketing', 'intern', 'executive-assistant']) expect(() => roleToSave(roles, desk, { ...ana, role })).toThrow(ONLY_ADMINS_EDIT_ROLES);
+
+    for (const wrong of [
+      { id: 'it-intern', kind: 'it-intern' }, { kind: 'it-intern' }, { kind: 'owner' }, { kind: 'sales' }, { id: 'owner' }, { id: 'staff' }, { id: 'hr', kind: 'marketing' }, { id: 'marketing-intern' },
+    ]) expect(() => roleToSave(roles, { ...desk, ...wrong }, ceo), JSON.stringify(wrong)).toThrow(NO_SUCH_ROLE);
   });
 });

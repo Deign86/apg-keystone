@@ -3,7 +3,8 @@ rules_version = '2';
 // Who may read and change Keystone's records in Firestore (docs/adr/0009). Deploy with `firebase deploy --only firestore:rules`.
 //
 //   keystone/{company}                   the records have been started: { status: 'ready', by, at } (docs/adr/0018)
-//   keystone/{company}/members/{uid}     who may open the records: { role: 'owner' | 'staff', name, email, bank?, signatory? }
+//   keystone/{company}/members/{uid}     who may open the records: { role: 'owner' | 'staff', name, email, bank?, signatory?, madeRole? }
+//   keystone/{company}/roles/{id}         what a role opens: { name, kind, opens, systems?, gives, lists, by, at } (docs/adr/0095)
 //   keystone/{company}/{list}/{id}       one record each: { pos, body } (list is dir, cv, bs, ids, log or ext)
 //   keystone/{company}/company/details   the company's details: { pos, body } (docs/adr/0018)
 //   keystone/{company}/company/layout    the sizes and places of its signatures: { pos, body } (docs/adr/0045)
@@ -85,6 +86,13 @@ rules_version = '2';
 //
 // Employees' pay is read and written only by an owner and the members the CEO gave Payroll (`payroll: true` on their
 // member document, which only an owner writes), and by HR and IT, by their role (docs/adr/0092); no other member reads any of it (docs/adr/0090).
+//
+// What each role opens is a document an owner or IT writes on Keystone's Roles screen (docs/adr/0095): `lists` are the record
+// lists its screens work from, which these rules open to it and to no other, `opens` its screens, and `gives` what its members
+// do without the CEO giving it to each. A role with no document opens what Keystone's own roles.ts says, which `atFirst`
+// repeats. An owner and IT open every list, whatever is written, so nobody can lock
+// them out. A member given a role of the company's own names it as `madeRole`; their `role` stays the one it was made from,
+// for the other systems that read it. Only an owner gives anybody a role.
 service cloud.firestore {
   match /databases/{database}/documents {
     function member(company) {
@@ -95,6 +103,66 @@ service cloud.firestore {
     function owner(company) {
       return member(company)
         && get(/databases/$(database)/documents/keystone/$(company)/members/$(request.auth.uid)).data.role == 'owner';
+    }
+
+    // The member document of whoever asks.
+    function me(company) {
+      return get(/databases/$(database)/documents/keystone/$(company)/members/$(request.auth.uid)).data;
+    }
+
+    // An owner, or IT by their role: every list opens for them, and they alone say what the other roles open (docs/adr/0095).
+    function opensAll(company) {
+      return member(company) && me(company).get('role', '') in ['owner', 'it-intern'];
+    }
+
+    // What a role opens until it is ticked on the Roles screen, as apps/keystone/src/roles.ts has it (docs/adr/0092): change
+    // both together. Any role not named here is staff, or read as staff by Keystone, but for Onboard's papers.
+    function atFirst(role) {
+      return role in ['owner', 'it-intern'] ? { 'lists': ['dir', 'cv', 'bs', 'rf', 'dtr', 'drafts'], 'gives': ['excuseApprover', 'payroll'], 'opens': ['onboard'] }
+        : role == 'hr' ? { 'lists': ['dir', 'rf', 'dtr'], 'gives': ['excuseApprover', 'payroll'], 'opens': ['onboard'] }
+        : role == 'marketing' ? { 'lists': ['dir', 'rf'], 'gives': [], 'opens': [] }
+        : role == 'hr-intern' ? { 'lists': [], 'gives': ['excuseApprover'], 'opens': ['onboard'] }
+        : role == 'intern' ? { 'lists': [], 'gives': [], 'opens': [] }
+        : { 'lists': ['dir', 'cv', 'bs', 'rf', 'dtr', 'drafts'], 'gives': [], 'opens': role == 'staff' ? ['onboard'] : [] };
+    }
+
+    // What the role of the member who asks opens, `lists`, `gives` and `opens`, as Keystone reads it (core › memberRoleOf): the
+    // company's own role they were given, while it exists, or else the one on their member document, two of which became Intern
+    // (docs/adr/0092); as ticked, or as it came. Worked out once per question: a request may ask only so much of the rules.
+    function role(company) {
+      let m = me(company);
+      let kind = m.get('role', '') in ['accounting-intern', 'marketing-intern'] ? 'intern' : m.get('role', 'staff');
+      let made = m.get('madeRole', '') == '' ? kind : m.madeRole;
+      return kind in ['owner', 'it-intern', 'staff'] ? atFirst(kind)
+        : exists(/databases/$(database)/documents/keystone/$(company)/roles/$(made)) ? get(/databases/$(database)/documents/keystone/$(company)/roles/$(made)).data
+        : made != kind && exists(/databases/$(database)/documents/keystone/$(company)/roles/$(kind)) ? get(/databases/$(database)/documents/keystone/$(company)/roles/$(kind)).data
+        : atFirst(kind);
+    }
+
+    // Whether a list a role may be refused (cloud-layout.json › byRole) opens for whoever asks.
+    function opensRoleList(company, name) {
+      return member(company) && name in role(company).lists;
+    }
+
+    // Any record list: those a role may be refused by role, the rest to every member.
+    function opensList(company, name) {
+      return member(company) && (!(name in ['dir', 'cv', 'bs']) || name in role(company).lists);
+    }
+
+    // What a role opens, as the Roles screen keeps it. It is never one that opens everything, nor staff; it keeps the role it
+    // was made from, and one Keystone names is made from itself.
+    function roleTicked(id) {
+      let d = request.resource.data;
+      return id.matches('^[a-z][a-z0-9-]{1,40}$') && !(id in ['owner', 'staff', 'it-intern', 'accounting-intern', 'marketing-intern'])
+        && d.keys().hasOnly(['name', 'kind', 'opens', 'systems', 'gives', 'lists', 'by', 'at'])
+        && d.keys().hasAll(['name', 'kind', 'opens', 'gives', 'lists', 'by', 'at'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 80
+        && d.kind in ['hr', 'marketing', 'intern', 'hr-intern'] && (!(id in ['hr', 'marketing', 'intern', 'hr-intern']) || d.kind == id)
+        && (resource == null || resource.data.kind == d.kind)
+        && d.opens is list && d.opens.size() <= 100 && (!('systems' in d) || (d.systems is list && d.systems.size() <= 100))
+        && d.gives is list && d.gives.toSet().hasOnly(['excuseApprover', 'payroll'])
+        && d.lists is list && d.lists.toSet().hasOnly(['dir', 'cv', 'bs', 'rf', 'dtr', 'drafts'])
+        && d.by == request.auth.uid && d.at == request.time;
     }
 
     function device(company) {
@@ -214,12 +282,17 @@ service cloud.firestore {
         && d.body is string && d.body.size() < 900000 && d.uid is string;
     }
 
-    // A member the CEO gave Payroll (docs/adr/0090), and HR, who sets pay, and IT, who opens everything to help with it, by their role (docs/adr/0092).
+    // A member the CEO gave Payroll (docs/adr/0090), and whoever's role comes with it: HR, who sets pay, until
+    // that is ticked otherwise, and IT, who opens everything to help with it (docs/adr/0092, 0095).
     function payroller(company) {
-      return member(company)
-        && (get(/databases/$(database)/documents/keystone/$(company)/members/$(request.auth.uid)).data.get('payroll', false) == true
-          || get(/databases/$(database)/documents/keystone/$(company)/members/$(request.auth.uid)).data.role in ['hr', 'it-intern']);
+      return member(company) && (me(company).get('payroll', false) == true || 'payroll' in role(company).gives);
     }
+
+    // Employees' days: whoever a role opens them to, and whoever works out pay from them.
+    function opensDays(company) {
+      return member(company) && ('dtr' in role(company).lists || payroller(company));
+    }
+
     // A record of Payroll's (docs/adr/0090). None names a member: `uid` is there so that a member without Payroll may ask
     // for their own, and be given nothing.
     function payRecord() {
@@ -230,17 +303,15 @@ service cloud.firestore {
     // Who opens APG Onboard, and APG Certify with it, which makes certificates from its records (docs/adr/0088): the CEO,
     // staff, and HR's and IT's interns, by their role. Onboard holds interns' medical papers and clearances, so a role not named here opens none of either. storage.rules name the same roles for
     // its files, and apps/keystone/src/roles.ts for Keystone's menu: change all three together.
+    // Once a role is ticked (docs/adr/0095), Onboard or Certify on it opens both.
     function opensOnboard(company) {
-      return member(company)
-        && get(/databases/$(database)/documents/keystone/$(company)/members/$(request.auth.uid)).data.role in ['owner', 'staff', 'hr', 'hr-intern', 'it-intern'];
+      return member(company) && role(company).opens.hasAny(['onboard', 'certify']);
     }
 
-    // Who answers excuse letters (docs/adr/0084): a member the CEO made an approver, HR, HR's interns and IT, by their role. The
-    // roles are the ones apps/keystone/src/roles.ts says come with it.
+    // Who answers excuse letters (docs/adr/0084): a member the CEO made an approver, and whoever's role comes with it: HR, HR's
+    // interns, until that is ticked otherwise (docs/adr/0095), and IT.
     function excuseApprover(company) {
-      return member(company)
-        && (get(/databases/$(database)/documents/keystone/$(company)/members/$(request.auth.uid)).data.get('excuseApprover', false) == true
-          || get(/databases/$(database)/documents/keystone/$(company)/members/$(request.auth.uid)).data.role in ['hr', 'hr-intern', 'it-intern']);
+      return member(company) && (me(company).get('excuseApprover', false) == true || 'excuseApprover' in role(company).gives);
     }
 
     // An excuse letter as it is kept (docs/adr/0084): the record, who filed it, the accounts of the people on it, who
@@ -418,6 +489,14 @@ service cloud.firestore {
             && request.resource.data.signatory.size() > 0 && request.resource.data.signatory.size() <= 80));
       }
 
+      // What each role opens (docs/adr/0095): read by every member, whose Keystone shows by it, and written by an owner or IT.
+      // Giving a member a role is on their member document, which only an owner writes.
+      match /roles/{id} {
+        allow read: if member(company);
+        allow create, update: if opensAll(company) && roleTicked(id);
+        allow delete: if opensAll(company);
+      }
+
       // A kiosk's account (docs/adr/0026). Only an owner lists, renames or removes one; a device sees only its own.
       match /devices/{uid} {
         allow read: if owner(company) || (request.auth != null && uid == request.auth.uid);
@@ -523,12 +602,12 @@ service cloud.firestore {
       // An owner may write any request (deciding it, moving the records in, restoring a backup). Anyone else files one as
       // themselves, waiting for a decision, and changes it only while it still waits.
       match /rf/{no} {
-        allow read: if member(company);
+        allow read: if opensRoleList(company, 'rf');
         allow create: if fundsRequest() && (owner(company)
-          || (member(company) && request.resource.data.status == 'For Approval' && ownUndecided(request.resource.data)));
+          || (opensRoleList(company, 'rf') && request.resource.data.status == 'For Approval' && ownUndecided(request.resource.data)));
         allow update: if fundsRequest() && (owner(company)
-          || (member(company) && resource.data.status == 'For Approval' && resource.data.uid == request.auth.uid && ownUndecided(request.resource.data))
-          || (member(company) && ownPaid()));
+          || (opensRoleList(company, 'rf') && resource.data.status == 'For Approval' && resource.data.uid == request.auth.uid && ownUndecided(request.resource.data))
+          || (opensRoleList(company, 'rf') && ownPaid()));
         allow delete: if owner(company);
       }
 
@@ -560,11 +639,11 @@ service cloud.firestore {
         allow create, update: if member(company) && record();
       }
 
-      // Employees' days (docs/adr/0090): one document per employee per day, which any member reads and writes, as they do the
-      // records in the lists below. Each is its own document so two computers timing people in never save over each other.
+      // Employees' days (docs/adr/0090): one document per employee per day, read and written by whoever's role opens them, or
+      // comes with Payroll. Each is its own document so two computers timing people in never save over each other.
       match /dtr/{id} {
-        allow read, delete: if member(company);
-        allow create, update: if member(company) && record();
+        allow read, delete: if opensDays(company);
+        allow create, update: if opensDays(company) && record();
       }
 
       // Employees' pay (docs/adr/0090): an owner, and the members the CEO gave Payroll, and nobody else.
@@ -574,10 +653,10 @@ service cloud.firestore {
         allow delete: if owner(company) || payroller(company);
       }
 
-      // Saved drafts every member shares (docs/adr/0041): read, saved over and deleted by any member.
+      // Saved drafts the money forms share (docs/adr/0041): read, saved over and deleted by whoever opens one of those forms.
       match /drafts/{id} {
-        allow read, delete: if member(company);
-        allow create, update: if member(company) && sharedDraft();
+        allow read, delete: if opensRoleList(company, 'drafts');
+        allow create, update: if opensRoleList(company, 'drafts') && sharedDraft();
       }
 
       // Private drafts (docs/adr/0041): an owner reads and writes any of them (restoring a backup moves them all); a member
@@ -608,10 +687,13 @@ service cloud.firestore {
         }
       }
 
+      // The record lists, each to whoever's role opens it (docs/adr/0095). A directory record is removed only by someone who opens
+      // vouchers and statements too: Keystone cannot tell anyone else what still names it.
       match /{list}/{id} {
-        allow read: if member(company) && list in ['dir', 'cv', 'bs', 'ids', 'log', 'ext'];
-        allow create, update: if member(company) && list in ['dir', 'cv', 'bs', 'ids', 'log', 'ext'] && record();
-        allow delete: if member(company) && list in ['dir', 'cv', 'bs', 'ids', 'log', 'ext'];
+        allow read: if list in ['dir', 'cv', 'bs', 'ids', 'log', 'ext'] && opensList(company, list);
+        allow create, update: if list in ['dir', 'cv', 'bs', 'ids', 'log', 'ext'] && opensList(company, list) && record();
+        allow delete: if list in ['dir', 'cv', 'bs', 'ids', 'log', 'ext']
+          && (list == 'dir' ? member(company) && role(company).lists.hasAll(['dir', 'cv', 'bs']) : opensList(company, list));
       }
     }
 

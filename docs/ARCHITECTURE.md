@@ -14,7 +14,7 @@ packages/kit               @keystone/kit    registries, services, store, connect
 packages/modules/<id>      @keystone/module-<id>      home · overview · vouchers · funds · billing ·
                                                       directory · activity · timekeeping ·
                                                       payroll · interns and daily-progress (hidden,
-                                                      docs/adr/0082) · profile · accounts ·
+                                                      docs/adr/0082) · profile · accounts · roles ·
                                                       data · banks ·
                                                       company                                          (parts)
 packages/connectors/<id>   @keystone/connector-<id>   attendance · id-maker-app · branding-studio ·
@@ -112,6 +112,9 @@ finished intern still has.
   the `accounts` service the cloud platform provides (`Platform.provides`). `platform/firestore.ts` makes the sign-in in a second Firebase app kept in memory, so the owner
   stays signed in, then writes the member document; removing deletes that document and leaves the sign-in, which then
   opens nothing. `firestore.rules` let only an owner write or delete a member.
+- **Roles (docs/adr/0095):** what each role opens is a document in `keystone/apg/roles/{id}`, which the CEO and IT write on the Roles
+  screen through the `roles` service. It is read with the member at sign-in, laid over `roles.ts`, and `firestore.rules` open the
+  record lists by it. A member's `role` stays one the other systems know; `madeRole` names the company's own.
 - **Another system's server in the project (docs/adr/0073):** List-It's functions, database `list-it` and bucket run
   in the same Firebase project, deployed from List-It's repository. One of its functions is called when a member
   document changes and gives the account List-It's role from the member's `role`; it reads nothing else here, and

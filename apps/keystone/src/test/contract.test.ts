@@ -131,7 +131,7 @@ describe('across the installed modules', () => {
   });
 
   it('every published service has a provider: a module, or the platform of a build that signs in', () => {
-    const platforms: string[] = [SERVICES.accounts, SERVICES.internApps];
+    const platforms: string[] = [SERVICES.accounts, SERVICES.roles, SERVICES.internApps];
 
     for (const name of published) expect(registry.modules.some((m) => m.provides && name in m.provides) || platforms.includes(name), name).toBe(true);
 

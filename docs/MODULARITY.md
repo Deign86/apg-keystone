@@ -80,12 +80,16 @@ changes.
 | `documents` | | One list in its data kept in the cloud as a document per record, in a collection of its own that `firestore.rules` names, with the fields the rules check beside each body (docs/adr/0011). The registry refuses a collection that is taken. |
 | `grant` | | A screen of their own for the members the CEO gives it to in User Accounts: the yes-or-no field kept on the member and its words. Signed in, nobody else sees the screen or anything it contributes; its records' privacy is `firestore.rules`'. The registry refuses a field that is taken (docs/adr/0059). |
 | `memberGrant` | | Something the CEO gives a member in User Accounts so they may do more on this screen, which still opens for everyone it opened for (answering excuse letters). Checked as `grant` is; the module's rules ask for it by its field in `ctx.who.grants` (docs/adr/0084). |
+| `reads` | | The cloud's lists the screen works from, among those a role may be refused (`ROLE_LISTS` in core). Ticking the screen for a role opens them to it (docs/adr/0095). |
+| `opensTo` | | Whom it opens for where no role decides: `everyone`, `full` (whoever opens every screen) or `admins` (the CEO and IT). The Roles screen offers no tick for it (docs/adr/0095). |
 
 **Roles (docs/adr/0072).** A module never says who opens it. The composition root lists the roles the CEO may give
 besides staff, each with the ids of the screens it opens (`apps/keystone/src/roles.ts`), and `buildRegistry` keeps
 them as `Registry.roles`. Signed in with one, a member sees only those screens and what they contribute. A screen
 their role hides still provides its services to the screens it opens. A role may also name the connected systems on its Home
 (`systems`) and the cloud lists it is never sent (`withholds`, docs/adr/0092). A screen with a `grant` follows the grant alone.
+Those are where each role starts: the CEO and IT tick what it opens on the Roles screen, and make the company's own (docs/adr/0095). The app
+puts the roles in force in `Registry.roles` once the member is read, and the `platform.roles` service lists and saves them.
 
 A module reaches the rest of the app only through `useModuleApp()`: `go`, `has`, `setDraft`, `service`, `state`, `ctx`.
 Everything else it needs comes from `@keystone/core`, `@keystone/ui` and `@keystone/kit`.

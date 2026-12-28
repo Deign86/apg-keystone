@@ -191,6 +191,7 @@ export const homeModule: ModuleDef = {
   title: 'Home',
   blurb: '',
   order: 0,
+  opensTo: 'everyone',
   icon: House,
   Screen: Home,
 };

@@ -1,16 +1,16 @@
-import type { InternsKnown, MemberAccount, NewAccount } from './accounts';
+import type { InternsKnown, MemberAccount, NewAccount, SavedRole } from './accounts';
 import type { ISODate } from './dates';
 import type { InternApps } from './intern-apps';
 import type { Centavos } from './money';
 import type { BankAccount, CompanyDetails, SignatureOffset, Statement, TerminalState, Tone, Voucher } from './schema';
-import type { Change, Ctx, PayoutAccount } from './state';
+import type { Change, Ctx, MemberRole, PayoutAccount } from './state';
 
 // Published service contracts. When one part needs something another part does, the
 // provider offers it under a name (ModuleDef.provides) and the consumer asks for it by
 // that name (ModuleApp.service). Neither imports the other: both see only the contract
 // here, the way an OSGi API bundle sits between provider and consumer. If the provider
-// is not installed, the consumer gets `undefined` and says so. Two services are offered by
-// the platform instead of a module (`Platform.provides`): the accounts, which only a
+// is not installed, the consumer gets `undefined` and says so. Three services are offered by
+// the platform instead of a module (`Platform.provides`): the accounts and the roles, which only a
 // build that signs in has, and opening the interns' apps, where they are built in beside it.
 
 export const SERVICES = {
@@ -24,6 +24,8 @@ export const SERVICES = {
   voucherDrafts: 'vouchers.drafts',
   /** Offered by the platform of a build that signs in: who may open the records in the cloud (docs/adr/0014, 0033). */
   accounts: 'platform.accounts',
+  /** Offered by the platform of a build that signs in: the roles the CEO may give, and changing what they open (docs/adr/0095). */
+  roles: 'platform.roles',
   /** Offered by the company module: resizing and moving a signatory's signature where a paper shows it. */
   signatureSizes: 'company.signature-sizes',
   /** Offered by the funds module: a request for funds filed for spending planned elsewhere (a budget proposal), and where it stands. */
@@ -44,6 +46,7 @@ export interface ServiceContracts {
   [SERVICES.bankAccounts]: BankAccounts;
   [SERVICES.voucherDrafts]: VoucherDrafts;
   [SERVICES.accounts]: Accounts;
+  [SERVICES.roles]: Roles;
   [SERVICES.signatureSizes]: SignatureSizes;
   [SERVICES.fundRequests]: FundRequests;
   [SERVICES.internRoster]: InternRoster;
@@ -265,6 +268,24 @@ export interface Accounts {
    * owner may. Absent where it cannot be kept.
    */
   linkIntern?(uid: string, internId: string | null): Promise<void>;
+}
+
+/**
+ * The roles the CEO may give a member besides staff, as they are in the cloud now (docs/adr/0095). Every method throws the
+ * sentence to show when it is refused or cannot be done.
+ */
+export interface Roles {
+  /** The roles in force: the ones this Keystone names, as last ticked, then the company's own. */
+  list(): Promise<MemberRole[]>;
+  /**
+   * Keeps what a role opens, new or changed. Only the CEO and IT may (`editsRoles`), never for a role that opens every
+   * screen, and a role keeps the one it was made from. Its members' screens follow from their next start.
+   */
+  save(role: SavedRole): Promise<void>;
+  /**
+   * Deletes a role of the company's own, refused while a member has it, or puts one this Keystone names back as it came.
+   */
+  remove(id: string): Promise<void>;
 }
 
 /** An intern on OJT, as HR's register names them. */
