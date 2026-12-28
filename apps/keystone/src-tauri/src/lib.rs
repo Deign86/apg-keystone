@@ -92,16 +92,22 @@ fn locate(l: &AppLocator) -> Option<InstalledApp> {
     use winreg::{enums::*, RegKey};
     let key = l.windows_uninstall_key.as_ref()?;
     let exe = l.windows_exe.as_deref().unwrap_or("");
-    for hive in [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE] {
-        let Ok(k) = RegKey::predef(hive).open_subkey(format!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{key}")) else { continue };
+    newest([HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE].into_iter().filter_map(|hive| {
+        let k = RegKey::predef(hive).open_subkey(format!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{key}")).ok()?;
         let version: Option<String> = k.get_value("DisplayVersion").ok();
         let from_icon: Option<String> = k.get_value::<String, _>("DisplayIcon").ok().map(|s| s.split(',').next().unwrap_or("").trim_matches('"').to_owned());
         let from_dir: Option<String> = k.get_value::<String, _>("InstallLocation").ok().map(|d| Path::new(&d).join(exe).to_string_lossy().into_owned());
-        if let Some(path) = [from_icon, from_dir].into_iter().flatten().find(|p| p.to_lowercase().ends_with(".exe") && Path::new(p).is_file()) {
-            return Some(InstalledApp { path, version });
-        }
-    }
-    None
+        let path = [from_icon, from_dir].into_iter().flatten().find(|p| p.to_lowercase().ends_with(".exe") && Path::new(p).is_file())?;
+        Some(InstalledApp { path, version })
+    }))
+}
+
+/// The newest of the copies found, the first of them when that does not tell. An app that went from installing for one
+/// person to installing for the whole computer leaves its old copy behind, still registered (APG Post-It 1.1.10).
+#[cfg(any(target_os = "windows", test))]
+fn newest(copies: impl IntoIterator<Item = InstalledApp>) -> Option<InstalledApp> {
+    let version = |a: &InstalledApp| a.version.as_deref().and_then(|v| semver::Version::parse(v.trim_start_matches('v')).ok());
+    copies.into_iter().reduce(|best, next| if version(&next) > version(&best) { next } else { best })
 }
 
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
@@ -454,6 +460,24 @@ mod tests {
         assert!(d.connect <= d.answer, "reaching GitHub is part of asking it");
         assert!(d.install < std::time::Duration::from_secs(page["installMinutes"].as_u64().unwrap() * 60));
         assert_eq!(d.install + GIVES_UP_EARLY, std::time::Duration::from_secs(page["installMinutes"].as_u64().unwrap() * 60));
+    }
+
+    #[test]
+    fn of_two_installed_copies_the_newest_is_started() {
+        let started = |copies: &[(&str, Option<&str>)]| {
+            newest(copies.iter().map(|(path, version)| InstalledApp { path: (*path).into(), version: version.map(Into::into) })).map(|a| a.path)
+        };
+        // Each in the order `locate` reads them: the person's own copy, then the whole computer's.
+        assert_eq!(started(&[("own", Some("1.1.8")), ("shared", Some("1.1.10"))]).as_deref(), Some("shared"));
+        assert_eq!(started(&[("own", Some("1.1.10")), ("shared", Some("1.1.9"))]).as_deref(), Some("own"));
+        assert_eq!(started(&[("own", Some("3.0.0-beta.9")), ("shared", Some("3.0.0-beta.37"))]).as_deref(), Some("shared"));
+        assert_eq!(started(&[("own", Some("1.1.10")), ("shared", Some("1.1.10"))]).as_deref(), Some("own"));
+        // A version that cannot be read never wins over one that can.
+        assert_eq!(started(&[("own", None), ("shared", Some("1.0.0"))]).as_deref(), Some("shared"));
+        assert_eq!(started(&[("own", Some("1.0.0")), ("shared", Some("latest"))]).as_deref(), Some("own"));
+        assert_eq!(started(&[("own", None), ("shared", None)]).as_deref(), Some("own"));
+        assert_eq!(started(&[("shared", Some("1.0.0"))]).as_deref(), Some("shared"));
+        assert_eq!(started(&[]), None);
     }
 
     #[test]
