@@ -59,7 +59,7 @@ export function Eyebrow({ children, className }: { children: ReactNode; classNam
 /** The heading inside a card ("Waiting on you"). */
 export function SectionLabel({ children, id, className }: { children: ReactNode; id?: string; className?: string }) {
   return (
-    <h2 id={id} className={cn('m-0 text-[15px] leading-6 font-semibold text-ink', className)}>
+    <h2 id={id} className={cn('m-0 text-base leading-6 font-semibold text-ink', className)}>
       {children}
     </h2>
   );
@@ -76,7 +76,7 @@ export function ScreenHeader({ eyebrow, title, line, actions }: { eyebrow?: stri
     <header className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
       <div className="min-w-0 max-w-[110ch]">
         <div className="flex flex-wrap items-baseline gap-x-3">
-          <h1 className="m-0 font-body text-[26px] leading-[1.25] font-semibold break-words hyphens-auto text-ink">{title}</h1>
+          <h1 className="m-0 font-body text-xl font-semibold break-words hyphens-auto text-ink">{title}</h1>
           {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
         </div>
         <p className="mt-0.5 mb-0 text-sm text-ink-2" aria-live="polite">{line}</p>
@@ -107,7 +107,7 @@ export function SettingRow({ title, line, grave, ...more }: { title: string; lin
     <section aria-labelledby={id} className="@container border-t border-line py-5 first:border-t-0 first:pt-0 last:pb-0">
       <div className={cn('gap-x-8 gap-y-3', children ? 'grid @min-[680px]:grid-cols-[260px_minmax(0,1fr)]' : 'flex flex-wrap items-center justify-between')}>
         <div className={cn('flex min-w-0 items-start gap-3', !children && 'flex-1 basis-64')}>
-          {grave && <span aria-hidden="true" className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-control bg-bad-soft text-bad"><TriangleAlert size={18} strokeWidth={1.75} /></span>}
+          {grave && <span aria-hidden="true" className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-control bg-bad-soft text-bad"><TriangleAlert size={20} /></span>}
           <div className="min-w-0">
             <SectionLabel id={id} className={cn(grave && 'text-bad')}>{title}</SectionLabel>
             {line && <p className="m-0 mt-0.5 max-w-[64ch] text-[13px] text-pretty text-ink-2">{line}</p>}
@@ -125,7 +125,7 @@ export function KeyBadge({ n, active = false }: { n: number | string; active?: b
     <span
       aria-hidden="true"
       className={cn(
-        'grid size-[22px] shrink-0 place-items-center rounded-inner text-[11px] font-bold tabular-nums',
+        'grid size-[22px] shrink-0 place-items-center rounded-inner text-xs font-bold tabular-nums',
         active ? 'bg-gold text-gold-ink' : 'bg-surface-3 text-ink-2',
       )}
     >
@@ -149,7 +149,7 @@ export function StatusPill({ status, tone }: { status: string; tone: Tone }) {
 /** A module tag in the activity log ("CV"). */
 export function Tag({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-block min-w-[38px] rounded-inner bg-ink/8 px-1.5 py-0.5 text-center text-[11px] font-semibold text-ink-2">
+    <span className="inline-block min-w-[38px] rounded-inner bg-ink/8 px-1.5 py-0.5 text-center text-xs font-semibold text-ink-2">
       {children}
     </span>
   );
@@ -212,10 +212,10 @@ export function FigureStrip({ figures, lead }: { figures: Figure[]; lead?: numbe
               (i === lead || (oddEnd && i === figures.length - 1)) && 'max-[699px]:col-span-2',
             )}
           >
-            <dt className="text-[12.5px] font-medium text-ink-2">{f.label}</dt>
-            <dd className={cn('m-0 mt-0.5 font-semibold whitespace-nowrap tabular-nums text-ink', i === lead ? 'text-[clamp(16px,11cqi,28px)]' : 'text-[clamp(16px,11cqi,22px)]',
+            <dt className="text-[13px] font-medium text-ink-2">{f.label}</dt>
+            <dd className={cn('m-0 mt-0.5 font-semibold whitespace-nowrap tabular-nums text-ink', i === lead ? 'text-[clamp(16px,11cqi,28px)]' : 'text-[clamp(16px,11cqi,20px)]',
               // An odd one across both columns is set no larger than the others.
-              i !== lead && oddEnd && i === figures.length - 1 && 'max-[699px]:text-[clamp(16px,4.85cqi,22px)]')}>{f.value}</dd>
+              i !== lead && oddEnd && i === figures.length - 1 && 'max-[699px]:text-[clamp(16px,4.85cqi,20px)]')}>{f.value}</dd>
             <dd className="m-0 mt-0.5 text-xs text-ink-2">{f.caption}</dd>
           </div>
         ))}

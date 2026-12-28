@@ -38,8 +38,11 @@ CI fails if the two drift apart.
 - **Statuses** are a coloured dot and the word (`StatusPill`), never colour alone. A Status column starts on the left in
   every register, right after the amount, so the dots line up. Its colour comes from the rule that owns the status.
 - **Type:** Poppins for everything, in sentence case. **Orbitron** (`font-display`) is for the logo, the greeting and the
-  clock only (the printed papers keep their own headings). Titles are 26 semibold, card headings 15 semibold, a form's
-  section headings 14 semibold, body text 13 to 14, sublines and table heads 12.
+  clock only (the printed papers keep their own headings). Six sizes (docs/adr/0094): 28 for the figure
+  a screen leads with, 20 for titles and totals, 16 for card headings, 14 for text and a form's section headings, 13 for
+  tables and fields, 12 for sublines and table heads.
+- **Icons:** Lucide, 16px beside words and 20 on its own, all at a line weight of 1.75 (set once, in `styles.css`). A box
+  that finds things has a magnifier (`TextInput search`).
 - **Figures** use Keystone Figures (`tabular-nums`): Poppins' digits on one width, made by
   `scripts/build-figures-font.py`, because Poppins has no tabular digits. A count on its own keeps Poppins' digits, and so
   do the papers. The amount a register is about is 14 semibold; a figure is never cut short.

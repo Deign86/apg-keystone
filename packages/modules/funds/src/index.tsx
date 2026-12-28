@@ -59,7 +59,7 @@ function Waiting({ request: r, onApproved }: { request: FundsRequest; onApproved
           <span className="font-semibold text-gold-bright tabular-nums">{r.no}</span>
           <StatusPill status={r.settle === ASAP ? 'ASAP' : `By ${shortDate(r.settle)}`} tone={r.settle === ASAP ? 'warn' : 'neutral'} />
         </div>
-        <p className="m-0 text-2xl font-semibold text-ink tabular-nums">{amount}</p>
+        <p className="m-0 text-xl font-semibold text-ink tabular-nums">{amount}</p>
         <p className="m-0 text-[13px] text-pretty text-ink">{r.purpose}</p>
         <ul aria-label={`Expenses on ${r.no}`} className="m-0 flex list-none flex-col gap-1 border-y border-line p-0 py-2 text-xs">
           {expensesOf(r).map((l, i) => (

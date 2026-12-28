@@ -6,17 +6,16 @@
 
 /*
   Sizes (docs/adr/0085). Every text size is multiplied by the one chosen on this device (`--text-scale`), here and in
-  each class that sets one, so no screen thinks of it; nothing goes under 11px. `--ui-scale` enlarges everything: the page
+  each class that sets one, so no screen thinks of it; nothing goes under 11px. There are six (docs/adr/0094): 12, 13, 14, 16, 20 and 28. `--ui-scale` enlarges everything: the page
   and each thing that opens over it is zoomed on its own (`ui-scaled`), as zooming them together would open a menu away
   from its button. A length in the window's own size is then `--window-w` or `--window-h`, never vw or dvh. packages/ui/src/look.ts sets both.
 */
 @theme inline {
+  --text-*: initial;
   --text-xs: max(11px, 12px * var(--text-scale));
   --text-sm: calc(14px * var(--text-scale));
   --text-base: calc(16px * var(--text-scale));
-  --text-lg: calc(18px * var(--text-scale));
   --text-xl: calc(20px * var(--text-scale));
-  --text-2xl: calc(24px * var(--text-scale));
 }
 @utility text-* {
   font-size: max(11px, calc(--value([length]) * var(--text-scale)));
@@ -71,6 +70,10 @@
     font-size: calc(14px * var(--text-scale));
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
+  }
+  /* One line weight for every icon (docs/adr/0094). A tick in a small box is a mark, and says its own. */
+  .lucide {
+    stroke-width: 1.75;
   }
   h1, h2, h3 {
     text-wrap: balance;

@@ -1,7 +1,7 @@
 import { Checkbox as BaseCheckbox } from '@base-ui/react/checkbox';
 import { Field as BaseField } from '@base-ui/react/field';
 import { Select } from '@base-ui/react/select';
-import { Check, ChevronDown, Eye, EyeOff } from 'lucide-react';
+import { Check, ChevronDown, Eye, EyeOff, Search } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { keepsStill } from './look';
 import { cn } from './primitives';
@@ -146,6 +146,8 @@ type InputProps = {
    * given it is a combobox to assistive technology, with or without entries yet, so it is always found the same way.
    */
   suggestions?: readonly string[];
+  /** A box that finds things, marked by a magnifier, so it is known before its words are read. */
+  search?: boolean;
 };
 
 /** Words that join a name and stay in small letters inside it: "Alpha Premier Group of Companies". */
@@ -172,7 +174,7 @@ export function capitalizeWords(text: string): string {
   });
 }
 
-export function TextInput({ value, onChange, placeholder, readOnly, figures, align = 'left', type = 'text', className, capitalize, suggestions, ...rest }: InputProps) {
+export function TextInput({ value, onChange, placeholder, readOnly, figures, align = 'left', type = 'text', className, capitalize, suggestions, search, ...rest }: InputProps) {
   const input = useRef<HTMLInputElement>(null);
   const edited = useEdited();
   const listId = useId();
@@ -208,12 +210,21 @@ export function TextInput({ value, onChange, placeholder, readOnly, figures, ali
         onValueChange={(v) => change(String(v))}
         autoCapitalize={capitalize ? 'words' : undefined}
         list={offered ? listId : undefined}
-        className={cn('input-chrome', figures && 'text-gold-bright', readOnly && 'font-medium', align === 'right' && 'text-right', secret && 'pr-11', className)}
+        className={cn('input-chrome', figures && 'text-gold-bright', readOnly && 'font-medium', align === 'right' && 'text-right', secret && 'pr-11', search && 'pl-8', className)}
         {...rest}
       />
       {offered && <datalist id={listId}>{offered.map((v) => <option key={v} value={v} />)}</datalist>}
     </>
   );
+
+  if (search) {
+    return (
+      <div className="relative">
+        <Search size={16} aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-2.5 my-auto text-ink-3" />
+        {control}
+      </div>
+    );
+  }
 
   if (!secret) return control;
   const Icon = seen ? EyeOff : Eye;
@@ -228,7 +239,7 @@ export function TextInput({ value, onChange, placeholder, readOnly, figures, ali
         onClick={() => setSeen(!seen)}
         className="absolute inset-y-0 right-0 grid w-10 place-items-center rounded-control text-ink-3 hover:text-ink"
       >
-        <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+        <Icon size={16} aria-hidden="true" />
       </button>
     </div>
   );
@@ -306,7 +317,7 @@ export function SelectInput({ value, onChange, options, label }: { value: string
       <Select.Trigger aria-label={label} className="input-chrome flex cursor-default items-center justify-between gap-2 text-left">
         <Select.Value className="truncate" placeholder="—" />
         <Select.Icon className="text-ink-2">
-          <ChevronDown size={14} aria-hidden="true" />
+          <ChevronDown size={16} aria-hidden="true" />
         </Select.Icon>
       </Select.Trigger>
       <Select.Portal>
@@ -321,7 +332,7 @@ export function SelectInput({ value, onChange, options, label }: { value: string
                   className="grid cursor-default grid-cols-[16px_1fr] items-center gap-2 rounded-inner py-1.5 pr-3 pl-2 text-[13px] text-ink -outline-offset-2 select-none data-[highlighted]:bg-ink/8"
                 >
                   <Select.ItemIndicator className="col-start-1">
-                    <Check size={13} aria-hidden="true" />
+                    <Check size={16} aria-hidden="true" />
                   </Select.ItemIndicator>
                   <Select.ItemText className="col-start-2 truncate">{o.label}</Select.ItemText>
                 </Select.Item>
@@ -346,7 +357,7 @@ export function Checkbox({ checked, onChange, children }: { checked: boolean; on
         className="grid size-4 shrink-0 place-items-center rounded-inner border border-line-bright bg-input data-[checked]:border-gold data-[checked]:bg-gold"
       >
         <BaseCheckbox.Indicator className="text-gold-ink">
-          <Check size={11} strokeWidth={3.5} aria-hidden="true" />
+          <Check size={11} className="stroke-[3.5]" aria-hidden="true" />
         </BaseCheckbox.Indicator>
       </BaseCheckbox.Root>
       {children}

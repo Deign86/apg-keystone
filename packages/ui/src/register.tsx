@@ -162,7 +162,7 @@ function Tick({ checked, mixed, label, onChange }: { checked: boolean; mixed?: b
       className="grid size-4 shrink-0 cursor-pointer place-items-center rounded-inner border border-line-bright bg-input data-[checked]:border-gold data-[checked]:bg-gold data-[indeterminate]:border-gold data-[indeterminate]:bg-gold"
     >
       <BaseCheckbox.Indicator className="text-gold-ink">
-        {mixed ? <Minus size={11} strokeWidth={3.5} aria-hidden="true" /> : <Check size={11} strokeWidth={3.5} aria-hidden="true" />}
+        {mixed ? <Minus size={11} className="stroke-[3.5]" aria-hidden="true" /> : <Check size={11} className="stroke-[3.5]" aria-hidden="true" />}
       </BaseCheckbox.Indicator>
     </BaseCheckbox.Root>
   );
@@ -475,7 +475,7 @@ export function Register<T>({
                       onClick={() => unfold(e.key, !isOpen)}
                       className="flex min-h-[45px] w-full min-w-0 items-center gap-1.5 px-2.5 py-1 text-left group-hover/row:bg-surface-2 focus-visible:bg-surface-2"
                     >
-                      <ChevronRight size={14} aria-hidden="true" className={cn('shrink-0 text-ink-2 transition-transform duration-150', isOpen && 'rotate-90')} />
+                      <ChevronRight size={16} aria-hidden="true" className={cn('shrink-0 text-ink-2 transition-transform duration-150', isOpen && 'rotate-90')} />
                       <span className="sr-only">{group.label(e.rows)}</span>
                       <span aria-hidden="true" className="flex min-w-0 flex-1 items-center gap-x-3 gap-y-1 max-sm:flex-wrap">
                         {group.summary(e.rows)}

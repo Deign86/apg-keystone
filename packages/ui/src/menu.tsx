@@ -35,7 +35,7 @@ export function MenuButton({ label, actions, kind }: { label: string; actions: R
     <Menu.Root>
       <Menu.Trigger render={<Button kind={kind} />}>
         {label}
-        <ChevronDown size={15} aria-hidden="true" className="-mr-1" />
+        <ChevronDown size={16} aria-hidden="true" className="-mr-1" />
       </Menu.Trigger>
       <MenuList actions={actions} />
     </Menu.Root>

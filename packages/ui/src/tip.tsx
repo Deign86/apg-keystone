@@ -75,12 +75,12 @@ export function TipProvider({ children }: { children: ReactNode }) {
               <Tooltip.Popup
                 data-ui="tip"
                 className={cn(
-                  'ui-scaled flex max-w-[min(340px,calc(var(--window-w)-16px))] items-center gap-2.5 rounded-control border border-surface-3 bg-surface-3 px-2.5 py-1.5 text-[12.5px] leading-[1.45] font-medium text-ink',
+                  'ui-scaled flex max-w-[min(340px,calc(var(--window-w)-16px))] items-center gap-2.5 rounded-control border border-surface-3 bg-surface-3 px-2.5 py-1.5 text-[13px] leading-[1.45] font-medium text-ink',
                   'shadow-[inset_0_1px_0_var(--lit),0_10px_28px_-8px_rgb(0_0_0/0.6)] transition-opacity duration-100 ease-out data-[ending-style]:opacity-0 data-[instant]:transition-none data-[starting-style]:opacity-0', // taste-skill-ignore: a tooltip floats
                 )}
               >
                 <span className="min-w-0 text-pretty break-words whitespace-pre-line">{said.text}</span>
-                {said.keys && <kbd className="shrink-0 rounded-inner bg-ink/10 px-1.5 font-body text-[11px] leading-[18px] font-semibold text-ink-2">{said.keys}</kbd>}
+                {said.keys && <kbd className="shrink-0 rounded-inner bg-ink/10 px-1.5 font-body text-xs leading-[18px] font-semibold text-ink-2">{said.keys}</kbd>}
               </Tooltip.Popup>
             </Tooltip.Positioner>
           </Tooltip.Portal>

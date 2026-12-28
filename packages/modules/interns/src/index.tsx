@@ -267,7 +267,7 @@ function InternRegister({ onOpen, onEdit, onAdd, lastOpened }: { onOpen: (i: Int
           <SelectInput label="Batch" value={batch} onChange={setBatch} options={[{ value: 'All', label: 'All batches' }, ...batchesOf(state).map((b) => ({ value: String(b), label: batchLabel(b) }))]} />
         </div>
         <div className="md:w-56">
-          <Field label="Search" className="sr-only-label"><TextInput placeholder="Name, school or ID number" value={query} onChange={setQuery} /></Field>
+          <Field label="Search" className="sr-only-label"><TextInput search placeholder="Name, school or ID number" value={query} onChange={setQuery} /></Field>
         </div>
       </FilterBar>
       <Panel>

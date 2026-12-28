@@ -85,8 +85,8 @@ export function Brand({ onGo, markOnly = false }: { onGo?: () => void; markOnly?
       <img src={keystoneMark} alt="" className={cn('on-black shrink-0 object-contain', markOnly ? 'size-[34px]' : 'size-[38px]')} />
       {!markOnly && (
         <span className="min-w-0">
-          <span className="block font-display text-[11px] leading-tight font-bold text-ink">
-            ALPHA PREMIER <span className="text-gold-bright">KEYSTONE</span>
+          <span className="block font-display text-xs leading-tight font-bold tracking-[-0.04em] whitespace-nowrap text-ink">
+            ALPHA PREMIER <span className="block text-gold-bright">KEYSTONE</span>
           </span>
         </span>
       )}
@@ -107,11 +107,11 @@ export function GoToButton({ onOpen, narrow = false }: { onOpen: () => void; nar
         narrow ? 'w-full justify-center' : 'w-full pr-2 pl-2.5',
       )}
     >
-      <Search size={15} aria-hidden="true" className="shrink-0" />
+      <Search size={16} aria-hidden="true" className="shrink-0" />
       {!narrow && (
         <>
           <span className="min-w-0 flex-1 truncate text-left">Go to a screen…</span>
-          <kbd aria-hidden="true" className="hidden shrink-0 rounded-inner bg-ink/8 px-1.5 font-body text-[11px] leading-[18px] text-ink-2 md:inline">
+          <kbd aria-hidden="true" className="hidden shrink-0 rounded-inner bg-ink/8 px-1.5 font-body text-xs leading-[18px] text-ink-2 md:inline">
             {modKey()} K
           </kbd>
         </>
@@ -132,7 +132,7 @@ export function CollapseButton({ collapsed, onToggle }: { collapsed: boolean; on
       aria-keyshortcuts={isMac() ? 'Meta+B' : 'Control+B'}
       className="grid size-9 shrink-0 place-items-center rounded-control text-ink-3 hover:bg-surface hover:text-ink"
     >
-      <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+      <Icon size={20} aria-hidden="true" />
     </button>
   );
 }
@@ -196,19 +196,19 @@ function Entry({ m, n, active, changed, waiting, keys, narrow, onGo }: {
           <span aria-hidden="true" className="relative grid size-[22px] shrink-0 place-items-center">
             {/* The one selection mark: the screen's icon in Keystone's own keystone, in gold. */}
             {active && !(keys && n !== undefined) && <KeystoneMark className="absolute top-1/2 left-1/2 h-[30px] w-[25px] -translate-x-1/2 -translate-y-1/2 text-gold" />}
-            {keys && n !== undefined ? <KeyBadge n={n} active={active} /> : <Icon size={active ? 13 : 16} strokeWidth={active ? 2.25 : 1.75} aria-hidden="true" className={cn('relative', active && '-mt-0.5 text-gold-ink')} />}
+            {keys && n !== undefined ? <KeyBadge n={n} active={active} /> : <Icon size={active ? 13 : 16} aria-hidden="true" className={cn('relative', active && '-mt-0.5 text-gold-ink')} />}
             {changed && !m.soon && <span className="absolute -top-0.5 -right-0.5 size-[9px] rounded-full border-2 border-rail bg-gold-bright" />}
             {narrow && waiting > 0 && (
-              <span className="absolute -top-1.5 -right-2.5 min-w-4 rounded-full bg-ink px-1 text-center text-[11px] leading-4 font-bold text-bg tabular-nums">{waiting}</span>
+              <span className="absolute -top-1.5 -right-2.5 min-w-4 rounded-full bg-ink px-1 text-center text-xs leading-4 font-bold text-bg tabular-nums">{waiting}</span>
             )}
           </span>
           {/* A shorter name where the full one does not fit; read aloud, the full one. */}
           {m.short && !narrow && <span aria-hidden="true" className="min-w-0 flex-1 truncate">{m.short}</span>}
           <span className={cn(narrow || m.short ? 'sr-only' : 'min-w-0 flex-1 truncate')}>{m.title}</span>
-          {!narrow && m.soon && <span aria-hidden="true" className="ml-auto shrink-0 rounded-inner border border-line px-1.5 text-[11px] leading-4 font-semibold text-ink-3">Soon</span>}
-          {!narrow && !m.soon && m.away && !waiting && <ArrowUpRight size={14} aria-hidden="true" className="ml-auto shrink-0 text-ink-3" />}
+          {!narrow && m.soon && <span aria-hidden="true" className="ml-auto shrink-0 rounded-inner border border-line px-1.5 text-xs leading-4 font-semibold text-ink-3">Soon</span>}
+          {!narrow && !m.soon && m.away && !waiting && <ArrowUpRight size={16} aria-hidden="true" className="ml-auto shrink-0 text-ink-3" />}
           {!narrow && !m.soon && waiting > 0 && (
-            <span aria-hidden="true" className="ml-auto min-w-5 shrink-0 rounded-full bg-ink/10 px-1.5 text-center text-[11px] leading-[18px] font-semibold text-ink tabular-nums">{waiting}</span>
+            <span aria-hidden="true" className="ml-auto min-w-5 shrink-0 rounded-full bg-ink/10 px-1.5 text-center text-xs leading-[18px] font-semibold text-ink tabular-nums">{waiting}</span>
           )}
         </button>
       </Tip>
@@ -305,8 +305,8 @@ export function RailList({ layout, fresh, keys, narrow = false, folded = [], onF
                 className="mb-0.5 flex h-7 w-full items-center gap-2 rounded-control px-2 text-xs font-medium text-ink-3 hover:text-ink"
               >
                 <span className="flex-1 text-left">{g.title}</span>
-                {isFolded && inFold > 0 && <span className="rounded-full bg-ink/10 px-1.5 text-[11px] leading-4 text-ink tabular-nums">{inFold}<span className="sr-only"> waiting</span></span>}
-                <ChevronDown size={14} aria-hidden="true" className={cn('transition-transform duration-150 motion-reduce:transition-none', isFolded && '-rotate-90')} />
+                {isFolded && inFold > 0 && <span className="rounded-full bg-ink/10 px-1.5 text-xs leading-4 text-ink tabular-nums">{inFold}<span className="sr-only"> waiting</span></span>}
+                <ChevronDown size={16} aria-hidden="true" className={cn('transition-transform duration-150 motion-reduce:transition-none', isFolded && '-rotate-90')} />
               </button>
             ))}
             {g.title !== null && narrow && <span id={heading} className="sr-only">{g.title}</span>}
@@ -338,8 +338,8 @@ function useWho() {
 
 function Avatar({ initials, live, size = 32 }: { initials: string; live: boolean; size?: number }) {
   return (
-    <span aria-hidden="true" style={{ width: size, height: size }} className="relative grid shrink-0 place-items-center rounded-full bg-surface-3 text-[11px] font-semibold text-ink">
-      {initials || <UserRound size={16} strokeWidth={1.75} className="text-ink-2" />}
+    <span aria-hidden="true" style={{ width: size, height: size }} className="relative grid shrink-0 place-items-center rounded-full bg-surface-3 text-xs font-semibold text-ink">
+      {initials || <UserRound size={16} className="text-ink-2" />}
       <span className={cn('absolute -right-0.5 -bottom-0.5 size-[10px] rounded-full border-2 border-rail', live ? 'bg-good' : 'bg-warn')} />
     </span>
   );
@@ -411,12 +411,12 @@ export function RailFoot({ layout, narrow = false, keys, onExpand, onShortcuts, 
 
   if (narrow) {
     return (
-      <div className="mt-auto flex flex-col items-center gap-2 text-[12px]">
+      <div className="mt-auto flex flex-col items-center gap-2 text-xs">
         {said}
         <UpdateNotice narrow onOpen={onExpand} />
         {(loadError || saveError) && (
           <button type="button" onClick={onExpand} aria-label="Open the rail to read what went wrong" className="grid size-10 place-items-center rounded-control text-bad hover:bg-surface">
-            <AlertTriangle size={18} strokeWidth={1.75} aria-hidden="true" />
+            <AlertTriangle size={20} aria-hidden="true" />
           </button>
         )}
         <button type="button" onClick={onExpand} aria-label={`${who.name}, ${who.line}. Open the rail for your menu`} className="grid size-11 place-items-center rounded-control hover:bg-surface">
@@ -427,7 +427,7 @@ export function RailFoot({ layout, narrow = false, keys, onExpand, onShortcuts, 
   }
 
   return (
-    <div ref={foot} className="mt-auto flex flex-col gap-2.5 text-[12px] leading-relaxed text-ink-2">
+    <div ref={foot} className="mt-auto flex flex-col gap-2.5 text-xs leading-relaxed text-ink-2">
       <UpdateNotice />
       {said}
       {open && (
@@ -447,7 +447,7 @@ export function RailFoot({ layout, narrow = false, keys, onExpand, onShortcuts, 
                         aria-current={active ? 'page' : undefined}
                         className={cn('flex h-9 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-[13px] font-semibold', active ? 'text-gold-bright' : 'text-ink hover:bg-ink/6')}
                       >
-                        <span aria-hidden="true" className="grid size-[22px] shrink-0 place-items-center"><Icon size={16} strokeWidth={1.75} aria-hidden="true" /></span>
+                        <span aria-hidden="true" className="grid size-[22px] shrink-0 place-items-center"><Icon size={16} aria-hidden="true" /></span>
                         <span className="min-w-0 flex-1 truncate">{m.title}</span>
                       </button>
                     </Tip>
@@ -458,9 +458,9 @@ export function RailFoot({ layout, narrow = false, keys, onExpand, onShortcuts, 
           )}
           {onShortcuts && (
             <button type="button" onClick={onShortcuts} className="hidden h-9 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-[13px] font-semibold text-ink hover:bg-ink/6 md:flex">
-              <span aria-hidden="true" className="grid size-[22px] shrink-0 place-items-center"><Keyboard size={16} strokeWidth={1.75} /></span>
+              <span aria-hidden="true" className="grid size-[22px] shrink-0 place-items-center"><Keyboard size={16} /></span>
               <span className="flex-1 truncate">Shortcuts</span>
-              <span aria-hidden="true" className="text-[12px] font-normal text-ink-3">{modKey()} /</span>
+              <span aria-hidden="true" className="text-xs font-normal text-ink-3">{modKey()} /</span>
             </button>
           )}
           <SignOutButton />
@@ -483,13 +483,13 @@ export function RailFoot({ layout, narrow = false, keys, onExpand, onShortcuts, 
         <Avatar initials={who.initials} live={who.live} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13px] font-semibold text-ink">{who.name}</span>
-          <span id={`${panel}-line`} className="block truncate text-[12px] text-ink-2">{who.line}</span>
+          <span id={`${panel}-line`} className="block truncate text-xs text-ink-2">{who.line}</span>
         </span>
-        <ChevronsUpDown size={15} aria-hidden="true" className="shrink-0 text-ink-3" />
+        <ChevronsUpDown size={16} aria-hidden="true" className="shrink-0 text-ink-3" />
       </button>
       {/* A phone has no keyboard to hold it on. */}
       <p className="m-0 hidden items-center gap-1.5 px-1.5 whitespace-nowrap text-ink-3 md:flex">
-        <kbd className={cn('rounded-inner px-1.5 font-body text-[11px] leading-[18px]', keys ? 'bg-gold text-gold-ink' : 'bg-ink/8 text-ink-2')}>{modKey()}</kbd>
+        <kbd className={cn('rounded-inner px-1.5 font-body text-xs leading-[18px]', keys ? 'bg-gold text-gold-ink' : 'bg-ink/8 text-ink-2')}>{modKey()}</kbd>
         <span>{keys ? '+ a number to open' : 'Hold to show screen keys'}</span>
       </p>
     </div>
@@ -545,7 +545,7 @@ export function RailScroll({ children, className, inner }: { children: ReactNode
 
   const edge = (at: 'above' | 'below') => more[at] && (
     <span aria-hidden="true" className={cn('pointer-events-none absolute inset-x-0 z-10 grid h-4 place-items-center border-line bg-rail text-ink-2', at === 'above' ? '-top-1 border-b' : '-bottom-1 border-t')}>
-      <ChevronDown size={14} className={cn(at === 'above' && 'rotate-180')} />
+      <ChevronDown size={16} className={cn(at === 'above' && 'rotate-180')} />
     </span>
   );
 

@@ -188,7 +188,7 @@ function Vouchers() {
                   <details key={m.month} className="group plane mt-3 rounded-card px-card py-2">
                     <summary className="-mx-2.5 flex cursor-pointer list-none items-center justify-between gap-3 rounded-control px-2.5 py-1.5 hover:bg-ink/6 [&::-webkit-details-marker]:hidden">
                       <span className="flex items-center gap-1.5 font-semibold">
-                        <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-ink-2 transition-transform duration-150 group-open:rotate-90" />
+                        <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-ink-2 transition-transform duration-150 group-open:rotate-90" />
                         <span className="whitespace-nowrap">{m.label}</span>
                       </span>
                       <span className="flex flex-wrap-reverse items-baseline justify-end gap-x-4 text-right text-xs text-ink-2"><span>{count(m.vouchers.length, 'voucher')} released</span> <span className="min-w-28 text-sm font-semibold text-ink tabular-nums">{peso(m.total)}</span></span>
