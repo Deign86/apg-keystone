@@ -27,6 +27,8 @@ reqwest = { version = "0.13", default-features = false, features = ["rustls", "j
 sha2 = "0.10"
 # Reading the PDF WebView2 prints (docs/adr/0043), which DevTools hands back as base64.
 base64 = "0.21"
+# Telling the newest of two installed copies of an app. Already in the tree through Tauri.
+semver = "1"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 plist = "1"

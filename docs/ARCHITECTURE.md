@@ -76,6 +76,9 @@ or any failure, is a message on screen (docs/adr/0007).
 | Website | Nothing to find | Opens `alphapremiergroup.com/admin` in the browser |
 | APG Intern Systems (APG Onboard, APG Certify and APG Daily Progress) | Bundle id `com.alphapremiergroup.internsystems` · Uninstall key `APG Intern Systems` | Starts it; not installed, fetches its installer from the latest release (docs/adr/0070) |
 
+An app installed twice on Windows, once for the person and once for the whole computer, is found at its newest version
+(`newest` in `src-tauri/src/lib.rs`).
+
 Keystone keeps no password for any of these systems and reads nothing from them, but for two lists on User Accounts
 (docs/adr/0083): interns' issued ID cards, and the last days APG Onboard shares, so the CEO is reminded of an account a
 finished intern still has.
