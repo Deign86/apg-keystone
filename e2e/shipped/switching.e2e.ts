@@ -79,6 +79,34 @@ test('a tab changes the system without opening the page again, and never moves',
   expect(await samePage(browser)).toBe(true);
 });
 
+/** Presses a tab once the pill is still, and says how its slide there went: `ended`, or cut short, as when the tabs are hidden. */
+const slideTo = (browser: Browser, name: string) => browser.evaluate(async (to) => {
+  const nav = document.querySelector('nav[aria-label="Interns\' systems"]');
+
+  if (!nav) return 'no tabs';
+  const slides = () => nav.getAnimations({ subtree: true }).filter((it) => it instanceof CSSTransition && it.transitionProperty === 'transform');
+
+  await Promise.allSettled(slides().map((it) => it.finished));
+  nav.querySelector<HTMLElement>(`a[data-name="${to}"]`)?.click();
+  // The press is shown at once; the next system comes after.
+  await Promise.resolve();
+  const [slide] = slides();
+
+  return slide ? slide.finished.then(() => 'ended', () => 'cut short') : 'never slid';
+}, name);
+
+test('the pill slides all the way to the tab that is pressed, out of every system', { timeout: 120_000 }, async ({ screen, browser }) => {
+  await startProgress(screen);
+  await press(screen, 'Certify');
+  await press(screen, 'Onboard');
+
+  // Every way from one of the three to another.
+  for (const name of ['Daily Progress', 'Certify', 'Onboard', 'Certify', 'Daily Progress', 'Onboard']) {
+    expect(await slideTo(browser, name), `to ${name}`).toBe('ended');
+    await expect(page(screen, name)).toBeVisible(OPENS);
+  }
+});
+
 test('tabs pressed one right after another end on the last', { timeout: 120_000 }, async ({ screen, browser }) => {
   await startProgress(screen);
   await browser.evaluate(() => {
