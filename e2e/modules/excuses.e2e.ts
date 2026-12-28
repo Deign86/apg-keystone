@@ -259,3 +259,63 @@ test('letter settings need who letters go to, and a name taken off no longer not
   await expect(paper).not.toContainText('Noted by');
   await expect(paper).toContainText('Dear Ma’am Ines:');
 });
+
+test('the calendar marks each day someone is absent, opens their letter, and lets go of a withdrawn one', async ({ app, screen }) => {
+  await app.open('/#excuses');
+  await screen.getByRole('tab', 'Calendar').tap();
+  const calendar = screen.getByRole('region', 'Absence calendar');
+  const day = (name: string) => calendar.getByRole('listitem', name, { exact: true });
+
+  await expect(calendar.getByRole('heading', { name: 'November 2026' })).toBeVisible();
+  await expect(calendar.getByText('Nobody has a letter for this month.')).toBeVisible();
+
+  // Bianca is away from Friday, Nov 27 to Tuesday, Dec 1; Carlo on the afternoon of the 27th.
+  for (const [name, from, to] of [['Bianca Torres', '2026-11-27', '2026-12-01'], ['Carlo Mendoza', '2026-11-27', '']]) {
+    await screen.getByRole('button', 'New letter').tap();
+    const form = screen.getByRole('form', 'New letter');
+
+    await form.getByRole('textbox', 'Name').fill(name);
+    await form.getByRole('textbox', 'Department').fill('Marketing');
+    await form.getByRole('textbox', 'Reason').fill(THESIS);
+    await pick(screen, form, 'How long', to ? 'Several days' : 'Half a day');
+    await form.getByRole('textbox', to ? 'From' : 'Date').fill(from);
+
+    if (to) await form.getByRole('textbox', 'To').fill(to);
+    else await pick(screen, form, 'Which half', 'Afternoon');
+    await pick(screen, form, 'Signed', 'By hand, on the printed copy');
+    await form.getByRole('button', 'Send to HR').tap();
+    await expect(form).toBeHidden();
+  }
+
+  await screen.getByRole('tab', 'Calendar').tap();
+  await expect(calendar.getByText('2 people absent on 2 letters. 2 letters still wait for HR.')).toBeVisible();
+  await expect(day('November 27, 2026').getByRole('button', 'Bianca Torres For Review')).toBeVisible();
+  await expect(day('November 27, 2026').getByRole('button', 'Carlo Mendoza For Review Afternoon only')).toBeVisible();
+  await expect(day('November 30, 2026').getByRole('button')).toHaveCount(1);
+
+  // The weekend between is left out, and so is a day nobody asked for.
+  for (const free of ['November 26, 2026', 'November 28, 2026', 'November 29, 2026']) await expect(day(free).getByRole('button')).toHaveCount(0);
+
+  // The absence goes on into December, whose letter opens from there.
+  await calendar.getByRole('button', 'The month after').tap();
+  await expect(calendar.getByRole('heading', { name: 'December 2026' })).toBeVisible();
+  await expect(calendar.getByText('1 person absent on 1 letter. 1 letter still waits for HR.')).toBeVisible();
+  await expect(day('December 2, 2026').getByRole('button')).toHaveCount(0);
+  await day('December 1, 2026').getByRole('button', 'Bianca Torres For Review').tap();
+  const letter = screen.getByRole('form', 'Editing EL-2026-0001');
+
+  await expect(letter).toBeVisible();
+  await expect(screen.getByRole('article', 'Excuse letter EL-2026-0001')).toContainText('from Friday, November 27, 2026 to Tuesday, December 01, 2026 (3 days)');
+
+  // Withdrawn, she is off the calendar, which is still on the month it was left on.
+  await letter.getByRole('button', 'Withdraw…').tap();
+  await screen.getByRole('alertdialog', 'Withdraw EL-2026-0001?').getByRole('button', 'Withdraw').tap();
+  await screen.getByRole('tab', 'Calendar').tap();
+  await expect(calendar.getByRole('heading', { name: 'December 2026' })).toBeVisible();
+  await expect(calendar.getByText('Nobody has a letter for this month.')).toBeVisible();
+  await calendar.getByRole('button', 'This month').tap();
+  await expect(day('November 27, 2026').getByRole('button')).toHaveCount(1);
+  await expect(calendar.getByText('1 person absent on 1 letter. 1 letter still waits for HR.')).toBeVisible();
+  await calendar.getByRole('button', 'The month before').tap();
+  await expect(calendar.getByRole('heading', { name: 'October 2026' })).toBeVisible();
+});

@@ -2065,6 +2065,7 @@ dependencies = [
  "percent-encoding",
  "plist",
  "reqwest",
+ "semver",
  "serde",
  "serde_json",
  "sha2",

@@ -260,6 +260,58 @@ test('HR signs the letter they approve, waits for the paper copy of one signed b
   await expect(declined.getByRole('button', 'Export PDF')).toBeHidden();
 });
 
+test('HR\'s calendar has everyone absent, opens a waiting letter to answer it, and an intern\'s has only their own', { timeout: 120_000 }, async ({ app, screen }) => {
+  const owner = await makeAccount('owner', 'Mark Reyes');
+  const hr = await makeAccount('staff', 'Ines Navarro');
+  const bianca = await makeAccount('marketing-intern', 'Bianca Torres');
+  const carlo = await makeAccount('it-intern', 'Carlo Mendoza');
+  const calendar = screen.getByRole('region', 'Absence calendar');
+  const third = calendar.getByRole('listitem', 'November 3, 2026', { exact: true });
+
+  await recordsInCloud();
+  expect(await setMemberFlagAs(await idToken(owner), hr.uid, 'excuseApprover', true)).toBe(200);
+  await app.open('/');
+
+  // Both ask for the same day, Nov 3.
+  for (const [who, no] of [[bianca, 'EL-2026-0001'], [carlo, 'EL-2026-0002']] as const) {
+    await lettersAs(app, screen, who);
+    await screen.getByRole('button', 'New letter').tap();
+    const form = screen.getByRole('form', 'New letter');
+
+    await form.getByRole('textbox', 'Department').fill('Marketing');
+    await form.getByRole('textbox', 'Reason').fill(THESIS);
+    await sign(form);
+    await form.getByRole('button', 'Send to HR').tap();
+    await expect.poll(() => field('el', no, 'status'), { timeout: 10_000 }).toBe('For Review');
+  }
+
+  await lettersAs(app, screen, hr);
+  await setOffice(screen, 'Ines Navarro');
+  await screen.getByRole('tab', 'Calendar').tap();
+  await expect(calendar.getByText('2 people absent on 2 letters. 2 letters still wait for HR.')).toBeVisible();
+  await expect(third.getByRole('button', 'Bianca Torres For Review')).toBeVisible();
+
+  // Carlo's is second in line, and opens where HR answers it.
+  await third.getByRole('button', 'Carlo Mendoza For Review').tap();
+  await screen.getByRole('region', 'EL-2026-0002, Carlo Mendoza').getByRole('button', 'Approve…').tap();
+  await screen.getByRole('alertdialog', 'Approve EL-2026-0002?').getByRole('button', 'Approve').tap();
+  await expect.poll(() => field('el', 'EL-2026-0002', 'status'), { timeout: 10_000 }).toBe('Approved');
+  await screen.getByRole('tab', 'Calendar').tap();
+  await expect(calendar.getByText('2 people absent on 2 letters. 1 letter still waits for HR.')).toBeVisible();
+
+  // Answered, it opens to read, with its paper.
+  await third.getByRole('button', 'Carlo Mendoza Approved').tap();
+  await expect(screen.getByRole('form', 'Viewing EL-2026-0002')).toContainText('Approved by Ines Navarro on Nov 2, 2026.');
+  await expect(screen.getByRole('article', 'Excuse letter EL-2026-0002')).toBeVisible();
+
+  // Bianca's has her own day, and nothing of Carlo's.
+  await lettersAs(app, screen, bianca);
+  await screen.getByRole('tab', 'Calendar').tap();
+  await expect(third.getByRole('button', 'Bianca Torres For Review')).toBeVisible();
+  await expect(calendar).toContainText('You are on 1 letter this month. 1 letter still waits for HR. Only HR and the CEO see everyone’s.');
+  await expect(calendar).not.toContainText('Carlo');
+});
+
 test('firestore.rules let a letter be read by the people on it, an approver and the CEO, filed as oneself, and answered by an approver not on it', async () => {
   const owner = await makeAccount('owner', 'Mark Reyes');
   const hr = await makeAccount('staff', 'Ines Navarro');
