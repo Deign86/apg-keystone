@@ -87,6 +87,8 @@ test('a photo one member imports, another sees', async ({ app, screen }) => {
   await openAs(app, screen, await makeAccount('intern', 'Bianca Torres'));
   await screen.getByRole('button', 'Import photos…').setInputFiles(['e2e/support/fixtures/tarps.csv', 'shared/logo.png']);
   await expect.poll(() => filesInCloud('keystone/apg/files/tarps/'), { timeout: 10_000 }).toHaveLength(1);
+  // The leads are saved once their photos are: leaving before that would leave them behind.
+  await expect.poll(() => documentIds('tarps'), { timeout: 10_000 }).toEqual(['PL-2026-0001', 'PL-2026-0002']);
 
   await openAs(app, screen, await makeAccount('marketing', 'Ana Cruz'));
   await screen.getByRole('table', 'Leads').getByText('Shaw Boulevard, Mandaluyong').tap();
