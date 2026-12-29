@@ -2,6 +2,7 @@ import type { Browser } from '@e2e-dev/web';
 import { test } from '@e2e-dev/web';
 import { expect, type Screen } from 'e2e';
 import { pick } from '../support/letters';
+import { anotherComputer } from './another-computer';
 import { asMember, deleteAsMember, documentIds, emptyCloud, emptyFiles, expectHome, filesInCloud, idToken, makeAccount, record, recordsInCloud, signIn } from './emulators';
 
 // Property Leads in the cloud (docs/adr/0096): an intern adds some, List-It says its number is on a listing, and
@@ -93,6 +94,51 @@ test('a photo one member imports, another sees', async ({ app, screen }) => {
   await openAs(app, screen, await makeAccount('marketing', 'Ana Cruz'));
   await screen.getByRole('table', 'Leads').getByText('Shaw Boulevard, Mandaluyong').tap();
   await expect(screen.getByRole('dialog', /^PL-2026-0001/).getByRole('img', 'Photo 1 of PL-2026-0001')).toBeVisible();
+});
+
+test('two callers at once: each keeps their own call, and sees the other\'s as it is saved', { timeout: 120_000 }, async ({ app, screen, browser }) => {
+  const bianca = await makeAccount('intern', 'Bianca Torres');
+  const ana = await makeAccount('marketing', 'Ana Cruz');
+
+  await recordsInCloud();
+  await listItAnswers(browser, {});
+  await openAs(app, screen, bianca);
+  await screen.getByRole('button', 'Add a lead').first().tap();
+  const form = screen.getByRole('form', 'New lead');
+
+  await form.getByRole('textbox', 'Phone numbers').fill('0917 555 0142');
+  await form.getByRole('textbox', 'Place').fill('Shaw Boulevard');
+  await form.getByRole('button', 'Save lead').tap();
+  const hers = screen.getByRole('dialog', 'PL-2026-0001 · Shaw Boulevard');
+
+  await expect(hers.getByText('No listing in List-It had this number today.')).toBeVisible();
+  await expect.poll(() => documentIds('tarps'), { timeout: 10_000 }).toEqual(['PL-2026-0001']);
+  const anas = await anotherComputer(browser, ana);
+
+  try {
+    await anas.page.route(LIST_IT, (route) => route.fulfill({ status: 200, headers: CORS, contentType: 'application/json', body: '{"result":{"folderIds":[]}}' }));
+    await anas.page.goto(`${new URL(anas.page.url()).origin}/#tarps`);
+    await anas.page.getByRole('table', { name: 'Leads' }).getByText('Shaw Boulevard').click();
+    const other = anas.page.getByRole('dialog', { name: 'PL-2026-0001 · Shaw Boulevard' });
+
+    await other.getByRole('combobox', { name: 'How it went' }).click();
+    await anas.page.getByRole('option', { name: 'No answer' }).click();
+    await other.getByRole('button', { name: 'Save call' }).click();
+
+    // Bianca has the same lead open: she sees Ana has just called before she does.
+    await expect(hers.getByRole('list', 'Calls')).toContainText('Ana Cruz', { timeout: 15_000 });
+    await expect(hers.getByText('Call back')).toBeVisible();
+    await pick(screen, hers, 'How it went', 'Answered, will list with us');
+    await hers.getByRole('button', 'Save call').tap();
+    await other.getByText('In talks').waitFor({ timeout: 15_000 });
+    await expect(hers.getByRole('list', 'Calls').getByRole('listitem')).toHaveCount(2);
+    const saved = JSON.stringify(await record('tarps', 'PL-2026-0001'));
+
+    expect(saved).toContain('Ana Cruz');
+    expect(saved).toContain('Bianca Torres');
+  } finally {
+    await anas.close();
+  }
 });
 
 test('List-It refusing is said, and never shown as no listing found', async ({ app, screen, browser }) => {
