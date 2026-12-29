@@ -86,6 +86,26 @@ export interface Voucher {
   approvedPos?: string;
 }
 
+/**
+ * A client billed every month (docs/adr/0098), kept on each of their statements: all but `month` read the same on every
+ * one of them, so the next month is filled in from the latest.
+ */
+export interface MonthlyBilling {
+  /** Tells one client's months from another's: the first statement's number as it was then. Not shown. */
+  id: string;
+  /** The month this statement bills, "2026-12", whatever day it is dated. */
+  month: string;
+  /** The day of the month statements are dated; a shorter month's last day stands in for it. */
+  day: number;
+  /** The day of the month they are due, and how many months after the one billed. */
+  dueDay: number;
+  dueMonths: number;
+  /** The contract's last day: no statement is filled in after it. None: until monthly billing is stopped. */
+  until?: ISODate;
+  /** The last month passed over without a statement, if any: "2027-01". */
+  skipped?: string;
+}
+
 export interface Statement {
   /** The invoice number: 888 and the statement's date as month, day and year, "888112426" (older ones: "888-112426", "010100-2026"). */
   no: string;
@@ -130,6 +150,8 @@ export interface Statement {
   preparedPos?: string;
   checkedPos?: string;
   approvedPos?: string;
+  /** On a client billed every month: which month this is, and how the next is filled in. */
+  repeat?: MonthlyBilling;
   /** As saved. The statuses a statement goes through belong to the module that keeps statements. */
   status: string;
 }

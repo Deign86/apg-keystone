@@ -37,6 +37,14 @@ export function addYears(iso: ISODate, n: number): ISODate {
   return `${pad(y + n, 4)}-${pad(m)}-${pad(Math.min(d, last))}`;
 }
 
+/** `n` months on, on day `day` of that month (its own day when not given), or that month's last day when it is shorter. */
+export function addMonths(iso: ISODate, n: number, day = Number(iso.slice(8, 10))): ISODate {
+  const [y, m] = iso.split('-').map(Number);
+  const last = new Date(Date.UTC(y, m + n, 0));
+
+  return `${pad(last.getUTCFullYear(), 4)}-${pad(last.getUTCMonth() + 1)}-${pad(Math.min(day, last.getUTCDate()))}`;
+}
+
 const monthKey = (iso: ISODate) => iso.slice(0, 7);
 
 /** 0 for Sunday to 6 for Saturday. */
