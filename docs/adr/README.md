@@ -106,6 +106,7 @@ Consequences**.
 | [0094](0094-six-text-sizes-and-one-set-of-icons.md) | Six text sizes, Poppins throughout, icons at 16 and 20 in one line weight, and a magnifier on every box that finds things | Accepted |
 | [0095](0095-roles-the-company-ticks.md) | What a role opens is ticked on a Roles page in Settings by the CEO and IT, who also make the company's own; the database follows the ticks; the CEO gives a role to a person | Accepted |
 | [0096](0096-tarps-the-callers-turn-into-listings.md) | Property Leads, a screen for "for lease" and "for sale" tarps: their photos, the calls, whether List-It has the number, and the listing each became; each tarp a document every member reads and writes | Accepted |
+| [0097](0097-property-leads-is-a-board.md) | Property Leads is a board: a column for each place a lead can stand, photo cards dragged between them, and a move that says how the call went; one column at a time on a phone | Accepted |
 
 Template:
 

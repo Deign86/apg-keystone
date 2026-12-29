@@ -7,7 +7,7 @@ import { Picture } from './Picture';
 import {
   callsAgain, digitsOf, folderLink, listingDraft, logCall, markListed, matchesOf, needsCheck, nextTry, numbersToCall, numbersToCheck, offerText, OUTCOME_WORDS, OUTCOMES, sameOwner, statusOf,
   statusTone, undoCall, unmarkListed,
-  type Call, type CallDraft, type ListingDraft, type Tarp,
+  type Call, type CallDraft, type ListingDraft, type Outcome, type Tarp,
 } from './rules';
 
 const LINK = 'text-gold-bright underline underline-offset-2 hover:text-ink';
@@ -28,11 +28,11 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** Saying how a call went. */
-function LogCall({ tarp: t }: { tarp: Tarp }) {
+/** Saying how a call went. `outcomes` are the ways it can have gone, the first picked already when only some can; `onDone` hears it was saved, or given up. */
+export function LogCall({ tarp: t, outcomes, onDone }: { tarp: Tarp; outcomes?: readonly Outcome[]; onDone?: () => void }) {
   const { ctx, run } = useKeystone();
   const numbers = numbersToCall(t);
-  const start = (): CallDraft => ({ number: numbers[0] ?? '', outcome: '', again: nextTry(ctx), note: '' });
+  const start = (): CallDraft => ({ number: numbers[0] ?? '', outcome: outcomes?.[0] ?? '', again: nextTry(ctx), note: '' });
   const [d, setD] = useState(start);
   const [error, setError] = useState<Refusal | null>(null);
   const said = useId();
@@ -45,7 +45,9 @@ function LogCall({ tarp: t }: { tarp: Tarp }) {
 
     setError(r.ok ? null : r);
 
-    if (r.ok) setD(start());
+    if (!r.ok) return;
+    setD(start());
+    onDone?.();
   };
 
   return (
@@ -54,7 +56,7 @@ function LogCall({ tarp: t }: { tarp: Tarp }) {
         <FieldRow>
           {numbers.length > 1 && <Field name="number" label="Number called"><SelectInput value={number} onChange={(v) => setD({ ...d, number: v })} options={numbers.map((n) => ({ value: n, label: n }))} /></Field>}
           <Field name="outcome" label="How it went" hint={d.outcome ? OUTCOME_WORDS[d.outcome].hint : undefined}>
-            <SelectInput value={d.outcome} onChange={(v) => setD({ ...d, outcome: OUTCOMES.find((o) => o === v) ?? '' })} options={[{ value: '', label: 'Pick one' }, ...OUTCOME_OPTIONS]} />
+            <SelectInput value={d.outcome} onChange={(v) => setD({ ...d, outcome: OUTCOMES.find((o) => o === v) ?? '' })} options={outcomes ? OUTCOME_OPTIONS.filter((o) => outcomes.includes(o.value)) : [{ value: '', label: 'Pick one' }, ...OUTCOME_OPTIONS]} />
           </Field>
           {callsAgain(d.outcome) && <Field name="again" label="Call again on"><TextInput type="date" value={d.again} onChange={(again) => setD({ ...d, again })} /></Field>}
         </FieldRow>
@@ -62,6 +64,7 @@ function LogCall({ tarp: t }: { tarp: Tarp }) {
       </FieldMarks>
       <div className="flex flex-wrap items-center justify-end gap-2">
         {error && <p id={said} role="alert" className="m-0 mr-auto text-[13px] text-pretty text-bad">{error.error}</p>}
+        {onDone && <Button onClick={onDone}>Cancel</Button>}
         <Button kind="primary" type="submit">Save call</Button>
       </div>
     </form>
@@ -69,7 +72,7 @@ function LogCall({ tarp: t }: { tarp: Tarp }) {
 }
 
 /** Marking the listing a tarp became. */
-function MarkListed({ tarp: t, start, onDone }: { tarp: Tarp; start: ListingDraft; onDone: () => void }) {
+export function MarkListed({ tarp: t, start, onDone }: { tarp: Tarp; start: ListingDraft; onDone: () => void }) {
   const { run } = useKeystone();
   const [d, setD] = useState(start);
   const [error, setError] = useState<Refusal | null>(null);

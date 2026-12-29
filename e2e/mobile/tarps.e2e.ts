@@ -40,6 +40,19 @@ test('adds a tarp from its photo, calls it, and marks the listing it became, fro
   await sheet.getByRole('button', 'Close').tap();
 
   await screen.getByRole('group', 'Show').getByRole('button', /^Listed/).tap();
-  await expect(screen.getByRole('table', 'Leads').getByRole('row', /^PL-2026-0001 .* Listed/)).toBeVisible();
+  const card = screen.getByRole('article', /^PL-2026-0001/);
+
+  await expect(card).toBeVisible();
   expect(await layoutProblems(browser)).toEqual([]);
+  // Moved from its menu, where a finger cannot drag it to a column out of sight.
+  await card.getByRole('button', 'Actions for PL-2026-0001, Shaw Boulevard, Mandaluyong').tap();
+  await screen.getByRole('menuitem', 'Move to In talks').tap();
+  await expect(card).toHaveCount(0);
+  await screen.getByRole('group', 'Show').getByRole('button', /^In talks/).tap();
+  await expect(card).toBeVisible();
+  await card.getByRole('button', 'Actions for PL-2026-0001, Shaw Boulevard, Mandaluyong').tap();
+  await screen.getByRole('menuitem', 'Move to Closed…').tap();
+  await sheet.getByRole('button', 'Save call').tap();
+  await screen.getByRole('group', 'Show').getByRole('button', /^Closed/).tap();
+  await expect(card).toContainText('Not available, Nov 2, 2026');
 });
