@@ -38,6 +38,11 @@ describe('what the service worker keeps', () => {
   });
 });
 
+/** A registration whose waiting worker a test can take away, as the browser does once it takes over. */
+interface TestRegistration extends WorkerRegistration {
+  waiting: WorkerHandle | null;
+}
+
 /** A browser's service worker container, with one registration whose newer worker may be waiting. */
 function workers({ waiting, offline = false, registered = true }: { waiting?: string; offline?: boolean; registered?: boolean } = {}) {
   const said: unknown[] = [];
@@ -56,7 +61,7 @@ function workers({ waiting, offline = false, registered = true }: { waiting?: st
     },
   };
 
-  const registration: WorkerRegistration = {
+  const registration: TestRegistration = {
     waiting: worker,
     installing: null,
     // Asking the server for the worker again: refused offline.
@@ -104,6 +109,18 @@ describe('the web app\'s updates', () => {
     await update?.install((done) => progress.push(done));
     expect(said).toEqual(['version', 'skip-waiting']);
     expect(progress).toEqual([1]);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('reopens on a newer build that has already taken over, let in by Keystone in another tab', async () => {
+    const { container, registration, said } = workers({ waiting: 'b2c3d4e' });
+    const reload = vi.fn();
+    const update = await webUpdater(container, 'a1b2c3d', reload).check();
+
+    // The other tab installed it: nothing waits any more, and the browser has already said so.
+    registration.waiting = null;
+    await update?.install(() => {});
+    expect(said).toEqual(['version']);
     expect(reload).toHaveBeenCalledOnce();
   });
 
