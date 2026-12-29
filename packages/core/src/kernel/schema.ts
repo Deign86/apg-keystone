@@ -93,14 +93,9 @@ export interface Voucher {
 export interface MonthlyBilling {
   /** Tells one client's months from another's: the first statement's number as it was then. Not shown. */
   id: string;
-  /** The month this statement bills, "2026-12", whatever day it is dated. */
+  /** The billing day this statement is for, by its month: "2026-12" is December 27's, whatever day it is dated. */
   month: string;
-  /** The day of the month statements are dated; a shorter month's last day stands in for it. */
-  day: number;
-  /** The day of the month they are due, and how many months after the one billed. */
-  dueDay: number;
-  dueMonths: number;
-  /** The contract's last day: no statement is filled in after it. None: until monthly billing is stopped. */
+  /** The contract's last day: no statement due after it is filled in. None: until monthly billing is stopped. */
   until?: ISODate;
   /** The last month passed over without a statement, if any: "2027-01". */
   skipped?: string;

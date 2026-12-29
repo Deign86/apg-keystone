@@ -2,11 +2,10 @@ import { EarlierPicks, Button, Checkbox, EmptyState, Field, FieldRow, FigureStri
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { companyOf, count, nameOf, peso, shortDate, type Statement, SERVICES } from '@keystone/core';
 import { FileText } from 'lucide-react';
-import { billingFigure, billingFinding, billingWaiting, EWT_RATES, late, markOverdue, newStatement, outstanding, outstandingTotal, statementDraftBlank, statementDraftFrom, statementDraftTitle, paidInto, payInto, earlierStatementEntries, readyStatements, rememberedCharges, saveStatement, setStatementStatus, setStatementsStatus, STATEMENT_STATUSES, statementDraftOf, statementLock, statementStages, statementTone, statementOf, statementsNewestFirst, statementTotals, withClient, withStatementDate, statementPayments, type StatementDraft, type StatementStatus, ID, TAG, refersTo } from './rules';
+import { billingFigure, billingFinding, billingWaiting, EWT_RATES, late, markOverdue, newStatement, outstanding, outstandingTotal, statementDraftBlank, statementDraftFrom, statementDraftTitle, paidInto, payInto, earlierStatementEntries, readyStatements, rememberedCharges, saveStatement, setStatementStatus, setStatementsStatus, STATEMENT_STATUSES, statementDraftOf, statementLock, statementStages, statementTone, statementOf, statementsNewestFirst, statementTotals, withClient, withMonthly, withStatementDate, statementPayments, type StatementDraft, type StatementStatus, ID, TAG, refersTo } from './rules';
 import { BankAccountPicker, ESignChecks, Fills, SaveDraftButton, SavedDrafts, SignatoryPicker, useDraft, useESigns, useSavedDrafts, useKeystone, useModuleApp, type ModuleApp, type ModuleDef, FormCard, LineEditor, PaperActions, Workspace } from '@keystone/kit';
 import { ContractSheet, MonthlyClients, ReadyStatements, type ContractFor } from './Monthly';
 import { leadsMonths, monthlyClients } from './monthly';
-import { monthLabel } from './months';
 import { STATEMENT_ESIGNS, StatementPaper } from './StatementPaper';
 
 const DRAFT = `${ID}.draft`;
@@ -83,7 +82,7 @@ function Billing() {
   const load = (b: Statement) => { setDraft(statementDraftOf(b, state)); setError(null); setLast(null); setView('entry'); };
 
   /** The next month's statement put in the form, to be checked and sent. */
-  const fillIn = (d: StatementDraft) => { setDraft(d); setError(null); setLast(null); setView('entry'); notify(`${d.client}: ${d.month ? monthLabel(d.month) : 'the next month'} filled in. Check it, then save it.`); };
+  const fillIn = (d: StatementDraft) => { setDraft(d); setError(null); setLast(null); setView('entry'); notify(`${d.client}: ${shortDate(d.date)} filled in. Check it, then save it.`); };
 
   const columns: Column<Statement>[] = [
     { key: 'no', header: 'Invoice No.', width: 128, cell: (b) => <span className="font-semibold text-gold-bright tabular-nums">{b.no}</span> },
@@ -230,9 +229,9 @@ function Billing() {
                       <p className="m-0 text-[13px] text-pretty text-ink-2">One of the months billed to this client. Change their monthly billing under Monthly clients.</p>
                     ) : (
                       <>
-                        <Checkbox checked={draft.monthly} onChange={(monthly) => setDraft({ ...draft, monthly })}>Bill every month</Checkbox>
+                        <Checkbox checked={draft.monthly} onChange={(monthly) => setDraft(withMonthly(state, draft, monthly, ctx))}>Bill every month</Checkbox>
                         {draft.monthly && (
-                          <Field name="until" label="Contract ends" optional hint="Each month’s statement is filled in from this one until then, for you to check and send. Blank: until you stop it.">
+                          <Field name="until" label="Contract ends" optional hint="Each month’s statement is filled in from this one, dated the 27th and due the 1st, for you to check and send. None is due after the contract ends. Blank: until you stop it.">
                             <TextInput type="date" value={draft.until} onChange={(until) => setDraft({ ...draft, until })} />
                           </Field>
                         )}

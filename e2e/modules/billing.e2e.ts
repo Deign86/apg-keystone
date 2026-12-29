@@ -930,65 +930,65 @@ test('ticks several statements and marks them paid together, then voids them aft
   await expect(cell('010097-2026', 'Paid')).toBeVisible();
 });
 
-test('bills a client every month: the month is filled in, sent, and the next one waits for its day', async ({ app, screen }) => {
+test('bills a client every month on the 27th, due the 1st: filled in, sent, and the next one waits for its day', async ({ app, screen }) => {
   await app.open('/#billing');
   const register = screen.getByRole('table', 'Statements issued');
 
-  // Novatek's October statement, paid already, starts it: their contract ends on Dec 15.
+  // Novatek's October statement, paid already, starts it: their contract ends on Dec 1.
   await register.getByRole('button', 'Actions for 010097-2026').tap();
   await screen.getByRole('menuitem', 'Bill every month…').tap();
   const sheet = screen.getByRole('dialog', 'Bill Novatek BPO Solutions Inc. every month');
 
-  await sheet.getByRole('textbox', 'Contract ends').fill('2026-12-15');
+  await sheet.getByRole('textbox', 'Contract ends').fill('2026-12-01');
   await sheet.getByRole('button', 'Bill every month').tap();
   await expect(sheet).toBeHidden();
 
-  // November is ready, here and on Overview.
-  const ready = screen.getByRole('list', 'Ready to send').getByRole('listitem', 'Novatek BPO Solutions Inc., November 2026');
+  // October 27's is ready, here and on Overview.
+  const ready = screen.getByRole('list', 'Ready to send').getByRole('listitem', 'Novatek BPO Solutions Inc., Oct 27, 2026');
 
-  await expect(ready).toContainText('November 2026 · ₱426,930.00 · due Nov 15, 2026');
+  await expect(ready).toContainText('Dated Oct 27, 2026 · ₱426,930.00 · due Nov 1, 2026');
   await app.open('/#overview');
-  await expect(screen.getByText('Novatek BPO Solutions Inc. · November 2026, to send').first()).toBeVisible();
+  await expect(screen.getByText('Novatek BPO Solutions Inc. · dated Oct 27, 2026, to send').first()).toBeVisible();
   await app.open('/#billing');
   await ready.getByRole('button', 'Open').tap();
 
   // Everything on it is last month's, a month on.
   const form = screen.getByRole('form', 'New statement');
 
-  await expect(form.getByRole('textbox', 'Invoice No.')).toHaveValue('888110126');
-  await expect(form.getByRole('textbox', 'Invoice date')).toHaveValue('2026-11-01');
-  await expect(form.getByRole('textbox', 'Due date')).toHaveValue('2026-11-15');
+  await expect(form.getByRole('textbox', 'Invoice No.')).toHaveValue('888102726');
+  await expect(form.getByRole('textbox', 'Invoice date')).toHaveValue('2026-10-27');
+  await expect(form.getByRole('textbox', 'Due date')).toHaveValue('2026-11-01');
   await expect(form.getByRole('combobox', 'Bill to')).toHaveValue('Novatek BPO Solutions Inc.');
   await expect(form.getByRole('combobox', 'Line 1 description')).toHaveValue('Monthly rent – 18/F, 420 sqm (November 2026)');
   await expect(form.getByRole('combobox', 'Line 2 description')).toHaveValue('Association dues (November 2026)');
-  await expect(form.getByRole('textbox', 'Contract ends')).toHaveValue('2026-12-15');
-  await expect(screen.getByRole('article', 'Billing statement 888110126').getByRole('row', 'Total amount due ₱426,930.00').first()).toBeVisible();
+  await expect(form.getByRole('textbox', 'Contract ends')).toHaveValue('2026-12-01');
+  await expect(screen.getByRole('article', 'Billing statement 888102726').getByRole('row', 'Total amount due ₱426,930.00').first()).toBeVisible();
   await form.getByRole('button', 'Save and mark as sent').tap();
-  await expect(screen.getByRole('dialog', '888110126 saved and marked as sent.')).toBeVisible();
+  await expect(screen.getByRole('dialog', '888102726 saved and marked as sent.')).toBeVisible();
 
-  // December waits for its day, and can be filled in before it.
+  // November 27's waits for its day, and can be filled in before it.
   await screen.getByRole('tab', /^Statements issued/).tap();
   await expect(screen.getByRole('list', 'Ready to send')).toBeHidden();
   await screen.getByRole('tab', /^Monthly clients/).tap();
   const clients = screen.getByRole('table', 'Clients billed every month');
 
-  await expect(clients.getByRole('row', /^Novatek BPO Solutions Inc\. November 2026 Dec 1, 2026 Dec 15, 2026 ₱426,930\.00 Up to date/)).toBeVisible();
+  await expect(clients.getByRole('row', /^Novatek BPO Solutions Inc\. Oct 27, 2026 Nov 27, 2026 Dec 1, 2026 ₱426,930\.00 Up to date/)).toBeVisible();
   await clients.getByRole('button', /^Actions for /).tap();
-  await screen.getByRole('menuitem', 'Fill in December 2026').tap();
-  await expect(form.getByRole('textbox', 'Due date')).toHaveValue('2026-12-15');
+  await screen.getByRole('menuitem', 'Fill in Nov 27, 2026').tap();
+  await expect(form.getByRole('textbox', 'Due date')).toHaveValue('2026-12-01');
   await form.getByRole('button', 'Save and mark as sent').tap();
-  await expect(screen.getByRole('dialog', '888120126 saved and marked as sent.')).toBeVisible();
+  await expect(screen.getByRole('dialog', '888112726 saved and marked as sent.')).toBeVisible();
 
   // The contract is over, until it is renewed.
   await screen.getByRole('tab', /^Monthly clients/).tap();
-  await expect(clients.getByRole('row', /^Novatek BPO Solutions Inc\. December 2026 None Dec 15, 2026 ₱426,930\.00 Ended/)).toBeVisible();
+  await expect(clients.getByRole('row', /^Novatek BPO Solutions Inc\. Nov 27, 2026 None Dec 1, 2026 ₱426,930\.00 Ended/)).toBeVisible();
   await clients.getByRole('button', /^Actions for /).tap();
   await screen.getByRole('menuitem', 'Change contract end…').tap();
   const contract = screen.getByRole('dialog', 'Novatek BPO Solutions Inc.’s contract');
 
-  await contract.getByRole('textbox', 'Contract ends').fill('2027-12-15');
+  await contract.getByRole('textbox', 'Contract ends').fill('2027-12-31');
   await contract.getByRole('button', 'Save').tap();
-  await expect(clients.getByRole('row', /^Novatek BPO Solutions Inc\. December 2026 Jan 1, 2027 Dec 15, 2027 /)).toBeVisible();
+  await expect(clients.getByRole('row', /^Novatek BPO Solutions Inc\. Nov 27, 2026 Dec 27, 2026 Dec 31, 2027 /)).toBeVisible();
 });
 
 test('ticks Bill every month on a new statement, skips a month, and stops', async ({ app, screen }) => {
@@ -1000,6 +1000,11 @@ test('ticks Bill every month on a new statement, skips a month, and stops', asyn
   await form.getByRole('combobox', 'Line 1 description').fill('Virtual office, November 2026');
   await form.getByRole('textbox', 'Line 1 unit price').fill('2500');
   await form.getByRole('checkbox', 'Bill every month').tap();
+
+  // It goes on the company's billing day, and is due the 1st after it.
+  await expect(form.getByRole('textbox', 'Invoice No.')).toHaveValue('888112726');
+  await expect(form.getByRole('textbox', 'Invoice date')).toHaveValue('2026-11-27');
+  await expect(form.getByRole('textbox', 'Due date')).toHaveValue('2026-12-01');
   await form.getByRole('textbox', 'Contract ends').fill('2026-11-01');
   await form.getByRole('button', 'Save and mark as sent').tap();
   await expect(form.getByRole('alert')).toHaveText('The contract ends before the date of the statement.');
@@ -1011,14 +1016,40 @@ test('ticks Bill every month on a new statement, skips a month, and stops', asyn
   await screen.getByRole('tab', /^Monthly clients/).tap();
   const clients = screen.getByRole('table', 'Clients billed every month');
 
-  await expect(clients.getByRole('row', /^Sunrise Bakeshop Co\. November 2026 Dec 2, 2026 Nov 1, 2027 ₱2,500\.00 Up to date/)).toBeVisible();
+  await expect(clients.getByRole('row', /^Sunrise Bakeshop Co\. Nov 27, 2026 Dec 27, 2026 Nov 1, 2027 ₱2,500\.00 Up to date/)).toBeVisible();
   await clients.getByRole('button', /^Actions for /).tap();
-  await screen.getByRole('menuitem', 'Skip December 2026').tap();
-  await screen.getByRole('alertdialog', 'Skip December 2026 for Sunrise Bakeshop Co.?').getByRole('button', 'Skip the month').tap();
-  await expect(clients.getByRole('row', /^Sunrise Bakeshop Co\. November 2026 Jan 2, 2027 /)).toBeVisible();
+  await screen.getByRole('menuitem', 'Skip Dec 27, 2026').tap();
+  await screen.getByRole('alertdialog', 'Skip Dec 27, 2026 for Sunrise Bakeshop Co.?').getByRole('button', 'Skip the month').tap();
+  await expect(clients.getByRole('row', /^Sunrise Bakeshop Co\. Nov 27, 2026 Jan 27, 2027 /)).toBeVisible();
 
   await clients.getByRole('button', /^Actions for /).tap();
   await screen.getByRole('menuitem', 'Stop monthly billing…').tap();
   await screen.getByRole('alertdialog', 'Stop billing Sunrise Bakeshop Co. every month?').getByRole('button', 'Stop monthly billing').tap();
   await expect(screen.getByText(/^No client is billed every month yet\./)).toBeVisible();
+});
+
+test('goes back to the 27th and the 1st after a month whose dates were changed by hand', async ({ app, screen }) => {
+  await app.open('/#billing');
+  await screen.getByRole('table', 'Statements issued').getByRole('button', 'Actions for 010097-2026').tap();
+  await screen.getByRole('menuitem', 'Bill every month…').tap();
+  await screen.getByRole('dialog', 'Bill Novatek BPO Solutions Inc. every month').getByRole('button', 'Bill every month').tap();
+  await screen.getByRole('list', 'Ready to send').getByRole('button', 'Open').tap();
+  const form = screen.getByRole('form', 'New statement');
+
+  // October 27's goes out late, on Nov 2, due the 10th.
+  await form.getByRole('textbox', 'Date').fill('2026-11-02');
+  await form.getByRole('textbox', 'Invoice date').fill('2026-11-02');
+  await form.getByRole('textbox', 'Due date').fill('2026-11-10');
+  await form.getByRole('button', 'Save and mark as sent').tap();
+  await expect(screen.getByRole('dialog', '888110226 saved and marked as sent.')).toBeVisible();
+
+  await screen.getByRole('tab', /^Monthly clients/).tap();
+  const clients = screen.getByRole('table', 'Clients billed every month');
+
+  await expect(clients.getByRole('row', /^Novatek BPO Solutions Inc\. Nov 2, 2026 Nov 27, 2026 Not set /)).toBeVisible();
+  await clients.getByRole('button', /^Actions for /).tap();
+  await screen.getByRole('menuitem', 'Fill in Nov 27, 2026').tap();
+  await expect(form.getByRole('textbox', 'Invoice date')).toHaveValue('2026-11-27');
+  await expect(form.getByRole('textbox', 'Due date')).toHaveValue('2026-12-01');
+  await expect(form.getByRole('combobox', 'Line 1 description')).toHaveValue('Monthly rent – 18/F, 420 sqm (December 2026)');
 });

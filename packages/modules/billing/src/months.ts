@@ -14,9 +14,6 @@ export const monthPlus = (month: string, n: number) => monthOf(addMonths(`${mont
 /** How many months from one to another: "2026-11" to "2027-01" is 2. */
 export const monthsBetween = (from: string, to: string) => index(to) - index(from);
 
-/** "2027-01" → "January 2027". */
-export const monthLabel = (month: string) => `${NAMES[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
-
 /** Months counted from year 0, so they add and compare across years. */
 const index = (month: string) => Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1;
 
@@ -92,8 +89,8 @@ function named(like: string, dot: string, month: number): string {
 }
 
 /**
- * The text with the months it names moved `n` on, for a statement that billed `billed`: "Rent, Dec 1-31, 2026" →
- * "Rent, Jan 1-31, 2027". Only a line whose every month is the one billed, or the one before or after it, is moved: a
+ * The text with the months it names moved `n` on, for a statement dated in `billed`: "Rent, Dec 1-31, 2026" →
+ * "Rent, Jan 1-31, 2027". Only a line whose every month is that one, or the one before or after it, is moved: a
  * line that names another ("contract dated March 5, 2024") is left as it is, for whoever sends it to read.
  */
 export function withMonthsMoved(text: string, billed: string, n: number): string {

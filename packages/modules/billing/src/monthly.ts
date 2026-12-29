@@ -1,18 +1,39 @@
-import { addMonths, KeystoneError, shortDate, type ISODate, type MonthlyBilling, type Statement, type TerminalState } from '@keystone/core';
-import { monthLabel, monthOf, monthPlus, monthsBetween } from './months';
+import { addMonths, KeystoneError, shortDate, today, type Ctx, type ISODate, type MonthlyBilling, type Statement, type TerminalState } from '@keystone/core';
+import { monthOf, monthPlus } from './months';
 
 // Clients billed every month (docs/adr/0098). There is no list of them: a statement says it is one of a client's months
 // (`repeat`), and the latest of those that is not void is what the next month is filled in from.
+
+/** The company bills its monthly clients on the 27th, and they pay by the 1st after it. */
+const BILLING_DAY = 27;
+const DUE_DAY = 1;
+
+/** The day a month's statement is dated, "2026-12" → "2026-12-27", and the day it is due, "2027-01-01". */
+export const billingDate = (month: string) => addMonths(`${month}-01`, 0, BILLING_DAY);
+export const dueDate = (month: string) => addMonths(`${month}-01`, 1, DUE_DAY);
+
+/**
+ * The billing day a statement is for, by its month: the 27th nearest its date. One dated December 29 or January 3 is
+ * December's, and one dated December 1, as clients were billed before, is November's, so December 27 is the next.
+ */
+export const cycleOf = (date: ISODate) => (Number(date.slice(8, 10)) < 12 ? monthPlus(monthOf(date), -1) : monthOf(date));
+
+/** The billing day a client set up today starts on: the one just past while it is not due yet, or else the next. */
+export function firstCycle(ctx: Ctx): string {
+  const month = cycleOf(today(ctx));
+
+  return dueDate(month) < today(ctx) ? monthPlus(month, 1) : month;
+}
 
 /** A client billed every month: their latest statement, and the month to bill after it. */
 export interface MonthlyClient {
   last: Statement;
   plan: MonthlyBilling;
-  /** The next month to bill, "2027-01", and the day its statement is dated. */
+  /** The next billing day, by its month ("2027-01"), its date, and when it is due. */
   month: string;
   date: ISODate;
   due: ISODate;
-  /** The contract's last day comes before the next statement: there is none. */
+  /** The next statement would be due after the contract's last day: there is none. */
   ended: boolean;
 }
 
@@ -30,9 +51,9 @@ export function monthlyClients(s: TerminalState): MonthlyClient[] {
   return [...latest.values()].map(({ last, plan }) => {
     const done = plan.skipped && plan.skipped > plan.month ? plan.skipped : plan.month;
     const month = monthPlus(done, 1);
-    const date = addMonths(`${month}-01`, 0, plan.day);
+    const due = dueDate(month);
 
-    return { last, plan, month, date, due: addMonths(`${month}-01`, plan.dueMonths, plan.dueDay), ended: !!plan.until && date > plan.until };
+    return { last, plan, month, date: billingDate(month), due, ended: !!plan.until && due > plan.until };
   });
 }
 
@@ -55,26 +76,15 @@ function newId(s: TerminalState, no: string): string {
   return id;
 }
 
-/** The days a statement is dated and due, as every month after it is: the 31st stays the 31st through a shorter month. */
-function daysOf(b: Statement, month: string, before?: MonthlyBilling): Pick<MonthlyBilling, 'day' | 'dueDay' | 'dueMonths'> {
-  // One dated in another month than it bills was late: the months after it go back to the usual days.
-  if (before && monthOf(b.date) !== month) return { day: before.day, dueDay: before.dueDay, dueMonths: before.dueMonths };
-  const start = `${month}-01`;
-  const dueMonths = monthsBetween(month, monthOf(b.due));
-  const kept = (iso: ISODate, months: number, day?: number) => (day && addMonths(start, months, day) === iso ? day : Number(iso.slice(8, 10)));
-
-  return { day: kept(b.date, 0, before?.day), dueDay: kept(b.due, dueMonths, before?.dueDay), dueMonths };
-}
-
 /** A statement's place among its client's months. Without `of`, the client is new, and this is their first. `s` does not hold `b` itself. */
 export function repeatOf(s: TerminalState, b: Statement, month: string, until: string, of?: { id: string; before?: MonthlyBilling }): MonthlyBilling {
   if (until && until < b.date) throw new KeystoneError('The contract ends before the date of the statement.', 'until');
   const taken = of && s.bs.find((x) => x.repeat?.id === of.id && x.repeat.month === month && x.status !== 'Void');
 
-  if (taken) throw new KeystoneError(`${monthLabel(month)} is already billed to them on ${taken.no}.`);
+  if (taken) throw new KeystoneError(`Their ${shortDate(billingDate(month))} statement is already saved, as ${taken.no}.`);
   const skipped = of?.before?.skipped;
 
-  return { id: of?.id ?? newId(s, b.no), month, ...daysOf(b, month, of?.before), ...(until && { until }), ...(skipped && { skipped }) };
+  return { id: of?.id ?? newId(s, b.no), month, ...(until && { until }), ...(skipped && { skipped }) };
 }
 
 /** The register with something changed on every statement of one monthly client: it reads the same on each. */

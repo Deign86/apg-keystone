@@ -3,7 +3,6 @@ import { useKeystone } from '@keystone/kit';
 import { count, nameOf, peso, shortDate } from '@keystone/core';
 import { useState } from 'react';
 import { monthlyClients, type MonthlyClient } from './monthly';
-import { monthLabel } from './months';
 import { nextMonthDraft, READY, readyStatements, setContractEnd, skipMonth, startMonthly, statementOf, statementTotals, stopMonthly, type StatementDraft } from './rules';
 
 // Clients billed every month (docs/adr/0098): the statements filled in and waiting to be sent, the clients they are
@@ -24,11 +23,11 @@ export function ReadyStatements({ onOpen }: { onOpen: (draft: StatementDraft) =>
       </div>
       <ul aria-label="Ready to send" className="m-0 list-none p-0">
         {ready.map((r) => (
-          <li key={r.client.plan.id} aria-label={`${r.name}, ${r.month}`} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-line py-2.5 first:border-t-0">
+          <li key={r.client.plan.id} aria-label={`${r.name}, ${shortDate(r.draft.date)}`} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-line py-2.5 first:border-t-0">
             <StatusPill status={READY} tone="warn" />
             <div className="min-w-0 flex-1">
               <p className="m-0 font-semibold break-words">{r.name}</p>
-              <p className="m-0 text-xs text-ink-2 tabular-nums">{r.month} · {peso(r.due)} · due {shortDate(r.draft.due)}</p>
+              <p className="m-0 text-xs text-ink-2 tabular-nums">Dated {shortDate(r.draft.date)} · {peso(r.due)} · due {shortDate(r.draft.due)}</p>
             </div>
             <Button size="sm" onClick={() => onOpen(r.draft)}>Open</Button>
           </li>
@@ -60,7 +59,7 @@ export function ContractSheet({ asked, onClose }: { asked: ContractFor; onClose:
       open
       onOpenChange={(open) => { if (!open) onClose(); }}
       title={starting ? `Bill ${asked.name} every month` : `${asked.name}’s contract`}
-      description={starting ? 'Each month’s statement is filled in from the last one, on the same days of the month. You check it and send it.' : 'No statement is filled in after the contract ends.'}
+      description={starting ? 'Each month’s statement is filled in from the last one, dated the 27th and due the 1st. You check it and send it.' : 'No statement due after the contract ends is filled in.'}
     >
       <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <Field label="Contract ends" optional error={error?.error} hint="Leave it blank to go on until you stop it.">
@@ -93,7 +92,7 @@ export function MonthlyClients({ onOpen, onContract }: { onOpen: (draft: Stateme
 
   const columns: Column<MonthlyClient>[] = [
     { key: 'client', header: 'Client', cell: name },
-    { key: 'last', header: 'Last billed', width: 136, detail: true, cell: (c) => <span className="text-ink-2">{monthLabel(c.plan.month)}</span> },
+    { key: 'last', header: 'Last billed', width: 136, detail: true, cell: (c) => <span className="text-ink-2 tabular-nums">{shortDate(c.last.date)}</span> },
     { key: 'next', header: 'Next statement', width: 136, cell: (c) => <span className="text-ink-2 tabular-nums">{c.ended ? 'None' : shortDate(c.date)}</span> },
     { key: 'until', header: 'Contract ends', width: 136, cell: (c) => <span className="text-ink-2 tabular-nums">{c.plan.until ? shortDate(c.plan.until) : 'Not set'}</span> },
     { key: 'amount', header: 'Each month', width: 132, align: 'right', cell: (c) => <span className="text-sm font-semibold">{peso(statementTotals(statementOf(nextMonthDraft(state, c, ctx))).due)}</span> },
@@ -110,9 +109,9 @@ export function MonthlyClients({ onOpen, onContract }: { onOpen: (draft: Stateme
         onOpen={open}
         paged
         actions={(c) => [
-          { label: `Fill in ${monthLabel(c.month)}`, disabled: c.ended, onSelect: () => onOpen(nextMonthDraft(state, c, ctx)) },
+          { label: `Fill in ${shortDate(c.date)}`, disabled: c.ended, onSelect: () => onOpen(nextMonthDraft(state, c, ctx)) },
           { label: 'Change contract end…', onSelect: () => contract(c) },
-          { label: `Skip ${monthLabel(c.month)}`, disabled: c.ended, onSelect: () => confirm({ title: `Skip ${monthLabel(c.month)} for ${name(c)}?`, body: `No statement is filled in for ${monthLabel(c.month)}. The next one is the month after.`, confirm: 'Skip the month', onConfirm: () => run((s, x) => skipMonth(s, c.plan.id, c.month, x)) }) },
+          { label: `Skip ${shortDate(c.date)}`, disabled: c.ended, onSelect: () => confirm({ title: `Skip ${shortDate(c.date)} for ${name(c)}?`, body: `No statement is filled in for ${shortDate(c.date)}. The next one is a month later.`, confirm: 'Skip the month', onConfirm: () => run((s, x) => skipMonth(s, c.plan.id, c.month, x)) }) },
           { label: 'Stop monthly billing…', danger: true, onSelect: () => confirm({ title: `Stop billing ${name(c)} every month?`, body: 'Their statements stay in the register. To start again, choose Bill every month on one of them.', confirm: 'Stop monthly billing', danger: true, undoable: true, onConfirm: () => run((s, x) => stopMonthly(s, c.plan.id, x)) }) },
         ]}
         empty={<EmptyState text="No client is billed every month yet. Tick Bill every month on a statement, or choose it from a statement’s ⋯ menu." />}

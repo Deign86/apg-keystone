@@ -6,8 +6,8 @@
   in the directory); Bill to, Attention, Mode of payment and the charges offer what was typed before, a charge typed
   again brings its quantity and unit price, and Notes shows earlier notes to put back with a tap.
 - **Clients billed every month** (docs/adr/0098): **Bill every month** on the form, or in a saved statement's menu, with the day the
-  contract ends (blank: until stopped). Once the next month's date comes, its statement is filled in from the last one
-  (`nextMonthDraft`: the months its charges and Notes name moved on by `src/months.ts`, the usual days, the next number) and waits
+  contract ends (blank: until stopped; none is due after it). Once the next month's date comes, its statement is filled in from the last one
+  (`nextMonthDraft`: the months its charges and Notes name moved on by `src/months.ts`, dated the 27th and due the 1st after it, the next number) and waits
   under **Ready to send**; nothing is saved until it is sent. `src/monthly.ts` works out who is billed so from the
   statements themselves (`Statement.repeat`); `src/Monthly.tsx` is the **Monthly clients** tab, which fills a month in early, changes the
   contract end, skips a month or stops. Tested in `test/monthly.test.ts`.
