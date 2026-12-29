@@ -2,9 +2,11 @@ import {
   addDays, changeEach, companyOf, count, KeystoneError, lineDraft, lineDraftOf, lineItemsOf, linesBlank, linesFromDraft, logged, nameOf, newestFirst,
   percent, peso, recordsOf, shortDate, signerOf, sumCentavos, toCentavos, today,
   type BankAccount, type Centavos, type Change, type Ctx, type Editing, type Figure, type Finding, type LineDraft,
-  type ISODate, type Payment, type Statement, type StatementPayments,
+  type ISODate, type MonthlyBilling, type Payment, type Statement, type StatementPayments,
   type Reference, type TerminalState, type Tone, type WaitingItem, earlier, rememberedLines,
 } from '@keystone/core';
+import { billingDate, cycleOf, dueDate, firstCycle, leadsMonths, monthlyClient, monthlyClients, repeatOf, untilWords, withoutPlan, withPlan, type MonthlyClient } from './monthly';
+import { monthOf, monthsBetween, withMonthsMoved } from './months';
 
 // Billing statements: receivables from clients, printed as the company's Billing
 // Statement, with VAT and expanded withholding. Reads the directory for clients, their
@@ -30,6 +32,9 @@ export function statementTone(status: string): Tone {
 
   return known ? TONES[known] : 'neutral';
 }
+
+/** What a monthly client's next statement reads once its date has come: filled in, not sent. No saved statement has it. */
+export const READY = 'Ready';
 
 export const VAT_RATE = 12;
 
@@ -113,6 +118,10 @@ export interface StatementDraft extends Editing {
   lines: LineDraft[]; vat: boolean; ewt: boolean; ewtRate: number; notes: string; note: string; penalty: string;
   prepared: string; checked: string; approved: string;
   preparedPos: string; checkedPos: string; approvedPos: string;
+  /** Billed every month (docs/adr/0098), and the contract's last day, "" for none. */
+  monthly: boolean; until: string;
+  /** The monthly client it belongs to, and the month it bills when it was filled in for one. */
+  series?: string; month?: string;
 }
 
 /**
@@ -135,6 +144,7 @@ export function newStatement(s: TerminalState, ctx: Ctx, accounts: BankAccount[]
     notes: account ? payInto(d.paymentInstructions, account) : d.paymentInstructions, note: '', penalty: d.billingTerms,
     prepared: signerOf(ctx) ?? last?.prepared ?? d.preparedBy, checked: last?.checked ?? d.checkedBy, approved: last?.approved ?? d.approvedBy,
     preparedPos: last?.preparedPos ?? '', checkedPos: last?.checkedPos ?? '', approvedPos: last?.approvedPos ?? '',
+    monthly: false, until: '',
   };
 }
 
@@ -162,7 +172,7 @@ export function statementDraftFrom(s: TerminalState, ctx: Ctx, accounts: BankAcc
   const fresh = newStatement(s, ctx, accounts);
 
   // A new statement takes the next number; one editing a saved statement keeps the number typed on it.
-  return { ...fresh, ...saved, lines: linesFromDraft(saved.lines), no: saved.editing ? saved.no || saved.editing : fresh.no };
+  return { ...fresh, ...saved, lines: linesFromDraft(saved.lines), no: saved.editing ? saved.no || saved.editing : nextStatementNo(s, saved.date || fresh.date) };
 }
 
 export const statementDraftOf = (b: Statement, s: TerminalState): StatementDraft => ({
@@ -171,6 +181,8 @@ export const statementDraftOf = (b: Statement, s: TerminalState): StatementDraft
   notes: b.notes ?? companyOf(s).paymentInstructions, note: b.note ?? '', penalty: b.penalty ?? companyOf(s).billingTerms,
   prepared: b.prepared ?? '', checked: b.checked ?? '', approved: b.approved ?? '',
   preparedPos: b.preparedPos ?? '', checkedPos: b.checkedPos ?? '', approvedPos: b.approvedPos ?? '',
+  // An earlier month's place among them is not the form's to change: only the latest says how the next is filled in.
+  ...(b.repeat && leadsMonths(s, b) ? { monthly: true, until: b.repeat.until ?? '', series: b.repeat.id } : { monthly: false, until: '' }),
 });
 
 /** The signatories' positions, which a statement keeps only when they are typed in. */
@@ -291,6 +303,143 @@ export function earlierStatementEntries(s: TerminalState) {
   };
 }
 
+// ---------- clients billed every month (docs/adr/0098) ----------
+
+/**
+ * Bill every month ticked or not. Ticked on a new statement still dated today, it goes on the company's billing day,
+ * the 27th, due the 1st after it, with that day's number; dates set by hand are kept.
+ */
+export function withMonthly(s: TerminalState, d: StatementDraft, monthly: boolean, ctx: Ctx): StatementDraft {
+  if (!monthly || d.editing || d.series || d.date !== today(ctx)) return { ...d, monthly };
+  const month = firstCycle(ctx);
+
+  return { ...withStatementDate(s, d, billingDate(month)), invoiceDate: billingDate(month), due: dueDate(month), monthly };
+}
+
+/** The months a new statement joins or starts: none unless Bill every month is ticked. */
+function newMonth(s: TerminalState, b: Statement, d: StatementDraft): MonthlyBilling | undefined {
+  if (!d.monthly) return undefined;
+
+  if (!d.series) return repeatOf(s, b, cycleOf(b.date), d.until);
+
+  // Stopped by someone since the form was opened: it is a statement on its own.
+  if (!s.bs.some((x) => x.repeat?.id === d.series)) return undefined;
+  const before = monthlyClient(s, d.series);
+  const of = { id: d.series, before: before?.plan };
+
+  // Filled in for a month: it bills that month, whatever day it ends up dated.
+  if (d.month) return repeatOf(s, b, d.month, d.until, of);
+
+  // A copy of one of their statements (Save as new) is their next month when it is dated after the last one billed, and
+  // otherwise a statement on its own: a second one in a month is not another month.
+  return !before || cycleOf(b.date) > before.plan.month ? repeatOf(s, b, cycleOf(b.date), d.until, of) : undefined;
+}
+
+interface EditedMonths { state: TerminalState; repeat?: MonthlyBilling }
+
+/** A saved statement's months after an edit, and the register with what the edit changed for their other statements. */
+function editedMonths(s: TerminalState, original: Statement, b: Statement, d: StatementDraft): EditedMonths {
+  const { repeat } = original;
+
+  if (!repeat) return { state: s, repeat: d.monthly ? repeatOf(s, b, cycleOf(b.date), d.until) : undefined };
+
+  if (!leadsMonths(s, original)) return { state: s, repeat };
+
+  if (!d.monthly) return { state: withoutPlan(s, repeat.id) };
+  const kept = repeatOf({ ...s, bs: s.bs.filter((x) => x.no !== original.no) }, b, repeat.month, d.until, { id: repeat.id, before: repeat });
+
+  return { state: withPlan(s, repeat.id, { until: kept.until }), repeat: kept };
+}
+
+/**
+ * The next month's statement for a client billed monthly, filled in from their last: its charges with the months they
+ * name moved on, dated the 27th and due the 1st, and the next invoice number. Nothing is saved until the form is.
+ */
+export function nextMonthDraft(s: TerminalState, c: MonthlyClient, ctx: Ctx, no = nextStatementNo(s, c.date)): StatementDraft {
+  const { last } = c;
+  const from = statementDraftOf(last, s);
+  const on = monthsBetween(c.plan.month, c.month);
+  const billed = monthOf(last.date);
+  const prepared = signerOf(ctx) ?? from.prepared;
+
+  return {
+    ...from, editing: undefined, no, date: c.date, invoiceDate: c.date, due: c.due,
+    lines: from.lines.map((l) => ({ ...l, desc: withMonthsMoved(l.desc, billed, on) })), note: withMonthsMoved(from.note, billed, on),
+    prepared, preparedPos: prepared === from.prepared ? from.preparedPos : '',
+    monthly: true, until: c.plan.until ?? '', series: c.plan.id, month: c.month,
+  };
+}
+
+export interface ReadyStatement { client: MonthlyClient; name: string; draft: StatementDraft; due: Centavos }
+
+/** The statements filled in and waiting to be checked and sent: each monthly client's next, once its date has come. */
+export function readyStatements(s: TerminalState, ctx: Ctx): ReadyStatement[] {
+  const due = monthlyClients(s).filter((c) => !c.ended && c.date <= today(ctx)).sort((a, b) => a.date.localeCompare(b.date));
+  let numbered = s;
+
+  return due.map((client) => {
+    const draft = nextMonthDraft(numbered, client, ctx);
+
+    // The next one that is dated the same day takes the number after this one.
+    numbered = { ...numbered, bs: [...numbered.bs, statementOf(draft)] };
+
+    return { client, name: nameOf(s, client.last.client), draft, due: statementTotals(statementOf(draft)).due };
+  });
+}
+
+/** Bills the client of a saved statement every month from it on, even one already paid: nothing it prints changes. */
+export function startMonthly(s: TerminalState, no: string, until: string, ctx: Ctx): Change<Statement> {
+  const b = s.bs.find((x) => x.no === no);
+
+  if (!b) throw new KeystoneError(`${no} is not in the register.`);
+
+  if (b.status === 'Void') throw new KeystoneError(`${no} is void. Bill every month from a statement that stands.`);
+
+  if (b.repeat) throw new KeystoneError(`${nameOf(s, b.client)} is already billed every month from ${no}.`);
+  const updated: Statement = { ...b, repeat: repeatOf(s, b, cycleOf(b.date), until) };
+  const name = nameOf(s, b.client);
+
+  return {
+    state: logged({ ...s, bs: s.bs.map((x) => (x.no === no ? updated : x)) }, TAG, `${name} billed every month from ${no}, ${untilWords(until)}.`, ctx),
+    record: updated, message: `${name} is billed every month, ${untilWords(until)}.`,
+  };
+}
+
+/** A client billed monthly, or the refusal when someone stopped it since. */
+function planned(s: TerminalState, id: string): MonthlyClient & { name: string } {
+  const c = monthlyClient(s, id);
+
+  if (!c) throw new KeystoneError('This client is not billed every month any more.');
+
+  return { ...c, name: nameOf(s, c.last.client) };
+}
+
+/** A contract renewed or cut short: its last day changed, or "" for none. */
+export function setContractEnd(s: TerminalState, id: string, until: string, ctx: Ctx): Change<string> {
+  const c = planned(s, id);
+
+  if (until && until < c.last.date) throw new KeystoneError(`The contract ends before their last statement, dated ${shortDate(c.last.date)}.`, 'until');
+  const text = `${c.name} is billed every month, ${untilWords(until)}.`;
+
+  return { state: logged(withPlan(s, id, { until: until || undefined }), TAG, text, ctx), record: id, message: text };
+}
+
+/** Passes over a client's next month with no statement (billed by hand, or not billed). */
+export function skipMonth(s: TerminalState, id: string, month: string, ctx: Ctx): Change<string> {
+  const c = planned(s, id);
+
+  if (c.month !== month) throw new KeystoneError(`${shortDate(billingDate(month))} is not ${c.name}’s next statement any more.`);
+
+  return { state: logged(withPlan(s, id, { skipped: month }), TAG, `${shortDate(c.date)} skipped for ${c.name}: no statement.`, ctx), record: id, message: `${shortDate(c.date)} skipped for ${c.name}.` };
+}
+
+/** Bills a client monthly no more. Their statements stay as they are. */
+export function stopMonthly(s: TerminalState, id: string, ctx: Ctx): Change<string> {
+  const { name } = planned(s, id);
+
+  return { state: logged(withoutPlan(s, id), TAG, `${name} billed every month no more.`, ctx), record: id, message: `${name} is not billed every month any more.` };
+}
+
 export function saveStatement(s: TerminalState, d: StatementDraft, ctx: Ctx, asNew = false): Change<Statement> {
   const b = statementOf(d);
   const t = statementTotals(b);
@@ -322,11 +471,12 @@ export function saveStatement(s: TerminalState, d: StatementDraft, ctx: Ctx, asN
     const no = b.no || original.no;
 
     if (no !== original.no && s.bs.some((x) => x.no === no)) throw new KeystoneError(`Invoice No. ${no} is already used by another statement.`, 'no');
-    const updated = { ...b, no, status: original.status };
+    const { state: plans, repeat } = editedMonths(s, original, { ...b, no }, d);
+    const updated: Statement = { ...b, no, status: original.status, ...(repeat && { repeat }) };
     const renumbered = no === original.no ? '' : `, now ${no}`;
 
     return {
-      state: logged({ ...s, bs: s.bs.map((x) => (x.no === original.no ? updated : x)) }, TAG,
+      state: logged({ ...plans, bs: plans.bs.map((x) => (x.no === original.no ? updated : x)) }, TAG,
         `${original.no} for ${nameOf(s, b.client)} edited${renumbered} (${peso(t.due)} due ${shortDate(b.due)}).`, ctx),
       record: updated, message: renumbered ? `${original.no} is now ${no}.` : `${no} updated.`,
     };
@@ -336,11 +486,15 @@ export function saveStatement(s: TerminalState, d: StatementDraft, ctx: Ctx, asN
   // saved one takes the next number.
   const no = original || !b.no ? nextStatementNo(s, b.date) : b.no;
 
+  // Before its number: a month someone else has just sent has usually taken that too, and the month is what to say.
+  const repeat = newMonth(s, { ...b, no }, d);
+
   if (s.bs.some((x) => x.no === no)) throw new KeystoneError(`Invoice No. ${no} is already used. The next free one is ${nextStatementNo(s, b.date)}.`);
-  const saved = { ...b, no };
+  const saved: Statement = { ...b, no, ...(repeat && { repeat }) };
+  const plans = repeat ? withPlan(s, repeat.id, { until: repeat.until }) : s;
 
   return {
-    state: logged({ ...s, bs: [...s.bs, saved] }, TAG, `${saved.no} sent to ${nameOf(s, b.client)} (${peso(t.due)} due ${shortDate(b.due)}).`, ctx),
+    state: logged({ ...plans, bs: [...plans.bs, saved] }, TAG, `${saved.no} sent to ${nameOf(s, b.client)} (${peso(t.due)} due ${shortDate(b.due)}).`, ctx),
     record: saved, message: `${saved.no} saved and marked as sent.`,
   };
 }
@@ -434,22 +588,34 @@ export function billingFigure(s: TerminalState, ctx: Ctx): Figure {
   };
 }
 
-export function billingFinding(s: TerminalState): Finding | null {
+export function billingFinding(s: TerminalState, ctx: Ctx): Finding | null {
   const late = overdue(s);
 
-  if (!late.length) return null;
+  if (!late.length) {
+    const [first, ...others] = readyStatements(s, ctx);
+
+    if (!first) return null;
+
+    return { priority: 15, text: `${first.name}’s statement for ${shortDate(first.draft.date)} is ready to check and send.${others.length ? ` One of ${others.length + 1} ready.` : ''}` };
+  }
+
   const worst = late.reduce((a, b) => (statementTotals(b).due > statementTotals(a).due ? b : a));
   const more = late.length > 1 ? ` One of ${late.length} overdue statements.` : '';
 
   return { priority: 30, text: `${peso(statementTotals(worst).due)} from ${nameOf(s, worst.client)} has been overdue since ${shortDate(worst.due)}.${more}` };
 }
 
-export function billingWaiting(s: TerminalState): WaitingItem[] {
-  return [...outstanding(s)].sort((a, b) => a.due.localeCompare(b.due)).map((b, i) => ({
+export function billingWaiting(s: TerminalState, ctx: Ctx): WaitingItem[] {
+  // Filled in and not sent yet: after what is late, before what is only waiting to be paid.
+  const ready = readyStatements(s, ctx).map((r, i): WaitingItem => ({ no: r.draft.no, who: `${r.name} · dated ${shortDate(r.draft.date)}, to send`, amount: r.due, status: READY, tone: 'warn', rank: i / 100 }));
+
+  const unpaid = [...outstanding(s)].sort((a, b) => a.due.localeCompare(b.due)).map((b, i) => ({
     no: b.no, who: `${nameOf(s, b.client)} · due ${shortDate(b.due)}`, amount: statementTotals(b).due, status: b.status, tone: statementTone(b.status),
     // Money already late comes before anything else that waits.
     rank: b.status === 'Overdue' ? -100 + i : 10 + i,
   }));
+
+  return [...ready, ...unpaid];
 }
 
 // ---------- the service billing offers other parts ----------

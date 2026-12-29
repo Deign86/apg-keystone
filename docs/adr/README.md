@@ -107,6 +107,7 @@ Consequences**.
 | [0095](0095-roles-the-company-ticks.md) | What a role opens is ticked on a Roles page in Settings by the CEO and IT, who also make the company's own; the database follows the ticks; the CEO gives a role to a person | Accepted |
 | [0096](0096-tarps-the-callers-turn-into-listings.md) | Property Leads, a screen for "for lease" and "for sale" tarps: their photos, the calls, whether List-It has the number, and the listing each became; each tarp a document every member reads and writes | Accepted |
 | [0097](0097-property-leads-is-a-board.md) | Property Leads is a board: a column for each place a lead can stand, photo cards dragged between them, and a move that says how the call went; one column at a time on a phone | Accepted |
+| [0098](0098-clients-billed-every-month.md) | Clients billed every month: set up once on a statement, each next month filled in from the last until the contract ends, and saved only when someone sends it | Accepted |
 
 Template:
 

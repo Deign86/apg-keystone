@@ -2,14 +2,16 @@ import { EarlierPicks, Button, Checkbox, EmptyState, Field, FieldRow, FigureStri
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { companyOf, count, nameOf, peso, shortDate, type Statement, SERVICES } from '@keystone/core';
 import { FileText } from 'lucide-react';
-import { billingFigure, billingFinding, billingWaiting, EWT_RATES, late, markOverdue, newStatement, outstanding, outstandingTotal, statementDraftBlank, statementDraftFrom, statementDraftTitle, paidInto, payInto, earlierStatementEntries, rememberedCharges, saveStatement, setStatementStatus, setStatementsStatus, STATEMENT_STATUSES, statementDraftOf, statementLock, statementStages, statementTone, statementOf, statementsNewestFirst, statementTotals, withClient, withStatementDate, statementPayments, type StatementDraft, type StatementStatus, ID, TAG, refersTo } from './rules';
+import { billingFigure, billingFinding, billingWaiting, EWT_RATES, late, markOverdue, newStatement, outstanding, outstandingTotal, statementDraftBlank, statementDraftFrom, statementDraftTitle, paidInto, payInto, earlierStatementEntries, readyStatements, rememberedCharges, saveStatement, setStatementStatus, setStatementsStatus, STATEMENT_STATUSES, statementDraftOf, statementLock, statementStages, statementTone, statementOf, statementsNewestFirst, statementTotals, withClient, withMonthly, withStatementDate, statementPayments, type StatementDraft, type StatementStatus, ID, TAG, refersTo } from './rules';
 import { BankAccountPicker, ESignChecks, Fills, SaveDraftButton, SavedDrafts, SignatoryPicker, useDraft, useESigns, useSavedDrafts, useKeystone, useModuleApp, type ModuleApp, type ModuleDef, FormCard, LineEditor, PaperActions, Workspace } from '@keystone/kit';
+import { ContractSheet, MonthlyClients, ReadyStatements, type ContractFor } from './MonthlyClients';
+import { leadsMonths, monthlyClients } from './monthly';
 import { STATEMENT_ESIGNS, StatementPaper } from './StatementPaper';
 
 const DRAFT = `${ID}.draft`;
 
-/** The screen's two tabs: the statements issued, and the form with the statement it prints. */
-type View = 'register' | 'entry';
+/** The screen's tabs: the statements issued, the clients billed every month, and the form with the statement it prints. */
+type View = 'register' | 'monthly' | 'entry';
 
 /** Which tab is shown, kept with the drafts so it is the same on coming back; Overview's and Home's actions open the form's. */
 const VIEW = `${ID}.view`;
@@ -56,6 +58,7 @@ function Billing() {
   const paper = useRef<HTMLDivElement>(null);
   // The statement just saved, offered back from the blank form after it.
   const [last, setLast] = useState<string | null>(null);
+  const [contract, setContract] = useState<ContractFor | null>(null);
   const editing = draft.editing ? state.bs.find((b) => b.no === draft.editing) : undefined;
   // Repeated details (docs/adr/0053): the charges billed before.
   const charges = useMemo(() => rememberedCharges(state), [state]);
@@ -77,6 +80,9 @@ function Billing() {
   }, [run, draft, ctx, setDraft, app, drafts]);
 
   const load = (b: Statement) => { setDraft(statementDraftOf(b, state)); setError(null); setLast(null); setView('entry'); };
+
+  /** The next month's statement put in the form, to be checked and sent. */
+  const fillIn = (d: StatementDraft) => { setDraft(d); setError(null); setLast(null); setView('entry'); notify(`${d.client}: ${shortDate(d.date)} filled in. Check it, then save it.`); };
 
   const columns: Column<Statement>[] = [
     { key: 'no', header: 'Invoice No.', width: 128, cell: (b) => <span className="font-semibold text-gold-bright tabular-nums">{b.no}</span> },
@@ -108,6 +114,7 @@ function Billing() {
             note: state.bs.length,
             panel: (
               <>
+              <ReadyStatements onOpen={fillIn} />
               <SavedDrafts drafts={drafts} noun="statement" onOpen={() => { setError(null); setView('entry'); }} />
               {state.bs.length > 0 && <div className="mb-4"><FigureStrip figures={statementStages(state, ctx)} /></div>}
               <Panel>
@@ -121,6 +128,7 @@ function Billing() {
                   paged
                   actions={(b) => [
                     ...STATEMENT_STATUSES.filter((s) => s !== 'Void').map((s) => ({ label: `Mark ${s.toLowerCase()}`, disabled: b.status === s || b.status === 'Void', onSelect: () => run((st, c) => setStatementStatus(st, b.no, s, c)) })),
+                    { label: 'Bill every month…', disabled: b.status === 'Void' || !!b.repeat, onSelect: () => setContract({ name: nameOf(state, b.client), until: '', from: b.no }) },
                     { label: 'Void statement…', danger: true, disabled: b.status === 'Void', onSelect: () => confirm({ title: `Void ${b.no}?`, body: `${peso(statementTotals(b).due)} billed to ${nameOf(state, b.client)}. A void statement stays in the register and cannot be reopened.`, confirm: 'Void statement', danger: true, onConfirm: () => run((st, c) => setStatementStatus(st, b.no, 'Void', c)) }) },
                   ]}
                   bulk={(picked, clear): RowAction[] => {
@@ -138,6 +146,12 @@ function Billing() {
               </Panel>
               </>
             ),
+          },
+          {
+            value: 'monthly',
+            label: 'Monthly clients',
+            note: monthlyClients(state).length,
+            panel: <MonthlyClients onOpen={fillIn} onContract={setContract} />,
           },
           {
             value: 'entry',
@@ -210,6 +224,19 @@ function Billing() {
                       </p>
                       <p className="m-0 text-xl font-semibold text-ink tabular-nums">{peso(t.due)}</p>
                     </div>
+                    <FormSection>Monthly billing</FormSection>
+                    {editing && !leadsMonths(state, editing) ? (
+                      <p className="m-0 text-[13px] text-pretty text-ink-2">One of the months billed to this client. Change their monthly billing under Monthly clients.</p>
+                    ) : (
+                      <>
+                        <Checkbox checked={draft.monthly} onChange={(monthly) => setDraft(withMonthly(state, draft, monthly, ctx))}>Bill every month</Checkbox>
+                        {draft.monthly && (
+                          <Field name="until" label="Contract ends" optional hint="Each month’s statement is filled in from this one, dated the 27th and due the 1st, for you to check and send. None is due after the contract ends. Blank: until you stop it.">
+                            <TextInput type="date" value={draft.until} onChange={(until) => setDraft({ ...draft, until })} />
+                          </Field>
+                        )}
+                      </>
+                    )}
                     <FormSection>Payment</FormSection>
                     <Fills part="notes">
                       <PayInto draft={draft} setDraft={setDraft} />
@@ -251,6 +278,7 @@ function Billing() {
           },
         ]}
       />
+      {contract && <ContractSheet asked={contract} onClose={() => setContract(null)} />}
     </>
   );
 }
@@ -271,8 +299,11 @@ export const billingModule: ModuleDef = {
   openWaiting: (no, app) => {
     const b = app.state.bs.find((x) => x.no === no);
 
-    if (b) {
-      app.setDraft(DRAFT, statementDraftOf(b, app.state));
+    // A monthly client's next statement is not in the register yet: it is waiting under the number it will take.
+    const draft = b ? statementDraftOf(b, app.state) : readyStatements(app.state, app.ctx).find((r) => r.draft.no === no)?.draft;
+
+    if (draft) {
+      app.setDraft(DRAFT, draft);
       app.setDraft<View>(VIEW, 'entry');
     }
 
