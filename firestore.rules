@@ -199,7 +199,7 @@ service cloud.firestore {
         && d.name is string && d.name.size() > 0 && d.name.size() <= 200
         && d.issuedAt is string && d.issuedAt.size() <= 40
         && d.replacement is bool
-        && (!('kind' in d) || d.kind in ['intern', 'employee'])
+        && (!('kind' in d) || d.kind in ['intern', 'employee', 'partner'])
         && d.get('edits', []) is list;
     }
 
