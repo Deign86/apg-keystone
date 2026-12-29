@@ -142,7 +142,7 @@ test('an ID is refused unless it is named by its own number and signed by whoeve
   expect(await createAsMember(token, '/idreg', 'APG-2026-124', issued(hr))).toBe(200);
 });
 
-test('an ID says whether it is for an intern or an employee, or says nothing, and nothing else', async () => {
+test('an ID says whether it is for an intern, an employee or a partner, or says nothing, and nothing else', async () => {
   const hr = await makeAccount('staff', 'Ana Cruz');
   const token = await idToken(hr);
   const numbered = (seq: number) => ({ id: words(`APG-2026-${seq}`), seq: whole(seq) });
@@ -150,6 +150,9 @@ test('an ID says whether it is for an intern or an employee, or says nothing, an
   // The ID Maker asks who each ID is for since v2.0.4; the attendance tracker takes interns, and only interns, from it.
   expect(await createAsMember(token, '/idreg', 'APG-2026-201', issued(hr, { ...numbered(201), kind: words('intern') }))).toBe(200);
   expect(await createAsMember(token, '/idreg', 'APG-2026-202', issued(hr, { ...numbered(202), kind: words('employee') }))).toBe(200);
+  // A partner is neither, such as a virtual office client (the ID Maker 2.5.0).
+  expect(await createAsMember(token, '/idreg', 'APG-2026-9001', issued(hr, { ...numbered(9001), kind: words('partner') }))).toBe(200);
+  expect(await field('idreg', 'APG-2026-9001', 'kind')).toBe('partner');
   expect(await field('idreg', 'APG-2026-201', 'kind')).toBe('intern');
 
   // An ID Maker from before it asked sends none, and is still taken.
