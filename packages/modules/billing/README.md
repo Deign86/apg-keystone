@@ -9,7 +9,7 @@
   contract ends (blank: until stopped; none is due after it). Once the next month's date comes, its statement is filled in from the last one
   (`nextMonthDraft`: the months its charges and Notes name moved on by `src/months.ts`, dated the 27th and due the 1st after it, the next number) and waits
   under **Ready to send**; nothing is saved until it is sent. `src/monthly.ts` works out who is billed so from the
-  statements themselves (`Statement.repeat`); `src/Monthly.tsx` is the **Monthly clients** tab, which fills a month in early, changes the
+  statements themselves (`Statement.repeat`); `src/MonthlyClients.tsx` is the **Monthly clients** tab, which fills a month in early, changes the
   contract end, skips a month or stops. Tested in `test/monthly.test.ts`.
 - `src/index.tsx`: three tabs, **Statements issued** (shown first, with the count), **Monthly clients** and **Statement entry** (the form
   beside the statement it prints; the tab names the statement open in it, or New). Opening a statement, New statement,
