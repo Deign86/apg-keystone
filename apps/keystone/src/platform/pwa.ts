@@ -113,10 +113,17 @@ export function webUpdater(container: WorkerContainer, current: string, reload: 
         async install(onProgress) {
           // Nothing to download: the worker fetched it all before it said it was ready.
           onProgress(1);
-          const takenOver = new Promise<void>((resolve) => container.addEventListener('controllerchange', () => resolve(), { once: true }));
+          // Asked for again now: once Keystone in another tab has let it take over, or it did after we gave up, none
+          // waits and there is nothing to wait for. Reopening is enough.
+          const next = registration.waiting;
 
-          waiting.postMessage({ type: 'skip-waiting' });
-          await withinTime(takenOver, `Starting Keystone ${version}`);
+          if (next) {
+            const takenOver = new Promise<void>((resolve) => container.addEventListener('controllerchange', () => resolve(), { once: true }));
+
+            next.postMessage({ type: 'skip-waiting' });
+            await withinTime(takenOver, `Starting Keystone ${version}`);
+          }
+
           reload();
         },
       };
