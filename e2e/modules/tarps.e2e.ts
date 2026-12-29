@@ -128,3 +128,96 @@ test('a tarp is found by its number, comes back when its call is due, and is del
   await expect(screen.getByRole('dialog', 'PL-2026-0001 deleted.')).toBeVisible();
   await expect(screen.getByText('No leads here.')).toBeVisible();
 });
+
+test('a call and a listing marked by mistake are taken back, and an owner who refuses closes the lead', async ({ app, screen }) => {
+  // From Overview's New, as a caller back from an ocular starts one.
+  await app.open('/#overview');
+  await screen.getByRole('button', 'New').tap();
+  await screen.getByRole('menuitem', 'Lead').tap();
+  const form = screen.getByRole('form', 'New lead');
+
+  await form.getByRole('textbox', 'Phone numbers').fill('0917 555 0142');
+  await form.getByRole('textbox', 'Place').fill('Ortigas Avenue');
+  await form.getByRole('button', 'Save lead').tap();
+  const sheet = screen.getByRole('dialog', 'PL-2026-0001 · Ortigas Avenue');
+
+  await logCall(screen, sheet, 'Does not want to list with us');
+  await expect(sheet.getByText('Closed')).toBeVisible();
+  await sheet.getByRole('button', 'Take back last call').tap();
+  await expect(sheet.getByText('To call')).toBeVisible();
+  await expect(sheet.getByRole('list', 'Calls')).toHaveCount(0);
+
+  await sheet.getByRole('button', 'Mark as listed…').tap();
+  const listing = sheet.getByRole('form', 'Mark as listed');
+
+  await pick(screen, listing, 'Listing', 'We had it already');
+  await listing.getByRole('button', 'Mark as listed').tap();
+  await expect(sheet.getByText('Already listed')).toBeVisible();
+  // Nothing is left to call about, until it turns out not to be that listing.
+  await expect(sheet.getByRole('form', 'Log a call')).toHaveCount(0);
+  await sheet.getByRole('button', 'Not listed').tap();
+  await expect(sheet.getByText('To call')).toBeVisible();
+
+  await logCall(screen, sheet, 'Already leased or sold');
+  await sheet.getByRole('button', 'Close').tap();
+  await screen.getByRole('group', 'Show').getByRole('button', /^Closed/).tap();
+  await expect(row(screen, /^PL-2026-0001 .* Closed/)).toBeVisible();
+});
+
+test('photos are added to a lead and taken off it by hand, and cancelling keeps nothing', async ({ app, screen }) => {
+  await app.open('/#tarps');
+  await screen.getByRole('button', 'Add a lead').first().tap();
+  const adding = screen.getByRole('form', 'New lead');
+
+  await adding.getByRole('textbox', 'Place').fill('Pasig');
+  await adding.getByRole('button', 'Cancel').tap();
+  await expect(screen.getByText('No leads yet. Import the photos from an ocular, or add one by hand.')).toBeVisible();
+
+  await screen.getByRole('button', 'Add a lead').first().tap();
+  await adding.getByRole('button', 'Add photos…').setInputFiles(['shared/logo.png', 'packages/ui/src/assets/keystone-mark.png']);
+  await expect(adding.getByRole('list', 'Photos').getByRole('listitem')).toHaveCount(2);
+  // A photo is enough to start one: its number is read from it later.
+  await adding.getByRole('button', 'Save lead').tap();
+  const sheet = screen.getByRole('dialog', 'PL-2026-0001 · Place not noted');
+
+  await expect(sheet.getByRole('img', 'Photo 2 of PL-2026-0001')).toBeVisible();
+  await expect(sheet.getByText('No number')).toBeVisible();
+
+  await sheet.getByRole('button', 'Edit lead').tap();
+  const editing = screen.getByRole('form', 'Editing PL-2026-0001');
+
+  await editing.getByRole('button', 'Remove logo.png').tap();
+  await editing.getByRole('textbox', 'Phone numbers').fill('call now');
+  await editing.getByRole('button', 'Save lead').tap();
+  await expect(editing.getByRole('alert')).toHaveText('Enter the number on the tarp in digits, like 0917 123 4567.');
+  await editing.getByRole('textbox', 'Phone numbers').fill('0917 555 0142');
+  await editing.getByRole('button', 'Save lead').tap();
+  await expect(sheet.getByRole('img', 'Photo 1 of PL-2026-0001')).toBeVisible();
+  await expect(sheet.getByRole('img', 'Photo 2 of PL-2026-0001')).toHaveCount(0);
+  await expect(sheet.getByText('To call')).toBeVisible();
+});
+
+test('numbers as tarps print them can be called: an extension, a run of lines, one abroad', async ({ app, screen }) => {
+  await app.open('/#tarps');
+  await screen.getByRole('button', 'Import photos…').setInputFiles('e2e/support/fixtures/tarp-numbers.csv');
+  await expect(screen.getByRole('dialog', '3 leads added.')).toBeVisible();
+
+  await row(screen, /^PL-2026-0001/).getByText('Caloocan').tap();
+  const caloocan = screen.getByRole('dialog', 'PL-2026-0001 · Caloocan');
+
+  await expect(caloocan.getByRole('link', 'Call 8555-0148 loc. 203')).toHaveAttribute('href', 'tel:85550148');
+  await expect(caloocan.getByRole('link', 'Call 8555-0136 to 37')).toHaveAttribute('href', 'tel:85550136');
+  await caloocan.getByRole('button', 'Close').tap();
+
+  await row(screen, /^PL-2026-0002/).getByText('Silang').tap();
+  const silang = screen.getByRole('dialog', 'PL-2026-0002 · Silang');
+
+  await expect(silang.getByRole('link', 'Call +96595550142')).toHaveAttribute('href', 'tel:+96595550142');
+  // What the sheet was unsure of is said where the caller reads the number.
+  await expect(silang).toContainText('Hard to read: Last digit is blurry');
+  await expect(silang).toContainText('For lease or sale');
+  await silang.getByRole('button', 'Close').tap();
+
+  await screen.getByRole('group', 'Show').getByRole('button', /^No number/).tap();
+  await expect(row(screen, /^PL-2026-0003 .* No number/)).toContainText('leasing@example.com');
+});
