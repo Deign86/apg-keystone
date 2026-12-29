@@ -21,7 +21,7 @@ Status: Proposed · Date: 2026-12-25 · Adds to 0007, 0070 and 0084, and changes
   file names them, running none of their install scripts. A change there reaches Keystone when that id is changed here, in a pull
   request whose `npm run test:e2e:shipped` opens their real pages in the built site.
 - **A build without them is as before.** `vite.config.ts` says whether they are there (`VITE_INTERN_APPS`). Without them, or
-  with no sign-in, the three entries are hidden and the Intern Systems shortcut stays; with them, the shortcut goes.
+  with no sign-in, the three entries are hidden. The Intern Systems shortcut is on Home either way (0099; until Dec 29, 2026 it went when they were there).
 - **Three entries under Interns** in the rail, one package (`packages/modules/intern-apps`): they are one connected system. An
   entry leaves Keystone for the app's page (`away` on `ModuleDef`), through `SERVICES.internApps`, which the platform offers.
 - **The three share one page** since Dec 26, 2026. Each opens once and is kept as it was left, so a tab only changes what is

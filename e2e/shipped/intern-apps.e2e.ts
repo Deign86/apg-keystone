@@ -26,6 +26,8 @@ test('HR opens each app from the menu and comes back, signed in once', { timeout
   await app.open('/');
   await signIn(screen, hr);
   await expectHome(screen);
+  // The desktop app's shortcut is still there, with the pages in the menu (docs/adr/0099).
+  await expect(screen.getByRole('button', 'Open Intern Systems')).toBeVisible();
 
   await screen.getByRole('navigation', 'Keystone').getByRole('button', 'Onboard').tap();
   await expect(screen.getByRole('heading', { name: 'Interns', exact: true })).toBeVisible({ timeout: 30_000 });
