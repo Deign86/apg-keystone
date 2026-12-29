@@ -5,7 +5,8 @@ import { pick } from '../support/letters';
 // Property Leads (packages/modules/tarps, docs/adr/0096). This suite runs the build that keeps its records on the computer, where
 // nobody signs in, so List-It is not asked: e2e/cloud/tarps.e2e.ts does that. Today is Monday, Nov 2, 2026.
 
-const row = (screen: Screen, name: RegExp) => screen.getByRole('table', 'Leads').getByRole('row', name);
+/** A lead's card, in the column it stands in. */
+const card = (screen: Screen, column: string, name: RegExp) => screen.getByRole('region', column).getByRole('article', name);
 
 async function logCall(screen: Screen, sheet: Locator, outcome: string) {
   await pick(screen, sheet, 'How it went', outcome);
@@ -54,8 +55,7 @@ test('a caller adds a tarp, logs its calls, and marks the listing it became', as
   await sheet.getByRole('button', 'Close').tap();
 
   await expect(screen.getByText('0 leads to call. 1 of 1 became a listing.')).toBeVisible();
-  await screen.getByRole('group', 'Show').getByRole('button', /^Listed/).tap();
-  await expect(row(screen, /^PL-2026-0001 .* Listed/)).toBeVisible();
+  await expect(card(screen, 'Listed', /^PL-2026-0001/)).toBeVisible();
 
   // The log says who did what to which tarp, never the owner's number.
   await app.open('/#activity');
@@ -70,7 +70,7 @@ test('photos and the sheet about them are imported once, and a photo with no she
 
   await importing.setInputFiles(['e2e/support/fixtures/tarps.csv', 'shared/logo.png']);
   await expect(screen.getByRole('dialog', '2 leads added.')).toBeVisible();
-  await row(screen, /^PL-2026-0001/).getByText('Shaw Boulevard, Mandaluyong').tap();
+  await card(screen, 'To call', /^PL-2026-0001/).getByText('Shaw Boulevard, Mandaluyong').tap();
   const sheet = screen.getByRole('dialog', 'PL-2026-0001 · Shaw Boulevard, Mandaluyong');
 
   await expect(sheet.getByRole('img', 'Photo 1 of PL-2026-0001')).toBeVisible();
@@ -78,8 +78,7 @@ test('photos and the sheet about them are imported once, and a photo with no she
   await sheet.getByRole('button', 'Close').tap();
 
   // One whose number has a digit nobody could read cannot be called yet.
-  await screen.getByRole('group', 'Show').getByRole('button', /^No number/).tap();
-  await expect(row(screen, /^PL-2026-0002 .* No number/)).toBeVisible();
+  await expect(card(screen, 'No number', /^PL-2026-0002/)).toBeVisible();
 
   await importing.setInputFiles(['e2e/support/fixtures/tarps.csv', 'shared/logo.png']);
   await expect(screen.getByRole('dialog', 'Those are all here already.')).toBeVisible();
@@ -103,7 +102,7 @@ test('a tarp is found by its number, comes back when its call is due, and is del
   await screen.getByRole('button', 'Import photos…').setInputFiles('e2e/support/fixtures/tarps.csv');
   await expect(screen.getByRole('dialog', '2 leads added.')).toBeVisible();
   await screen.getByRole('textbox', 'Find a lead').fill('0285550199');
-  await row(screen, /^PL-2026-0001/).getByText('Shaw Boulevard, Mandaluyong').tap();
+  await card(screen, 'To call', /^PL-2026-0001/).getByText('Shaw Boulevard, Mandaluyong').tap();
   const sheet = screen.getByRole('dialog', 'PL-2026-0001 · Shaw Boulevard, Mandaluyong');
 
   await expect(sheet.getByText('logo.png is not in Keystone yet. Import it to see it here.')).toBeVisible();
@@ -117,7 +116,7 @@ test('a tarp is found by its number, comes back when its call is due, and is del
   await expect(screen.getByRole('main').getByRole('button', /^Property Leads To call 1$/)).toBeVisible();
 
   await app.open('/#tarps');
-  await screen.getByRole('group', 'Show').getByRole('button', /^Call back/).tap();
+  await expect(card(screen, 'Call back', /^PL-2026-0001/)).toContainText('Call back, Nov 2, 2026');
   await screen.getByRole('button', 'Actions for PL-2026-0001, Shaw Boulevard, Mandaluyong').tap();
   await screen.getByRole('menuitem', 'Delete…').tap();
   const asked = screen.getByRole('alertdialog', 'Delete PL-2026-0001?');
@@ -126,7 +125,7 @@ test('a tarp is found by its number, comes back when its call is due, and is del
   await asked.getByRole('checkbox').tap();
   await asked.getByRole('button', 'Delete').tap();
   await expect(screen.getByRole('dialog', 'PL-2026-0001 deleted.')).toBeVisible();
-  await expect(screen.getByText('No leads here.')).toBeVisible();
+  await expect(screen.getByRole('region', 'Call back').getByText('Owners to call again.')).toBeVisible();
 });
 
 test('a call and a listing marked by mistake are taken back, and an owner who refuses closes the lead', async ({ app, screen }) => {
@@ -160,8 +159,7 @@ test('a call and a listing marked by mistake are taken back, and an owner who re
 
   await logCall(screen, sheet, 'Already leased or sold');
   await sheet.getByRole('button', 'Close').tap();
-  await screen.getByRole('group', 'Show').getByRole('button', /^Closed/).tap();
-  await expect(row(screen, /^PL-2026-0001 .* Closed/)).toBeVisible();
+  await expect(card(screen, 'Closed', /^PL-2026-0001/)).toBeVisible();
 });
 
 test('photos are added to a lead and taken off it by hand, and cancelling keeps nothing', async ({ app, screen }) => {
@@ -202,14 +200,14 @@ test('numbers as tarps print them can be called: an extension, a run of lines, o
   await screen.getByRole('button', 'Import photos…').setInputFiles('e2e/support/fixtures/tarp-numbers.csv');
   await expect(screen.getByRole('dialog', '3 leads added.')).toBeVisible();
 
-  await row(screen, /^PL-2026-0001/).getByText('Caloocan').tap();
+  await card(screen, 'To call', /^PL-2026-0001/).getByText('Caloocan').tap();
   const caloocan = screen.getByRole('dialog', 'PL-2026-0001 · Caloocan');
 
   await expect(caloocan.getByRole('link', 'Call 8555-0148 loc. 203')).toHaveAttribute('href', 'tel:85550148');
   await expect(caloocan.getByRole('link', 'Call 8555-0136 to 37')).toHaveAttribute('href', 'tel:85550136');
   await caloocan.getByRole('button', 'Close').tap();
 
-  await row(screen, /^PL-2026-0002/).getByText('Silang').tap();
+  await card(screen, 'To call', /^PL-2026-0002/).getByText('Silang').tap();
   const silang = screen.getByRole('dialog', 'PL-2026-0002 · Silang');
 
   await expect(silang.getByRole('link', 'Call +96595550142')).toHaveAttribute('href', 'tel:+96595550142');
@@ -218,6 +216,42 @@ test('numbers as tarps print them can be called: an extension, a run of lines, o
   await expect(silang).toContainText('For lease or sale');
   await silang.getByRole('button', 'Close').tap();
 
-  await screen.getByRole('group', 'Show').getByRole('button', /^No number/).tap();
-  await expect(row(screen, /^PL-2026-0003 .* No number/)).toContainText('leasing@example.com');
+  await expect(card(screen, 'No number', /^PL-2026-0003/)).toContainText('leasing@example.com');
+});
+
+test('a lead is dragged across the board, saying how the call went, and back when that was a mistake', async ({ app, screen }) => {
+  await app.open('/#tarps');
+  await screen.getByRole('button', 'Import photos…').setInputFiles(['e2e/support/fixtures/tarps.csv', 'shared/logo.png']);
+  await expect(screen.getByRole('dialog', '2 leads added.')).toBeVisible();
+  await expect(card(screen, 'To call', /^PL-2026-0001/).getByRole('img', 'Photo of PL-2026-0001')).toBeVisible();
+  const sheet = screen.getByRole('dialog', 'PL-2026-0001 · Shaw Boulevard, Mandaluyong');
+
+  // Given up, it stays where it was.
+  await card(screen, 'To call', /^PL-2026-0001/).dragTo(screen.getByRole('region', 'Call back'));
+  await expect(sheet.getByText('Move to Call back')).toBeVisible();
+  await sheet.getByRole('button', 'Cancel').tap();
+  await expect(card(screen, 'To call', /^PL-2026-0001/)).toBeVisible();
+
+  await card(screen, 'To call', /^PL-2026-0001/).dragTo(screen.getByRole('region', 'Call back'));
+  await sheet.getByRole('button', 'Save call').tap();
+  await expect(card(screen, 'Call back', /^PL-2026-0001/)).toContainText('No answer, Nov 2, 2026 · again Nov 3, 2026');
+
+  // Dragged back: the call was a mistake.
+  await card(screen, 'Call back', /^PL-2026-0001/).dragTo(screen.getByRole('region', 'To call'));
+  await expect(card(screen, 'To call', /^PL-2026-0001/)).not.toContainText('No answer');
+
+  await card(screen, 'To call', /^PL-2026-0001/).dragTo(screen.getByRole('region', 'In talks'));
+  await sheet.getByRole('button', 'Save call').tap();
+  await card(screen, 'In talks', /^PL-2026-0001/).dragTo(screen.getByRole('region', 'Listed'));
+  await sheet.getByRole('button', 'Mark as listed').tap();
+  await expect(card(screen, 'Listed', /^PL-2026-0001/)).toBeVisible();
+
+  // Where it cannot go, the board says why.
+  await card(screen, 'Listed', /^PL-2026-0001/).dragTo(screen.getByRole('region', 'Closed'));
+  await expect(screen.getByRole('dialog', 'PL-2026-0001 is marked as listed. If it is not, move it back to In talks first.')).toBeVisible();
+  await expect(card(screen, 'Listed', /^PL-2026-0001/)).toBeVisible();
+
+  // One with no number to call is asked for it first.
+  await card(screen, 'No number', /^PL-2026-0002/).dragTo(screen.getByRole('region', 'In talks'));
+  await expect(screen.getByRole('form', 'Editing PL-2026-0002')).toBeVisible();
 });

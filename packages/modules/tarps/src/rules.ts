@@ -252,39 +252,85 @@ export function sameOwner(s: TerminalState, t: Tarp): Tarp[] {
   return mine.length ? tarpsOf(s).filter((o) => o.no !== t.no && callable(o).some((a) => mine.some((b) => samePhone(a, b)))) : [];
 }
 
-// ---------- what the list shows ----------
+// ---------- the board: a column for each place a tarp can stand ----------
 
-export const VIEWS = ['call', 'back', 'talks', 'listed', 'closed', 'unread', 'all'] as const;
+export const COLUMNS = ['call', 'back', 'talks', 'listed', 'closed', 'unread'] as const;
 
-export type View = (typeof VIEWS)[number];
+export type Column = (typeof COLUMNS)[number];
 
-const VIEW: Record<View, { label: string; holds: readonly Status[] }> = {
-  call: { label: 'To call', holds: ['To call'] },
-  back: { label: 'Call back', holds: ['Call back'] },
-  talks: { label: 'In talks', holds: ['In talks'] },
-  listed: { label: 'Listed', holds: ['Listed', 'Already listed'] },
-  closed: { label: 'Closed', holds: ['Closed'] },
-  unread: { label: 'No number', holds: ['No number'] },
-  all: { label: 'All', holds: STATUSES },
+const COLUMN: Record<Column, { label: string; holds: readonly Status[]; empty: string; calls: readonly Outcome[] }> = {
+  call: { label: 'To call', holds: ['To call'], empty: 'Nobody left to call.', calls: [] },
+  back: { label: 'Call back', holds: ['Call back'], empty: 'Owners to call again.', calls: ['No answer', 'Call back'] },
+  talks: { label: 'In talks', holds: ['In talks'], empty: 'Owners who will list with us.', calls: ['Interested'] },
+  listed: { label: 'Listed', holds: ['Listed', 'Already listed'], empty: 'Leads that are now listings.', calls: [] },
+  closed: { label: 'Closed', holds: ['Closed'], empty: 'Leased, sold or not interested.', calls: ['Not available', 'Refused'] },
+  unread: { label: 'No number', holds: ['No number'], empty: 'Every lead has a number.', calls: [] },
 };
 
-export const viewsOf = (tarps: Tarp[]) => VIEWS.map((value) => ({ value, label: VIEW[value].label, count: tarps.filter((t) => VIEW[value].holds.includes(statusOf(t))).length }));
+export const columnLabel = (c: Column) => COLUMN[c].label;
+export const columnTone = (c: Column): Tone => TONES[COLUMN[c].holds[0]];
+export const columnEmpty = (c: Column) => COLUMN[c].empty;
+export const columnOf = (t: Tarp): Column => COLUMNS.find((c) => COLUMN[c].holds.includes(statusOf(t))) ?? 'call';
 
-export const viewHas = (view: View, t: Tarp) => VIEW[view].holds.includes(statusOf(t));
-
-/** The tarps of a view that hold every word typed, a number however it is spaced. Those to call back come the soonest first. */
-export function shownTarps(tarps: Tarp[], view: View, query: string): Tarp[] {
+/** The tarps that hold every word typed, a number however it is spaced. */
+export function foundTarps(tarps: Tarp[], query: string): Tarp[] {
   const digits = query.replace(/\D/g, '');
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
 
-  const found = tarps.filter((t) => {
-    if (!viewHas(view, t)) return false;
+  return tarps.filter((t) => {
     const text = [t.no, t.place, t.contact, t.property, t.notes, t.offer, ...t.numbers].join(' ').toLowerCase();
 
     return words.every((w) => text.includes(w)) || (digits.length >= 4 && /^[\d\s()+.-]+$/.test(query) && t.numbers.some((n) => n.replace(/\D/g, '').includes(digits) || (digitsOf(n) ?? '').includes(digits)));
   });
+}
 
-  return view === 'back' ? [...found].sort((a, b) => (dueOf(a) ?? '').localeCompare(dueOf(b) ?? '')) : found;
+/** The tarps in each column, newest first. Those to call back come the soonest first. */
+export function boardOf(tarps: Tarp[]): Record<Column, Tarp[]> {
+  const board: Record<Column, Tarp[]> = { call: [], back: [], talks: [], listed: [], closed: [], unread: [] };
+
+  for (const t of tarps) board[columnOf(t)].push(t);
+  board.back.sort((a, b) => (dueOf(a) ?? '').localeCompare(dueOf(b) ?? ''));
+
+  return board;
+}
+
+/**
+ * What moving a tarp to a column takes. Where it stands follows from what happened to it, so a move says what did: how a
+ * call went, that it was listed, or that the last of those was a mistake. `no` is why it cannot go there.
+ */
+export type Move =
+  | { by: 'call'; outcomes: readonly Outcome[] }
+  | { by: 'listing' | 'undo-call' | 'undo-listing' | 'number' }
+  | { by: 'no'; why: string };
+
+export function moveOf(t: Tarp, to: Column): Move | null {
+  const from = columnOf(t);
+
+  if (from === to) return null;
+
+  if (t.listing) {
+    const { listing: _listing, ...before } = t;
+    const back = columnOf(before);
+
+    return to === back ? { by: 'undo-listing' } : { by: 'no', why: `${t.no} is marked as listed. If it is not, move it back to ${columnLabel(back)} first.` };
+  }
+
+  if (to === 'listed') return { by: 'listing' };
+
+  if (to === 'unread') return { by: 'no', why: `${t.no} has a number to call. To take it off, edit the lead.` };
+
+  if (from === 'unread') return { by: 'number' };
+
+  if (to === 'call') {
+    return columnOf({ ...t, calls: t.calls.slice(0, -1) }) === 'call' ? { by: 'undo-call' } : { by: 'no', why: `${t.no} was called more than once, so it is no longer to call. Open it to take calls back.` };
+  }
+
+  const left = numbersToCall(t).length;
+
+  if (!left) return { by: 'no', why: `Every number on ${t.no} was wrong. Edit the lead to add another.` };
+
+  // With one number left, finding it wrong closes the tarp too.
+  return { by: 'call', outcomes: to === 'closed' && left === 1 ? [...COLUMN.closed.calls, 'Wrong number'] : COLUMN[to].calls };
 }
 
 export const offerText = (o: Offer) => (o ? `For ${o.toLowerCase()}` : '');
@@ -494,9 +540,9 @@ export function keepChecks(s: TerminalState, answers: { no: string; found: Check
 // ---------- many at once: photos, and a sheet of what is on them ----------
 
 /** The columns a sheet may have, by the heading of each. */
-const COLUMNS = ['photo', 'taken', 'lat', 'lng', 'place', 'offer', 'numbers', 'contact', 'property', 'notes', 'unsure', 'group'] as const;
+const HEADINGS = ['photo', 'taken', 'lat', 'lng', 'place', 'offer', 'numbers', 'contact', 'property', 'notes', 'unsure', 'group'] as const;
 
-type Row = Record<(typeof COLUMNS)[number], string>;
+type Row = Record<(typeof HEADINGS)[number], string>;
 
 /** A CSV's rows of cells: quoted cells may hold commas, quotes written twice, and new lines. */
 export function csvCells(text: string): string[][] {

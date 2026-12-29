@@ -6,14 +6,16 @@ callers. Each tarp is a lead on the screen; the code and the records, named befo
 
 ## Owns
 - `src/index.tsx`: the screen.
-  - The tarps by where they stand (To call, Call back, In talks, Listed, Already listed, Closed, No number). Call back lists
-    the soonest due first. A search finds a number however it is written.
+  - A board with a column for where each tarp stands (To call, Call back, In talks, Listed, Closed, No number; docs/adr/0097). Call
+    back lists the soonest due first. A search finds a number however it is written.
   - **Import photos…**: pictures, and the sheet about them (a CSV), in one go. A photo with no line in the sheet is added on
     its own and waits for its number. A photo imported before is not added again.
   - **Check in List-It**: looks for each unchecked number in List-It's listings.
+- `src/Board.tsx`: the board and its cards. A card dragged to another column, or moved from its menu, asks what happened (how the
+  call went, the listing it became), so where a tarp stands still comes from its calls. A narrow window shows one column at a time.
 - `src/Detail.tsx`: one tarp. Its photos, its numbers (a tap calls), its calls, and the listing it became.
 - `src/TarpForm.tsx`: adding and editing one.
-- `src/photos.ts`, `src/Picture.tsx`: a photo made small enough to keep (1600px on its long side), and showing one.
+- `src/photos.ts`, `src/Picture.tsx`: a photo made small enough to keep (1600px on its long side), and showing one, whole or small on a card.
 - `src/rules.ts`, tested in `test/rules.test.ts`:
   - `PL-2026-0001` and on; a deleted number is never given out again;
   - where a tarp stands is worked out from its calls and its listing, never typed;
@@ -34,7 +36,7 @@ The sheet's columns: `photo` (the file's name), `taken`, `lat`, `lng`, `place`, 
 - **Cloud documents:** `documents` keeps each tarp in `keystone/apg/tarps/{no}`, which every member reads, writes and
   deletes. The last number given stays in `ext/tarps`.
 - **Go to a screen (Ctrl+K):** each tarp, by its number, place, contact or phone number.
-- **Draft keys:** `tarps.open`, the tarp open.
+- **Draft keys:** `tarps.open`, the tarp open; `tarps.column`, the column a narrow window shows.
 
 ## Needs
 - `platform.listing-owners`, to look for a number in List-It. Without it (nobody signs in) the screen says List-It is not

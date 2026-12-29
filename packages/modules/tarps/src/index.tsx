@@ -1,19 +1,20 @@
-import { Button, EmptyState, FilterBar, FilterChips, Panel, Register, ScreenHeader, Sheet, StatusPill, TextInput, useConfirm, type Column } from '@keystone/ui';
+import { Button, EmptyState, Panel, ScreenHeader, Sheet, TextInput, useConfirm } from '@keystone/ui';
 import { useCallback, useRef, useState } from 'react';
-import { count, sentenceOf, SERVICES, shortDate } from '@keystone/core';
+import { count, sentenceOf, SERVICES } from '@keystone/core';
 import { useDraft, useKeystone, useModuleApp, type ModuleDef } from '@keystone/kit';
 import { Megaphone } from 'lucide-react';
-import { Detail, type ListItCheck } from './Detail';
+import { Board } from './Board';
+import { Detail, LogCall, MarkListed, type ListItCheck } from './Detail';
 import { eachOf, keepPhotos, PHOTO_FILES } from './photos';
 import {
-  deleteTarp, ID, importTarps, isDue, keepChecks, lastCallText, matchesOf, matchText, needsCheck, newTarp, numbersToCheck, offerText, sheetRows, shownTarps, statusOf, statusTone, TAG,
-  tarpDocuments, tarpDraftOf, tarpOf, tarpsFinding, tarpsLine, tarpsOf, titleOf, viewHas, viewsOf, waitingCalls,
-  type Check, type Tarp, type View,
+  columnLabel, columnOf, deleteTarp, foundTarps, ID, importTarps, keepChecks, listingDraft, moveOf, needsCheck, newTarp, numbersToCheck, sheetRows, TAG, tarpDocuments, tarpDraftOf, tarpOf,
+  tarpsFinding, tarpsLine, tarpsOf, titleOf, undoCall, unmarkListed, waitingCalls,
+  type Check, type Column, type Move, type Tarp,
 } from './rules';
 import { TarpForm } from './TarpForm';
 
-/** Which tarps the list shows, and the tarp open over it: its number, 'new', or ''. */
-const VIEW = `${ID}.view`;
+/** The column a phone shows, and the tarp open over the board: its number, 'new', or ''. */
+const COLUMN = `${ID}.column`;
 const OPEN = `${ID}.open`;
 
 /** How many questions List-It is asked at once. */
@@ -62,16 +63,16 @@ function useListIt(): ListItCheck {
 function Tarps() {
   const { state, ctx, run, files, stored, notify } = useKeystone();
   const confirm = useConfirm();
-  const [view, setView] = useDraft<View>(VIEW, () => 'call');
+  const [column, setColumn] = useDraft<Column>(COLUMN, () => 'call');
   const [open, setOpen] = useDraft(OPEN, () => '');
   const [editing, setEditing] = useState(false);
   const [query, setQuery] = useState('');
+  const [moving, setMoving] = useState<{ no: string; to: Column; move: Move } | null>(null);
   const [importing, setImporting] = useState<string | null>(null);
   const importingNow = useRef(false);
   const listIt = useListIt();
 
   const tarps = tarpsOf(state);
-  const shown = shownTarps(tarps, view, query);
   const tarp = tarps.find((t) => t.no === open);
   const unchecked = tarps.filter((t) => needsCheck(t, ctx));
 
@@ -93,7 +94,7 @@ function Tarps() {
       const kept = await keepPhotos(photos, stored, known, (n) => setImporting(`${n} of ${count(photos.length, 'photo')}…`));
       const r = run((s, c) => importTarps(s, rows, kept.photos, c));
 
-      if (r.ok && r.record.added) setView(rows.length ? 'call' : 'unread');
+      if (r.ok && r.record.added) setColumn(rows.length ? 'call' : 'unread');
 
       if (kept.failed.length) notify(`${count(kept.failed.length, 'photo')} could not be kept, so import ${kept.failed.length === 1 ? 'it' : 'them'} again. ${kept.failed[0]}`, 'error');
     } catch (e) {
@@ -114,18 +115,25 @@ function Tarps() {
     },
   });
 
-  const columns: Column<Tarp>[] = [
-    { key: 'no', header: 'Lead', width: 128, cell: (t) => <><span className="block font-semibold text-gold-bright tabular-nums">{t.no}</span> <span className="block text-xs text-ink-2 tabular-nums">{shortDate(t.taken ?? t.date)}</span></> },
-    { key: 'what', header: 'Property', cell: (t) => <><span className="block truncate">{titleOf(t)}</span> <span className="block truncate text-xs text-ink-2">{[offerText(t.offer), t.place && t.property, t.contact].filter(Boolean).join(' · ')}</span></> },
-    { key: 'numbers', header: 'Number', width: 150, cell: (t) => <span className="tabular-nums">{t.numbers[0] ?? 'None'}{t.numbers.length > 1 && <span className="text-ink-2"> +{t.numbers.length - 1}</span>}</span> },
-    { key: 'call', header: 'Last call', width: 230, cell: (t) => <span className={isDue(t, ctx) ? 'font-semibold text-warn' : t.calls.length ? undefined : 'text-ink-2'}>{lastCallText(t)}</span> },
-    { key: 'match', header: 'In List-It', width: 110, cell: (t) => <span className={matchesOf(t).length ? 'font-semibold' : 'text-ink-2'}>{matchText(t)}</span> },
-    { key: 'status', header: 'Status', width: 130, stack: 'status', cell: (t) => <StatusPill status={statusOf(t)} tone={statusTone(statusOf(t))} /> },
-  ];
+  /** Does what moving a lead to a column takes: at once when it takes nothing back but a mistake, else once it is said. */
+  const move = (t: Tarp, to: Column) => {
+    const m = moveOf(t, to);
 
-  const empty = tarps.length
-    ? <EmptyState text={query ? 'No lead here matches that.' : 'No leads here.'} />
-    : <EmptyState text="No leads yet. Import the photos from an ocular, or add one by hand." action={<Button size="sm" kind="primary" onClick={() => show('new')}>Add a lead</Button>} />;
+    switch (m?.by) {
+      case 'call':
+      case 'listing': setMoving({ no: t.no, to, move: m }); break;
+      case 'undo-call': run((s, c) => undoCall(s, t.no, c)); break;
+      case 'undo-listing': run((s, c) => unmarkListed(s, t.no, c)); break;
+      case 'number':
+        setOpen(t.no);
+        setEditing(true);
+        break;
+      case 'no': notify(m.why, 'error'); break;
+      default:
+    }
+  };
+
+  const mover = tarps.find((t) => t.no === moving?.no);
 
   return (
     <>
@@ -138,27 +146,32 @@ function Tarps() {
         </>}
       />
       {listIt.error && !open && <p role="alert" className="mt-0 mb-4 text-[13px] text-pretty text-bad">{listIt.error}</p>}
-      <FilterBar chips={<FilterChips<View> label="Show" value={view} onChange={setView} options={viewsOf(tarps)} />}>
-        <TextInput search aria-label="Find a lead" placeholder="Place, name or number" value={query} onChange={setQuery} />
-      </FilterBar>
-      <Panel>
-        <Register
-          label="Leads" columns={columns} rows={shown} rowKey={(t) => t.no} rowLabel={(t) => `${t.no}, ${titleOf(t)}`} current={open} paged onOpen={(t) => show(t.no)}
-          actions={(t) => [
-            { label: 'Open', onSelect: () => show(t.no) },
-            { label: 'Edit', onSelect: () => { setOpen(t.no); setEditing(true); } },
-            { label: 'Delete…', danger: true, onSelect: () => remove(t) },
-          ]}
-          empty={empty}
-        />
-      </Panel>
+      {/* One element whatever it holds, so a dialog open while the first lead is saved keeps all of it out of reach. */}
+      <div>
+        {tarps.length ? (
+          <Board
+            tarps={foundTarps(tarps, query)} column={column} onColumn={setColumn} onOpen={(t) => show(t.no)} onMove={move}
+            search={<TextInput search aria-label="Find a lead" placeholder="Place, name or number" value={query} onChange={setQuery} />}
+            empty={query ? 'None match.' : undefined}
+            actions={(t) => [
+              { label: 'Open', onSelect: () => show(t.no) },
+              { label: 'Edit', onSelect: () => { setOpen(t.no); setEditing(true); } },
+              { label: 'Delete…', danger: true, onSelect: () => remove(t) },
+            ]}
+          />
+        ) : <Panel><EmptyState text="No leads yet. Import the photos from an ocular, or add one by hand." action={<Button size="sm" kind="primary" onClick={() => show('new')}>Add a lead</Button>} /></Panel>}
+      </div>
+      <Sheet open={!!mover} onOpenChange={(o) => { if (!o) setMoving(null); }} title={mover ? `${mover.no} · ${titleOf(mover)}` : ''} description={moving ? `Move to ${columnLabel(moving.to)}` : undefined}>
+        {mover && moving?.move.by === 'call' && <LogCall tarp={mover} outcomes={moving.move.outcomes} onDone={() => setMoving(null)} />}
+        {mover && moving?.move.by === 'listing' && <MarkListed tarp={mover} start={listingDraft(mover)} onDone={() => setMoving(null)} />}
+      </Sheet>
       <Sheet open={open === 'new' || !!tarp} onOpenChange={(o) => { if (!o) show(''); }} title={tarp ? `${tarp.no} · ${titleOf(tarp)}` : 'New lead'}>
         {tarp && !editing ? <Detail key={tarp.no} tarp={tarp} listIt={listIt} onOpen={show} onEdit={() => setEditing(true)} /> : (
           <TarpForm
             key={open}
             start={tarp ? tarpDraftOf(tarp) : newTarp()}
             onCancel={() => (tarp ? setEditing(false) : show(''))}
-            onSaved={(t) => { if (!viewHas(view, t)) setView('all'); show(t.no); }}
+            onSaved={(t) => { setColumn(columnOf(t)); show(t.no); }}
           />
         )}
       </Sheet>

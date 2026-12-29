@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { emptyState, type Change, type Ctx, type TerminalState } from '@keystone/core';
 import { refusalOf } from '@keystone/kit/testing';
 import {
+  boardOf, columnOf, foundTarps, moveOf,
   csvCells, deleteTarp, digitsOf, importTarps, isDue, keepChecks, listingDraft, logCall, markListed, matchesOf, matchText, needsCheck, newTarp, nextTry, numbersIn, numbersToCall, numbersToCheck,
-  sameOwner, saveTarp, sheetRows, shownTarps, statusOf, tarpDraftOf, tarpOf, tarpsFinding, tarpsLine, tarpsOf, undoCall, unmarkListed, waitingCalls,
+  sameOwner, saveTarp, sheetRows, statusOf, tarpDraftOf, tarpOf, tarpsFinding, tarpsLine, tarpsOf, undoCall, unmarkListed, waitingCalls,
   type Outcome, type TarpDraft,
 } from '../src/rules';
 
@@ -144,18 +145,54 @@ describe('numbers in List-It already', () => {
   });
 });
 
-describe('the list', () => {
+describe('the board', () => {
   it('finds by place or by number however it is typed, and puts the soonest call back first', () => {
     let s = one();
     s = add(s, { numbers: LANDLINE, place: 'Pasig' }).state;
-    const find = (q: string) => shownTarps(tarpsOf(s), 'all', q).map((t) => t.no);
+    const find = (q: string) => foundTarps(tarpsOf(s), q).map((t) => t.no);
     expect(find('shaw')).toEqual(['PL-2026-0001']);
     expect(find('09175550')).toEqual(['PL-2026-0001']);
     expect(find('+63 917')).toEqual([]);
     expect(find('8555-0199')).toEqual(['PL-2026-0002']);
     s = call(s, 'No answer', { again: '2026-11-04' });
     s = logCall(s, 'PL-2026-0002', { number: LANDLINE, outcome: 'Call back', again: '2026-11-06', note: '' }, ctx).state;
-    expect(shownTarps(tarpsOf(s), 'back', '').map((t) => t.no)).toEqual(['PL-2026-0001', 'PL-2026-0002']);
+    expect(boardOf(tarpsOf(s)).back.map((t) => t.no)).toEqual(['PL-2026-0001', 'PL-2026-0002']);
+  });
+
+  const lead = (s: TerminalState) => tarpOf(s, 'PL-2026-0001')!;
+
+  it('moves a lead by what happened to it: only the calls that lead to the column', () => {
+    const t = lead(one({ numbers: `${MOBILE}\n${LANDLINE}` }));
+
+    expect(moveOf(t, 'call')).toBeNull();
+    expect(moveOf(t, 'back')).toEqual({ by: 'call', outcomes: ['No answer', 'Call back'] });
+    expect(moveOf(t, 'talks')).toEqual({ by: 'call', outcomes: ['Interested'] });
+    // A wrong number closes a lead only when it is the last one.
+    expect(moveOf(t, 'closed')).toEqual({ by: 'call', outcomes: ['Not available', 'Refused'] });
+    expect(moveOf(lead(one()), 'closed')).toEqual({ by: 'call', outcomes: ['Not available', 'Refused', 'Wrong number'] });
+    expect(moveOf(t, 'listed')).toEqual({ by: 'listing' });
+    expect(moveOf(t, 'unread')).toEqual({ by: 'no', why: 'PL-2026-0001 has a number to call. To take it off, edit the lead.' });
+    expect(moveOf(lead(one({ numbers: '' })), 'back')).toEqual({ by: 'number' });
+  });
+
+  it('puts every call a move offers in the column it was moved to', () => {
+    for (const to of ['back', 'talks', 'closed'] as const) {
+      const move = moveOf(lead(one()), to);
+
+      if (move?.by !== 'call') throw new Error(`No call moves a lead to ${to}.`);
+
+      for (const outcome of move.outcomes) expect(columnOf(lead(call(one(), outcome)))).toBe(to);
+    }
+  });
+
+  it('moves a lead back only by taking back what moved it', () => {
+    const talking = call(one(), 'Interested');
+    expect(moveOf(lead(talking), 'call')).toEqual({ by: 'undo-call' });
+    expect(moveOf(lead(call(talking, 'Refused')), 'call')?.by).toBe('no');
+    const listed = lead(markListed(talking, 'PL-2026-0001', { kind: 'made', link: '' }, ctx).state);
+    expect(moveOf(listed, 'talks')).toEqual({ by: 'undo-listing' });
+    expect(moveOf(listed, 'closed')).toEqual({ by: 'no', why: 'PL-2026-0001 is marked as listed. If it is not, move it back to In talks first.' });
+    expect(moveOf(lead(call(one(), 'Wrong number')), 'back')?.by).toBe('no');
   });
 });
 

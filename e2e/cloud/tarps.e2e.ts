@@ -61,12 +61,12 @@ test('an intern imports tarps, List-It has its number, and another caller sees b
 
   // The one with a number that can be read is looked for; its other number is on no listing.
   await screen.getByRole('button', 'Check 1 in List-It').tap();
-  await expect(screen.getByRole('table', 'Leads').getByRole('row', /^PL-2026-0001 .* 1 listing To call/)).toBeVisible();
+  await expect(screen.getByRole('region', 'To call').getByRole('article', /^PL-2026-0001/)).toContainText('1 listing in List-It');
   expect(asked.sort()).toEqual(['0285550199', '09175550142']);
   await expect.poll(async () => JSON.stringify(await record('tarps', 'PL-2026-0001')), { timeout: 10_000 }).toContain(FOLDER);
 
   await openAs(app, screen, ana);
-  await screen.getByRole('table', 'Leads').getByText('Shaw Boulevard, Mandaluyong').tap();
+  await screen.getByRole('region', 'To call').getByText('Shaw Boulevard, Mandaluyong').tap();
   const sheet = screen.getByRole('dialog', 'PL-2026-0001 · Shaw Boulevard, Mandaluyong');
 
   await expect(sheet.getByText('This number is on 1 listing in List-It already. Open it to see if this property is there.')).toBeVisible();
@@ -92,7 +92,7 @@ test('a photo one member imports, another sees', async ({ app, screen }) => {
   await expect.poll(() => documentIds('tarps'), { timeout: 10_000 }).toEqual(['PL-2026-0001', 'PL-2026-0002']);
 
   await openAs(app, screen, await makeAccount('marketing', 'Ana Cruz'));
-  await screen.getByRole('table', 'Leads').getByText('Shaw Boulevard, Mandaluyong').tap();
+  await screen.getByRole('region', 'To call').getByText('Shaw Boulevard, Mandaluyong').tap();
   await expect(screen.getByRole('dialog', /^PL-2026-0001/).getByRole('img', 'Photo 1 of PL-2026-0001')).toBeVisible();
 });
 
@@ -118,7 +118,7 @@ test('two callers at once: each keeps their own call, and sees the other\'s as i
   try {
     await anas.page.route(LIST_IT, (route) => route.fulfill({ status: 200, headers: CORS, contentType: 'application/json', body: '{"result":{"folderIds":[]}}' }));
     await anas.page.goto(`${new URL(anas.page.url()).origin}/#tarps`);
-    await anas.page.getByRole('table', { name: 'Leads' }).getByText('Shaw Boulevard').click();
+    await anas.page.getByRole('region', { name: 'To call', exact: true }).getByText('Shaw Boulevard').click();
     const other = anas.page.getByRole('dialog', { name: 'PL-2026-0001 · Shaw Boulevard' });
 
     await other.getByRole('combobox', { name: 'How it went' }).click();
@@ -148,7 +148,7 @@ test('List-It refusing is said, and never shown as no listing found', async ({ a
   await screen.getByRole('button', 'Import photos…').setInputFiles('e2e/support/fixtures/tarps.csv');
   await screen.getByRole('button', 'Check 1 in List-It').tap();
   await expect(screen.getByRole('alert')).toContainText('List-It does not open for this account yet, so its listings could not be checked.');
-  await expect(screen.getByRole('table', 'Leads').getByRole('row', /^PL-2026-0001 .* Not checked To call/)).toBeVisible();
+  await expect(screen.getByRole('region', 'To call').getByRole('article', /^PL-2026-0001/)).not.toContainText('List-It');
   await browser.unroute(LIST_IT);
 });
 
