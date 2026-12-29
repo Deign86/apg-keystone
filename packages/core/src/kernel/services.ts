@@ -9,8 +9,8 @@ import type { Change, Ctx, MemberRole, PayoutAccount } from './state';
 // provider offers it under a name (ModuleDef.provides) and the consumer asks for it by
 // that name (ModuleApp.service). Neither imports the other: both see only the contract
 // here, the way an OSGi API bundle sits between provider and consumer. If the provider
-// is not installed, the consumer gets `undefined` and says so. Three services are offered by
-// the platform instead of a module (`Platform.provides`): the accounts and the roles, which only a
+// is not installed, the consumer gets `undefined` and says so. Four services are offered by
+// the platform instead of a module (`Platform.provides`): the accounts, the roles and List-It's owners, which only a
 // build that signs in has, and opening the interns' apps, where they are built in beside it.
 
 export const SERVICES = {
@@ -34,6 +34,8 @@ export const SERVICES = {
   internRoster: 'interns.roster',
   /** Offered by the platform of a signed-in build that has the interns' apps beside it: opening one (docs/adr/0088). */
   internApps: 'platform.intern-apps',
+  /** Offered by the platform of a build that signs in: which of List-It's listings have an owner's number (docs/adr/0096). */
+  listingOwners: 'platform.listing-owners',
 } as const;
 
 /**
@@ -51,6 +53,7 @@ export interface ServiceContracts {
   [SERVICES.fundRequests]: FundRequests;
   [SERVICES.internRoster]: InternRoster;
   [SERVICES.internApps]: InternApps;
+  [SERVICES.listingOwners]: ListingOwners;
 }
 
 export type ServiceName = keyof ServiceContracts;
@@ -300,4 +303,13 @@ export interface RosterIntern {
 export interface InternRoster {
   /** The interns on OJT, by name. */
   onOjt(state: TerminalState): RosterIntern[];
+}
+
+/** Asking List-It, as the member signed in, whose listings a number is on (docs/adr/0096). */
+export interface ListingOwners {
+  /**
+   * The Google Drive folders of the listings whose owner has this number (seven digits or more), none when List-It knows
+   * of none. Throws the sentence to show when List-It cannot be asked, or does not open for this account.
+   */
+  find(number: string): Promise<string[]>;
 }

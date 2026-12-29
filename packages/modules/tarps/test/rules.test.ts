@@ -1,0 +1,203 @@
+import { describe, expect, it } from 'vitest';
+import { emptyState, type Change, type Ctx, type TerminalState } from '@keystone/core';
+import { refusalOf } from '@keystone/kit/testing';
+import {
+  csvCells, deleteTarp, digitsOf, importTarps, isDue, keepChecks, listingDraft, logCall, markListed, matchesOf, matchText, needsCheck, newTarp, nextTry, numbersIn, numbersToCall, numbersToCheck,
+  sameOwner, saveTarp, sheetRows, shownTarps, statusOf, tarpDraftOf, tarpOf, tarpsFinding, tarpsLine, tarpsOf, undoCall, unmarkListed, waitingCalls,
+  type Outcome, type TarpDraft,
+} from '../src/rules';
+
+// Monday, Nov 2, 2026. Everyone and every number here is made up.
+const at = (day: number, name = 'Ana Cruz'): Ctx => ({ now: () => new Date(2026, 10, day, 10, 0), who: { uid: 'u-1', name, role: 'intern' } });
+const ctx = at(2);
+const MOBILE = '0917 555 0142';
+const LANDLINE = '(02) 8555 0199';
+const FOLDER = '1AbCdEfGhIjKlMnOp';
+
+const add = (s: TerminalState, d: Partial<TarpDraft>, c = ctx) => saveTarp(s, { ...newTarp(), ...d }, c);
+const one = (d: Partial<TarpDraft> = {}) => add(emptyState(), { numbers: MOBILE, place: 'Shaw Boulevard', ...d }).state;
+
+const call = (s: TerminalState, outcome: Outcome, more: { number?: string; again?: string; ctx?: Ctx } = {}) =>
+  logCall(s, 'PL-2026-0001', { number: more.number ?? MOBILE, outcome, again: more.again ?? '2026-11-03', note: '' }, more.ctx ?? ctx).state;
+
+const status = (s: TerminalState) => statusOf(tarpOf(s, 'PL-2026-0001')!);
+
+describe('numbers', () => {
+  it.each([
+    ['0917 555 0142', '09175550142'], ['+63 917 555 0142', '09175550142'], ['63917-555-0142', '09175550142'], ['+63 (0)917 555 0142', '09175550142'], ['917.555.0142', '09175550142'],
+    ['(02) 8555 0199', '0285550199'], ['+63 2 8555 0199', '0285550199'], ['8555-0199', '85550199'], ['555 0199', '5550199'], ['(046) 555 0199', '0465550199'],
+    ['8555-0199 loc. 203', '85550199'], ['(02) 8555 0199 local 12', '0285550199'], ['8555-0199 to 98', '85550199'], ['+965 9555 0142', '+96595550142'], ['+965 95?5 0142', null],
+    ['0917 5?5 0142', null], ['0917 555', null], ['0917 555 01423', null], ['', null],
+  ])('reads %s', (typed, digits) => expect(digitsOf(typed)).toBe(digits));
+
+  it('takes several, however they are split, each once', () => {
+    expect(numbersIn(`${MOBILE} / ${LANDLINE}\n${MOBILE}; call now, 8555 0111`)).toEqual([MOBILE, LANDLINE, '8555 0111']);
+  });
+});
+
+describe('adding a tarp', () => {
+  it('numbers them, never gives a deleted one\'s number again, and keeps the owner\'s number out of the log', () => {
+    let s = one();
+    s = deleteTarp(add(s, { place: 'Pasig' }).state, 'PL-2026-0002', ctx).state;
+    s = add(s, { place: 'Makati' }).state;
+    expect(tarpsOf(s).map((t) => t.no)).toEqual(['PL-2026-0003', 'PL-2026-0001']);
+    expect(JSON.stringify(s.log)).not.toContain('555');
+  });
+
+  it('refuses nothing to go by, words for a number, and a photo from tomorrow', () => {
+    expect(refusalOf(() => add(emptyState(), {}))?.fields).toEqual(['numbers', 'place']);
+    expect(refusalOf(() => add(emptyState(), { numbers: 'call us' }))?.fields).toEqual(['numbers']);
+    expect(refusalOf(() => one({ taken: '2026-11-03' }))?.fields).toEqual(['taken']);
+  });
+
+  it('changes one and keeps its calls, and what List-It said only while its numbers stay', () => {
+    let s = call(one(), 'Interested');
+    s = keepChecks(s, [{ no: 'PL-2026-0001', found: [{ number: '09175550142', folders: [FOLDER] }] }], ctx).state;
+    const draft = tarpDraftOf(tarpOf(s, 'PL-2026-0001')!);
+    const same = saveTarp(s, { ...draft, place: 'EDSA' }, ctx).record;
+    expect([same.place, same.calls.length, matchText(same)]).toEqual(['EDSA', 1, '1 listing']);
+    expect(matchText(saveTarp(s, { ...draft, numbers: LANDLINE }, ctx).record)).toBe('Not checked');
+  });
+});
+
+describe('where a tarp stands', () => {
+  it('follows its calls', () => {
+    expect(status(one())).toBe('To call');
+    expect(status(one({ numbers: '0917 5?5 0142' }))).toBe('No number');
+    expect(status(call(one(), 'No answer'))).toBe('Call back');
+    expect(status(call(call(one(), 'No answer'), 'Interested'))).toBe('In talks');
+
+    for (const o of ['Not available', 'Refused', 'Wrong number'] as const) expect(status(call(one(), o))).toBe('Closed');
+  });
+
+  it('leaves a wrong number out, and goes by the others', () => {
+    const two = one({ numbers: `${MOBILE}\n${LANDLINE}` });
+    const wrong = call(two, 'Wrong number');
+    expect(status(wrong)).toBe('To call');
+    expect(numbersToCall(tarpOf(wrong, 'PL-2026-0001')!)).toEqual([LANDLINE]);
+    expect(status(call(call(two, 'No answer', { number: LANDLINE }), 'Wrong number'))).toBe('Call back');
+    expect(status(call(wrong, 'Wrong number', { number: LANDLINE }))).toBe('Closed');
+  });
+
+  it('is due a call back on its day, not before', () => {
+    const s = call(one(), 'Call back', { again: '2026-11-04' });
+    const t = tarpOf(s, 'PL-2026-0001')!;
+    expect([3, 4, 5].map((d) => isDue(t, at(d)))).toEqual([false, true, true]);
+    expect(waitingCalls(s, ctx)).toBe(0);
+    expect(tarpsFinding(s, ctx)).toBeNull();
+    expect(tarpsFinding(s, at(4))?.text).toBe('1 property owner is due a call back.');
+    // Friday's next try is Monday.
+    expect(nextTry(at(6))).toBe('2026-11-09');
+  });
+
+  it('refuses a call with no outcome, to a number not on it, or to be made again in the past', () => {
+    const d = { number: MOBILE, outcome: 'No answer' as const, again: '2026-11-03', note: '' };
+    expect(refusalOf(() => logCall(one(), 'PL-2026-0001', { ...d, outcome: '' }, ctx))?.fields).toEqual(['outcome']);
+    expect(refusalOf(() => logCall(one(), 'PL-2026-0001', { ...d, number: LANDLINE }, ctx))?.fields).toEqual(['number']);
+    expect(refusalOf(() => logCall(one(), 'PL-2026-0001', { ...d, again: '2026-11-01' }, ctx))?.fields).toEqual(['again']);
+  });
+
+  it('takes back a call logged by mistake', () => {
+    expect(status(undoCall(call(one(), 'Refused'), 'PL-2026-0001', ctx).state)).toBe('To call');
+    expect(refusalOf(() => undoCall(one(), 'PL-2026-0001', ctx))?.error).toBe('PL-2026-0001 has no call to take back.');
+  });
+
+  it('is listed once marked, and stands where it did when that is taken back', () => {
+    const talking = call(one(), 'Interested');
+    const listed = markListed(talking, 'PL-2026-0001', { kind: 'made', link: `https://drive.google.com/drive/folders/${FOLDER}` }, ctx).state;
+    expect(status(listed)).toBe('Listed');
+    expect(tarpsLine(listed, ctx)).toBe('0 leads to call. 1 of 1 became a listing.');
+    expect(status(unmarkListed(listed, 'PL-2026-0001', ctx).state)).toBe('In talks');
+    expect(refusalOf(() => markListed(talking, 'PL-2026-0001', { kind: 'made', link: 'javascript:alert(1)' }, ctx))?.fields).toEqual(['link']);
+  });
+});
+
+describe('numbers in List-It already', () => {
+  const answer = (s: TerminalState, folders: string[], number = '09175550142'): Change<number> => keepChecks(s, [{ no: 'PL-2026-0001', found: [{ number, folders }] }], ctx);
+
+  it('says how many listings have them, and offers one as this property', () => {
+    const t = tarpOf(answer(one(), [FOLDER, 'not a folder/../x']).state, 'PL-2026-0001')!;
+    expect(matchesOf(t)).toEqual([FOLDER]);
+    expect(listingDraft(t, FOLDER)).toEqual({ kind: 'had', link: `https://drive.google.com/drive/folders/${FOLDER}` });
+    expect(matchText(tarpOf(answer(one(), []).state, 'PL-2026-0001')!)).toBe('None found');
+  });
+
+  it('are asked about once a day, while the tarp is open, and an answer about other numbers is dropped', () => {
+    const t = (s: TerminalState) => tarpOf(s, 'PL-2026-0001')!;
+    expect(needsCheck(t(one()), ctx)).toBe(true);
+    expect([needsCheck(t(answer(one(), []).state), ctx), needsCheck(t(answer(one(), []).state), at(3))]).toEqual([false, true]);
+    expect(needsCheck(t(call(one(), 'Refused')), ctx)).toBe(false);
+    expect(t(answer(one(), [FOLDER], '09995550000').state).check).toBeUndefined();
+  });
+
+  it('are not asked about for a number abroad, which can still be called', () => {
+    const t = tarpOf(one({ numbers: '+965 9555 0142' }), 'PL-2026-0001')!;
+
+    expect(statusOf(t)).toBe('To call');
+    expect(numbersToCheck(t)).toEqual([]);
+    expect(needsCheck(t, ctx)).toBe(false);
+  });
+
+  it('finds other tarps of the same owner, a landline with or without its 02', () => {
+    const s = add(add(one({ numbers: LANDLINE }), { numbers: '8555 0199' }).state, { numbers: MOBILE }).state;
+    expect(sameOwner(s, tarpOf(s, 'PL-2026-0001')!).map((t) => t.no)).toEqual(['PL-2026-0002']);
+  });
+});
+
+describe('the list', () => {
+  it('finds by place or by number however it is typed, and puts the soonest call back first', () => {
+    let s = one();
+    s = add(s, { numbers: LANDLINE, place: 'Pasig' }).state;
+    const find = (q: string) => shownTarps(tarpsOf(s), 'all', q).map((t) => t.no);
+    expect(find('shaw')).toEqual(['PL-2026-0001']);
+    expect(find('09175550')).toEqual(['PL-2026-0001']);
+    expect(find('+63 917')).toEqual([]);
+    expect(find('8555-0199')).toEqual(['PL-2026-0002']);
+    s = call(s, 'No answer', { again: '2026-11-04' });
+    s = logCall(s, 'PL-2026-0002', { number: LANDLINE, outcome: 'Call back', again: '2026-11-06', note: '' }, ctx).state;
+    expect(shownTarps(tarpsOf(s), 'back', '').map((t) => t.no)).toEqual(['PL-2026-0001', 'PL-2026-0002']);
+  });
+});
+
+describe('importing', () => {
+  const SHEET = `photo,taken,lat,lng,place,offer,numbers,contact,property,notes,unsure,group,link
+IMG_1.jpg,2026-10-30,14.58,121.05,"Shaw Blvd, Mandaluyong",for lease,0917 555 0142;8555 0199,Ana,Warehouse,"Says ""rush""",,A,x
+IMG_2.HEIC,2026-10-29,,,,for sale,0917 555 0142,,,,last digit,A,
+IMG_3.jpg,soon,900,1,Pasig,both,0918 5?5 0000,,,,yes,,
+`;
+
+  const pic = (name: string) => ({ name, path: `tarps/${name.toLowerCase().replace(/\W/g, '')}.jpg` });
+
+  it('reads a sheet: quoted cells, headings in any order, one tarp per group', () => {
+    expect(csvCells('a,"b,\n""c"""\r\n\r\nd')).toEqual([['a', 'b,\n"c"'], ['d']]);
+    const r = importTarps(emptyState(), sheetRows(SHEET), [pic('IMG_1.jpg'), pic('img_2.jpg')], ctx);
+    expect(r.record).toEqual({ added: 2, filled: 0, known: 0 });
+    const [second, first] = tarpsOf(r.state);
+    expect(first).toMatchObject({
+      no: 'PL-2026-0001', offer: 'Lease or sale', numbers: ['0917 555 0142', '8555 0199'], place: 'Shaw Blvd, Mandaluyong', taken: '2026-10-29', spot: { lat: 14.58, lng: 121.05 },
+      notes: 'Says "rush"\nHard to read: last digit', photos: [pic('IMG_1.jpg'), pic('img_2.jpg')],
+    });
+    expect(second).toMatchObject({ no: 'PL-2026-0002', offer: 'Lease or sale', photos: [{ name: 'IMG_3.jpg' }], notes: 'Something on it is hard to read.' });
+    expect([second.taken, second.spot, statusOf(second)]).toEqual([undefined, undefined, 'No number']);
+    expect(refusalOf(() => sheetRows('name,total\nx,1'))?.error).toContain('photo');
+  });
+
+  it('adds nothing twice, and fills in a photo that was missing', () => {
+    const first = importTarps(emptyState(), sheetRows(SHEET), [], ctx).state;
+    const again = importTarps(first, sheetRows(SHEET), [pic('IMG_1.jpg'), pic('IMG_3.jpg')], ctx);
+    expect(again.record).toEqual({ added: 0, filled: 2, known: 0 });
+    expect(tarpsOf(again.state).map((t) => t.photos)).toEqual([[pic('IMG_3.jpg')], [pic('IMG_1.jpg'), { name: 'IMG_2.HEIC' }]]);
+    const third = importTarps(again.state, sheetRows(SHEET), [pic('IMG_1.jpg'), pic('IMG_3.jpg')], ctx);
+    expect(third).toMatchObject({ record: { added: 0, filled: 0, known: 2 }, message: 'Those are all here already.' });
+    expect(third.state).toBe(again.state);
+    // The photos alone, with no sheet, are known too.
+    expect(importTarps(again.state, [], [pic('IMG_1.jpg')], ctx).record).toEqual({ added: 0, filled: 0, known: 1 });
+  });
+
+  it('makes a tarp of each photo no sheet names, two photos of one name included', () => {
+    const r = importTarps(emptyState(), [], [{ name: 'image.jpg', path: 'tarps/aa.jpg' }, { name: 'image.jpg', path: 'tarps/bb.jpg' }], ctx);
+    expect(r.record.added).toBe(2);
+    expect(tarpsOf(r.state).map(statusOf)).toEqual(['No number', 'No number']);
+    expect(importTarps(r.state, [], [{ name: 'image.jpg', path: 'tarps/cc.jpg' }], ctx).record.added).toBe(1);
+  });
+});

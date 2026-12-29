@@ -44,6 +44,7 @@
     "@keystone/module-interns": "*",
     "@keystone/module-overview": "*",
     "@keystone/module-payroll": "*",
+    "@keystone/module-tarps": "*",
     "@keystone/module-timekeeping": "*",
     "@keystone/module-vouchers": "*",
     "@keystone/ui": "*",

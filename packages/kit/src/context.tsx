@@ -14,6 +14,8 @@ export interface Files {
   save: Platform['saveFile'];
   /** Asks for one file and reads it. Null if cancelled. */
   open: Platform['openFile'];
+  /** Asks for any number of files, each read when asked for. None if cancelled. */
+  openMany: Platform['openFiles'];
   /** Prints the page to a PDF, as Print would (`Platform.printPdf`). Absent where the platform cannot. */
   printPdf?: () => Promise<Uint8Array>;
 }
@@ -59,7 +61,7 @@ function capabilitiesOf(store: KeystoneStore): Capabilities {
   const printPdf = p.printPdf?.bind(p);
 
   return {
-    files: { save: (name, bytes, filters) => p.saveFile(name, bytes, filters), open: (filters) => p.openFile(filters), ...(printPdf && { printPdf }) },
+    files: { save: (name, bytes, filters) => p.saveFile(name, bytes, filters), open: (filters) => p.openFile(filters), openMany: (filters) => p.openFiles(filters), ...(printPdf && { printPdf }) },
     photos: { put: (name, bytes) => p.putPhoto(name, bytes) },
     ...(p.storedFiles && { stored: p.storedFiles }),
     backup: { restore: (next) => store.replaceAll(next) },

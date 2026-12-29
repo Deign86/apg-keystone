@@ -23,6 +23,7 @@ import { receiptsModule } from '@keystone/module-receipts';
 import { rolesModule } from '@keystone/module-roles';
 import { settingsModule } from '@keystone/module-settings';
 import { soaModule } from '@keystone/module-soa';
+import { tarpsModule } from '@keystone/module-tarps';
 import { timekeepingModule } from '@keystone/module-timekeeping';
 import { vouchersModule } from '@keystone/module-vouchers';
 
@@ -33,7 +34,7 @@ import { vouchersModule } from '@keystone/module-vouchers';
  */
 export const builtInModules: ModuleDef[] = [
   homeModule, overviewModule, vouchersModule, fundsModule, proposalsModule, billingModule, soaModule, receiptsModule, directoryModule, activityModule, timekeepingModule, excusesModule,
-  payrollModule, internsModule, dailyProgressModule, settingsModule, profileModule, deviceModule, appearanceModule, preferencesModule, companyModule, banksModule, accountsModule, rolesModule, dataModule, ...internAppsModules,
+  payrollModule, tarpsModule, internsModule, dailyProgressModule, settingsModule, profileModule, deviceModule, appearanceModule, preferencesModule, companyModule, banksModule, accountsModule, rolesModule, dataModule, ...internAppsModules,
 ];
 
 /**
@@ -44,10 +45,10 @@ export const builtInModules: ModuleDef[] = [
  * and password, This Device, Appearance and Preferences (docs/adr/0085), User Accounts, where the
  * CEO makes the staff's sign-ins, Roles, where the CEO and IT tick what each kind of account opens (docs/adr/0095), and Bank Accounts and Company Details, which vouchers print from now that nothing is
  * built in (docs/adr/0018), Interns (docs/adr/0056), the Daily Progress Report of the interns' work (docs/adr/0066), Budget Proposals, which opens only for a member the CEO gives
- * it to (docs/adr/0059), Excuse Letters (docs/adr/0084), and Timekeeping and Payroll for employees, Payroll only for the CEO and a member the CEO gives it to (docs/adr/0090). The others show behind "Coming soon" except in a beta build (docs/adr/0017, 0019). To release
+ * it to (docs/adr/0059), Excuse Letters (docs/adr/0084), and Timekeeping and Payroll for employees, Payroll only for the CEO and a member the CEO gives it to (docs/adr/0090), and Property Leads (docs/adr/0096). The others show behind "Coming soon" except in a beta build (docs/adr/0017, 0019). To release
  * one, add its id here.
  */
-export const RELEASED = ['home', 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'directory', 'settings', 'profile', 'device', 'appearance', 'preferences', 'accounts', 'roles', 'banks', 'company', 'interns', 'daily-progress', 'proposals', 'excuses', 'timekeeping', 'payroll', 'onboard', 'progress', 'certify'];
+export const RELEASED = ['home', 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'directory', 'settings', 'profile', 'device', 'appearance', 'preferences', 'accounts', 'roles', 'banks', 'company', 'interns', 'daily-progress', 'proposals', 'excuses', 'timekeeping', 'payroll', 'tarps', 'onboard', 'progress', 'certify'];
 
 /**
  * The installed screens nobody opens, in any build (docs/adr/0082): APG Intern Systems, on Home, does the work of

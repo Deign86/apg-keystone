@@ -15,13 +15,13 @@ test.beforeEach(async () => {
 /** Every screen the menu lists for IT, who opens them all, by its title. */
 const SCREENS = [
   'Home', 'Overview', 'Check Vouchers', 'Requests for Funds', 'Billing Statements', 'Statements of Account', 'Acknowledgement Receipts',
-  'Directory', 'Excuse Letters', 'Timekeeping', 'Payroll', 'Onboard', 'Daily Progress', 'Certify', 'Activity Log', 'Settings',
+  'Directory', 'Excuse Letters', 'Timekeeping', 'Payroll', 'Property Leads', 'Onboard', 'Daily Progress', 'Certify', 'Activity Log', 'Settings',
 ];
 
 /** Every connected system on IT's Home, by its shortcut's name. */
 const SYSTEMS = ['Attendance Tracker', 'Alpha Premier ID Maker', 'Alpha Branding Studio', 'APG Website', 'APG List-It', 'APG Post-It'];
 
-const INTERN = ['Home', 'Excuse Letters', 'Daily Progress', 'Settings'];
+const INTERN = ['Home', 'Excuse Letters', 'Property Leads', 'Daily Progress', 'Settings'];
 const EMPLOYEE = [...INTERN, 'Directory', 'Requests for Funds'];
 const NOT_THE_WEBSITE = SYSTEMS.filter((s) => s !== 'APG Website');
 
@@ -73,18 +73,18 @@ test('an intern who types the address of a request for funds or a voucher stays 
 });
 
 // The lists firestore.rules open to each role, going past Keystone: the ones its `withholds` in roles.ts leaves in.
-const LISTS = ['dir', 'cv', 'bs', 'ids', 'log', 'ext', 'rf', 'dtr', 'drafts'];
+const LISTS = ['dir', 'cv', 'bs', 'ids', 'log', 'ext', 'rf', 'dtr', 'drafts', 'tarps'];
 
 const READS: [Role, string[]][] = [
   ['owner', LISTS],
   ['staff', LISTS],
   ['it-intern', LISTS],
-  ['hr', ['dir', 'ids', 'log', 'ext', 'rf', 'dtr']],
-  ['marketing', ['dir', 'ids', 'log', 'ext', 'rf']],
-  ['intern', ['ids', 'log', 'ext']],
-  ['hr-intern', ['ids', 'log', 'ext']],
-  ['accounting-intern', ['ids', 'log', 'ext']],
-  ['marketing-intern', ['ids', 'log', 'ext']],
+  ['hr', ['dir', 'ids', 'log', 'ext', 'rf', 'dtr', 'tarps']],
+  ['marketing', ['dir', 'ids', 'log', 'ext', 'rf', 'tarps']],
+  ['intern', ['ids', 'log', 'ext', 'tarps']],
+  ['hr-intern', ['ids', 'log', 'ext', 'tarps']],
+  ['accounting-intern', ['ids', 'log', 'ext', 'tarps']],
+  ['marketing-intern', ['ids', 'log', 'ext', 'tarps']],
 ];
 
 test('firestore.rules open a list only to the roles whose screens show it', async () => {
@@ -155,7 +155,7 @@ test('IT makes a role and ticks its screens, the CEO gives it, and that person o
   await dialog.getByRole('checkbox', 'Requests for Funds').tap();
   await dialog.getByRole('checkbox', 'APG Website').tap();
   await dialog.getByRole('button', 'Make role').tap();
-  await expect(table.getByRole('row', /^Executive Assistant Check Vouchers, Directory, Excuse Letters, Daily Progress and User Accounts/)).toBeVisible();
+  await expect(table.getByRole('row', /^Executive Assistant Check Vouchers, Directory, Excuse Letters, Property Leads, Daily Progress and User Accounts/)).toBeVisible();
   await expect.poll(() => documentIds('roles')).toEqual(['executive-assistant']);
 
   // IT gives it to nobody: that is the CEO's.
@@ -192,7 +192,7 @@ test('IT makes a role and ticks its screens, the CEO gives it, and that person o
   await signIn(screen, jo);
   await expectHome(screen);
   await expectSignedInAs(screen, 'Jo Lim', 'Executive Assistant');
-  const opens = ['Home', 'Check Vouchers', 'Directory', 'Excuse Letters', 'Daily Progress', 'Settings'];
+  const opens = ['Home', 'Check Vouchers', 'Directory', 'Excuse Letters', 'Property Leads', 'Daily Progress', 'Settings'];
 
   for (const title of SCREENS) await expect(entry(screen, title)).toHaveCount(opens.includes(title) ? 1 : 0);
   await expect(screen.getByRole('region', 'Connected systems').getByRole('button', 'Open APG Website')).toHaveCount(0);
@@ -205,7 +205,7 @@ test('IT makes a role and ticks its screens, the CEO gives it, and that person o
   // And the records behind them, past Keystone too.
   const token = await idToken(jo);
 
-  for (const l of LISTS) expect(`${l} ${await asMember(token, `/${l}`)}`).toBe(`${l} ${['dir', 'cv', 'drafts', 'ids', 'log', 'ext'].includes(l) ? 200 : 403}`);
+  for (const l of LISTS) expect(`${l} ${await asMember(token, `/${l}`)}`).toBe(`${l} ${['dir', 'cv', 'drafts', 'ids', 'log', 'ext', 'tarps'].includes(l) ? 200 : 403}`);
 });
 
 test('the CEO changes what HR opens, and puts it back as it came', { timeout: 90_000 }, async ({ app, screen }) => {

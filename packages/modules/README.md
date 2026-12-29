@@ -16,6 +16,7 @@ modules is `apps/keystone/src/modules.ts`, the only place modules are named toge
 | `excuses/` | People, after Directory | Excuse letters for one person or a group, HR's answers, and the letter on its letterhead | finding, waiting, create, stat, log tag `EL`, a member grant (approver), its letters as cloud documents of their own | |
 | `timekeeping/` | People, after Excuse Letters | Employees' time-ins and time-outs, the weekly grace, holidays | figure, finding, stat, log tag `DTR` | `timekeeping.employee-attendance` |
 | `payroll/` | People, after Timekeeping | Each employee's pay setup, the cut-off, the payroll sheet and payslips | figure, finding, stat, log tag `PAY` | |
+| `tarps/` | People, after Payroll | Property Leads: photographed “for lease” and “for sale” tarps: the calls made, whether List-It has the number, and the listing each became | finding, create, stat, log tag `PL`, its leads as cloud documents of their own | |
 | `interns/` | Hidden (docs/adr/0082); People, after Payroll | HR's OJT interns by batch, their requirements and certificates, and the cleaning schedule | figure, finding, create, stat, log tag `INT` | |
 | `settings/` | The foot | The Settings screen: its list, and the page open beside it | Nothing; it shows the pages the others declare (`settings` on `ModuleDef`) | |
 | `device/` | Settings › You | Installing Keystone on this device, its version and updates | Nothing | |
@@ -40,7 +41,8 @@ Employee IDs have no module: the Alpha Premier ID Maker desktop app, the `id-mak
 No shipped part asks for `billing.statement-payments` yet: docs/adr/0007 keeps it for a part that settles statements
 from outside billing (the website connector is a shortcut and has no screen). My Profile and User Accounts ask for
 `platform.accounts`, which the platform of a build that signs in provides, and say there is no sign-in without it.
-Roles and User Accounts ask for `platform.roles`, which it provides too.
+Roles and User Accounts ask for `platform.roles`, which it provides too, and Property Leads for `platform.listing-owners`, which asks
+List-It whose listings a number is on (docs/adr/0096).
 Billing asks for `banks.bank-accounts` to offer
 "Pay into" on a statement, and without it the payment instructions are typed as before. Requests for Funds asks for
 `vouchers.drafts` to draft the check voucher when the CEO approves; without it the approval stands and no voucher is

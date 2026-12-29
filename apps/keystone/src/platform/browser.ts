@@ -1,3 +1,4 @@
+import type { FileFilter } from '@keystone/core';
 import type { Platform, StoredFiles } from '@keystone/kit';
 
 // The browser preview: everything that does not need the desktop works; the rest says so.
@@ -67,16 +68,19 @@ export const browserFiles: StoredFiles = {
   remove: async (path) => { await fileOp('readwrite', (s) => s.delete(path)); },
 };
 
-function pick(accept: string): Promise<File | null> {
+function pick(filters: FileFilter[], multiple = false): Promise<File[]> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = accept;
-    input.onchange = () => resolve(input.files?.[0] ?? null);
-    input.oncancel = () => resolve(null);
+    input.multiple = multiple;
+    input.accept = filters.flatMap((f) => f.extensions.map((e) => `.${e}`)).join(',');
+    input.onchange = () => resolve([...input.files ?? []]);
+    input.oncancel = () => resolve([]);
     input.click();
   });
 }
+
+const bytesOf = async (file: File) => new Uint8Array(await file.arrayBuffer());
 
 export const browserPlatform: Platform = {
   kind: 'browser',
@@ -99,10 +103,11 @@ export const browserPlatform: Platform = {
     return name;
   },
   openFile: async (filters) => {
-    const file = await pick(filters.flatMap((f) => f.extensions.map((e) => `.${e}`)).join(','));
+    const [file] = await pick(filters);
 
-    return file ? { name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) } : null;
+    return file ? { name: file.name, bytes: await bytesOf(file) } : null;
   },
+  openFiles: async (filters) => (await pick(filters, true)).map((file) => ({ name: file.name, read: () => bytesOf(file) })),
   locateApp: async () => null,
   launchApp: async () => { throw new Error(NEEDS_DESKTOP); },
   openUrl: async (url) => { window.open(url, '_blank', 'noopener'); },
