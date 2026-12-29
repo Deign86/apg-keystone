@@ -6,8 +6,8 @@ onboarding record) and **APG Certify** (their certificates). Keystone's own scre
 (docs/adr/0082). It signs in with a Keystone account and
 keeps its records in Keystone's Firebase project, so every computer with it opens the same ones (docs/adr/0070).
 
-A Keystone built with the interns' apps has them in its own menu instead (`packages/modules/intern-apps`, docs/adr/0088), and
-this shortcut is left out there (`apps/keystone/src/connectors.ts › shippedConnectors`).
+A Keystone built with the interns' apps has them in its own menu too (`packages/modules/intern-apps`, docs/adr/0088). This
+shortcut stays there, since people still use the desktop app and nothing else updates it (docs/adr/0099).
 
 ## Owns
 - `src/index.ts`: the connector. Its shortcut opens the app, as the attendance tracker's does (`desktopAppShortcut`):

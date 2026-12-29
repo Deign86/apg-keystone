@@ -2,7 +2,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SERVICES } from '@keystone/core';
 import { App, buildRegistry, documentLayout, findService, KeystoneStore, railOf, registryFor, startScreenOf, type Platform } from '@keystone/kit';
-import { connectors, shippedConnectors } from '../connectors';
+import { connectors } from '../connectors';
 import { builtInModules, HIDDEN, RELEASED, shippedModules } from '../modules';
 import { browserPlatform } from '../platform/browser';
 import { isBeta } from '../platform/config';
@@ -69,14 +69,14 @@ describe.each([['a beta', true], ['a release', false]])('the hidden screens in %
   });
 });
 
-// Built in beside Keystone's own page (docs/adr/0088), they are in the menu, and the desktop app's shortcut is not.
+// Built in beside Keystone's own page (docs/adr/0088), they are in the menu. The desktop app's shortcut stays, for who still uses it (docs/adr/0099).
 describe('a build with the interns\' apps', () => {
-  const registry = buildRegistry(shippedModules(false, true), shippedConnectors(true), roles);
+  const registry = buildRegistry(shippedModules(false, true), connectors, roles);
   const seenBy = (role: string) => registryFor(registry, { uid: 'u', name: 'Bea Lim', role }).modules.map((m) => m.id);
 
-  it('has all three in the menu under Interns, and no shortcut to the desktop app', () => {
+  it('has all three in the menu under Interns, and still the shortcut that updates the desktop app', () => {
     expect(railOf(registryFor(registry, undefined).modules).groups.find((g) => g.id === 'interns')?.modules.map((m) => m.title)).toEqual(['Onboard', 'Daily Progress', 'Certify']);
-    expect(registry.connectors.map((c) => c.id)).toEqual(connectors.map((c) => c.id).filter((id) => id !== 'intern-systems'));
+    expect(registry.connectors.map((c) => c.id)).toContain('intern-systems');
   });
 
   it('shows Onboard and Certify to the CEO, staff, IT, HR and its interns, and to nobody else, as firestore.rules do', () => {

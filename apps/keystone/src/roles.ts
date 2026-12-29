@@ -12,8 +12,8 @@ const EMPLOYEES = [...EVERYONE, 'directory', 'funds', 'accounts'];
 
 /**
  * What every intern opens, by what their daily progress reports say they do (docs/adr/0092), and the connected systems on
- * their Home: listings and posts, their designs, the front desk's time-ins, ID cards, and the interns' own apps where they are
- * not in the menu. Not the website's admin portal, which holds inquiries, payments and applicants.
+ * their Home: listings and posts, their designs, the front desk's time-ins, ID cards, and the interns' own apps
+ * as a desktop app. Not the website's admin portal, which holds inquiries, payments and applicants.
  */
 const INTERN_SYSTEMS = ['list-it', 'post-it', 'branding-studio', 'attendance', 'id-maker-app', 'intern-systems'];
 

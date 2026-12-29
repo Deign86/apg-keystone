@@ -2,7 +2,7 @@ import { createRoot } from 'react-dom/client';
 import { sentenceOf, SERVICES } from '@keystone/core';
 import { App, buildRegistry, documentLayout, KeystoneStore, opensFor, type Platform } from '@keystone/kit';
 import { watchLook, watchTouch } from '@keystone/ui';
-import { shippedConnectors } from './connectors';
+import { connectors } from './connectors';
 import { SignIn, StartFailed } from './Gate';
 import { forgetPerson, lastPersonHere, lastPersonIn, rememberPerson } from './last-person';
 import { shippedModules } from './modules';
@@ -26,7 +26,7 @@ async function start() {
   // The interns' apps are in the menu only where they are built in, and share Keystone's sign-in (docs/adr/0088).
   const options = firebaseConfig(import.meta.env);
   const withInterns = !!options && hasInternApps(import.meta.env);
-  const registry = buildRegistry(shippedModules(isBeta(import.meta.env), withInterns), shippedConnectors(withInterns), roles);
+  const registry = buildRegistry(shippedModules(isBeta(import.meta.env), withInterns), connectors, roles);
 
   for (const r of registry.refused) console.warn(`Keystone left out ${r.id}: ${r.reason}`);
   let platform: Platform = await detectPlatform();

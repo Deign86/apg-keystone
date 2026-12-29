@@ -44,8 +44,8 @@ test('HR sees the interns\' apps in the menu and what waits in them on Home, and
   const rail = screen.getByRole('navigation', 'Keystone');
 
   for (const name of ['Onboard', 'Daily Progress', 'Certify']) await expect(rail.getByRole('button', name)).toBeVisible();
-  // The desktop app's shortcut has nothing left to open.
-  await expect(screen.getByRole('button', 'Open Intern Systems')).toHaveCount(0);
+  // The desktop app's shortcut stays: it is what updates the installed copies (docs/adr/0099).
+  await expect(screen.getByRole('button', 'Open Intern Systems')).toBeVisible();
 
   const waiting = screen.getByRole('region', 'Waiting on you');
 
