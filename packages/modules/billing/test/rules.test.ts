@@ -190,7 +190,7 @@ describe('billing statements', () => {
     expect(saved.record.address).toBe('Ortigas Ave., Pasig City');
     expect(statementDraftOf(saved.record, saved.state).address).toBe('Ortigas Ave., Pasig City');
     // None typed: none kept, as on a statement saved before Bill to had an address.
-    const bare = saveStatement(s, { ...billed(s), lines: [lineDraft({ desc: 'Rent', amount: '1000' })] }, ctx);
+    const bare = saveStatement(s, { ...billed(s), address: '', lines: [lineDraft({ desc: 'Rent', amount: '1000' })] }, ctx);
 
     expect(bare.record).not.toHaveProperty('address');
     expect(statementDraftOf(bare.record, bare.state).address).toBe('');

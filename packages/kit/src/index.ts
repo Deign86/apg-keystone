@@ -37,6 +37,8 @@ export { SIGNATURE_PIXELS, SignaturePad } from './signature-pad';
 
 export { Fills, usePaperPart } from './parts';
 
+export { FileLine, NoStorage, useKeptFiles } from './kept-files';
+
 export { dataUrlBytes, drawPhoto, openPhoto } from './photo';
 
 export { printElement, savePdf } from './output';

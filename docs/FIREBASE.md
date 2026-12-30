@@ -124,6 +124,8 @@ up Auth and Firestore, and deploy `firestore.rules`.
   rules before the merge that brings them.
 - **Property Leads** (docs/adr/0096): each lead is a document under `keystone/apg/tarps`, which every member reads, writes and deletes, and its
   photos are under `files/tarps/`, which `storage.rules` open already. Publish `firestore.rules` before the merge that brings them.
+- **Clients' contracts and documents** (docs/adr/0100): on the client's record under `keystone/apg/dir`, with their files under `files/directory/`, which
+  `storage.rules` open only to the roles the Directory opens for. Publish `storage.rules` before the merge that brings them.
 - **What connects an intern's systems** (docs/adr/0083): the kiosk writes interns' hours from the INTERN DTR sheet under
   `keystone/apg/internhours`, and APG Onboard their last days under `keystone/apg/internended`. Publish the rules
   before a release of either that uses them.

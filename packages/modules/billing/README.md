@@ -16,8 +16,8 @@
   and Overview's and Home's actions show the entry tab; which tab is shown is kept with the drafts (`billing.view`). The
   register opens on three totals (overdue, due within 7 days, billed this month: `statementStages`). Its rows (Mark paid, sent or overdue; void asks first), the form, editing in place while Sent, Print, and Export PDF.
   **Bill to** is typed as it prints; typing a directory client's name brings its VAT, EWT and Attention, and its TIN
-  when the record has one, and any other name leaves them to be set by hand. Its **Address** is typed too (never from the
-  directory), kept only when typed and printed as **Address** under Bill to (a dash when none is typed); its **TIN** is
+  when the record has one, and any other name leaves them to be set by hand. Its **Address** is typed too (blank, it takes
+  the one last billed, or else the directory's), kept only when typed and printed as **Address** under Bill to (a dash when none is typed); its **TIN** is
   kept only when there is one, and printed as **TIN** under the address. **Prepared by** starts as whoever is signed in,
   **Checked by** and **Approved by** as the last statement's (Company Details' before the first). Each signatory has a
   position under their name (**Preparer's position**, **Checker's position**, **Approver's position**), kept only when
@@ -72,6 +72,9 @@ neither is entered or printed any more.
 `billing.statement-payments` (`SERVICES.statementPayments`, typed `StatementPayments` in core): the open statements,
 earliest due first, and settling one with a reported payment (a short payment is refused). The website's payment
 matching uses it.
+
+`billing.client-billing` (`SERVICES.clientBilling`, typed `ClientBilling`): everyone billed, what one client was billed and owes, and moving the end of
+their monthly billing. The Directory's record of a client uses it (docs/adr/0100).
 
 ## Needs
 Clients in the directory (data), for their TIN, VAT, EWT and Attention when their name is typed. Uses `banks.bank-accounts` (`SERVICES.bankAccounts`) when it is installed, for Pay

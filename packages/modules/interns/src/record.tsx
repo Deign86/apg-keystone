@@ -2,15 +2,15 @@ import {
   Button, cn, Field, FieldMarks, FieldRow, Panel, SectionLabel, SelectInput, StatusPill, Tabs, TextInput, useConfirm, type Refusal, type Tone,
 } from '@keystone/ui';
 import { useId, useState } from 'react';
-import { DASH, isISODate, longDate, sentenceOf, shortDate, today, type Change, type Ctx, type TerminalState } from '@keystone/core';
-import { useDraft, useKeystone, type StoredFiles } from '@keystone/kit';
+import { DASH, isISODate, longDate, shortDate, today, type Change, type Ctx, type KeptFile, type TerminalState } from '@keystone/core';
+import { FileLine, NoStorage, useDraft, useKeptFiles, useKeystone } from '@keystone/kit';
 import {
   COPY_STATUS_LABEL, hoursMinutes, REVIEW_STATUS_LABEL, reviewsText, shownEndText, workDaysOf, workDaysText, type CopyStatus, type ReviewStatus,
 } from './onboard';
 import {
   batchLabel, checkReview, CLEARANCES, copiesOf, dateText, DOCUMENTS, dropDocument, dropScan, fileFor, filePaper, FILE_TYPES, GENDERS, ID, internsOf, isActive,
   keepDocument, keepScan, kindOf, NOT_NEEDED, openReviewsEarly, placesOf, progressFor, reminderFor, REQUIREMENTS, reviewsFor, sendReview, setClearance, STATUS_TONE, updateHours,
-  waiveReview, type Intern, type KeptFile, type RequirementKey,
+  waiveReview, type FileKey, type Intern, type RequirementKey,
 } from './rules';
 
 // One intern's record, as APG Onboard showed it (docs/adr/0064): each requirement's scanned and physical copy, the
@@ -22,117 +22,16 @@ const COPY_TONE: Record<CopyStatus, Tone> = { complete: 'good', 'not-needed': 'n
 
 const REVIEW_TONE: Record<ReviewStatus, Tone> = { none: 'neutral', sent: 'warn', verified: 'good', 'not-found': 'bad', waived: 'neutral' };
 
-/** A path of its own for each file kept, so a replacement never overwrites the file the record still names. */
-const nonce = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => (b % 36).toString(36)).join('');
+/** Picks a file for one place on an intern's record and keeps it there, in place of `before`. */
+async function addFile(kept: ReturnType<typeof useKeptFiles>, key: FileKey, no: string, before: KeptFile | undefined, keep: (file: KeptFile) => (s: TerminalState, c: Ctx) => Change<Intern>) {
+  const picked = kept.stored && await kept.pick(FILE_TYPES[kindOf(key)]);
 
-/** "1.2 MB", "84 KB". */
-const sizeText = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
-
-
-/**
- * Picking a file and keeping it, and opening or removing one kept. A file goes to storage first, then onto the record;
- * if the record refuses it, the file is taken back out, and a file the record no longer names is removed after.
- */
-function useKeptFiles() {
-  const { files, stored, kind, run, notify } = useKeystone();
-  const [busy, setBusy] = useState<string | null>(null);
-
-  /** Asks for a file, keeps it, and puts it on the record with `keep` in place of `before`, which is then removed. */
-  async function add(what: string, key: Parameters<typeof fileFor>[1], no: string, ctx: Ctx, before: KeptFile | undefined, keep: (file: KeptFile) => (s: TerminalState, c: Ctx) => Change<Intern>) {
-    if (!stored) return;
-    const kindFor = kindOf(key);
-    const picked = await files.open([{ name: kindFor === 'document' ? 'PDF, Word or picture' : 'PDF or picture', extensions: FILE_TYPES[kindFor].map((t) => t.extension) }]);
-
-    if (!picked) return;
-    let file: KeptFile;
-
-    try {
-      file = fileFor(no, key, { name: picked.name, size: picked.bytes.length }, nonce(), ctx);
-    } catch (e) {
-      notify(sentenceOf(e), 'error');
-
-      return;
-    }
-
-    setBusy(what);
-
-    try {
-      await stored.put(file.path, picked.bytes, file.type);
-      const r = run(keep(file));
-
-      if (!r.ok) await stored.remove(file.path).catch(() => undefined);
-      else if (before && before.path !== file.path) await stored.remove(before.path).catch(() => undefined);
-    } catch (e) {
-      notify(sentenceOf(e), 'error');
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  /** Opens a kept file: in a new tab in a browser, or saved where the person says on the desktop. */
-  async function open(file: KeptFile) {
-    if (!stored) return;
-    // Opened at once, while the tap still counts, so a phone's browser does not block it; filled when the file arrives.
-    const tab = kind === 'browser' ? window.open('', '_blank') : null;
-
-    try {
-      const bytes = await stored.read(file.path);
-
-      if (tab) {
-        tab.location.href = URL.createObjectURL(new Blob([bytes.slice()], { type: file.type }));
-
-        return;
-      }
-
-      await files.save(file.name, bytes, [{ name: file.name, extensions: [file.name.split('.').pop() ?? 'pdf'] }]);
-    } catch (e) {
-      tab?.close();
-      notify(sentenceOf(e), 'error');
-    }
-  }
-
-  /** Takes `file` off the record with `drop`, then removes it from storage. */
-  async function remove(what: string, file: KeptFile, drop: (s: TerminalState, c: Ctx) => Change<Intern>) {
-    if (!stored) return;
-    const r = run(drop);
-
-    if (!r.ok) return;
-    setBusy(what);
-
-    try {
-      await stored.remove(file.path);
-    } catch (e) {
-      notify(sentenceOf(e), 'error');
-    }
-
-    setBusy(null);
-  }
-
-  return { stored, busy, add, open, remove };
-}
-
-/** A kept file's line: its name, size, who kept it when, and Open. */
-function FileLine({ file, onOpen }: { file: KeptFile; onOpen: () => void }) {
-  return (
-    <div className="flex min-w-0 items-center gap-2">
-      <button type="button" onClick={onOpen} className="min-w-0 truncate text-left text-[13px] font-semibold text-ink underline decoration-ink-3 underline-offset-2 hover:decoration-ink" aria-label={`Open ${file.name}`}>
-        {file.name}
-      </button>
-      <span className="shrink-0 text-xs text-ink-2 tabular-nums">{sizeText(file.size)} · {shortDate(file.at.slice(0, 10))}{file.by ? ` · ${file.by}` : ''}</span>
-    </div>
-  );
-}
-
-/** Why files cannot be kept here, when they cannot. */
-function NoStorage({ stored }: { stored: StoredFiles | undefined }) {
-  if (stored) return null;
-
-  return <p className="m-0 text-xs text-ink-2">Scanned copies are kept in the cloud’s file storage, which this Keystone does not have.</p>;
+  if (picked) await kept.keep(key, picked, (p, nonce, ctx) => fileFor(no, key, p, nonce, ctx), keep, before);
 }
 
 /** One requirement: its status, the scanned copy kept, and the day the physical copy came in. */
 function RequirementCard({ intern, k }: { intern: Intern; k: RequirementKey }) {
-  const { ctx, run } = useKeystone();
+  const { run } = useKeystone();
   const kept = useKeptFiles();
   const req = REQUIREMENTS.find((r) => r.key === k)!;
   const status = copiesOf(intern, k);
@@ -163,10 +62,10 @@ function RequirementCard({ intern, k }: { intern: Intern; k: RequirementKey }) {
             <SectionLabel>{copy}</SectionLabel>
             {scan ? <FileLine file={scan} onOpen={() => void kept.open(scan)} /> : <span className="text-[13px] text-ink-2">Not kept yet.</span>}
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" disabled={!kept.stored || kept.busy !== null} onClick={() => void kept.add(k, k, intern.no, ctx, scan, (file) => (s, c) => keepScan(s, intern.no, k, file, c))}>
+              <Button size="sm" disabled={!kept.stored || kept.busy !== null} onClick={() => void addFile(kept, k, intern.no, scan, (file) => (s, c) => keepScan(s, intern.no, k, file, c))}>
                 {kept.busy === k ? 'Keeping…' : scan ? `Replace ${copy.toLowerCase()}` : `Add ${copy.toLowerCase()}`}
               </Button>
-              {scan && <Button size="sm" kind="quiet" disabled={kept.busy !== null} onClick={() => void kept.remove(k, scan, (s, c) => dropScan(s, intern.no, k, c))}>Remove</Button>}
+              {scan && <Button size="sm" kind="quiet" disabled={kept.busy !== null} onClick={() => void kept.remove(k, [scan], (s, c) => dropScan(s, intern.no, k, c))}>Remove</Button>}
             </div>
             <NoStorage stored={kept.stored} />
           </div>
@@ -262,7 +161,7 @@ function HoursPanel({ intern }: { intern: Intern }) {
 
 /** What HR does with one place's review: record what the intern sent, check it, or waive it. */
 function ReviewRow({ intern, placeId, name, url }: { intern: Intern; placeId: string; name: string; url: string }) {
-  const { ctx, run } = useKeystone();
+  const { run } = useKeystone();
   const kept = useKeptFiles();
   const r = intern.reviews[placeId];
   const status: ReviewStatus = r?.status ?? 'none';
@@ -292,7 +191,7 @@ function ReviewRow({ intern, placeId, name, url }: { intern: Intern; placeId: st
           {status === 'sent' && <Button size="sm" onClick={() => act((s, c) => checkReview(s, intern.no, placeId, true, '', c))}>Verified</Button>}
           {status === 'sent' && <Button size="sm" kind="quiet" onClick={() => setMode('not-found')}>Not found…</Button>}
           {status !== 'verified' && status !== 'waived' && <Button size="sm" kind="quiet" onClick={() => setMode('waive')}>Waive…</Button>}
-          {r?.link && !r.shot && <Button size="sm" kind="quiet" disabled={!kept.stored || kept.busy !== null} onClick={() => void kept.add(placeId, `review-${placeId}`, intern.no, ctx, undefined, (file) => (s, c) => sendReview(s, intern.no, placeId, r.link, file, c))}>Add screenshot</Button>}
+          {r?.link && !r.shot && <Button size="sm" kind="quiet" disabled={!kept.stored || kept.busy !== null} onClick={() => void addFile(kept, `review-${placeId}`, intern.no, undefined, (file) => (s, c) => sendReview(s, intern.no, placeId, r.link, file, c))}>Add screenshot</Button>}
         </div>
       )}
       {mode !== 'none' && (
@@ -373,10 +272,10 @@ function Documents({ intern }: { intern: Intern }) {
             {file ? <FileLine file={file} onOpen={() => void kept.open(file)} /> : <span className="text-[13px] text-ink-2">{d.key === 'coc' && intern.proof ? `Issued (${intern.proof}); no signed copy kept.` : 'Not kept yet.'}</span>}
             {held && <p className="m-0 text-xs text-warn">Waits for the Google reviews ({reviewsText(summary)}).</p>}
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" disabled={!kept.stored || kept.busy !== null || held} onClick={() => void kept.add(d.key, d.key, intern.no, ctx, file, (f) => (s, c) => keepDocument(s, intern.no, d.key, f, c))}>
+              <Button size="sm" disabled={!kept.stored || kept.busy !== null || held} onClick={() => void addFile(kept, d.key, intern.no, file, (f) => (s, c) => keepDocument(s, intern.no, d.key, f, c))}>
                 {kept.busy === d.key ? 'Keeping…' : file ? 'Replace' : d.key === 'coc' ? 'Add the signed copy' : 'Add'}
               </Button>
-              {file && <Button size="sm" kind="quiet" disabled={kept.busy !== null} onClick={() => void kept.remove(d.key, file, (s, c) => dropDocument(s, intern.no, d.key, c))}>Remove</Button>}
+              {file && <Button size="sm" kind="quiet" disabled={kept.busy !== null} onClick={() => void kept.remove(d.key, [file], (s, c) => dropDocument(s, intern.no, d.key, c))}>Remove</Button>}
             </div>
             <NoStorage stored={kept.stored} />
           </Panel>

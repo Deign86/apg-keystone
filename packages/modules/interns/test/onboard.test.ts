@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { refusalOf } from '@keystone/kit/testing';
-import { emptyState, isJsonObject, moduleData, type Ctx, type TerminalState } from '@keystone/core';
+import { emptyState, isJsonObject, moduleData, type Ctx, type TerminalState, type KeptFile } from '@keystone/core';
 import {
   copyStatus, googleMapsLink, hoursMinutes, progressOf, reminderMessage, reviewsSummary, shownEndText, workDaysBetween, workDaysOf, workDaysText,
 } from '../src/onboard';
 import {
   addPlace, checkReview, dropDocument, dropScan, fileFor, filePaper, internDraftOf, internsFinding, internsOf, keepDocument, keepScan, newIntern, openReviewsEarly,
   placesOf, progressFor, reminderFor, removePlace, reviewsFor, saveIntern, scansOwed, sendReview, setClearance, updateHours, waiveReview, withInterns, type Intern,
-  type KeptFile,
 } from '../src/rules';
 
 // APG Onboard's rules in Keystone (docs/adr/0064): work days, hours and pace, scanned and physical copies, the Google

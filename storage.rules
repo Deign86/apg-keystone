@@ -4,7 +4,8 @@ rules_version = '2';
 // `firebase deploy --only storage`.
 //
 //   keystone/{company}/files/{module}/{path}   a file a part keeps for a record: an intern's scanned papers, documents
-//                                              and review screenshots (interns/IN-0001/medical-k3x9.pdf)
+//                                              and review screenshots (interns/IN-0001/medical-k3x9.pdf), and
+//                                              clients' contracts and papers (directory/C-001/contract-k3x9.pdf)
 //   keystone/{company}/intake/{token}/{name}   a file an intern sent from their link to APG Onboard, waiting for the
 //                                              app of a member who opens Onboard to take it in (docs/adr/0071)
 //
@@ -41,14 +42,27 @@ service firebase.storage {
           ? ticks(company).opens.hasAny(['onboard', 'certify']) : me(company).get('role', '') in ['hr', 'hr-intern']));
     }
 
+    // Who opens the clients' contracts, IDs and permits the Directory keeps (docs/adr/0100): the roles firestore.rules send the
+    // Directory's records to (`dir` in role().lists there), so no intern, unless the Directory is ticked for their role.
+    function opensDirectory(company) {
+      return member(company) && (me(company).get('role', '') in ['owner', 'it-intern', 'staff']
+        || (firestore.exists(/databases/(default)/documents/keystone/$(company)/roles/$(roleId(company)))
+          ? 'dir' in ticks(company).lists : !(me(company).get('role', '') in ['intern', 'hr-intern', 'accounting-intern', 'marketing-intern'])));
+    }
+
+    // Whether a module's files open for whoever asks: every member's, but for those two and the Directory's.
+    function opensFiles(company, module) {
+      return module in ['isys-onboard', 'isys-certify'] ? opensOnboard(company) : module == 'directory' ? opensDirectory(company) : member(company);
+    }
+
     function keptFile() {
       return request.resource.size > 0 && request.resource.size <= 15 * 1024 * 1024
         && request.resource.contentType.matches('application/pdf|image/(jpeg|png|webp)|application/msword|application/vnd[.]openxmlformats-officedocument[.]wordprocessingml[.]document');
     }
 
     match /keystone/{company}/files/{module}/{path=**} {
-      allow read, delete: if member(company) && (!(module in ['isys-onboard', 'isys-certify']) || opensOnboard(company));
-      allow create, update: if member(company) && (!(module in ['isys-onboard', 'isys-certify']) || opensOnboard(company))
+      allow read, delete: if opensFiles(company, module);
+      allow create, update: if opensFiles(company, module)
         && module.matches('[a-z][a-z0-9-]*') && keptFile();
     }
 

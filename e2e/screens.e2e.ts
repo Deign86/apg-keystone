@@ -227,7 +227,7 @@ test('Ctrl+K goes to a screen by typing part of its name, or what it sits under'
 
   await browser.keyboard.press('Control+k');
   await search.fill('nothing like it');
-  await expect(screen.getByRole('status').filter({ hasText: 'No screen has that name.' })).toBeVisible();
+  await expect(screen.getByRole('status').filter({ hasText: 'No screen or record has that name.' })).toBeVisible();
   await browser.keyboard.press('Escape');
   await expect(search).toBeHidden();
 });

@@ -264,10 +264,10 @@ export function Shell() {
         open={goingTo}
         onOpenChange={setGoingTo}
         title="Go to a screen"
-        placeholder={found.length ? 'Type a screen’s or an intern’s name' : 'Type part of a screen’s name'}
+        placeholder={found.length ? 'Type the name of a screen or a record' : 'Type part of a screen’s name'}
         items={[...choices, ...found]}
         onPick={pick}
-        empty={found.length ? 'No screen or intern has that name.' : 'No screen has that name.'}
+        empty={found.length ? 'No screen or record has that name.' : 'No screen has that name.'}
         focusAfter={() => document.getElementById('main')}
       />
       <ShortcutsSheet open={shortcuts} onOpenChange={setShortcuts} />

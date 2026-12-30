@@ -25,6 +25,8 @@ export class KeystoneStore {
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
   /** Form drafts by key, so a half-filled form survives switching screens. */
   private drafts = new Map<string, unknown>();
+  /** The forms on screen, by the draft each holds (`watchDraft`). */
+  private holders = new Map<string, Set<() => void>>();
   saveError: string | null = null;
   /** Why Keystone opened with no records although something was saved: the saved state is damaged. Null otherwise. */
   loadError: string | null = null;
@@ -226,8 +228,18 @@ export class KeystoneStore {
     return this.drafts.get(key) as T;
   }
 
+  /** Calls `told` whenever this draft is put in place, by the form itself or from outside it. Returns the way to stop. */
+  watchDraft(key: string, told: () => void): () => void {
+    const holders = this.holders.get(key) ?? new Set();
+
+    this.holders.set(key, holders.add(told));
+
+    return () => { holders.delete(told); };
+  }
+
   setDraft<T>(key: string, value: T) {
     this.drafts.set(key, value);
+    this.holders.get(key)?.forEach((told) => told());
   }
 
   /** Everything replaced at once (a restored backup): the half-filled forms belonged to the old records, so they go. */

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { emptyCloud, emptyFiles, fileAs, filesInCloud, idToken, makeAccount } from './emulators';
+import { emptyCloud, emptyFiles, fileAs, filesInCloud, idToken, list, makeAccount, setAs, words, type Role } from './emulators';
 
 // The files Keystone keeps beside its records in Firebase Storage (docs/adr/0064): the interns' scanned papers. Only a
 // member keeps or opens one, under keystone/apg/files/<module>/, and only a PDF, a Word file or a picture. Interns, the
@@ -31,4 +31,33 @@ test('storage.rules let only members keep and open an intern’s scanned paper',
   // A member keeps only a PDF, a Word file or a picture, and only under a module's files.
   expect(await fileAs(member, 'keystone/apg/files/interns/IN-0001/cv-y.html', { type: 'text/html', bytes: PDF })).toBe(403);
   expect(await fileAs(member, 'keystone/apg/elsewhere.pdf', { type: 'application/pdf', bytes: PDF })).toBe(403);
+});
+
+test('storage.rules open a client’s contracts and documents only to the roles the Directory opens for (docs/adr/0100)', async () => {
+  const contract = 'keystone/apg/files/directory/C-001/contract-k3x9.pdf';
+  const paper = { type: 'application/pdf', bytes: PDF };
+  const owner = await makeAccount('owner', 'Liza Ramos');
+  const ownerToken = await idToken(owner);
+
+  expect(await fileAs(ownerToken, contract, paper)).toBe(200);
+
+  for (const role of ['owner', 'staff', 'it-intern', 'hr', 'marketing'] satisfies Role[]) {
+    const token = await idToken(await makeAccount(role, 'Ben Santos'));
+
+    expect([role, await fileAs(token, contract), await fileAs(token, `keystone/apg/files/directory/C-001/document-${role}.pdf`, paper)]).toEqual([role, 200, 200]);
+  }
+
+  const intern = await idToken(await makeAccount('intern', 'Gio Sy'));
+
+  for (const token of [intern, await idToken(await makeAccount('hr-intern', 'Mia Sy')), await idToken(await makeAccount('marketing-intern', 'Leo Sy')), await idToken(await makeAccount())]) {
+    expect([await fileAs(token, contract), await fileAs(token, 'keystone/apg/files/directory/C-001/document-x.pdf', paper)]).toEqual([403, 403]);
+  }
+
+  // As ticked on the Roles screen (docs/adr/0095): open to interns once the Directory is, closed to HR once it is not.
+  const tick = (id: string, lists: string[]) => setAs(ownerToken, `/roles/${id}`, { name: words(id), kind: words(id), opens: list([]), gives: list([]), lists: list(lists.map(words)), by: words(owner.uid) });
+
+  expect(await tick('intern', ['dir'])).toBe(200);
+  expect(await tick('hr', [])).toBe(200);
+  expect(await fileAs(intern, contract)).toBe(200);
+  expect(await fileAs(await idToken(await makeAccount('hr', 'Hugo Tan')), contract)).toBe(403);
 });

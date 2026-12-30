@@ -2,7 +2,7 @@ import { EarlierPicks, Button, Checkbox, EmptyState, Field, FieldRow, FigureStri
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { companyOf, count, nameOf, peso, shortDate, type Statement, SERVICES } from '@keystone/core';
 import { FileText } from 'lucide-react';
-import { billingFigure, billingFinding, billingWaiting, EWT_RATES, late, markOverdue, newStatement, outstanding, outstandingTotal, statementDraftBlank, statementDraftFrom, statementDraftTitle, paidInto, payInto, earlierStatementEntries, readyStatements, rememberedCharges, saveStatement, setStatementStatus, setStatementsStatus, STATEMENT_STATUSES, statementDraftOf, statementLock, statementStages, statementTone, statementOf, statementsNewestFirst, statementTotals, withClient, withMonthly, withStatementDate, statementPayments, type StatementDraft, type StatementStatus, ID, TAG, refersTo } from './rules';
+import { billingFigure, clientBilling, billingFinding, billingWaiting, EWT_RATES, late, markOverdue, newStatement, outstanding, outstandingTotal, statementDraftBlank, statementDraftFrom, statementDraftTitle, paidInto, payInto, earlierStatementEntries, readyStatements, rememberedCharges, saveStatement, setStatementStatus, setStatementsStatus, STATEMENT_STATUSES, statementDraftOf, statementLock, statementStages, statementTone, statementOf, statementsNewestFirst, statementTotals, withClient, withMonthly, withStatementDate, statementPayments, type StatementDraft, type StatementStatus, ID, TAG, refersTo } from './rules';
 import { BankAccountPicker, ESignChecks, Fills, SaveDraftButton, SavedDrafts, SignatoryPicker, useDraft, useESigns, useSavedDrafts, useKeystone, useModuleApp, type ModuleApp, type ModuleDef, FormCard, LineEditor, PaperActions, Workspace } from '@keystone/kit';
 import { ContractSheet, MonthlyClients, ReadyStatements, type ContractFor } from './MonthlyClients';
 import { leadsMonths, monthlyClients } from './monthly';
@@ -314,6 +314,6 @@ export const billingModule: ModuleDef = {
   selects: { Client: 'Billing Statements' },
   logTags: { [TAG]: 'Billing' },
   onOpen: markOverdue,
-  provides: { [SERVICES.statementPayments]: statementPayments },
+  provides: { [SERVICES.statementPayments]: statementPayments, [SERVICES.clientBilling]: clientBilling },
   Screen: Billing,
 };
