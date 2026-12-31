@@ -76,16 +76,16 @@ export const nextCode = (s: TerminalState, type: RecordType) =>
 
 export interface DirectoryDraft extends Editing {
   type: RecordType; name: string; tin: string; detail: string; dept: string; email: string; phone: string;
-  vat: boolean; ewt: boolean; attention: string;
+  vat: boolean; ewt: boolean; attention: string; note: string;
 }
 
 export const newDirectoryDraft = (type: RecordType = 'Vendor'): DirectoryDraft => ({
-  type, name: '', tin: '', detail: '', dept: '', email: '', phone: '', vat: type === 'Client', ewt: false, attention: '',
+  type, name: '', tin: '', detail: '', dept: '', email: '', phone: '', vat: type === 'Client', ewt: false, attention: '', note: '',
 });
 
 export const directoryDraftOf = (d: DirectoryRecord): DirectoryDraft => ({
   editing: d.code, type: d.type, name: d.name, tin: d.tin, detail: d.detail, dept: d.dept ?? '',
-  email: d.email ?? '', phone: d.phone ?? '', vat: d.vat ?? false, ewt: d.ewt ?? false, attention: d.attention ?? '',
+  email: d.email ?? '', phone: d.phone ?? '', vat: d.vat ?? false, ewt: d.ewt ?? false, attention: d.attention ?? '', note: d.note ?? '',
 });
 
 const clean = (x: string) => x.trim();
@@ -111,14 +111,18 @@ export function saveDirectoryRecord(s: TerminalState, d: DirectoryDraft, ctx: Ct
     throw new KeystoneError(`${original.code} is a ${original.type.toLowerCase()}; add a new record to change its type.`);
   }
 
+  // What the form does not show stays on the record: its links, its photo, a client's contracts and papers.
+  const { dept: _dept, email: _email, phone: _phone, vat: _vat, ewt: _ewt, attention: _attention, note: _note, ...kept } = original ?? {};
+
   const base: DirectoryRecord = {
-    code: original?.code ?? nextCode(s, d.type), type: d.type, name, tin: clean(d.tin), detail: clean(d.detail),
+    ...kept, code: original?.code ?? nextCode(s, d.type), type: d.type, name, tin: clean(d.tin), detail: clean(d.detail),
   };
 
   const dept = clean(d.dept);
   const email = clean(d.email);
   const phone = clean(d.phone);
   const attention = clean(d.attention);
+  const note = clean(d.note);
 
   if (d.type === 'Employee' && dept) base.dept = dept;
 
@@ -127,15 +131,13 @@ export function saveDirectoryRecord(s: TerminalState, d: DirectoryDraft, ctx: Ct
     base.ewt = d.ewt;
 
     if (attention) base.attention = attention;
+
+    if (note) base.note = note;
   }
 
   if (email) base.email = email;
 
   if (phone) base.phone = phone;
-
-  if (original?.links) base.links = original.links;
-
-  if (original?.photo) base.photo = original.photo;
 
   if (original) {
     return {

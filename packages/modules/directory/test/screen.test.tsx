@@ -25,6 +25,8 @@ async function open(saved: TerminalState, others: ModuleDef[], who?: Member) {
   window.location.hash = '#directory';
   render(<App store={store} registry={buildRegistry([directoryModule, ...others], [])} />);
   await act(async () => {});
+  // It opens on the clients.
+  fireEvent.click(screen.getByRole('button', { name: /^All/ }));
 }
 
 const row = (code: string) => screen.getByRole('cell', { name: code }).closest('tr')!;

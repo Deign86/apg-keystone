@@ -132,3 +132,24 @@ describe('the intern-roster service, as shipped', () => {
     expect(r.modules.map((m) => m.id)).toContain('daily-progress');
   });
 });
+
+// Billing publishes client-billing for the Directory's client records (docs/adr/0100). The Directory still installs
+// without it, and a client's record then says nothing of what they were billed.
+
+describe('the client-billing service, as shipped', () => {
+  it('is provided by billing under its published name, and lists the clients it billed', async () => {
+    const billing = findService(buildRegistry(builtInModules, connectors).modules, SERVICES.clientBilling);
+    const store = await KeystoneStore.open({ ...browserPlatform, loadState: async () => sampleText, saveState: async () => {} });
+
+    expect(billing).toBeDefined();
+    expect(billing!.clients(store.state).length).toBeGreaterThan(0);
+  });
+
+  it('is absent, not broken, without billing, and the directory stays installed', () => {
+    const r = buildRegistry(builtInModules.filter((m) => m.id !== 'billing'), connectors);
+
+    expect(r.refused).toEqual([]);
+    expect(findService(r.modules, SERVICES.clientBilling)).toBeUndefined();
+    expect(r.modules.map((m) => m.id)).toContain('directory');
+  });
+});

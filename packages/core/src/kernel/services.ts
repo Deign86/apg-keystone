@@ -16,6 +16,8 @@ import type { Change, Ctx, MemberRole, PayoutAccount } from './state';
 export const SERVICES = {
   /** Offered by the billing module, for settling statements from outside it. */
   statementPayments: 'billing.statement-payments',
+  /** Offered by the billing module: what a client was billed, for the client's record in the Directory (docs/adr/0100). */
+  clientBilling: 'billing.client-billing',
   /** Offered by the timekeeping module: an employee's days over a period, for pricing a payroll cut-off. */
   employeeAttendance: 'timekeeping.employee-attendance',
   /** Offered by the banks module: the company's bank accounts, for a document that says where to pay. */
@@ -44,6 +46,7 @@ export const SERVICES = {
  */
 export interface ServiceContracts {
   [SERVICES.statementPayments]: StatementPayments;
+  [SERVICES.clientBilling]: ClientBilling;
   [SERVICES.employeeAttendance]: EmployeeAttendance;
   [SERVICES.bankAccounts]: BankAccounts;
   [SERVICES.voucherDrafts]: VoucherDrafts;
@@ -84,6 +87,45 @@ export interface StatementPayments {
   open(state: TerminalState): OpenStatement[];
   /** Settles a statement with a reported payment; refuses a short one. */
   record(state: TerminalState, no: string, payment: Payment, ctx: Ctx): Change<Statement>;
+}
+
+/** A client as their latest statement names them, to start their directory record from. */
+export interface BilledClient {
+  name: string;
+  address: string;
+  tin: string;
+  attention: string;
+  vat: boolean;
+  ewt: boolean;
+}
+
+/** One statement billed to a client, as a consumer of the service sees it. */
+export interface BilledStatement {
+  no: string;
+  date: ISODate;
+  due: ISODate;
+  amount: Centavos;
+  status: string;
+  tone: Tone;
+}
+
+/** What a client was billed, and whether they are billed every month. */
+export interface ClientAccount {
+  /** Their statements, the newest first. */
+  statements: BilledStatement[];
+  /** What they have not paid yet. */
+  owed: Centavos;
+  /** Billed every month (docs/adr/0098): which client billing keeps them as, until when, and the next statement's date, if any. */
+  monthly?: { id: string; until?: ISODate; next?: ISODate };
+}
+
+export interface ClientBilling {
+  /** Everyone billed, each once, whoever was billed last first. */
+  clients(state: TerminalState): BilledClient[];
+  /** What the client of this name was billed, whatever its capitals and spaces. */
+  account(state: TerminalState, name: string): ClientAccount;
+  /** Bills a monthly client (`ClientAccount.monthly.id`) until their contract's last day. Refuses one before their last statement. */
+  billUntil(state: TerminalState, id: string, until: ISODate, ctx: Ctx): Change<string>;
 }
 
 /**

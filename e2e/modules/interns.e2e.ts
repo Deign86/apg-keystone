@@ -33,7 +33,7 @@ test('is nowhere to open, not even by its address, and Intern Systems is on Home
 
   await browser.keyboard.press('Control+k');
   await screen.getByRole('combobox', 'Go to a screen').fill('interns');
-  await expect(screen.getByRole('status').filter({ hasText: 'No screen has that name.' })).toBeVisible();
+  await expect(screen.getByRole('status').filter({ hasText: 'No screen or record has that name.' })).toBeVisible();
 });
 
 test('keeps every intern and the cleaning schedule through a save, and in the backup', async ({ app, screen, browser }) => {

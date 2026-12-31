@@ -2,6 +2,7 @@ import { basename } from 'node:path';
 import { test, type Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { tappedOn } from '../support/messages';
+import { layoutProblems } from '../support/mobile';
 import { pickSignatory } from '../support/signatory';
 
 // Working the records on a phone and a tablet, as on the desktop: pickers and the options they open, dialogs that
@@ -123,4 +124,34 @@ test('searches and filters the directory, and opens a record from its row in a d
 
   await expect(dialog).toBeVisible();
   expect(await onScreen(browser, '[role="dialog"]')).toBe(true);
+});
+
+test('keeps a client’s contract and a document by touch, in a dialog that fits the screen', async ({ app, screen, browser }) => {
+  await app.open('/#directory');
+  await screen.getByRole('table', 'Directory').getByRole('row', /^C-001 /).tap();
+  const client = screen.getByRole('dialog', 'C-001 · Novatek BPO Solutions Inc.');
+
+  await client.getByRole('button', 'Add contract').tap();
+  const contract = client.getByRole('form', 'New contract');
+
+  await contract.getByRole('textbox', 'Ends').fill('2026-11-20');
+  await contract.getByRole('button', 'Choose signed copy…').setInputFiles('e2e/support/fixtures/medical-certificate.pdf');
+  expect(await layoutProblems(browser)).toEqual([]);
+  await contract.getByRole('button', 'Save contract').tap();
+  await expect(client.getByRole('list', 'Contracts')).toContainText('Nov 2, 2026 to Nov 20, 2026');
+
+  await client.getByRole('button', 'Add document').tap();
+  const paper = client.getByRole('form', 'New document');
+
+  await paper.getByRole('combobox', 'What it is').fill('Valid ID');
+  await paper.getByRole('button', 'Choose file…').setInputFiles('shared/logo.png');
+  await paper.getByRole('button', 'Save document').tap();
+  await expect(client.getByRole('list', 'Documents')).toContainText('Valid ID');
+  expect(await layoutProblems(browser)).toEqual([]);
+
+  await client.getByRole('button', 'Close').tap();
+  // A tap goes through once what dims the screen behind the dialog is gone.
+  await screen.getByRole('group', 'Show').getByRole('button', /^Clients/).tap();
+  await expect(screen.getByRole('table', 'Directory').getByRole('row', /^C-001 /)).toContainText('Ends soon');
+  expect(await layoutProblems(browser)).toEqual([]);
 });

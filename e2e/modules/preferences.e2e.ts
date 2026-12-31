@@ -31,11 +31,13 @@ test('narrows the side menu to its icons, still so after a reload, and opens it 
 
 test('shows as many rows a page as picked', async ({ app, screen }) => {
   await app.open('/#directory');
+  await screen.getByRole('group', 'Show').getByRole('button', /^All/).tap();
   await expect(screen.getByText('1–10 of 11')).toBeVisible();
 
   await openSettings(screen, 'Preferences');
   await screen.getByRole('radiogroup', 'Rows in a list').getByRole('radio', '25').tap();
   await screen.getByRole('navigation', 'Keystone').getByRole('button', /Directory$/).tap();
+  await screen.getByRole('group', 'Show').getByRole('button', /^All/).tap();
   await expect(screen.getByText('1–10 of 11')).toBeHidden();
   await expect(screen.getByRole('main').getByRole('table').getByRole('row')).toHaveCount(12);
 });

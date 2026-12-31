@@ -3,7 +3,7 @@ import {
   percent, peso, recordsOf, shortDate, signerOf, sumCentavos, toCentavos, today,
   type BankAccount, type Centavos, type Change, type Ctx, type Editing, type Figure, type Finding, type LineDraft,
   type ISODate, type MonthlyBilling, type Payment, type Statement, type StatementPayments,
-  type Reference, type TerminalState, type Tone, type WaitingItem, earlier, rememberedLines,
+  type ClientBilling, type Reference, type TerminalState, type Tone, type WaitingItem, earlier, rememberedLines,
 } from '@keystone/core';
 import { billingDate, cycleOf, dueDate, firstCycle, leadsMonths, monthlyClient, monthlyClients, repeatOf, untilWords, withoutPlan, withPlan, type MonthlyClient } from './monthly';
 import { monthOf, monthsBetween, withMonthsMoved } from './months';
@@ -266,29 +266,33 @@ export const clientNamed = (s: TerminalState, typed: string) => {
 
 /**
  * Bill to as typed. Typing a directory client's name sets VAT, EWT and who to address from its record, and its TIN when
- * the record has one; any other name leaves them as they are, to be set by hand.
+ * the record has one; any other name leaves them as they are, to be set by hand. An address still blank is the one last
+ * billed, or else the record's.
  */
 export function withClient(s: TerminalState, d: StatementDraft, client: string): StatementDraft {
   const c = clientNamed(s, client);
   const named = c ? { ...d, client, tin: c.tin.trim() || d.tin, attention: c.attention ?? '', vat: c.vat ?? false, ewt: c.ewt ?? false } : { ...d, client };
   const last = lastStatementTo(s, client);
 
-  if (!last) return named;
+  if (!last) return c && !named.address.trim() ? { ...named, address: c.detail } : named;
   // A client billed before (docs/adr/0053): their last statement fills what is still blank, and, for one not in the
   // directory, its VAT and withholding.
   const blank = (typed: string, kept: string | undefined) => (typed.trim() ? typed : kept ?? '');
 
   return {
-    ...named, address: blank(named.address, last.address), tin: blank(named.tin, last.tin), attention: blank(named.attention, last.attention),
+    ...named, address: blank(named.address, last.address || c?.detail), tin: blank(named.tin, last.tin), attention: blank(named.attention, last.attention),
     paymentMode: blank(named.paymentMode, last.paymentMode), ...(!c && { vat: last.vat, ewt: last.ewt, ewtRate: last.ewtRate }),
   };
 }
 
+/** A name as names are told apart: whatever its capitals and spaces. */
+const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
+
 /** The last statement billed to this name, whatever its capitals and spaces, if any. */
 export function lastStatementTo(s: TerminalState, typed: string): Statement | undefined {
-  const key = typed.trim().replace(/\s+/g, ' ').toLowerCase();
+  const key = nameKey(typed);
 
-  return key ? lastSavedFirst(s).find((b) => nameOf(s, b.client).trim().replace(/\s+/g, ' ').toLowerCase() === key) : undefined;
+  return key ? lastSavedFirst(s).find((b) => nameKey(nameOf(s, b.client)) === key) : undefined;
 }
 
 /** Repeated details (docs/adr/0053): what the form's fields offer as they are typed, from the statements saved before. */
@@ -625,4 +629,34 @@ export const statementPayments: StatementPayments = {
   open: (s) => [...outstanding(s)].sort((a, b) => a.due.localeCompare(b.due))
     .map((b) => ({ no: b.no, client: nameOf(s, b.client), due: b.due, amount: statementTotals(b).due })),
   record: recordPayment,
+};
+
+/** Published as SERVICES.clientBilling, for the Directory's record of a client. */
+export const clientBilling: ClientBilling = {
+  clients: (s) => {
+    const last = new Map<string, Statement>();
+
+    for (const b of lastSavedFirst(s)) {
+      const key = nameKey(nameOf(s, b.client));
+
+      if (key && b.status !== 'Void' && !last.has(key)) last.set(key, b);
+    }
+
+    return [...last.values()].map((b) => ({
+      name: nameOf(s, b.client).trim(), address: b.address ?? '', tin: b.tin ?? '', attention: b.attention ?? '', vat: b.vat, ewt: b.ewt,
+    }));
+  },
+  account: (s, name) => {
+    const key = nameKey(name);
+    const theirs = (b: Statement) => nameKey(nameOf(s, b.client)) === key;
+    const plan = monthlyClients(s).find((c) => theirs(c.last));
+
+    return {
+      statements: statementsNewestFirst(s).filter(theirs)
+        .map((b) => ({ no: b.no, date: b.date, due: b.due, amount: statementTotals(b).due, status: b.status, tone: statementTone(b.status) })),
+      owed: sumCentavos(outstanding(s).filter(theirs), (b) => statementTotals(b).due),
+      ...(plan && { monthly: { id: plan.plan.id, until: plan.plan.until, ...(!plan.ended && { next: plan.date }) } }),
+    };
+  },
+  billUntil: setContractEnd,
 };

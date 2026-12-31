@@ -273,6 +273,10 @@ export function useSignatureSize(who: string): SignatureSize {
 export function useDraft<T>(key: string, make: () => T): [T, (next: T) => void] {
   const { store } = useCtx();
   const [value, setValue] = useState<T>(() => store.draft(key, make));
+  const first = useRef(make);
+
+  // Put in place from outside while its screen is open: Go to a screen finding a record of the screen already shown.
+  useEffect(() => store.watchDraft(key, () => setValue(() => store.draft(key, first.current))), [store, key]);
 
   const set = useCallback((next: T) => {
     store.setDraft(key, next);

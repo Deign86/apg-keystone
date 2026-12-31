@@ -12,6 +12,44 @@ export type JsonValue = string | number | boolean | null | JsonValue[] | { [key:
 export const RECORD_TYPES: RecordType[] = ['Vendor', 'Client', 'Employee'];
 export const CODE_PREFIX: Record<RecordType, string> = { Vendor: 'V-', Client: 'C-', Employee: 'E-' };
 
+/**
+ * A file kept for a record (docs/adr/0064). A type, not an interface, so it fits in saved data. `keptFile` makes one.
+ */
+export type KeptFile = {
+  /** Where the platform keeps it, under the part's own id: "interns/IN-0001/medical-k3x9.pdf". */
+  path: string;
+  name: string;
+  type: string;
+  size: number;
+  /** When it was kept, as an ISO date and time. */
+  at: string;
+  /** Who kept it: the member's name, or '' on a computer nobody signs in to. */
+  by: string;
+};
+
+/** A client's contract with the company (docs/adr/0100). */
+export interface ClientContract {
+  /** Tells one client's contracts apart. Not shown. */
+  id: string;
+  /** What it is for: "Virtual Office". */
+  what: string;
+  /** Its first day and its last. No last day: until someone enters one. */
+  from: ISODate;
+  until?: ISODate;
+  note?: string;
+  /** The signed copy. */
+  file?: KeptFile;
+}
+
+/** Any other paper a client gave: a valid ID, a business permit (docs/adr/0100). */
+export interface ClientPaper {
+  /** What it is: "Business Permit". */
+  what: string;
+  /** The last day it is valid, for one that expires. */
+  until?: ISODate;
+  file: KeptFile;
+}
+
 export interface DirectoryRecord {
   code: string;
   type: RecordType;
@@ -31,6 +69,11 @@ export interface DirectoryRecord {
   photo?: string;
   /** Clients: the person billing statements are addressed to ("Attention: …"). */
   attention?: string;
+  /** Clients: anything to remember about them. */
+  note?: string;
+  /** Clients: their contracts and their other papers, in the order they were added (docs/adr/0100). */
+  contracts?: ClientContract[];
+  papers?: ClientPaper[];
 }
 
 export interface LineItem {

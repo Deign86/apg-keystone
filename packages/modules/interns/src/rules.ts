@@ -1,6 +1,6 @@
 import {
-  count, DASH, isISODate, isJsonObject, isOwner, jsonNumber, jsonObjects, jsonText, KeystoneError, logged, moduleData, nextNumber, shortDate, thisYear, today,
-  withModuleData, type Change, type Ctx, type Editing, type Figure, type Finding, type InternRoster, type JsonObject, type JsonValue, type TerminalState, type Tone,
+  count, DASH, DOCUMENT_FILES, isISODate, isJsonObject, isOwner, jsonNumber, jsonObjects, jsonText, keptFile, KeystoneError, logged, moduleData, nextNumber, SCAN_FILES, shortDate, thisYear, today,
+  withModuleData, type Change, type Ctx, type Editing, type Figure, type Finding, type InternRoster, type JsonObject, type JsonValue, type KeptFile, type TerminalState, type Tone,
 } from '@keystone/core';
 import {
   copyStatus, googleMapsLink, hoursFrom, hoursMinutes, MAX_REVIEW_PLACES, progressOf, reminderMessage, REVIEW_STATUSES, reviewsHold, reviewsSummary, workDaysOf,
@@ -74,19 +74,6 @@ export type Clearance = '' | (typeof CLEARANCES)[number]['value'];
 export const GENDERS = [{ value: 'female', label: 'Female' }, { value: 'male', label: 'Male' }] as const;
 
 export type Gender = '' | (typeof GENDERS)[number]['value'];
-
-/** A file kept for an intern in the cloud (docs/adr/0064): where it is, what it was called, and who kept it when. */
-export type KeptFile = {
-  /** Where the platform keeps it, under this module: "interns/IN-0001/medical-k3x9.pdf". */
-  path: string;
-  name: string;
-  type: string;
-  size: number;
-  /** When it was kept, as an ISO date and time. */
-  at: string;
-  /** Who kept it: the member's name, or '' on a computer nobody signs in to. */
-  by: string;
-};
 
 /** What came in for one place's Google review, and what HR made of it. */
 export type Review = {
@@ -586,40 +573,17 @@ export function updateHours(s: TerminalState, no: string, hours: string, minutes
   };
 }
 
-/** The most one file may be. */
-export const MAX_FILE_BYTES = 15 * 1024 * 1024;
-
 /** What a scanned copy or document may be: a PDF or a picture; the CV may also be a Word file. */
-export const FILE_TYPES: Record<'scan' | 'document', readonly { extension: string; type: string }[]> = {
-  scan: [{ extension: 'pdf', type: 'application/pdf' }, { extension: 'jpg', type: 'image/jpeg' }, { extension: 'jpeg', type: 'image/jpeg' }, { extension: 'png', type: 'image/png' }],
-  document: [
-    { extension: 'pdf', type: 'application/pdf' }, { extension: 'jpg', type: 'image/jpeg' }, { extension: 'jpeg', type: 'image/jpeg' }, { extension: 'png', type: 'image/png' },
-    { extension: 'doc', type: 'application/msword' }, { extension: 'docx', type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
-  ],
-};
+export const FILE_TYPES = { scan: SCAN_FILES, document: DOCUMENT_FILES };
 
 export type FileKey = RequirementKey | DocumentKey | `review-${string}`;
 
 /** The kinds a file takes: the CV and the work plan are documents, the rest scans of papers and pictures. */
 export const kindOf = (key: FileKey | 'shot'): 'scan' | 'document' => (key === 'cv' || key === 'plan' ? 'document' : 'scan');
 
-/**
- * A picked file as it will be kept, or the sentence why it cannot be: its type from its name, at most 15 MB. `nonce`
- * makes its path its own, so a replacement never overwrites the file it replaces before the record moves to it.
- */
-export function fileFor(no: string, key: FileKey, picked: { name: string; size: number }, nonce: string, ctx: Ctx): KeptFile {
-  const extension = picked.name.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] ?? '';
-  const kind = kindOf(key);
-  const type = FILE_TYPES[kind].find((t) => t.extension === extension)?.type;
-
-  if (!type) throw new KeystoneError(kind === 'document' ? 'Choose a PDF, Word file, JPG or PNG.' : 'Choose a PDF, JPG or PNG.');
-
-  if (picked.size > MAX_FILE_BYTES) throw new KeystoneError(`${picked.name} is larger than 15 MB. Scan it at a lower resolution, or as a PDF.`);
-
-  if (!picked.size) throw new KeystoneError(`${picked.name} is empty.`);
-
-  return { path: `${ID}/${no}/${key}-${nonce}.${extension}`, name: picked.name.slice(-120), type, size: picked.size, at: ctx.now().toISOString(), by: ctx.who?.name ?? '' };
-}
+/** A picked file as it will be kept, or the sentence why it cannot be. `nonce` makes its path its own. */
+export const fileFor = (no: string, key: FileKey, picked: { name: string; size: number }, nonce: string, ctx: Ctx): KeptFile =>
+  keptFile(`${ID}/${no}/${key}-${nonce}`, picked, FILE_TYPES[kindOf(key)], ctx);
 
 /** Keeps a requirement's scanned copy on the record, in place of any before it, which is then no longer kept. */
 export function keepScan(s: TerminalState, no: string, key: RequirementKey, file: KeptFile, ctx: Ctx): Change<Intern> {

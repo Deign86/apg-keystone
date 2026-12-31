@@ -38,6 +38,9 @@ export * from './kernel/intern-apps';
 // Members of the records in the cloud, what the CEO may give them, and the one test of "is this the CEO".
 export * from './kernel/accounts';
 
+// The files parts keep for their records (docs/adr/0064).
+export * from './kernel/files';
+
 // The directory is the shared kernel every area refers to by code (docs/adr/0003).
 export * from './kernel/directory';
 
