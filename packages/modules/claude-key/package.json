@@ -1,0 +1,20 @@
+{
+  "name": "@keystone/module-claude-key",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Claude API Key: where the CEO and IT put in the key Keystone's drafts are written with.",
+  "main": "src/index.tsx",
+  "types": "src/index.tsx",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@keystone/core": "*",
+    "@keystone/kit": "*",
+    "@keystone/ui": "*",
+    "lucide-react": "^1.65.0",
+    "react": "^18.3.1"
+  }
+}

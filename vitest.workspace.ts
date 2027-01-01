@@ -4,4 +4,5 @@ export default [
   'packages/modules/*/vitest.config.ts',
   'packages/connectors/*/vitest.config.ts',
   'apps/keystone/vite.config.ts',
+  'apps/server/vitest.config.ts',
 ];

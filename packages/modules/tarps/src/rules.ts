@@ -1,6 +1,7 @@
 import {
-  addDays, count, isISODate, isJsonObject, isWeekday, jsonNumber, jsonObjects, jsonText, KeystoneError, logged, moduleData, newestFirst, nextNumber,
+  addDays, companyOf, count, isISODate, isJsonObject, isWeekday, jsonNumber, jsonObjects, jsonText, KeystoneError, logged, moduleData, newestFirst, nextNumber,
   shortDate, stamp, thisYear, today, withModuleData,
+  type OwnerTextAsk,
   type Change, type Ctx, type Finding, type ISODate, type JsonObject, type JsonValue, type RecordDocuments, type TerminalState, type Tone,
 } from '@keystone/core';
 
@@ -53,6 +54,9 @@ export type Listing = { kind: 'made' | 'had'; link?: string; at: string; by: str
 /** What List-It answered: the listings with each number, when it was asked. */
 export type Check = { at: string; found: { number: string; folders: string[] }[] };
 
+/** The text drafted for the owner, as last changed by whoever copied it (docs/adr/0101). */
+export type OwnerText = { body: string; at: string; by: string };
+
 export type Tarp = {
   no: string;
   /** The day it was added. */
@@ -72,6 +76,7 @@ export type Tarp = {
   calls: Call[];
   listing?: Listing;
   check?: Check;
+  text?: OwnerText;
 };
 
 export const STATUSES = ['To call', 'Call back', 'In talks', 'Listed', 'Already listed', 'Closed', 'No number'] as const;
@@ -163,6 +168,8 @@ function tarpFrom(r: JsonObject): Tarp {
   }
 
   if (isJsonObject(r.check)) t.check = { at: jsonText(r.check.at), found: jsonObjects(r.check.found).map((f) => ({ number: jsonText(f.number), folders: texts(f.folders).filter(isFolder) })) };
+
+  if (isJsonObject(r.text) && jsonText(r.text.body)) t.text = { body: jsonText(r.text.body), at: jsonText(r.text.at), by: jsonText(r.text.by) };
 
   return t;
 }
@@ -421,6 +428,9 @@ export function saveTarp(s: TerminalState, d: TarpDraft, ctx: Ctx): Change<Tarp>
   // What List-It said was of the numbers it had then.
 
   if (t.check && !sameNumbers(t, t.check)) delete t.check;
+
+  // A text drafted from what the lead said before would say it to the owner.
+  if (old?.text && JSON.stringify(aboutOf(old)) !== JSON.stringify(aboutOf(t))) delete t.text;
   const message = `${t.no} ${old ? 'changed' : 'added'}.`;
 
   return { state: logged(old ? withTarps(s, [t]) : withNew(s, [t]), TAG, `${t.no} ${old ? 'changed' : 'added'}${byWhom(ctx)}.`, ctx), record: t, message };
@@ -433,6 +443,50 @@ export function deleteTarp(s: TerminalState, no: string, ctx: Ctx): Change<Tarp>
 
   return { state: logged(state, TAG, `${no} deleted${byWhom(ctx)}.`, ctx), record: t, message: `${no} deleted.` };
 }
+
+/** Where the photos of `t` that no other tarp shows are kept: the same photo on two tarps is one file. */
+export function photosOnlyOf(s: TerminalState, t: Tarp): string[] {
+  const elsewhere = new Set(tarpsOf(s).flatMap((o) => (o.no === t.no ? [] : o.photos.flatMap((p) => p.path ?? []))));
+
+  return t.photos.flatMap((p) => (p.path && !elsewhere.has(p.path) ? [p.path] : []));
+}
+
+// ---------- the text to the owner ----------
+
+/** The numbers a text reaches: mobile ones, and any abroad. A landline takes none. */
+export const numbersToText = (t: Pick<Tarp, 'numbers' | 'calls'>): string[] => numbersToCall(t).filter((n) => /^(09|\+)/.test(digitsOf(n) ?? ''));
+
+/** Whether its owner is still to be written to: somebody to reach, and nothing settled. */
+export const wantsText = (t: Tarp) => !settled(t) && numbersToCall(t).length > 0;
+
+/** The longest anything told of a lead may be: what the server takes of each (apps/server/src/owner-text.ts). */
+const TOLD = 900;
+
+/** What a text says of the property. */
+const aboutOf = (t: Tarp) => ({
+  offer: offerText(t.offer), property: t.property.slice(0, TOLD), place: t.place.slice(0, TOLD), contact: t.contact.slice(0, TOLD), notes: t.notes.slice(0, TOLD),
+});
+
+/** What Claude is told to write to this tarp's owner. Never a phone number, nor the calls that reached somebody else. */
+export const askOf = (s: TerminalState, t: Tarp, ctx: Ctx): OwnerTextAsk => ({
+  from: whoIs(ctx), company: companyOf(s).name, ...aboutOf(t),
+  calls: t.calls.flatMap((c) => (c.outcome === 'Wrong number' ? [] : [`${shortDate(c.at.slice(0, 10))}: ${OUTCOME_WORDS[c.outcome].label}${c.note ? `. ${c.note}` : ''}`.slice(0, TOLD)])),
+});
+
+/**
+ * Keeps a text on its tarp: one just drafted from `ask`, or one changed by hand (no `ask`). Kept, or not: a tarp deleted
+ * while Claude was writing, or that says something else by now, is left as it is.
+ */
+export function keepText(s: TerminalState, no: string, body: string, ctx: Ctx, ask?: OwnerTextAsk): Change<boolean> {
+  const t = tarpOf(s, no);
+
+  if (!t || !body.trim() || (ask && JSON.stringify(askOf(s, t, ctx)) !== JSON.stringify(ask))) return { state: s, record: false, message: '' };
+
+  return { state: withTarps(s, [{ ...t, text: { body: body.trim(), at: stamp(ctx.now()), by: whoIs(ctx) } }]), record: true, message: '' };
+}
+
+/** Opens the phone's messages with the text in it, ready to send. Both ?& so an iPhone and an Android read the body. */
+export const smsLink = (number: string, body: string) => `sms:${digitsOf(number)}?&body=${encodeURIComponent(body)}`;
 
 // ---------- calls ----------
 

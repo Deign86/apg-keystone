@@ -9,8 +9,8 @@ import type { Change, Ctx, MemberRole, PayoutAccount } from './state';
 // provider offers it under a name (ModuleDef.provides) and the consumer asks for it by
 // that name (ModuleApp.service). Neither imports the other: both see only the contract
 // here, the way an OSGi API bundle sits between provider and consumer. If the provider
-// is not installed, the consumer gets `undefined` and says so. Four services are offered by
-// the platform instead of a module (`Platform.provides`): the accounts, the roles and List-It's owners, which only a
+// is not installed, the consumer gets `undefined` and says so. Six services are offered by
+// the platform instead of a module (`Platform.provides`): the accounts, the roles, List-It's owners, and Claude's drafts and key, which only a
 // build that signs in has, and opening the interns' apps, where they are built in beside it.
 
 export const SERVICES = {
@@ -38,6 +38,10 @@ export const SERVICES = {
   internApps: 'platform.intern-apps',
   /** Offered by the platform of a build that signs in: which of List-It's listings have an owner's number (docs/adr/0096). */
   listingOwners: 'platform.listing-owners',
+  /** Offered by the platform of a build that signs in: Claude writing the text to a property's owner (docs/adr/0101). */
+  ownerTexts: 'platform.owner-texts',
+  /** Offered by the platform of a build that signs in: the company's Claude API key, put in and never read back (docs/adr/0101). */
+  claudeKey: 'platform.claude-key',
 } as const;
 
 /**
@@ -57,6 +61,8 @@ export interface ServiceContracts {
   [SERVICES.internRoster]: InternRoster;
   [SERVICES.internApps]: InternApps;
   [SERVICES.listingOwners]: ListingOwners;
+  [SERVICES.ownerTexts]: OwnerTexts;
+  [SERVICES.claudeKey]: ClaudeKey;
 }
 
 export type ServiceName = keyof ServiceContracts;
@@ -354,4 +360,47 @@ export interface ListingOwners {
    * of none. Throws the sentence to show when List-It cannot be asked, or does not open for this account.
    */
   find(number: string): Promise<string[]>;
+}
+
+/** What is known of a property and its owner, for a text to them. '' for what is not. A phone number is never sent. */
+export type OwnerTextAsk = {
+  /** Whoever will send the text, and the company they write for. */
+  from: string;
+  company: string;
+  /** What the sign says: "For lease". */
+  offer: string;
+  property: string;
+  place: string;
+  contact: string;
+  notes: string;
+  /** Each call so far as a line, the oldest first. */
+  calls: string[];
+};
+
+/** Claude writing a text for a person to read, change and send themselves (docs/adr/0101). Keystone sends nothing. */
+export interface OwnerTexts {
+  /** The text asking the owner whether they work with brokers. Throws the sentence to show when there is none. */
+  draft(ask: OwnerTextAsk): Promise<string>;
+}
+
+/** The Claude API key in place, as far as anyone is told of it. */
+export interface ClaudeKeyKept {
+  /** Its last four characters. */
+  ends: string;
+  /** Who put it in, by name. */
+  by: string;
+  /** When (ms). */
+  at: number;
+}
+
+/**
+ * The company's Claude API key (docs/adr/0101). The server keeps it and never gives it back. Every method is the CEO's and
+ * IT's (`editsRoles`), and throws the sentence to show when it is refused or cannot be done.
+ */
+export interface ClaudeKey {
+  /** The key in place, or null. */
+  kept(): Promise<ClaudeKeyKept | null>;
+  /** Puts in a key once Claude has answered with it, in place of the one before. */
+  save(key: string): Promise<ClaudeKeyKept>;
+  remove(): Promise<void>;
 }

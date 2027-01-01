@@ -32,6 +32,7 @@
     "@keystone/module-appearance": "*",
     "@keystone/module-banks": "*",
     "@keystone/module-billing": "*",
+    "@keystone/module-claude-key": "*",
     "@keystone/module-company": "*",
     "@keystone/module-daily-progress": "*",
     "@keystone/module-data": "*",

@@ -120,6 +120,8 @@ signed in (docs/adr/0096).
   in the same Firebase project, deployed from List-It's repository. One of its functions is called when a member
   document changes and gives the account List-It's role from the member's `role`; it reads nothing else here, and
   Keystone reads none of its records. Property Leads asks one of its functions, `findOwner` (docs/adr/0096).
+- **Keystone's own server (docs/adr/0101):** `apps/server`, Firebase functions that ask Claude to draft a text and keep the key they ask with. The app calls
+  them from `platform/claude.ts`, as the services `platform.owner-texts` and `platform.claude-key`. They are deployed by hand (docs/FIREBASE.md, step 7).
 - **Passwords (docs/adr/0016):** anyone signed in changes theirs on My Profile (the `accounts` service's `changePassword`,
   which signs in again with the current one first). The sign-in screen remembers who used the
   device last, unless they say not to (docs/adr/0086). Its Forgot password? has Firebase email a link to

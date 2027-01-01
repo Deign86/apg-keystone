@@ -19,7 +19,7 @@ test('is one entry at the foot of the rail, and opens on its first page beside t
 
   await expect(list.getByRole('region', 'You').getByRole('button')).toHaveText(['My Profile', 'This Device', 'Appearance', 'Preferences']);
   await expect(list.getByRole('region', 'Company').getByRole('button')).toHaveText(['Company Details', 'Bank Accounts']);
-  await expect(list.getByRole('region', 'Admin').getByRole('button')).toHaveText(['User Accounts', 'Roles', 'Backup and Data']);
+  await expect(list.getByRole('region', 'Admin').getByRole('button')).toHaveText(['User Accounts', 'Roles', 'Claude API Key', 'Backup and Data']);
 });
 
 test('opens every page from its list, marks it there, and keeps Settings marked in the rail', async ({ app, screen }) => {
@@ -36,7 +36,7 @@ test('opens every page from its list, marks it there, and keeps Settings marked 
 });
 
 test('opens a page at the address it always had, and again after a reload', async ({ app, screen, browser }) => {
-  for (const [id, title] of [['profile', 'My Profile'], ['company', 'Company Details'], ['banks', 'Bank Accounts'], ['accounts', 'User Accounts'], ['roles', 'Roles'], ['data', 'Backup and Data']] as const) {
+  for (const [id, title] of [['profile', 'My Profile'], ['company', 'Company Details'], ['banks', 'Bank Accounts'], ['accounts', 'User Accounts'], ['roles', 'Roles'], ['claude-key', 'Claude API Key'], ['data', 'Backup and Data']] as const) {
     await app.open(`/#${id}`);
     await expect(screen.getByRole('heading', { name: title, level: 1 })).toBeVisible();
   }

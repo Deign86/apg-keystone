@@ -141,6 +141,72 @@ test('two callers at once: each keeps their own call, and sees the other\'s as i
   }
 });
 
+test('a lead is deleted for everyone with its photo, but not a photo another lead shows', { timeout: 120_000 }, async ({ app, screen, browser }) => {
+  const ana = await makeAccount('marketing', 'Ana Cruz');
+
+  await recordsInCloud();
+  await listItAnswers(browser, {});
+  await openAs(app, screen, await makeAccount('intern', 'Bianca Torres'));
+
+  // The same photo by hand on two leads, as when one tarp names two properties. It is kept once.
+  for (const place of ['Shaw Boulevard', 'Kapitolyo']) {
+    await screen.getByRole('button', 'Add a lead').first().tap();
+    const form = screen.getByRole('form', 'New lead');
+
+    await form.getByRole('button', 'Add photos…').setInputFiles('shared/logo.png');
+    await expect(form.getByRole('list', 'Photos')).toContainText('logo.png');
+    await form.getByRole('textbox', 'Place').fill(place);
+    await form.getByRole('textbox', 'Phone numbers').fill('0917 555 0142');
+    await form.getByRole('button', 'Save lead').tap();
+    await screen.getByRole('dialog', new RegExp(`· ${place}$`)).getByRole('button', 'Close').tap();
+  }
+
+  await expect.poll(() => documentIds('tarps'), { timeout: 10_000 }).toEqual(['PL-2026-0001', 'PL-2026-0002']);
+  expect(await filesInCloud('keystone/apg/files/tarps/')).toHaveLength(1);
+
+  const remove = async (no: string, place: string) => {
+    await screen.getByRole('button', `Actions for ${no}, ${place}`).tap();
+    await screen.getByRole('menuitem', 'Delete…').tap();
+    const sure = screen.getByRole('alertdialog', `Delete ${no}?`);
+
+    await sure.getByRole('checkbox').tap();
+    await sure.getByRole('button', 'Delete').tap();
+  };
+
+  const anas = await anotherComputer(browser, ana);
+
+  try {
+    await anas.page.route(LIST_IT, (route) => route.fulfill({ status: 200, headers: CORS, contentType: 'application/json', body: '{"result":{"folderIds":[]}}' }));
+    await anas.page.goto(`${new URL(anas.page.url()).origin}/#tarps`);
+    await anas.page.getByText('Shaw Boulevard').click();
+    const hers = anas.page.getByRole('dialog', { name: 'PL-2026-0001 · Shaw Boulevard' });
+
+    await hers.waitFor();
+    // Given up, nothing goes.
+    await screen.getByRole('button', 'Actions for PL-2026-0001, Shaw Boulevard').tap();
+    await screen.getByRole('menuitem', 'Delete…').tap();
+    await screen.getByRole('alertdialog', 'Delete PL-2026-0001?').getByRole('button', 'Cancel').tap();
+    await remove('PL-2026-0001', 'Shaw Boulevard');
+    await expect.poll(() => documentIds('tarps'), { timeout: 10_000 }).toEqual(['PL-2026-0002']);
+
+    // Ana had it open: it closes, and the other lead and its photo are as they were.
+    await hers.waitFor({ state: 'hidden', timeout: 15_000 });
+    await anas.page.getByText('Kapitolyo').click();
+    await anas.page.getByRole('img', { name: 'Photo 1 of PL-2026-0002' }).waitFor({ timeout: 15_000 });
+    expect(await filesInCloud('keystone/apg/files/tarps/')).toHaveLength(1);
+  } finally {
+    await anas.close();
+  }
+
+  // The last lead that shows the photo takes it along, and a reload brings nothing back.
+  await remove('PL-2026-0002', 'Kapitolyo');
+  await expect.poll(() => filesInCloud('keystone/apg/files/tarps/'), { timeout: 10_000 }).toEqual([]);
+  await expect.poll(() => documentIds('tarps'), { timeout: 10_000 }).toEqual([]);
+  await app.open('/#tarps');
+  await expect(screen.getByText('No leads yet. Import the photos from an ocular, or add one by hand.')).toBeVisible({ timeout: 15_000 });
+  await browser.unroute(LIST_IT);
+});
+
 test('List-It refusing is said, and never shown as no listing found', async ({ app, screen, browser }) => {
   await recordsInCloud();
   await listItAnswers(browser, null);

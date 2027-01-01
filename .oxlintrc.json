@@ -16,6 +16,7 @@
     ".taste-skill/**",
     ".unlazy/**",
     "apps/keystone/dist/**",
+    "apps/server/lib/**",
     "apps/keystone/src-tauri/target/**",
     "apps/keystone/src-tauri/gen/**",
     "tools/oxlint/anti-slop/**"

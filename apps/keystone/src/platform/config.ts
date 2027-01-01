@@ -41,6 +41,8 @@ export interface FirebaseEmulators {
   firestore: string;
   /** `host:port` of the Storage emulator, when the tests start one. */
   storage?: string;
+  /** `host:port` of the Functions emulator, when the tests start one. */
+  functions?: string;
 }
 
 /**
@@ -57,5 +59,7 @@ export function firebaseEmulators(env: Record<string, string | boolean | undefin
   if (!text('VITE_FIREBASE_PROJECT_ID')?.startsWith('demo-') || !auth || !firestore) return null;
   const storage = text('VITE_FIREBASE_STORAGE_EMULATOR');
 
-  return { auth, firestore, ...(storage && { storage }) };
+  const functions = text('VITE_FIREBASE_FUNCTIONS_EMULATOR');
+
+  return { auth, firestore, ...(storage && { storage }), ...(functions && { functions }) };
 }

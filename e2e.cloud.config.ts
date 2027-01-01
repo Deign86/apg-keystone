@@ -42,6 +42,8 @@ export default {
       app: {
         url: 'http://127.0.0.1:0',
         identity: 'keystone-cloud',
+        // Copying a text (e2e/cloud/claude.e2e.ts): a browser lets a person's tap copy, and headless Chromium only when told to.
+        permissions: { 'clipboard-write': 'grant' },
         command: devServer(
           {
             VITE_FIREBASE_API_KEY: 'demo',
@@ -51,6 +53,8 @@ export default {
             VITE_FIREBASE_AUTH_EMULATOR: auth,
             VITE_FIREBASE_FIRESTORE_EMULATOR: firestore,
             VITE_FIREBASE_STORAGE_EMULATOR: storage,
+            // Keystone's own functions (apps/server): e2e.firebase.json says where. Claude itself is a stand-in (e2e/cloud/claude-stand-in.ts).
+            VITE_FIREBASE_FUNCTIONS_EMULATOR: '127.0.0.1:5001',
             // As a signed-in Keystone ships: with the interns' apps in its menu (docs/adr/0088). Their own pages are not here.
             VITE_INTERN_APPS: '1',
           },
