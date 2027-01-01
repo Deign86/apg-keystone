@@ -42,6 +42,8 @@ export default {
       app: {
         url: 'http://127.0.0.1:0',
         identity: 'keystone-cloud',
+        // Copying a text (e2e/cloud/claude.e2e.ts): a browser lets a person's tap copy, and headless Chromium only when told to.
+        permissions: { 'clipboard-write': 'grant' },
         command: devServer(
           {
             VITE_FIREBASE_API_KEY: 'demo',
