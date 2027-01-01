@@ -11,7 +11,8 @@ export const REGION = 'asia-southeast1';
 /** Longer than the functions themselves may take (ms), so their own answer comes first. */
 const WAIT = 65_000;
 
-const UNREACHED = 'Claude could not be reached, so nothing was done. Check the internet connection, then try again.';
+/** Nothing of ours answered. A browser does not say why: no internet, or the functions are not deployed. */
+const UNREACHED = 'Keystone\'s server did not answer, so nothing was done. Try again in a few minutes. If it keeps happening, tell IT.';
 
 /** What a refusal of the functions' own holds: the sentence to show (apps/server/src/refusal.ts). */
 interface Refused { sentence?: string }

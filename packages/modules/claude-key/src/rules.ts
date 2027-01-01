@@ -10,7 +10,7 @@ export const NO_SIGN_IN = 'This Keystone keeps its records on this computer, whe
 export const CLOUD_ONLY = 'The key is kept with APG\'s records in the cloud: there, the CEO and IT put it in.';
 
 /** Where a key is made. */
-export const CONSOLE = 'https://platform.claude.com/settings/keys';
+export const CONSOLE = 'https://platform.claude.com/keys/api-keys';
 
 const byWhom = (ctx: Ctx) => (ctx.who ? ` by ${ctx.who.name}` : '');
 

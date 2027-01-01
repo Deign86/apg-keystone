@@ -30,7 +30,7 @@ Status: Accepted · Date: 2027-01-01 · Extends [0096](0096-tarps-the-callers-tu
 
 - **Good:** a text takes one tap and a read. The estimate is under one US cent each.
 - **The functions are deployed by hand** (docs/FIREBASE.md), and no rules change. Merging first is safe: until they are deployed, drafting says
-  Claude could not be reached, and everything else works.
+  Keystone's server did not answer, and everything else works.
 - Anthropic receives the contact's name, the place and the notes of each lead a text is drafted for.
 - Any member can have texts drafted, and each costs a little. The limit on spending is the one set in the Claude Console.
 - A landline takes no texts, so a lead with nothing else says to call.
