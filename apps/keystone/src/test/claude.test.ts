@@ -6,7 +6,7 @@ import { claudeKey, explainClaude, ownerTexts, signReader } from '../platform/cl
 // Keystone's own functions (docs/adr/0101) against a stand-in for their server, as the Firebase SDK reaches them.
 
 const app = initializeApp({ projectId: 'apg-keystone', apiKey: 'demo', appId: 'demo' }, 'claude-test');
-const ask = { from: 'Ana Cruz', company: 'APG', offer: 'For lease', property: '', place: 'Shaw Boulevard', contact: '', notes: '', calls: [] };
+const ask = { offer: 'For lease', property: '', place: 'Shaw Boulevard', contact: '', notes: '', calls: [] };
 const kept = { ends: 'ab12', by: 'Ana Cruz', at: 1 };
 
 type Answer = { result?: { text?: string; kept?: typeof kept | null; read?: { numbers: string[]; offer: string; property: string } }; error?: { status: string; message: string; details?: { sentence: string } } };

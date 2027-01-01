@@ -8,7 +8,7 @@ import { asMember, documentIds, emptyCloud, emptyFiles, expectHome, idToken, mak
 // Claude drafting the text to a property's owner (docs/adr/0101) and reading the photo of a sign (docs/adr/0102), through Keystone's own functions in the emulator and a stand-in for
 // Claude: IT puts the key in, an intern drafts, changes and copies a text, and nobody reads the key back.
 
-const TEXT = 'Good day, Liza Ramos. This is Bianca Torres of Alpha Premier Group. Is your warehouse on Shaw Boulevard open to brokers?';
+const TEXT = 'Good day, Liza Ramos. This is an admin of Alpha Premier Realty. Is your warehouse on Shaw Boulevard open to brokers?';
 const LEAD = { no: 'PL-2026-0001', date: '2026-11-02', by: 'Ana Cruz', offer: 'Lease', numbers: ['0917 555 0142', '(02) 8555 0199'], contact: 'Liza Ramos', place: 'Shaw Boulevard', property: 'Warehouse, 500 sqm', notes: '', photos: [], calls: [] };
 
 test.beforeEach(async () => {
@@ -100,7 +100,7 @@ test('IT puts the key in, and an intern drafts a text, changes it and copies it'
 
     expect(told?.key).toBe(GOOD_KEY);
     expect(told?.text).toContain('Place: Shaw Boulevard');
-    expect(told?.text).toContain('Texting: Bianca Torres');
+    expect(told?.text).not.toContain('Bianca Torres');
     expect(told?.text).not.toContain('555');
     // Only the mobile number takes a text.
     await expect(sheet.getByRole('link', 'Text 0917 555 0142')).toHaveAttribute('href', `sms:09175550142?&body=${encodeURIComponent(TEXT)}`);

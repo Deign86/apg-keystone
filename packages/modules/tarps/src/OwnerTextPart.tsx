@@ -11,7 +11,7 @@ import { askOf, keepText, numbersToText, smsLink, wantsText, type Tarp } from '.
  * and sends it from their own phone.
  */
 export function OwnerTextPart({ tarp: t }: { tarp: Tarp }) {
-  const { state, ctx, run, notify } = useKeystone();
+  const { run, notify } = useKeystone();
   const texts = useModuleApp().service(SERVICES.ownerTexts);
   const [typed, setTyped] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -25,7 +25,7 @@ export function OwnerTextPart({ tarp: t }: { tarp: Tarp }) {
 
   const draft = async () => {
     if (!texts) return;
-    const ask = askOf(state, t, ctx);
+    const ask = askOf(t);
 
     setBusy(true);
     setError(null);

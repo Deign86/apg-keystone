@@ -141,18 +141,18 @@ describe('the text to the owner', () => {
   const NO = 'PL-2026-0001';
   const t = (s: TerminalState) => tarpOf(s, NO)!;
 
-  it('is asked for with what the lead says and how its calls went, never a phone number', () => {
+  it('is asked for with what the lead says and how its calls went, never a phone number or who is asking', () => {
     const s = logCall(one({ offer: 'Lease', contact: 'Liza Ramos', property: 'Warehouse, 500 sqm', notes: 'Corner lot', numbers: `${MOBILE}\n0918 555 0143` }), NO, { number: MOBILE, outcome: 'Call back', again: '2026-11-04', note: 'Busy, text her' }, ctx).state;
     const wrong = call(s, 'Wrong number', { number: '0918 555 0143' });
-    const ask = askOf(wrong, t(wrong), ctx);
+    const ask = askOf(t(wrong));
 
     expect(ask).toEqual({
-      from: 'Ana Cruz', company: expect.stringMatching(/^ALPHA PREMIER/), offer: 'For lease', property: 'Warehouse, 500 sqm', place: 'Shaw Boulevard', contact: 'Liza Ramos', notes: 'Corner lot',
+      offer: 'For lease', property: 'Warehouse, 500 sqm', place: 'Shaw Boulevard', contact: 'Liza Ramos', notes: 'Corner lot',
       calls: ['Nov 2, 2026: Asked to call back. Busy, text her'],
     });
     expect(JSON.stringify(ask)).not.toContain('555');
     // However long the notes, what is sent is what the server takes.
-    expect(askOf(one({ notes: 'x'.repeat(5000) }), t(one({ notes: 'x'.repeat(5000) })), ctx).notes).toHaveLength(900);
+    expect(askOf(t(one({ notes: 'x'.repeat(5000) }))).notes).toHaveLength(900);
   });
 
   it('goes to a mobile number or one abroad, never a landline, one found wrong or one nobody can read', () => {
@@ -169,7 +169,7 @@ describe('the text to the owner', () => {
   });
 
   it('is kept with who drafted it, through calls, until what it says of the property changes', () => {
-    const s = keepText(one(), NO, ' Good day po. ', ctx, askOf(one(), t(one()), ctx)).state;
+    const s = keepText(one(), NO, ' Good day po. ', ctx, askOf(t(one()))).state;
 
     expect(t(s).text).toEqual({ body: 'Good day po.', at: '2026-11-02 10:00', by: 'Ana Cruz' });
     expect(t(call(s, 'No answer')).text?.body).toBe('Good day po.');
@@ -180,7 +180,7 @@ describe('the text to the owner', () => {
   });
 
   it('is dropped when the lead was deleted, or says something else, by the time it is written', () => {
-    const ask = askOf(one(), t(one()), ctx);
+    const ask = askOf(t(one()));
     const gone = deleteTarp(one(), NO, ctx).state;
     const moved = saveTarp(one(), { ...tarpDraftOf(t(one())), place: 'Ortigas' }, ctx).state;
 
