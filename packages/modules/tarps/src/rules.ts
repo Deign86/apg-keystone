@@ -1,5 +1,5 @@
 import {
-  addDays, companyOf, count, isISODate, isJsonObject, isWeekday, jsonNumber, jsonObjects, jsonText, KeystoneError, logged, moduleData, newestFirst, nextNumber,
+  addDays, count, isISODate, isJsonObject, isWeekday, jsonNumber, jsonObjects, jsonText, KeystoneError, logged, moduleData, newestFirst, nextNumber,
   shortDate, stamp, thisYear, today, withModuleData,
   type OwnerTextAsk,
   type Change, type Ctx, type Finding, type ISODate, type JsonObject, type JsonValue, type RecordDocuments, type TerminalState, type Tone,
@@ -467,9 +467,9 @@ const aboutOf = (t: Tarp) => ({
   offer: offerText(t.offer), property: t.property.slice(0, TOLD), place: t.place.slice(0, TOLD), contact: t.contact.slice(0, TOLD), notes: t.notes.slice(0, TOLD),
 });
 
-/** What Claude is told to write to this tarp's owner. Never a phone number, nor the calls that reached somebody else. */
-export const askOf = (s: TerminalState, t: Tarp, ctx: Ctx): OwnerTextAsk => ({
-  from: whoIs(ctx), company: companyOf(s).name, ...aboutOf(t),
+/** What Claude is told to write to this tarp's owner. Never a phone number, who is asking, nor the calls that reached somebody else. */
+export const askOf = (t: Tarp): OwnerTextAsk => ({
+  ...aboutOf(t),
   calls: t.calls.flatMap((c) => (c.outcome === 'Wrong number' ? [] : [`${shortDate(c.at.slice(0, 10))}: ${OUTCOME_WORDS[c.outcome].label}${c.note ? `. ${c.note}` : ''}`.slice(0, TOLD)])),
 });
 
@@ -480,7 +480,7 @@ export const askOf = (s: TerminalState, t: Tarp, ctx: Ctx): OwnerTextAsk => ({
 export function keepText(s: TerminalState, no: string, body: string, ctx: Ctx, ask?: OwnerTextAsk): Change<boolean> {
   const t = tarpOf(s, no);
 
-  if (!t || !body.trim() || (ask && JSON.stringify(askOf(s, t, ctx)) !== JSON.stringify(ask))) return { state: s, record: false, message: '' };
+  if (!t || !body.trim() || (ask && JSON.stringify(askOf(t)) !== JSON.stringify(ask))) return { state: s, record: false, message: '' };
 
   return { state: withTarps(s, [{ ...t, text: { body: body.trim(), at: stamp(ctx.now()), by: whoIs(ctx) } }]), record: true, message: '' };
 }

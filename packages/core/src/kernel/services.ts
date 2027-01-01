@@ -362,11 +362,9 @@ export interface ListingOwners {
   find(number: string): Promise<string[]>;
 }
 
-/** What is known of a property and its owner, for a text to them. '' for what is not. A phone number is never sent. */
+/** What is known of a property and its owner, for a text to them. '' for what is not. A phone number is never sent, nor
+ * who is asking: every text is from an admin, by no name. */
 export type OwnerTextAsk = {
-  /** Whoever will send the text, and the company they write for. */
-  from: string;
-  company: string;
   /** What the sign says: "For lease". */
   offer: string;
   property: string;

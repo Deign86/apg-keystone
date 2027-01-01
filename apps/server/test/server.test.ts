@@ -2,7 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { explainClaude, MODEL, tryKey, write } from '../src/claude.js';
 import { Pasted, wholeKey } from '../src/key.js';
-import { Ask, asked, forSms } from '../src/owner-text.js';
+import { Ask, asked, forSms, SYSTEM } from '../src/owner-text.js';
 
 // What the functions decide, against a stand-in for Claude's server. Who may call them, and the key kept where nobody reads
 // it, is e2e/cloud/claude.e2e.ts, against the real firestore.rules.
@@ -29,12 +29,19 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('the ask', () => {
   it('leaves out what is not known, and tells the calls', () => {
-    const text = asked(Ask.parse({ from: 'Ana Cruz', company: 'APG', offer: 'For lease', place: ' Shaw Boulevard ', calls: ['Nov 2, 2026: No answer'] }));
+    const text = asked(Ask.parse({ offer: 'For lease', place: ' Shaw Boulevard ', calls: ['Nov 2, 2026: No answer'] }));
 
     expect(text).toContain('Place: Shaw Boulevard\n');
     expect(text).toContain('- Nov 2, 2026: No answer');
     expect(text).not.toMatch(/Property|Contact|Notes/);
     expect(asked(Ask.parse({}))).toContain('No calls yet.');
+  });
+
+  it('introduces an admin of Alpha Premier Realty, and never tells Claude who is asking', () => {
+    const before = { from: 'Ana Cruz', company: 'ALPHA PREMIER GROUP OF COMPANIES OPC', place: 'Shaw Boulevard' };
+
+    expect(SYSTEM).toContain('Introduce the sender as an admin of Alpha Premier Realty');
+    expect(asked(Ask.parse(before))).not.toMatch(/Ana Cruz|ALPHA PREMIER/);
   });
 
   it('is refused when it is not one, or too long to be a lead', () => {
