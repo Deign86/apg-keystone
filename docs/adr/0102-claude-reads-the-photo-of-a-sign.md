@@ -17,7 +17,9 @@ Status: Accepted · Date: 2027-01-02 · Extends [0101](0101-claude-drafts-the-te
 - **One more function, `readTarpPhoto`,** in the server of 0101, with the same key, and the service `platform.sign-reader`. It takes four JPEGs at most, each as
   Keystone keeps it (1600 pixels), and answers in one fixed shape.
 - **Claude Sonnet 5.6,** at medium effort. By the prices of 2027-01-02, a photo of 1200 × 1600 is about 2,500 tokens, and a reading about one US cent.
-  Haiku 5.5 would be about a tenth of that; which reads digits better was not compared, and the saving is not worth a wrong number.
+  Haiku 5.5 costs under a tenth of that. On 2027-01-01 (UTC) both read 36 real tarps with this prompt, through Claude Code, against numbers read by eye first. Sonnet got every
+  number right on 34, and gave no wrong digit as certain. Haiku got 33, guessed a hidden digit on one, and on another took a number from the sign
+  below. One reading each, so the gap is small, but the saving is under a cent a photo and the mistake calls a stranger.
 
 ## Consequences
 
