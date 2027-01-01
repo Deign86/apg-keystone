@@ -5,6 +5,7 @@ import { explainClaude, tryKey, write } from './claude.js';
 import { forgetKey, keepKey, keyKept, keyToUse, memberOf, onlyAdmins, Pasted, wholeKey } from './key.js';
 import { Ask, asked, forSms, SYSTEM } from './owner-text.js';
 import { refusal } from './refusal.js';
+import { HOW, Photos, readFrom, READING, shown } from './tarp-photo.js';
 
 // Keystone's functions (docs/adr/0101), each called by a member signed in. List-It's are in the same project under
 // names of its own: a new one here must not take one of theirs.
@@ -35,6 +36,21 @@ export const draftOwnerText = onCall(options, async ({ auth, data }) => {
   if (!message) throw refusal('aborted', 'Claude did not finish a text for this lead. Try again.');
 
   return { text: forSms(message) };
+});
+
+/** Reads the sign in a lead's photos, for any member: every one of them adds leads (docs/adr/0102). */
+export const readTarpPhoto = onCall(options, async ({ auth, data }) => {
+  const db = getFirestore();
+
+  await memberOf(db, auth?.uid);
+  const sent = Photos.safeParse(data);
+
+  if (!sent.success) throw refusal('invalid-argument', 'Claude cannot be given these photos. It reads up to four at a time.');
+  const read = readFrom(await asClaude(write(await keyToUse(db), READING, shown(sent.data), HOW)));
+
+  if (!read) throw refusal('aborted', 'Claude did not finish reading.');
+
+  return { read };
 });
 
 /** Whether there is a key, for the CEO and IT. */

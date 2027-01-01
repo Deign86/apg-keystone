@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { explainClaude, MODEL, tryKey, write } from '../src/claude.js';
 import { Pasted, wholeKey } from '../src/key.js';
 import { Ask, asked, forSms } from '../src/owner-text.js';
+import { HOW, Photos, readFrom, READING, shown } from '../src/tarp-photo.js';
 
 // What the functions decide, against a stand-in for Claude's server. Who may call them, and the key kept where nobody reads
 // it, is e2e/cloud/claude.e2e.ts, against the real firestore.rules.
@@ -62,6 +63,37 @@ describe('the text', () => {
 
   it('is in letters a plain SMS holds', () => {
     expect(forSms('We’re “Alpha” — in Parañaque… 9–5')).toBe('We\'re "Alpha", in Parañaque... 9-5');
+  });
+});
+
+describe('a photo of a sign', () => {
+  const jpeg = '/9j/4AAQSkZJRg==';
+  const read = { numbers: ['0917 555 0142'], offer: 'Lease', property: 'Warehouse' };
+
+  it('is a JPEG of a size worth reading, four at most', () => {
+    expect(Photos.safeParse({ photos: [jpeg] }).success).toBe(true);
+
+    for (const wrong of [null, {}, { photos: [] }, { photos: Array(5).fill(jpeg) }, { photos: ['iVBORw0KGgo='] }, { photos: ['https://example.com/a.jpg'] }, { photos: [`/9j/${'A'.repeat(2_500_000)}`] }]) expect(Photos.safeParse(wrong).success).toBe(false);
+  });
+
+  it('is shown to Sonnet, which answers in one shape', async () => {
+    const heard = claudeAnswers(200, { stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(read) }] });
+
+    expect(readFrom(await write(KEY, READING, shown({ photos: [jpeg] }), HOW))).toEqual(read);
+    const sent = JSON.parse(String(heard.mock.calls[0][1]?.body));
+
+    expect(sent.model).toBe('claude-sonnet-5-6');
+    expect(sent.messages[0].content[0]).toEqual({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: jpeg } });
+    expect(sent.output_config.format.schema.required).toEqual(['numbers', 'offer', 'property']);
+  });
+
+  it('is not read when the answer is cut short or is something else', async () => {
+    claudeAnswers(200, { stop_reason: 'schema_enforcement_failed', content: [{ type: 'text', text: '{"numbers":["09' }] });
+    expect(readFrom(await write(KEY, READING, shown({ photos: [jpeg] }), HOW))).toBeNull();
+
+    for (const answer of [null, 'A sign.', '{}', JSON.stringify({ ...read, offer: 'Swap' })]) expect(readFrom(answer)).toBeNull();
+    // What has no digit in it is no number.
+    expect(readFrom(JSON.stringify({ ...read, numbers: ['none', ' 8555 01?9 '] }))?.numbers).toEqual(['8555 01?9']);
   });
 });
 

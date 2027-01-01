@@ -40,13 +40,13 @@ export async function tryKey(key: string): Promise<void> {
   await connect(key).messages.create({ model: MODEL, max_tokens: 16, output_config: { effort: 'low' }, messages: [{ role: 'user', content: 'Say OK.' }] });
 }
 
-/** What Claude writes for this, or null when it gives no whole answer. */
-export async function write(key: string, system: string, ask: string): Promise<string | null> {
+/** What Claude writes for this, or null when it gives no whole answer. `how` is the effort it takes, and the shape of the answer when it is not plain text. */
+export async function write(key: string, system: string, ask: Anthropic.Beta.Messages.BetaMessageContentParam, how: Anthropic.Beta.Messages.BetaOutputConfig = { effort: 'low' }): Promise<string | null> {
   const answer = await connect(key).beta.messages.create({
     model: MODEL,
-    // Thinking counts towards it, and a short text needs little.
+    // Thinking counts towards it, and a short answer needs little.
     max_tokens: 4000,
-    output_config: { effort: 'low' },
+    output_config: how,
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default',
     system,

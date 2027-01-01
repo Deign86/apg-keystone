@@ -44,7 +44,7 @@ from outside billing (the website connector is a shortcut and has no screen). My
 `platform.accounts`, which the platform of a build that signs in provides, and say there is no sign-in without it.
 Roles and User Accounts ask for `platform.roles`, which it provides too, and Property Leads for `platform.listing-owners`, which asks
 List-It whose listings a number is on (docs/adr/0096),
-and `platform.owner-texts`, which has Claude draft the text to an owner. Claude API Key asks for `platform.claude-key` (docs/adr/0101).
+and `platform.owner-texts`, which has Claude draft the text to an owner, and `platform.sign-reader`, which has it read a sign's photo (docs/adr/0102). Claude API Key asks for `platform.claude-key` (docs/adr/0101).
 Billing asks for `banks.bank-accounts` to offer
 "Pay into" on a statement, and without it the payment instructions are typed as before. Requests for Funds asks for
 `vouchers.drafts` to draft the check voucher when the CEO approves; without it the approval stands and no voucher is

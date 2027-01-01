@@ -16,7 +16,8 @@ callers. Each tarp is a lead on the screen; the code and the records, named befo
 - `src/Detail.tsx`: one tarp. Its photos, its numbers (a tap calls), its calls, and the listing it became.
 - `src/OwnerTextPart.tsx`: the text to the owner (docs/adr/0101). **Draft a text** has Claude write it from what the lead says; a person reads it, changes
   it, and sends it from their own phone with **Copy text** or a tap on the number. Keystone sends nothing.
-- `src/TarpForm.tsx`: adding and editing one.
+- `src/TarpForm.tsx`: adding and editing one. A photo added is read by Claude into the boxes still empty, for the caller to check against it before saving
+  (docs/adr/0102); **Read the photo** asks again.
 - `src/photos.ts`, `src/Picture.tsx`: a photo made small enough to keep (1600px on its long side), and showing one, whole or small on a card.
 - `src/rules.ts`, tested in `test/rules.test.ts`:
   - `PL-2026-0001` and on; a deleted number is never given out again;
@@ -47,6 +48,7 @@ The sheet's columns: `photo` (the file's name), `taken`, `lat`, `lng`, `place`, 
 - `platform.listing-owners`, to look for a number in List-It. Without it (nobody signs in) the screen says List-It is not
   checked, and the rest works.
 - `platform.owner-texts`, to draft a text. Without it (nobody signs in) the lead says where texts are drafted, and the rest works.
+- `platform.sign-reader`, to read a photo. Without it (nobody signs in) the form is filled in by hand.
 - The platform's stored files, for the photos. Without them a tarp keeps the photo's name and everything else about it.
 
 ## Removing it

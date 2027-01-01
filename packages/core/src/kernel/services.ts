@@ -40,6 +40,8 @@ export const SERVICES = {
   listingOwners: 'platform.listing-owners',
   /** Offered by the platform of a build that signs in: Claude writing the text to a property's owner (docs/adr/0101). */
   ownerTexts: 'platform.owner-texts',
+  /** Offered by the platform of a build that signs in: Claude reading the photo of a "for lease" or "for sale" sign (docs/adr/0102). */
+  signReader: 'platform.sign-reader',
   /** Offered by the platform of a build that signs in: the company's Claude API key, put in and never read back (docs/adr/0101). */
   claudeKey: 'platform.claude-key',
 } as const;
@@ -62,6 +64,7 @@ export interface ServiceContracts {
   [SERVICES.internApps]: InternApps;
   [SERVICES.listingOwners]: ListingOwners;
   [SERVICES.ownerTexts]: OwnerTexts;
+  [SERVICES.signReader]: SignReader;
   [SERVICES.claudeKey]: ClaudeKey;
 }
 
@@ -381,6 +384,21 @@ export type OwnerTextAsk = {
 export interface OwnerTexts {
   /** The text asking the owner whether they work with brokers. Throws the sentence to show when there is none. */
   draft(ask: OwnerTextAsk): Promise<string>;
+}
+
+/** What Claude read on a sign. '' or none for what the sign does not say. */
+export interface SignRead {
+  /** As printed, one each. A digit it could not see clearly is "?". */
+  numbers: string[];
+  offer: 'Lease' | 'Sale' | 'Lease or sale' | '';
+  /** The kind of property, and its size when printed: "Warehouse, 500 sqm". */
+  property: string;
+}
+
+/** Claude reading the photos of a sign, for a person to check before anything is saved (docs/adr/0102). */
+export interface SignReader {
+  /** What is on the one sign these photos (JPEGs, four at most) show. Throws the sentence to show when it was not read. */
+  read(photos: Uint8Array[]): Promise<SignRead>;
 }
 
 /** The Claude API key in place, as far as anyone is told of it. */
