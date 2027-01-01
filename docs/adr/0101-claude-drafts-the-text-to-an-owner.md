@@ -19,8 +19,10 @@ Status: Accepted · Date: 2027-01-01 · Extends [0096](0096-tarps-the-callers-tu
   `platform.owner-texts`, and the page for the key asks for `platform.claude-key`.
 - **The key is pasted on Settings › Claude API Key,** by the CEO or IT, and kept where `firestore.rules` already open nothing to anyone. The functions read
   it. Keystone is told its last four characters. It is tried with Claude before it is kept.
-- **Claude is told what the lead says and no phone number:** the offer, the property, the place, the contact's name, the notes, the calls so far, and who is
-  texting for which company. It may not say there is a buyer, or name a price.
+- **Claude is told what the lead says and no phone number:** the offer, the property, the place, the contact's name, the notes and the calls so far. It
+  may not say there is a buyer, or name a price.
+- **A text is from "an admin of Alpha Premier Realty",** never a person by name (changed 2027-01-02; it named whoever asked, and the group of
+  companies). Claude is no longer told who asks. The words are in `apps/server/src/owner-text.ts`, so changing them needs a deploy.
 - **The draft is kept on its lead,** as last changed by whoever sent it. Changing what the lead says drops it, so that no text goes out with the old
   place in it. Nothing is drafted until somebody asks.
 - **If Sonnet 5.6 declines to answer, Anthropic's own fallback model answers instead** (`fallbacks: 'default'`).
