@@ -2,7 +2,7 @@ import { Button, EmptyState, Field, FieldMarks, Panel, ScreenHeader, SettingRow,
 import { sentenceOf, SERVICES, type ClaudeKey, type ClaudeKeyKept } from '@keystone/core';
 import { useKeystone, useModuleApp, type ModuleDef } from '@keystone/kit';
 import { Bot } from 'lucide-react';
-import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { CLOUD_ONLY, CONSOLE, ID, keptLine, keyRemoved, keySaved, LINE, NO_SIGN_IN, TAG } from './rules';
 
 /** The key in place, and putting in another. */
@@ -15,7 +15,6 @@ function KeyPanel({ desk }: { desk: ClaudeKey }) {
   const [key, setKey] = useState('');
   const [error, setError] = useState<Refusal | null>(null);
   const [busy, setBusy] = useState(false);
-  const said = useId();
 
   const read = useCallback(async () => {
     setUnread(null);
@@ -46,7 +45,8 @@ function KeyPanel({ desk }: { desk: ClaudeKey }) {
       setKey('');
       run((s, c) => keySaved(s, now, c));
     } catch (err) {
-      setError({ error: sentenceOf(err), fields: ['key'] });
+      // Said once, by the button: what went wrong may not be the key's fault.
+      setError({ error: sentenceOf(err) });
     } finally {
       setBusy(false);
     }
@@ -71,18 +71,18 @@ function KeyPanel({ desk }: { desk: ClaudeKey }) {
         : <SettingRow title="Key in use" line={kept === undefined ? 'Looking…' : keptLine(kept)} action={kept && <Button onClick={remove}>Remove…</Button>} />}
       <SettingRow title={kept ? 'Another key' : 'Put in a key'} line="Keystone asks Claude once with it, and keeps it if that works. Nobody can read it back here, so keep no other copy.">
         <form noValidate aria-label="Claude API key" className="flex flex-col gap-4" onSubmit={(e) => void save(e)}>
-          <FieldMarks refusal={error} describedBy={said}>
+          <FieldMarks refusal={error}>
             <Field name="key" label="Key" hint="It starts with sk-ant-.">
               <TextInput type="password" autoComplete="off" readOnly={busy} value={key} onChange={setKey} />
             </Field>
           </FieldMarks>
           <div className="flex flex-wrap items-center justify-end gap-2">
-            {error && <p id={said} role="alert" className="m-0 mr-auto max-w-[48ch] text-[13px] text-pretty text-bad">{error.error}</p>}
+            {error && !error.fields && <p role="alert" className="m-0 mr-auto max-w-[48ch] text-[13px] text-pretty text-bad">{error.error}</p>}
             <Button kind="primary" type="submit" disabled={busy}>{busy ? 'Asking Claude…' : 'Save key'}</Button>
           </div>
         </form>
       </SettingRow>
-      <SettingRow title="Where to get one" line="In the Claude Console, under API keys. Anthropic bills the company for what is drafted, and a monthly limit is set there too.">
+      <SettingRow title="Where to get one" line="In the Claude Console, under API keys. Set its scope to one workspace, or Anthropic refuses it. Anthropic bills the company for what is drafted, and a monthly limit is set there too.">
         <a href={CONSOLE} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center text-[13px] text-gold-bright underline underline-offset-2 hover:text-ink pointer-coarse:min-h-11">Open the Claude Console</a>
       </SettingRow>
     </Panel>

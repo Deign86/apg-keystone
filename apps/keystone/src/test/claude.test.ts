@@ -43,13 +43,13 @@ describe('asking Claude through Keystone\'s functions', () => {
     expect(asked.mock.calls.map(([u]) => String(u).split('/').pop())).toEqual(['saveClaudeKey', 'claudeKeyStatus']);
   });
 
-  it('says what the function said, and of any other failure that Claude was not reached', async () => {
+  it('says what the function said, and of any other failure that the server did not answer', async () => {
     answers(400, { error: { status: 'FAILED_PRECONDITION', message: 'x', details: { sentence: 'Claude is not set up yet.' } } });
     await expect(ownerTexts(app).draft(ask)).rejects.toThrow('Claude is not set up yet.');
     answers(404, { error: { status: 'NOT_FOUND', message: 'NOT_FOUND' } });
-    await expect(ownerTexts(app).draft(ask)).rejects.toThrow('Claude could not be reached');
+    await expect(ownerTexts(app).draft(ask)).rejects.toThrow('Keystone\'s server did not answer');
     answers(200, { result: {} });
-    await expect(ownerTexts(app).draft(ask)).rejects.toThrow('Claude could not be reached');
-    expect(explainClaude(new FirebaseError('functions/internal', 'internal'))).toContain('Claude could not be reached');
+    await expect(ownerTexts(app).draft(ask)).rejects.toThrow('Keystone\'s server did not answer');
+    expect(explainClaude(new FirebaseError('functions/internal', 'internal'))).toContain('Keystone\'s server did not answer');
   });
 });

@@ -67,7 +67,7 @@ test('IT puts the key in, and an intern drafts a text, changes it and copies it'
     const form = screen.getByRole('form', 'Claude API key');
 
     await form.getByRole('button', 'Save key').tap();
-    await expect(form.getByRole('alert')).toHaveText('Paste the key first.');
+    await expect(form.getByText('Paste the key first.')).toBeVisible();
     await form.getByLabel('Key').fill('my key');
     await form.getByRole('button', 'Save key').tap();
     await expect(form.getByRole('alert')).toContainText('That is not a whole Claude API key.');
@@ -75,6 +75,8 @@ test('IT puts the key in, and an intern drafts a text, changes it and copies it'
     await form.getByLabel('Key').fill(BAD_KEY);
     await form.getByRole('button', 'Save key').tap();
     await expect(form.getByRole('alert')).toContainText('Anthropic does not accept the Claude API key.');
+    // Said once, not under the box too.
+    await expect(form.getByText(/^Anthropic does not accept/)).toHaveCount(1);
     expect(await documentIds('secrets')).toEqual([]);
 
     await form.getByLabel('Key').fill(` ${GOOD_KEY} `);
@@ -82,7 +84,7 @@ test('IT puts the key in, and an intern drafts a text, changes it and copies it'
     await expect(screen.getByText(/^In place, ending in ab12\. Put in by Paolo Santos on /)).toBeVisible({ timeout: 15_000 });
     // And it is gone from the box.
     await form.getByRole('button', 'Save key').tap();
-    await expect(form.getByRole('alert')).toHaveText('Paste the key first.');
+    await expect(form.getByText('Paste the key first.')).toBeVisible();
 
     await openAs(app, screen, bianca);
     const sheet = await openLead(app, screen);
