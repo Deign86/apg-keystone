@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { emptyState, type Change, type Ctx, type TerminalState } from '@keystone/core';
 import { refusalOf } from '@keystone/kit/testing';
 import {
-  boardOf, columnOf, foundTarps, moveOf,
+  askOf, boardOf, columnOf, foundTarps, keepText, moveOf, numbersToText, photosOnlyOf, smsLink, wantsText,
   csvCells, deleteTarp, digitsOf, importTarps, isDue, keepChecks, listingDraft, logCall, markListed, matchesOf, matchText, needsCheck, newTarp, nextTry, numbersIn, numbersToCall, numbersToCheck,
   sameOwner, saveTarp, sheetRows, statusOf, tarpDraftOf, tarpOf, tarpsFinding, tarpsLine, tarpsOf, undoCall, unmarkListed, waitingCalls,
   type Outcome, type TarpDraft,
@@ -110,6 +110,87 @@ describe('where a tarp stands', () => {
     expect(tarpsLine(listed, ctx)).toBe('0 leads to call. 1 of 1 became a listing.');
     expect(status(unmarkListed(listed, 'PL-2026-0001', ctx).state)).toBe('In talks');
     expect(refusalOf(() => markListed(talking, 'PL-2026-0001', { kind: 'made', link: 'javascript:alert(1)' }, ctx))?.fields).toEqual(['link']);
+  });
+});
+
+describe('the text to the owner', () => {
+  const NO = 'PL-2026-0001';
+  const t = (s: TerminalState) => tarpOf(s, NO)!;
+
+  it('is asked for with what the lead says and how its calls went, never a phone number', () => {
+    const s = logCall(one({ offer: 'Lease', contact: 'Liza Ramos', property: 'Warehouse, 500 sqm', notes: 'Corner lot', numbers: `${MOBILE}\n0918 555 0143` }), NO, { number: MOBILE, outcome: 'Call back', again: '2026-11-04', note: 'Busy, text her' }, ctx).state;
+    const wrong = call(s, 'Wrong number', { number: '0918 555 0143' });
+    const ask = askOf(wrong, t(wrong), ctx);
+
+    expect(ask).toEqual({
+      from: 'Ana Cruz', company: expect.stringMatching(/^ALPHA PREMIER/), offer: 'For lease', property: 'Warehouse, 500 sqm', place: 'Shaw Boulevard', contact: 'Liza Ramos', notes: 'Corner lot',
+      calls: ['Nov 2, 2026: Asked to call back. Busy, text her'],
+    });
+    expect(JSON.stringify(ask)).not.toContain('555');
+    // However long the notes, what is sent is what the server takes.
+    expect(askOf(one({ notes: 'x'.repeat(5000) }), t(one({ notes: 'x'.repeat(5000) })), ctx).notes).toHaveLength(900);
+  });
+
+  it('goes to a mobile number or one abroad, never a landline, one found wrong or one nobody can read', () => {
+    const s = call(one({ numbers: `${MOBILE}\n${LANDLINE}\n+965 9555 0142\n0918 5?5 0000\n8555 0111` }), 'Wrong number');
+
+    expect(numbersToText(t(one({ numbers: `${MOBILE}\n${LANDLINE}\n(046) 555 0199` })))).toEqual([MOBILE]);
+    expect(numbersToText(t(s))).toEqual(['+965 9555 0142']);
+    expect(smsLink('+63 917 555 0142', 'Good day, is it open? Yes & no')).toBe('sms:09175550142?&body=Good%20day%2C%20is%20it%20open%3F%20Yes%20%26%20no');
+  });
+
+  it('is wanted until the lead is settled', () => {
+    expect([one(), call(one(), 'No answer'), call(one(), 'Interested')].map((s) => wantsText(t(s)))).toEqual([true, true, true]);
+    expect([call(one(), 'Refused'), markListed(one(), NO, { kind: 'made', link: '' }, ctx).state, one({ numbers: '' })].map((s) => wantsText(t(s)))).toEqual([false, false, false]);
+  });
+
+  it('is kept with who drafted it, through calls, until what it says of the property changes', () => {
+    const s = keepText(one(), NO, ' Good day po. ', ctx, askOf(one(), t(one()), ctx)).state;
+
+    expect(t(s).text).toEqual({ body: 'Good day po.', at: '2026-11-02 10:00', by: 'Ana Cruz' });
+    expect(t(call(s, 'No answer')).text?.body).toBe('Good day po.');
+    const draft = tarpDraftOf(t(s));
+
+    expect(saveTarp(s, { ...draft, numbers: '0918 555 0143' }, ctx).record.text?.body).toBe('Good day po.');
+    expect(saveTarp(s, { ...draft, place: 'Ortigas' }, ctx).record.text).toBeUndefined();
+  });
+
+  it('is dropped when the lead was deleted, or says something else, by the time it is written', () => {
+    const ask = askOf(one(), t(one()), ctx);
+    const gone = deleteTarp(one(), NO, ctx).state;
+    const moved = saveTarp(one(), { ...tarpDraftOf(t(one())), place: 'Ortigas' }, ctx).state;
+
+    for (const s of [gone, moved, call(one(), 'No answer')]) {
+      const r = keepText(s, NO, 'Good day po.', ctx, ask);
+
+      expect([r.record, r.state === s]).toEqual([false, true]);
+    }
+
+    expect(keepText(one(), NO, '  ', ctx).record).toBe(false);
+  });
+});
+
+describe('deleting a tarp', () => {
+  const photo = (path: string) => ({ name: `${path}.jpg`, path: `tarps/${path}.jpg` });
+
+  it('takes its photos with it, but never one another tarp shows', () => {
+    const s = add(one({ photos: [photo('a'), photo('b'), { name: 'not-kept.jpg' }] }), { place: 'Pasig', photos: [photo('b')] }).state;
+    const gone = deleteTarp(s, 'PL-2026-0001', ctx);
+
+    expect(photosOnlyOf(gone.state, gone.record)).toEqual(['tarps/a.jpg']);
+    const last = deleteTarp(gone.state, 'PL-2026-0002', ctx);
+
+    expect(photosOnlyOf(last.state, last.record)).toEqual(['tarps/b.jpg']);
+    expect(tarpsOf(last.state)).toEqual([]);
+  });
+
+  it('says so when someone else deleted it first, and nothing more can be done to it', () => {
+    const gone = deleteTarp(one(), 'PL-2026-0001', ctx).state;
+    const said = 'PL-2026-0001 is no longer here. Someone may have deleted it.';
+
+    expect(refusalOf(() => deleteTarp(gone, 'PL-2026-0001', ctx))?.error).toBe(said);
+    expect(refusalOf(() => call(gone, 'No answer'))?.error).toBe(said);
+    expect(refusalOf(() => saveTarp(gone, { ...tarpDraftOf(tarpOf(one(), 'PL-2026-0001')!) }, ctx))?.error).toBe(said);
   });
 });
 

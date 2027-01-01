@@ -7,7 +7,7 @@ import { Board } from './Board';
 import { Detail, LogCall, MarkListed, type ListItCheck } from './Detail';
 import { eachOf, keepPhotos, PHOTO_FILES } from './photos';
 import {
-  columnLabel, columnOf, deleteTarp, foundTarps, ID, importTarps, keepChecks, listingDraft, moveOf, needsCheck, newTarp, numbersToCheck, sheetRows, TAG, tarpDocuments, tarpDraftOf, tarpOf,
+  columnLabel, columnOf, deleteTarp, foundTarps, ID, importTarps, keepChecks, listingDraft, moveOf, needsCheck, newTarp, numbersToCheck, photosOnlyOf, sheetRows, TAG, tarpDocuments, tarpDraftOf, tarpOf,
   tarpsFinding, tarpsLine, tarpsOf, titleOf, undoCall, unmarkListed, waitingCalls,
   type Check, type Column, type Move, type Tarp,
 } from './rules';
@@ -108,10 +108,21 @@ function Tarps() {
   const remove = (t: Tarp) => confirm({
     title: `Delete ${t.no}?`, body: `${titleOf(t)}: its photos and ${count(t.calls.length, 'call')} are deleted for everyone. This cannot be undone.`, confirm: 'Delete', danger: true,
     onConfirm: () => {
-      if (!run((s, c) => deleteTarp(s, t.no, c)).ok) return;
+      let only: string[] = [];
+
+      // Worked out from the records as they are once it is confirmed: a photo another lead shows stays.
+      const r = run((s, c) => {
+        const gone = deleteTarp(s, t.no, c);
+
+        only = photosOnlyOf(gone.state, gone.record);
+
+        return gone;
+      });
+
+      if (!r.ok) return;
 
       // The record is gone either way; a photo that could not be removed is only space.
-      for (const p of t.photos) if (p.path) stored?.remove(p.path).catch((e: Error) => console.warn(`A photo of ${t.no} was not removed.`, e));
+      for (const path of only) stored?.remove(path).catch((e: Error) => console.warn(`A photo of ${t.no} was not removed.`, e));
     },
   });
 

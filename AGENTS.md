@@ -49,6 +49,10 @@ COMPOSITION (the only place that knows the full list)
                                      app; src/platform/ implements Platform for Tauri and the browser;
                                      src-tauri/ is the native side (files, finding and starting other apps, printing
                                      a page to a PDF).
+
+SERVER (Firebase functions; imports no Keystone package, and none imports it)
+  apps/server       @keystone/server what needs a secret the app must not hold: asking Claude for a draft, with the key the CEO or IT
+                                     pastes in Settings (docs/adr/0101). Deployed by hand (docs/FIREBASE.md, step 7).
 ```
 
 ## The rules (CI fails if you break one)
@@ -164,7 +168,8 @@ regression suites that guard the architecture live in the composition root:
 | End to end | `e2e/` (`npm run test:e2e`), in Chromium against the dev server | `screens.e2e.ts`: every screen the rail lists opens without the error panel, the shortcuts, saved work surviving a reload. `modules/<id>.e2e.ts` and `connectors/<id>.e2e.ts`, one per installed part (`npm run check:e2e`): what a person does on that screen or shortcut and what it shows after, including what it contributes to Home, Overview and the Activity Log |
 | Released | `apps/keystone/src/test/released.test.tsx`, and `e2e/stable/` (`npm run test:e2e:stable`, part of `npm run test:e2e`) in Chromium against a stable dev server | A release opens only the screens in `RELEASED` and the connected systems; the others are marked in the rail and on Home and show behind "Coming soon", and keep the same record layout and services as a beta |
 | Mobile end to end | `e2e/mobile/` (`npm run test:e2e:mobile`, part of `npm run test:e2e`) in Chromium as an iPhone and an Android tablet, worked by touch | Every screen and tab at every phone and tablet size, upright and on its side: nothing scrolls sideways and every control takes a finger (44 px); the shell, the forms, drafts, papers, Print, Export PDF, signatures, pickers, dialogs and files by touch |
-| Cloud end to end | `e2e/cloud/` (`npm run test:e2e:cloud`, part of `npm run test:e2e`), the cloud build against the Firebase Auth and Firestore emulators | Signing in and its refusals, the CEO's first sign-in starting the records empty with nothing copied in from the computer, each change written to Firestore under `firestore.rules`, even one made just before a reload, and another computer opening the same records; two members with Keystone open at once, each seeing the other's saves appear and told who saved them, a form told its record changed under it, and live updates coming back after the network or a refusal (a second browser, `e2e/cloud/another-computer.ts`); requests for funds that every member reads, only the CEO decides or deletes, and only their requester changes; accounts that only the CEO makes and removes; changing your password, and resetting a forgotten one by its emailed link; never a real project or account |
+| Server | `apps/server/test/` | The functions against a stand-in for Claude: who may ask, what Claude is told, a key tried before it is kept and never told back, and a sentence for each refusal |
+| Cloud end to end | `e2e/cloud/` (`npm run test:e2e:cloud`, part of `npm run test:e2e`), the cloud build against the Firebase Auth, Firestore and Functions emulators | Signing in and its refusals, the CEO's first sign-in starting the records empty with nothing copied in from the computer, each change written to Firestore under `firestore.rules`, even one made just before a reload, and another computer opening the same records; two members with Keystone open at once, each seeing the other's saves appear and told who saved them, a form told its record changed under it, and live updates coming back after the network or a refusal (a second browser, `e2e/cloud/another-computer.ts`); requests for funds that every member reads, only the CEO decides or deletes, and only their requester changes; accounts that only the CEO makes and removes; changing your password, and resetting a forgotten one by its emailed link; never a real project or account |
 | Shipped end to end | `e2e/shipped/` (`npm run test:e2e:shipped`), the website built as Vercel builds it, with the interns' apps at the version `apps/keystone/intern-apps.json` names, against the emulators | Their real pages inside Keystone: opened from the menu and back on one sign-in, loaded again at their own addresses, and closed to the roles that may not open them; moving between the three without opening the page again, each kept as it was left, unsaved work asked about first, and Daily Progress saving behind another. It needs the network: it fetches their repository |
 
 A new rule gets a test in its package. A new screen, button or flow gets an end-to-end test in its part's
@@ -255,7 +260,8 @@ This relies on two repository settings, **Allow auto-merge** and **Automatically
   person using Keystone gets.
 - **No secrets in Keystone:** it keeps no passwords or tokens of its own, and the apps it opens sign people in
   themselves. The one sign-in is to the company's records in the cloud (docs/adr/0009): the password goes to Firebase
-  and is never stored, and the Firebase SDK keeps the session on that computer. The project's web config is not a
+  and is never stored, and the Firebase SDK keeps the session on that computer. A key that spends the company's money, such as
+  Claude's, is kept and used by `apps/server` alone (docs/adr/0101), and is never told back to the app. The project's web config is not a
   secret, but it still comes from build variables (`apps/keystone/.env.example`), never from the code.
 - **Don't edit generated files:** `packages/ui/src/theme.css`, `packages/ui/src/assets/`,
   `packages/core/sample/sample.json` and `apps/keystone/public/manifest.webmanifest` are regenerated from `shared/` by

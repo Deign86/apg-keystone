@@ -10,6 +10,7 @@
 //   @keystone/connector-<id>     may depend on core, ui and kit. Never on another connector or a module.
 //   @keystone/app                the composition root: the only package that lists modules and connectors,
 //                                and inside it only src/modules.ts and src/connectors.ts (and tests) import them.
+//   @keystone/server             Keystone's functions in Firebase: depends on no Keystone package, and none on it.
 //
 // And for every package:
 //   - a package under packages/modules/<id> is named @keystone/module-<id>, under
@@ -61,6 +62,8 @@ function layerOf(dir) {
 
   if (r === 'apps/keystone') return 'app';
 
+  if (r === 'apps/server') return 'server';
+
   return 'unknown';
 }
 
@@ -71,10 +74,13 @@ const ALLOWED = {
   kit: (name) => name === '@keystone/core' || name === '@keystone/ui',
   module: (name) => ['@keystone/core', '@keystone/ui', '@keystone/kit'].includes(name),
   connector: (name) => ['@keystone/core', '@keystone/ui', '@keystone/kit'].includes(name),
-  app: () => true,
+  app: (name) => name !== '@keystone/server',
+  server: () => false,
 };
 
 const WHY = {
+  app: 'the app calls the functions over the network (platform/), never as a package',
+  server: 'the functions are deployed on their own, without the packages of this workspace',
   ui: 'the design system depends on no Keystone package',
   core: 'the kernel depends on no Keystone package',
   kit: 'the kit knows no module and no connector; it may use core and ui only',
@@ -121,7 +127,7 @@ for (const { dir, manifest, layer } of packages) {
   const name = manifest.name;
   const where = rel(join(dir, 'package.json'));
 
-  if (layer === 'unknown') flag(where, 'a workspace outside packages/{core,ui,kit,modules,connectors} or apps/keystone; give it a layer in scripts/check-boundaries.mjs');
+  if (layer === 'unknown') flag(where, 'a workspace outside packages/{core,ui,kit,modules,connectors} or apps/{keystone,server}; give it a layer in scripts/check-boundaries.mjs');
 
   if (layer === 'module' && name !== `@keystone/module-${dir.split(sep).pop()}`) flag(where, `must be named @keystone/module-${dir.split(sep).pop()}`);
 

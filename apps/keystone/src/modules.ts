@@ -4,6 +4,7 @@ import { activityModule } from '@keystone/module-activity';
 import { appearanceModule } from '@keystone/module-appearance';
 import { banksModule } from '@keystone/module-banks';
 import { billingModule } from '@keystone/module-billing';
+import { claudeKeyModule } from '@keystone/module-claude-key';
 import { companyModule } from '@keystone/module-company';
 import { dailyProgressModule } from '@keystone/module-daily-progress';
 import { dataModule } from '@keystone/module-data';
@@ -34,7 +35,7 @@ import { vouchersModule } from '@keystone/module-vouchers';
  */
 export const builtInModules: ModuleDef[] = [
   homeModule, overviewModule, vouchersModule, fundsModule, proposalsModule, billingModule, soaModule, receiptsModule, directoryModule, activityModule, timekeepingModule, excusesModule,
-  payrollModule, tarpsModule, internsModule, dailyProgressModule, settingsModule, profileModule, deviceModule, appearanceModule, preferencesModule, companyModule, banksModule, accountsModule, rolesModule, dataModule, ...internAppsModules,
+  payrollModule, tarpsModule, internsModule, dailyProgressModule, settingsModule, profileModule, deviceModule, appearanceModule, preferencesModule, companyModule, banksModule, accountsModule, rolesModule, claudeKeyModule, dataModule, ...internAppsModules,
 ];
 
 /**
@@ -43,12 +44,12 @@ export const builtInModules: ModuleDef[] = [
  * Directory its clients are picked from (a statement can bill no one without it), Statements of Account for leases
  * (docs/adr/0040), Settings (docs/adr/0081) with My Profile, where whoever is signed in changes their name (docs/adr/0020)
  * and password, This Device, Appearance and Preferences (docs/adr/0085), User Accounts, where the
- * CEO makes the staff's sign-ins, Roles, where the CEO and IT tick what each kind of account opens (docs/adr/0095), and Bank Accounts and Company Details, which vouchers print from now that nothing is
+ * CEO makes the staff's sign-ins, Roles, where the CEO and IT tick what each kind of account opens (docs/adr/0095), Claude API Key, where they put in what drafts are written with (docs/adr/0101), and Bank Accounts and Company Details, which vouchers print from now that nothing is
  * built in (docs/adr/0018), Interns (docs/adr/0056), the Daily Progress Report of the interns' work (docs/adr/0066), Budget Proposals, which opens only for a member the CEO gives
  * it to (docs/adr/0059), Excuse Letters (docs/adr/0084), and Timekeeping and Payroll for employees, Payroll only for the CEO and a member the CEO gives it to (docs/adr/0090), and Property Leads (docs/adr/0096). The others show behind "Coming soon" except in a beta build (docs/adr/0017, 0019). To release
  * one, add its id here.
  */
-export const RELEASED = ['home', 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'directory', 'settings', 'profile', 'device', 'appearance', 'preferences', 'accounts', 'roles', 'banks', 'company', 'interns', 'daily-progress', 'proposals', 'excuses', 'timekeeping', 'payroll', 'tarps', 'onboard', 'progress', 'certify'];
+export const RELEASED = ['home', 'vouchers', 'funds', 'billing', 'soa', 'receipts', 'directory', 'settings', 'profile', 'device', 'appearance', 'preferences', 'accounts', 'roles', 'claude-key', 'banks', 'company', 'interns', 'daily-progress', 'proposals', 'excuses', 'timekeeping', 'payroll', 'tarps', 'onboard', 'progress', 'certify'];
 
 /**
  * The installed screens nobody opens, in any build (docs/adr/0082): APG Intern Systems, on Home, does the work of

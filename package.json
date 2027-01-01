@@ -9,7 +9,8 @@
     "packages/kit",
     "packages/modules/*",
     "packages/connectors/*",
-    "apps/keystone"
+    "apps/keystone",
+    "apps/server"
   ],
   "scripts": {
     "sync": "node scripts/sync-shared.mjs",
@@ -23,7 +24,7 @@
     "test:e2e": "e2e run && npm run test:e2e:stable && npm run test:e2e:mobile && npm run test:e2e:cloud",
     "test:e2e:stable": "e2e run --config e2e.stable.config.ts",
     "test:e2e:mobile": "e2e run --config e2e.mobile.config.ts",
-    "test:e2e:cloud": "npx -y firebase-tools@15.35.0 emulators:exec --config e2e.firebase.json --only auth,firestore,storage --project demo-keystone \"e2e run --config e2e.cloud.config.ts\"",
+    "test:e2e:cloud": "npm run build -w apps/server && npx -y firebase-tools@15.35.0 emulators:exec --config e2e.firebase.json --only auth,firestore,storage,functions --project demo-keystone \"e2e run --config e2e.cloud.config.ts\"",
     "test:e2e:shipped": "npx -y firebase-tools@15.35.0 emulators:exec --config e2e.firebase.json --only auth,firestore,storage --project demo-keystone \"node e2e/support/shipped-build.mjs && e2e run --config e2e.shipped.config.ts\"",
     "lint:taste": "node .agents/skills/design-taste-frontend/scripts/lint.mjs --app apps/keystone/src packages/ui/src packages/kit/src packages/modules packages/connectors",
     "check:boundaries": "node scripts/check-boundaries.mjs",
@@ -42,6 +43,7 @@
     "@tauri-apps/cli": "^2.12.4",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
+    "@types/node": "^22.0.0",
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",
     "e2e": "^0.23.0",

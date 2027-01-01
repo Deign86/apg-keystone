@@ -32,6 +32,8 @@ test('a caller adds a tarp, logs its calls, and marks the listing it became', as
 
   await expect(sheet.getByRole('link', 'Call 0917 555 0142')).toBeVisible();
   await expect(sheet.getByText('List-It is checked where you sign in to Keystone.')).toBeVisible();
+  await expect(sheet.getByText('Texts are drafted where you sign in to Keystone.')).toBeVisible();
+  await expect(sheet.getByRole('button', 'Draft a text')).toHaveCount(0);
   await sheet.getByRole('button', 'Save call').tap();
   await expect(sheet.getByRole('alert')).toHaveText('Pick how the call went.');
 

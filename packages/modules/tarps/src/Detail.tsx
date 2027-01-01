@@ -3,6 +3,8 @@ import { Phone } from 'lucide-react';
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { clockTime, count, shortDate, today } from '@keystone/core';
 import { useKeystone } from '@keystone/kit';
+import { OwnerTextPart } from './OwnerTextPart';
+import { Part } from './Part';
 import { Picture } from './Picture';
 import {
   callsAgain, digitsOf, folderLink, listingDraft, logCall, markListed, matchesOf, needsCheck, nextTry, numbersToCall, numbersToCheck, offerText, OUTCOME_WORDS, OUTCOMES, sameOwner, statusOf,
@@ -15,18 +17,6 @@ const LINK = 'text-gold-bright underline underline-offset-2 hover:text-ink';
 const OUTCOME_OPTIONS = OUTCOMES.map((o) => ({ value: o, label: OUTCOME_WORDS[o].label }));
 
 const KINDS = [{ value: 'made', label: 'Made from this lead' }, { value: 'had', label: 'We had it already' }];
-
-/** One part of a tarp's page, under its heading. */
-function Part({ title, children }: { title: string; children: ReactNode }) {
-  const id = useId();
-
-  return (
-    <section aria-labelledby={id} className="flex flex-col gap-3 border-t border-line pt-4">
-      <h3 id={id} className="m-0 text-sm font-semibold text-ink">{title}</h3>
-      {children}
-    </section>
-  );
-}
 
 /** Saying how a call went. `outcomes` are the ways it can have gone, the first picked already when only some can; `onDone` hears it was saved, or given up. */
 export function LogCall({ tarp: t, outcomes, onDone }: { tarp: Tarp; outcomes?: readonly Outcome[]; onDone?: () => void }) {
@@ -178,6 +168,8 @@ export function Detail({ tarp: t, listIt, onOpen, onEdit }: { tarp: Tarp; listIt
           </div>
         )}
       </Part>
+
+      <OwnerTextPart tarp={t} />
 
       <Part title="Listing">
         {t.listing ? (
