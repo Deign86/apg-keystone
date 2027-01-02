@@ -126,7 +126,8 @@ test('says nothing is waiting once every voucher and statement is dealt with', a
 
   for (const no of ['010098-2026', '010099-2026']) {
     await screen.getByRole('button', `Actions for ${no}`).tap();
-    await screen.getByRole('menuitem', 'Mark paid').tap();
+    await screen.getByRole('menuitem', 'Mark paid…').tap();
+    await screen.getByRole('dialog', /^Mark .* paid$/).getByRole('button', 'Mark paid').tap();
     await expect(screen.getByRole('table', 'Statements issued').getByRole('row', new RegExp(`^${no} `)).getByRole('cell', 'Paid')).toBeVisible();
   }
 

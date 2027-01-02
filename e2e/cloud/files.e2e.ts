@@ -61,3 +61,32 @@ test('storage.rules open a client’s contracts and documents only to the roles 
   expect(await fileAs(intern, contract)).toBe(200);
   expect(await fileAs(await idToken(await makeAccount('hr', 'Hugo Tan')), contract)).toBe(403);
 });
+
+test('storage.rules open a proof of payment only to the roles billing statements open for (docs/adr/0110)', async () => {
+  const proof = 'keystone/apg/files/billing/888110226/proof-k3x9.pdf';
+  const paper = { type: 'application/pdf', bytes: PDF };
+  const owner = await makeAccount('owner', 'Liza Ramos');
+  const ownerToken = await idToken(owner);
+
+  expect(await fileAs(ownerToken, proof, paper)).toBe(200);
+
+  for (const role of ['staff', 'it-intern'] satisfies Role[]) {
+    const token = await idToken(await makeAccount(role, 'Ben Santos'));
+
+    expect([role, await fileAs(token, proof), await fileAs(token, `keystone/apg/files/billing/888110226/proof-${role}.pdf`, paper)]).toEqual([role, 200, 200]);
+  }
+
+  const hr = await idToken(await makeAccount('hr', 'Hugo Tan'));
+
+  for (const token of [hr, await idToken(await makeAccount('marketing', 'Mara Lim')), await idToken(await makeAccount('intern', 'Gio Sy')), await idToken(await makeAccount('hr-intern', 'Mia Sy')), await idToken(await makeAccount())]) {
+    expect([await fileAs(token, proof), await fileAs(token, 'keystone/apg/files/billing/888110226/proof-x.pdf', paper)]).toEqual([403, 403]);
+  }
+
+  // Ticked on the Roles screen (docs/adr/0095): open to HR once Billing Statements is, and not for the Directory alone.
+  const tick = (lists: string[]) => setAs(ownerToken, '/roles/hr', { name: words('hr'), kind: words('hr'), opens: list([]), gives: list([]), lists: list(lists.map(words)), by: words(owner.uid) });
+
+  expect(await tick(['dir'])).toBe(200);
+  expect(await fileAs(hr, proof)).toBe(403);
+  expect(await tick(['dir', 'bs'])).toBe(200);
+  expect(await fileAs(hr, proof)).toBe(200);
+});

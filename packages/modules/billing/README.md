@@ -11,6 +11,10 @@
   under **Ready to send**; nothing is saved until it is sent. `src/monthly.ts` works out who is billed so from the
   statements themselves (`Statement.repeat`); `src/MonthlyClients.tsx` is the **Monthly clients** tab, which fills a month in early, changes the
   contract end, skips a month or stops. Tested in `test/monthly.test.ts`.
+- **Proof of payment** (docs/adr/0110): **Mark paid…** asks for the date paid, the amount received (with why, when it is less than billed), the
+  method and the proof, a PDF, JPG or PNG. **Proof of payment…** keeps one without changing the status, on a paid or overdue statement too. An open
+  statement shows what was received and opens each proof. Rules in `src/payment.ts`, tested in `test/payment.test.ts`; the dialog and what a statement
+  shows are `src/PaymentSheet.tsx`. The files are under `files/billing/`, open only to the roles billing opens for.
 - `src/index.tsx`: three tabs, **Statements issued** (shown first, with the count), **Monthly clients** and **Statement entry** (the form
   beside the statement it prints; the tab names the statement open in it, or New). Opening a statement, New statement,
   and Overview's and Home's actions show the entry tab; which tab is shown is kept with the drafts (`billing.view`). The
@@ -78,7 +82,8 @@ their monthly billing. The Directory's record of a client uses it (docs/adr/0100
 
 ## Needs
 Clients in the directory (data), for their TIN, VAT, EWT and Attention when their name is typed. Uses `banks.bank-accounts` (`SERVICES.bankAccounts`) when it is installed, for Pay
-into; without it there is no Pay into, and the payment instructions are typed.
+into; without it there is no Pay into, and the payment instructions are typed. Uses `receipts.issued` (`SERVICES.issuedReceipts`) to name the acknowledgement
+receipt for a payment; without it, or for a role that does not open Acknowledgement Receipts, a proof is a file alone.
 
 ## Removing it
 The above disappear, and so does the statement-payments service. Saved statements stay in `state.json`.

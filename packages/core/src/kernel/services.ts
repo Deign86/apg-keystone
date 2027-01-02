@@ -18,6 +18,8 @@ export const SERVICES = {
   statementPayments: 'billing.statement-payments',
   /** Offered by the billing module: what a client was billed, for the client's record in the Directory (docs/adr/0100). */
   clientBilling: 'billing.client-billing',
+  /** Offered by the receipts module: the acknowledgement receipts issued, for a statement to name the one for its payment (docs/adr/0110). */
+  issuedReceipts: 'receipts.issued',
   /** Offered by the timekeeping module: an employee's days over a period, for pricing a payroll cut-off. */
   employeeAttendance: 'timekeeping.employee-attendance',
   /** Offered by the banks module: the company's bank accounts, for a document that says where to pay. */
@@ -57,6 +59,7 @@ export const SERVICES = {
 export interface ServiceContracts {
   [SERVICES.statementPayments]: StatementPayments;
   [SERVICES.clientBilling]: ClientBilling;
+  [SERVICES.issuedReceipts]: IssuedReceipts;
   [SERVICES.employeeAttendance]: EmployeeAttendance;
   [SERVICES.bankAccounts]: BankAccounts;
   [SERVICES.departments]: Departments;
@@ -141,6 +144,32 @@ export interface ClientBilling {
   account(state: TerminalState, name: string): ClientAccount;
   /** Bills a monthly client (`ClientAccount.monthly.id`) until their contract's last day. Refuses one before their last statement. */
   billUntil(state: TerminalState, id: string, until: ISODate, ctx: Ctx): Change<string>;
+}
+
+/** An acknowledgement receipt the company issued, as a consumer of the service sees it. */
+export interface IssuedReceipt {
+  no: string;
+  date: ISODate;
+  /** Who paid, and their company, '' when none was typed. */
+  payor: string;
+  company: string;
+  amount: Centavos;
+  /** "Cash", "Bank Transfer" or "Check". */
+  mode: string;
+}
+
+/** What opening a record on another screen takes of the app (kit's `ModuleApp`). */
+export interface ScreenOpener {
+  state: TerminalState;
+  setDraft<T>(key: string, draft: T): void;
+  go(moduleId: string): void;
+}
+
+export interface IssuedReceipts {
+  /** Every receipt, the newest first. */
+  list(state: TerminalState): IssuedReceipt[];
+  /** Opens one on its own screen. The screen alone, when it was removed. */
+  show(app: ScreenOpener, no: string): void;
 }
 
 /**
