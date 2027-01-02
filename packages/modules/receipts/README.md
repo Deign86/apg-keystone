@@ -44,6 +44,10 @@
 - **Activity:** log tag `AR`.
 - **Draft key:** `receipts.draft`. **Save draft** keeps a receipt being written for everyone (docs/adr/0041).
 
+## Provides
+`receipts.issued` (`SERVICES.issuedReceipts`, typed `IssuedReceipts` in core): the receipts issued, and opening one. A billing statement names the receipt
+for its payment with it (docs/adr/0110).
+
 ## Needs
 Nothing but the kernel. The company's name, address and the receiver's signature come from Company Details.
 

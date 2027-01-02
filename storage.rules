@@ -5,7 +5,8 @@ rules_version = '2';
 //
 //   keystone/{company}/files/{module}/{path}   a file a part keeps for a record: an intern's scanned papers, documents
 //                                              and review screenshots (interns/IN-0001/medical-k3x9.pdf), and
-//                                              clients' contracts and papers (directory/C-001/contract-k3x9.pdf)
+//                                              clients' contracts and papers (directory/C-001/contract-k3x9.pdf), and
+//                                              clients' proofs of payment (billing/888112426/proof-k3x9.pdf)
 //   keystone/{company}/intake/{token}/{name}   a file an intern sent from their link to APG Onboard, waiting for the
 //                                              app of a member who opens Onboard to take it in (docs/adr/0071)
 //
@@ -42,17 +43,29 @@ service firebase.storage {
           ? ticks(company).opens.hasAny(['onboard', 'certify']) : me(company).get('role', '') in ['hr', 'hr-intern']));
     }
 
-    // Who opens the clients' contracts, IDs and permits the Directory keeps (docs/adr/0100): the roles firestore.rules send the
-    // Directory's records to (`dir` in role().lists there), so no intern, unless the Directory is ticked for their role.
-    function opensDirectory(company) {
+    // Whether a record list opens for whoever asks, as firestore.rules send it (role().lists there): always for the CEO, IT and
+    // staff; else as ticked on the Roles screen, and until a role is ticked, unless it is one of `closed`.
+    function opensList(company, list, closed) {
       return member(company) && (me(company).get('role', '') in ['owner', 'it-intern', 'staff']
         || (firestore.exists(/databases/(default)/documents/keystone/$(company)/roles/$(roleId(company)))
-          ? 'dir' in ticks(company).lists : !(me(company).get('role', '') in ['intern', 'hr-intern', 'accounting-intern', 'marketing-intern'])));
+          ? list in ticks(company).lists : !(me(company).get('role', '') in closed)));
     }
 
-    // Whether a module's files open for whoever asks: every member's, but for those two and the Directory's.
+    // Who opens the clients' contracts, IDs and permits the Directory keeps (docs/adr/0100): the roles the Directory's records
+    // open to, so no intern, unless the Directory is ticked for their role.
+    function opensDirectory(company) {
+      return opensList(company, 'dir', ['intern', 'hr-intern', 'accounting-intern', 'marketing-intern']);
+    }
+
+    // Who opens the proofs of payment Billing Statements keeps (docs/adr/0110): the roles the statements themselves open to.
+    function opensBilling(company) {
+      return opensList(company, 'bs', ['hr', 'marketing', 'intern', 'hr-intern', 'accounting-intern', 'marketing-intern']);
+    }
+
+    // Whether a module's files open for whoever asks: every member's, but for those two, the Directory's and Billing's.
     function opensFiles(company, module) {
-      return module in ['isys-onboard', 'isys-certify'] ? opensOnboard(company) : module == 'directory' ? opensDirectory(company) : member(company);
+      return module in ['isys-onboard', 'isys-certify'] ? opensOnboard(company) : module == 'directory' ? opensDirectory(company)
+        : module == 'billing' ? opensBilling(company) : member(company);
     }
 
     function keptFile() {

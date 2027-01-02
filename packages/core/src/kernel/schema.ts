@@ -144,6 +144,21 @@ export interface MonthlyBilling {
   skipped?: string;
 }
 
+/** What a client paid on a statement, with what proves it (docs/adr/0110). */
+export interface StatementPayment {
+  /** The day it was paid. */
+  date: ISODate;
+  /** Pesos received. */
+  amount: number;
+  method?: string;
+  /** Why less than billed was received: "Withholding tax". */
+  short?: string;
+  /** The acknowledgement receipt issued for it: "AR-2026-0001". */
+  receipt?: string;
+  /** The client's proof of payment, in the order kept: a deposit slip, a screenshot of a transfer. */
+  proofs?: KeptFile[];
+}
+
 export interface Statement {
   /** The invoice number: 888 and the statement's date as month, day and year, "888112426" (older ones: "888-112426", "010100-2026"). */
   no: string;
@@ -190,6 +205,8 @@ export interface Statement {
   approvedPos?: string;
   /** On a client billed every month: which month this is, and how the next is filled in. */
   repeat?: MonthlyBilling;
+  /** What was paid on it and the proof. One marked paid before these were kept has none. */
+  payment?: StatementPayment;
   /** As saved. The statuses a statement goes through belong to the module that keeps statements. */
   status: string;
 }

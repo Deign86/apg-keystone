@@ -172,3 +172,23 @@ describe('the client-billing service, as shipped', () => {
     expect(r.modules.map((m) => m.id)).toContain('directory');
   });
 });
+
+// Acknowledgement Receipts publishes issued-receipts for a billing statement to name the receipt for its payment
+// (docs/adr/0110). Billing still installs without it, and a proof is then a file alone.
+
+describe('the issued-receipts service, as shipped', () => {
+  it('is provided by receipts under its published name, and lists the receipts issued, none until one is', () => {
+    const receipts = findService(buildRegistry(builtInModules, connectors).modules, SERVICES.issuedReceipts);
+
+    expect(receipts).toBeDefined();
+    expect(receipts!.list(sampleState())).toEqual([]);
+  });
+
+  it('is absent, not broken, without receipts, and billing stays installed', () => {
+    const r = buildRegistry(builtInModules.filter((m) => m.id !== 'receipts'), connectors);
+
+    expect(r.refused).toEqual([]);
+    expect(findService(r.modules, SERVICES.issuedReceipts)).toBeUndefined();
+    expect(r.modules.map((m) => m.id)).toContain('billing');
+  });
+});
