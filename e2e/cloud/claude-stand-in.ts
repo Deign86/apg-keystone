@@ -10,8 +10,10 @@ const PORT = 5099;
 export const GOOD_KEY = `sk-ant-api03-${'made-up-'.repeat(5)}ab12`;
 export const BAD_KEY = `sk-ant-api03-${'made-up-'.repeat(5)}zz99`;
 
-/** What it was asked: the key, and the last message. */
-export interface Asked { key: string; text: string }
+/** What it was asked: the key, the words of the last message, and how many photos came with them. */
+export interface Asked { key: string; text: string; photos: number }
+
+interface Block { type: string; text?: string }
 
 export interface StandIn {
   asked: Asked[];
@@ -34,7 +36,10 @@ export async function claudeStandIn(): Promise<StandIn> {
     const key = req.headers.authorization?.replace('Bearer ', '') ?? String(req.headers['x-api-key']);
     const body = JSON.parse(Buffer.concat(chunks).toString());
 
-    asked.push({ key, text: body.messages.at(-1).content });
+    const said: string | Block[] = body.messages.at(-1).content;
+    const blocks = Array.isArray(said) ? said : [{ type: 'text', text: said }];
+
+    asked.push({ key, text: blocks.map((b) => b.text ?? '').join(''), photos: blocks.filter((b) => b.type === 'image').length });
     await wait;
     res.setHeader('content-type', 'application/json');
 

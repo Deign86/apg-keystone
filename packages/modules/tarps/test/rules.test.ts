@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { emptyState, type Change, type Ctx, type TerminalState } from '@keystone/core';
 import { refusalOf } from '@keystone/kit/testing';
 import {
-  askOf, boardOf, columnOf, foundTarps, keepText, moveOf, numbersToText, photosOnlyOf, smsLink, wantsText,
+  askOf, readLine, unread, withRead, boardOf, columnOf, foundTarps, keepText, moveOf, numbersToText, photosOnlyOf, smsLink, wantsText,
   csvCells, deleteTarp, digitsOf, importTarps, isDue, keepChecks, listingDraft, logCall, markListed, matchesOf, matchText, needsCheck, newTarp, nextTry, numbersIn, numbersToCall, numbersToCheck,
   sameOwner, saveTarp, sheetRows, statusOf, tarpDraftOf, tarpOf, tarpsFinding, tarpsLine, tarpsOf, undoCall, unmarkListed, waitingCalls,
   type Outcome, type TarpDraft,
@@ -22,6 +22,30 @@ const call = (s: TerminalState, outcome: Outcome, more: { number?: string; again
   logCall(s, 'PL-2026-0001', { number: more.number ?? MOBILE, outcome, again: more.again ?? '2026-11-03', note: '' }, more.ctx ?? ctx).state;
 
 const status = (s: TerminalState) => statusOf(tarpOf(s, 'PL-2026-0001')!);
+
+describe('what Claude read on a photo', () => {
+  const read = { numbers: ['0917 555 0142', '(02) 8555 01?9'], offer: 'Lease' as const, property: 'Warehouse, 500 sqm' };
+
+  it('goes in the boxes still empty, and nowhere else', () => {
+    expect(withRead(newTarp(), read)).toEqual({ ...newTarp(), numbers: '0917 555 0142\n(02) 8555 01?9', offer: 'Lease', property: 'Warehouse, 500 sqm' });
+    const typed: TarpDraft = { ...newTarp(), numbers: '0918 555 0100', offer: 'Sale', property: 'Lot', place: 'Pasig' };
+
+    expect(withRead(typed, read)).toEqual(typed);
+    expect([unread(newTarp()), unread({ ...typed, property: ' ' }), unread(typed)]).toEqual([true, true, false]);
+  });
+
+  it('is told to whoever checks it, and so is finding no number', () => {
+    expect(readLine(read)).toBe('Claude read: 0917 555 0142 · (02) 8555 01?9 · For lease · Warehouse, 500 sqm. Check every digit against the photo before you save.');
+    expect(readLine({ ...read, numbers: [] })).toContain('It found no phone number.');
+    expect(readLine({ numbers: [], offer: '', property: '' })).toContain('Fill this in yourself.');
+  });
+
+  it('is not called when a digit could not be read', () => {
+    const s = saveTarp(emptyState(), withRead(newTarp(), { ...read, numbers: ['0917 555 01?2'] }), ctx).state;
+
+    expect(status(s)).toBe('No number');
+  });
+});
 
 describe('numbers', () => {
   it.each([

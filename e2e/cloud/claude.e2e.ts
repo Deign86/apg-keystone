@@ -3,9 +3,9 @@ import { test } from '@e2e-dev/web';
 import { expect, type Screen } from 'e2e';
 import { openSettings, settingsList } from '../support/rail';
 import { BAD_KEY, claudeStandIn, GOOD_KEY } from './claude-stand-in';
-import { asMember, documentIds, emptyCloud, expectHome, idToken, makeAccount, PROJECT, record, recordsInCloud, saveElsewhere, signIn, type Account } from './emulators';
+import { asMember, documentIds, emptyCloud, emptyFiles, expectHome, idToken, makeAccount, PROJECT, record, recordsInCloud, saveElsewhere, signIn, type Account } from './emulators';
 
-// Claude drafting the text to a property's owner (docs/adr/0101), through Keystone's own functions in the emulator and a stand-in for
+// Claude drafting the text to a property's owner (docs/adr/0101) and reading the photo of a sign (docs/adr/0102), through Keystone's own functions in the emulator and a stand-in for
 // Claude: IT puts the key in, an intern drafts, changes and copies a text, and nobody reads the key back.
 
 const TEXT = 'Good day, Liza Ramos. This is an admin of Alpha Premier Realty. Is your warehouse on Shaw Boulevard open to brokers?';
@@ -13,6 +13,7 @@ const LEAD = { no: 'PL-2026-0001', date: '2026-11-02', by: 'Ana Cruz', offer: 'L
 
 test.beforeEach(async () => {
   await emptyCloud();
+  await emptyFiles();
 });
 
 interface App { clearState(): Promise<void>; open(path: string): Promise<void> }
@@ -30,7 +31,7 @@ const noListings = (browser: Browser) => browser.route('**/findOwner', (route) =
 }));
 
 /** What a function of Keystone's answers someone who goes past Keystone: its HTTP status. */
-const ask = async (name: string, token: string | null, data: Record<string, string> | null = null) => (await fetch(`http://127.0.0.1:5001/${PROJECT}/asia-southeast1/${name}`, {
+const ask = async (name: string, token: string | null, data: Record<string, string | string[]> | null = null) => (await fetch(`http://127.0.0.1:5001/${PROJECT}/asia-southeast1/${name}`, {
   method: 'POST', headers: { 'content-type': 'application/json', ...(token && { authorization: `Bearer ${token}` }) }, body: JSON.stringify({ data }),
 })).status;
 
@@ -122,6 +123,58 @@ test('IT puts the key in, and an intern drafts a text, changes it and copies it'
   }
 });
 
+test('a caller adds a photo, and Claude fills in what the sign says for them to check', { timeout: 120_000 }, async ({ app, screen, browser }) => {
+  const claude = await claudeStandIn();
+
+  try {
+    const bianca = await makeAccount('intern', 'Bianca Torres');
+
+    await recordsInCloud();
+    await noListings(browser);
+    await openAs(app, screen, bianca);
+    await app.open('/#tarps');
+    await screen.getByRole('button', 'Add a lead').first().tap();
+    const form = screen.getByRole('form', 'New lead');
+
+    // With no key, the form says so and works as it did.
+    await form.getByRole('button', 'Add photos…').setInputFiles('shared/logo.png');
+    await expect(form.getByRole('status')).toHaveText('Claude did not read the photo, so fill this in yourself. Claude is not set up yet. The CEO or IT puts its key in Settings › Claude API Key.', { timeout: 20_000 });
+    await expect(form.getByRole('img', 'logo.png')).toBeVisible();
+    await expect(form.getByRole('button', 'Save lead')).toBeEnabled();
+    expect(claude.asked).toEqual([]);
+
+    expect(await ask('saveClaudeKey', await idToken(await makeAccount('it-intern', 'Paolo Santos')), { key: GOOD_KEY })).toBe(200);
+    // What the caller typed stays; the empty boxes are filled.
+    await form.getByRole('textbox', 'Property').fill('Bodega');
+    let answer = () => {};
+
+    claude.writes(JSON.stringify({ numbers: ['0917 555 0142', '(02) 8555 01?9'], offer: 'Lease', property: 'Warehouse, 500 sqm' }), new Promise((go) => { answer = go; }));
+    await form.getByRole('button', 'Read the photo').tap();
+    await expect(form.getByRole('button', 'Reading the photo…')).toBeDisabled();
+    await expect.poll(() => claude.asked.length, { timeout: 15_000 }).toBe(2);
+    answer();
+    await expect(form.getByRole('status')).toContainText('Claude read: 0917 555 0142 · (02) 8555 01?9 · For lease · Warehouse, 500 sqm. Check every digit', { timeout: 20_000 });
+    expect(claude.asked.at(-1)?.photos).toBe(1);
+    await expect(form.getByRole('textbox', 'Phone numbers')).toHaveValue('0917 555 0142\n(02) 8555 01?9');
+    await expect(form.getByRole('textbox', 'Property')).toHaveValue('Bodega');
+    // Nothing is saved until the caller, who put a digit right, saves it.
+    expect(await documentIds('tarps')).toEqual([]);
+    await form.getByRole('textbox', 'Phone numbers').fill('0917 555 0143');
+    await form.getByRole('button', 'Save lead').tap();
+    await expect(screen.getByRole('dialog', /^PL-2026-0001/).getByRole('link', 'Call 0917 555 0143')).toBeVisible();
+    await expect.poll(async () => JSON.stringify(await record('tarps', 'PL-2026-0001')), { timeout: 10_000 }).toContain('Bodega');
+
+    // A new lead's photo is read as it is added, with nothing to press.
+    await screen.getByRole('dialog', /^PL-2026-0001/).getByRole('button', 'Close').tap();
+    claude.writes(JSON.stringify({ numbers: [], offer: 'Sale', property: '' }));
+    await screen.getByRole('button', 'Add a lead').first().tap();
+    await form.getByRole('button', 'Add photos…').setInputFiles('packages/ui/src/assets/keystone-mark.png');
+    await expect(form.getByRole('status')).toHaveText('Claude read: For sale. It found no phone number. Check the photo before you save.', { timeout: 20_000 });
+  } finally {
+    await claude.close();
+  }
+});
+
 test('a lead deleted while its text is written stays deleted', { timeout: 120_000 }, async ({ app, screen, browser }) => {
   const claude = await claudeStandIn();
 
@@ -199,6 +252,15 @@ test('the key is read by nobody, and changed only by the CEO and IT', { timeout:
 
     for (const token of [outsider, null]) expect(await ask('draftOwnerText', token, { place: 'Shaw Boulevard' })).toBe(403);
     expect(await ask('draftOwnerText', others[0], { notes: 'x'.repeat(2000) })).toBe(400);
+
+    // The same for a photo, which has to be one.
+    const photos = ['/9j/4AAQSkZJRg=='];
+
+    claude.writes('{"numbers":[],"offer":"","property":""}');
+    expect(await ask('readTarpPhoto', others[0], { photos })).toBe(200);
+
+    for (const token of [outsider, null]) expect(await ask('readTarpPhoto', token, { photos })).toBe(403);
+    expect(await ask('readTarpPhoto', others[0], { photos: ['not a photo'] })).toBe(400);
 
     // And the page is the CEO's and IT's.
     await openAs(app, screen, hr);

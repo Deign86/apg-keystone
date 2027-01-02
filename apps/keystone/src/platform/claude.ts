@@ -1,4 +1,4 @@
-import type { ClaudeKey, ClaudeKeyKept, OwnerTextAsk, OwnerTexts } from '@keystone/core';
+import type { ClaudeKey, ClaudeKeyKept, OwnerTextAsk, OwnerTexts, SignRead, SignReader } from '@keystone/core';
 import { FirebaseError, type FirebaseApp } from 'firebase/app';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 
@@ -49,6 +49,29 @@ export function ownerTexts(app: FirebaseApp): OwnerTexts {
       if (!text) throw new Error(UNREACHED);
 
       return text;
+    },
+  };
+}
+
+/** Bytes as base64, which is how a function is sent them. A piece at a time: a photo is more than one call takes. */
+function base64(bytes: Uint8Array): string {
+  let text = '';
+
+  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+
+  return btoa(text);
+}
+
+export function signReader(app: FirebaseApp): SignReader {
+  const ask = functionOf<{ photos: string[] }, { read?: SignRead }>(app, 'readTarpPhoto');
+
+  return {
+    async read(photos) {
+      const { read } = await ask({ photos: photos.map(base64) });
+
+      if (!read) throw new Error(UNREACHED);
+
+      return read;
     },
   };
 }

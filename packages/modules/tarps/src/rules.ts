@@ -1,7 +1,7 @@
 import {
   addDays, count, isISODate, isJsonObject, isWeekday, jsonNumber, jsonObjects, jsonText, KeystoneError, logged, moduleData, newestFirst, nextNumber,
   shortDate, stamp, thisYear, today, withModuleData,
-  type OwnerTextAsk,
+  type OwnerTextAsk, type SignRead,
   type Change, type Ctx, type Finding, type ISODate, type JsonObject, type JsonValue, type RecordDocuments, type TerminalState, type Tone,
 } from '@keystone/core';
 
@@ -395,6 +395,23 @@ export const newTarp = (): TarpDraft => ({ editing: '', offer: '', numbers: '', 
 export const tarpDraftOf = (t: Tarp): TarpDraft => ({
   editing: t.no, offer: t.offer, numbers: t.numbers.join('\n'), contact: t.contact, place: t.place, property: t.property, notes: t.notes, taken: t.taken ?? '', photos: t.photos,
 });
+
+/** Whether there is anything left on a form for Claude to read off its photos (docs/adr/0102). */
+export const unread = (d: TarpDraft) => !d.numbers.trim() || !d.offer || !d.property.trim();
+
+/** A form with what Claude read in the boxes still empty. What a person put in stays. */
+export const withRead = (d: TarpDraft, r: SignRead): TarpDraft => ({
+  ...d, numbers: d.numbers.trim() ? d.numbers : r.numbers.join('\n'), offer: d.offer || r.offer, property: d.property.trim() ? d.property : r.property,
+});
+
+/** What Claude read, to hold against the photo before saving. */
+export function readLine(r: SignRead): string {
+  const read = [...r.numbers, offerText(r.offer), r.property].filter(Boolean);
+
+  if (!read.length) return 'Claude found nothing it could read on the photo. Fill this in yourself.';
+
+  return `Claude read: ${read.join(' · ')}. ${r.numbers.length ? 'Check every digit against the photo before you save.' : 'It found no phone number. Check the photo before you save.'}`;
+}
 
 /** The next numbers this year, after the last given out, which a deleted tarp's stays. */
 function nextNos(s: TerminalState, ctx: Ctx, n: number): string[] {

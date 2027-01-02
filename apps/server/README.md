@@ -1,11 +1,12 @@
 # Keystone's server
 
 The few things Keystone cannot do in the app, because they need a secret the app must not hold. Today that is asking Claude to draft
-a text (docs/adr/0101). Firebase functions in Keystone's own project, in `asia-southeast1`, codebase `keystone`.
+a text (docs/adr/0101) or read a photo (docs/adr/0102). Firebase functions in Keystone's own project, in `asia-southeast1`, codebase `keystone`.
 
 | Function | Who may call it | What it does |
 |---|---|---|
 | `draftOwnerText` | Any member | Writes the text to a property's owner from what the lead says |
+| `readTarpPhoto` | Any member | Reads the numbers, the offer and the property off the photos of a sign |
 | `claudeKeyStatus` | The CEO and IT | Says whether there is a key: its last four characters, who put it in and when |
 | `saveClaudeKey` | The CEO and IT | Tries a key with Claude, and keeps it if it works |
 | `removeClaudeKey` | The CEO and IT | Forgets it |
@@ -14,6 +15,7 @@ a text (docs/adr/0101). Firebase functions in Keystone's own project, in `asia-s
 - `src/key.ts`: who is asking, and the key. It is in `keystone/apg/secrets/claude`, which `firestore.rules` open to nobody, so only these functions
   read it. It is never in an answer or a log.
 - `src/owner-text.ts`: what is taken of a lead, and how Claude is told to write. **The wording of the texts is changed here.**
+- `src/tarp-photo.ts`: what photos are taken, how Claude is told to read them, and what is taken of its answer (docs/adr/0102).
 - `src/claude.ts`: asking Claude, and what each of its refusals means in a sentence for whoever asked.
 - `src/index.ts`: the functions.
 - `test/server.test.ts`: all of it against a stand-in for Claude. `e2e/cloud/claude.e2e.ts` runs the functions in the emulator, with Keystone in
@@ -27,4 +29,4 @@ deploy of `functions:keystone` leaves them alone.
 
 ## Removing it
 Delete the folder, its line in the root `package.json`, `functions` in `firebase.json`, and the functions in the Firebase console. Property
-Leads keeps the texts it has, and says when one cannot be drafted.
+Leads keeps the texts it has, and says when one cannot be drafted or a photo cannot be read.
