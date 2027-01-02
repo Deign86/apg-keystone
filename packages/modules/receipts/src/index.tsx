@@ -1,6 +1,6 @@
 import { Button, EarlierPicks, EmptyState, Field, FieldRow, FormSection, Panel, Register, ScreenHeader, SelectInput, Tabs, TextArea, TextInput, useConfirm, type Column, type Refusal } from '@keystone/ui';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { companyOf, peso, shortDate } from '@keystone/core';
+import { companyOf, peso, SERVICES, shortDate, type IssuedReceipts } from '@keystone/core';
 import { Fills, FormCard, LineEditor, PaperActions, SaveDraftButton, SavedDrafts, SignatoryPicker, useDraft, useESigns, ESignChecks, useKeystone, useSavedDrafts, Workspace, type ModuleDef } from '@keystone/kit';
 import { Receipt as ReceiptIcon } from 'lucide-react';
 import {
@@ -213,6 +213,18 @@ function Receipts() {
   );
 }
 
+/** Published as SERVICES.issuedReceipts, for a billing statement to name the receipt for its payment (docs/adr/0110). */
+export const issuedReceipts: IssuedReceipts = {
+  list: (s) => receiptsNewestFirst(s).map((r) => ({ no: r.no, date: r.date, payor: r.payor, company: r.company, amount: receiptTotal(r), mode: r.mode })),
+  show: (app, no) => {
+    const r = receiptsOf(app.state).find((x) => x.no === no);
+
+    if (r) app.setDraft(DRAFT, receiptDraftOf(r));
+    app.setDraft<View>(VIEW, r ? 'entry' : 'register');
+    app.go(ID);
+  },
+};
+
 export const receiptsModule: ModuleDef = {
   id: ID,
   title: 'Acknowledgement Receipts',
@@ -227,5 +239,6 @@ export const receiptsModule: ModuleDef = {
   stat: (s) => ['Issued', String(receiptsOf(s).length)],
   create: { label: 'New acknowledgement receipt', run: (app) => { app.setDraft(DRAFT, newReceipt(app.state, app.ctx)); app.setDraft<View>(VIEW, 'entry'); app.go(ID); } },
   logTags: { [TAG]: 'Acknowledgement Receipts' },
+  provides: { [SERVICES.issuedReceipts]: issuedReceipts },
   Screen: Receipts,
 };
