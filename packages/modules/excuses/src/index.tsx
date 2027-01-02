@@ -11,9 +11,10 @@ import { OfficeForm } from './OfficeForm';
 import { OriginalView, PickOriginal } from './Original';
 import { LetterWords } from './LetterWords';
 import { Others } from './Others';
+import { CATEGORIES } from './reason-kind';
 import { Review } from './Review';
 import {
-  ACCOUNTS_UNREAD, addressedTo, answerLine, answerRefusal, APPROVER, approves, blankOther, CATEGORIES, daysText, deleteLetter, deletes, departmentFor, departmentsOf, HALF_HOURS, hasKept, ID, isGroup, letterDocuments, letterDraftBlank, letterDraftFrom, letterDraftOf,
+  ACCOUNTS_UNREAD, addressedTo, answerLine, answerRefusal, APPROVER, approves, blankOther, daysText, deleteLetter, deletes, departmentFor, departmentsOf, HALF_HOURS, hasKept, ID, isGroup, letterDocuments, letterDraftBlank, letterDraftFrom, letterDraftOf,
   letterDraftTitle, letterLock, letterOf, letterPreview, lettersFinding, lettersLine, lettersOf, lettersWaiting, lettersWithHr, kindOf, monthOf, movedDays, names, newLetter, officeOf, pdfName, prints, REASON_LEAST, REASON_MOST, reasonText,
   sendLetter, sentLetter, setsOffice, statusTone, TAG, waitingLetters, whatTheyAre, whenText, whose, withdrawLetter, withKind,
   type Known, type Letter, type LetterDraft, type Signing, type Span, type Status,
@@ -267,7 +268,7 @@ function Excuses() {
           </Field>
         </>}
         <FormSection>Reason</FormSection>
-        <Field label="Kind of reason" hint="For HR’s records; it does not print."><SelectInput value={d.category} onChange={(category) => set({ category })} options={WHY} /></Field>
+        <Field label="Kind of reason" hint={`${d.categoryPicked ? '' : 'Follows the reason until you pick one. '}For HR’s records; it does not print.`}><SelectInput value={live.category} onChange={(category) => set({ category, categoryPicked: true })} options={WHY} /></Field>
         <Fills part="reason">
           <Field name="reason" label="Reason" optional={d.sent} hint={d.sent ? 'Leave it blank when the original says it.' : d.body !== undefined ? 'Why, in your own words, for HR’s records. What prints is the letter below.' : `Finishes the letter’s first sentence, so start with “as ${d.group ? 'we' : 'I'}…”. ${d.reason.trim().length} of ${REASON_MOST} characters, at least ${REASON_LEAST}.`}>
             <TextArea rows={4} value={d.reason} onChange={(reason) => set({ reason })} />

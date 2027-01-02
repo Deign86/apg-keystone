@@ -640,6 +640,8 @@ describe('a letter in its own words (docs/adr/0109)', () => {
 
     expect(words).toContain(`leave of absence on Wednesday, November 04, 2026 ${WHY}.`);
     expect(paragraphsOf(words)).toHaveLength(3);
+    // An employee's has a comma after the days, as the company's does.
+    expect(companyWords(shown({ kind: 'employee', position: 'Associate' }))).toContain(`absent from work on Wednesday, November 04, 2026, ${WHY}.`);
     const later = shown({ span: 'multi', to: '2026-11-06' });
 
     expect(movedDays(words, l, later)).toContain('from Wednesday, November 04, 2026 to Friday, November 06, 2026 (3 days)');
@@ -676,5 +678,23 @@ describe('a letter in its own words (docs/adr/0109)', () => {
 
     expect(() => own({ body: `${body}\n\na\n\nb\n\nc\n\nd\n\ne\n\nf` })).toThrow('at most 6 paragraphs');
     expect(() => own({ body: `${body} Or ${DAYS_BLANK}.` })).toThrow('Put the days there');
+  });
+});
+
+describe('the kind of reason on a letter (docs/adr/0111)', () => {
+  const s = start();
+  const kind = (more: Partial<LetterDraft>) => letterPreview(s, draft(s, MONDAY, { name: 'Bianca Torres', ...more }), MONDAY).category;
+
+  it('follows the reason until one is picked, which stays', () => {
+    expect(kind({ reason: 'I have a fever' })).toBe('Medical');
+    expect(kind({ reason: WHY })).toBe('Academic');
+    expect(kind({ reason: 'I have a fever', category: 'Personal', categoryPicked: true })).toBe('Personal');
+  });
+
+  it('is kept as picked when the letter opens again, and follows a changed reason when it was not', () => {
+    const sent = (more: Partial<LetterDraft>) => letterDraftOf(sendLetter(s, draft(s, MONDAY, { name: 'Bianca Torres', ...more }), MONDAY).record);
+
+    expect(kind({ ...sent({}), reason: 'I have a fever' })).toBe('Medical');
+    expect(kind({ ...sent({ category: 'Other', categoryPicked: true }), reason: 'I have a fever' })).toBe('Other');
   });
 });

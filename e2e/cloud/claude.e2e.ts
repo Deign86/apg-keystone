@@ -258,6 +258,8 @@ test('someone says only why they will be absent, and Claude drafts the letter fo
     const told = claude.asked.at(-1)?.text;
 
     expect(told).toContain('masama pakiramdam ko');
+    // The kind was guessed from the same words (docs/adr/0111).
+    expect(told).toContain('Kind of reason: Medical');
     expect(told).not.toContain('Bianca');
     expect(told).not.toContain('2026');
 
