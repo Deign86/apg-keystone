@@ -116,6 +116,7 @@ Consequences**.
 | [0105](0105-claude-words-the-reason-in-a-letter.md) | Claude words the reason in an excuse letter from what its writer typed, for them to check; it is not told who or when | Accepted |
 | [0106](0106-each-department-has-its-signatories.md) | An excuse letter is signed by its department's signatory and HR, each in Keystone while it waits | Accepted |
 | [0107](0107-signatories-sign-excuse-letters-by-hand.md) | An excuse letter's signatories sign the printed letter by hand, a department's on its interns' letters only; whoever is absent still chooses | Accepted |
+| [0108](0108-an-account-has-its-departments.md) | An account has its departments, one or more, set by the CEO and IT from those Letter settings name; its excuse letters start in them | Accepted |
 
 Template:
 

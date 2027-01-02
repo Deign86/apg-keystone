@@ -39,15 +39,16 @@ in changes their own name and password on My Profile.
   - only the CEO removes an account, only a staff member's, and never their own (`removeRefusal`); the question
     before it says what happens, and the log line names whose account was removed.
   - only the CEO and IT say who is an employee, and never of a CEO (`worksAsRefusal`); each change is logged.
+  - the same people say which departments someone is in (`departmentsRefusal`, docs/adr/0108), among those the `departments` service lists;
   - one ID card is one account's (`checkAccount`, `checkCardChange`); a new account is offered only interns still
     here; a last day still ahead reminds of nothing (`finishedOn`, `finishedReminder`).
 - The screen against a stand-in sign-in is tested in `test/screen.test.tsx`.
 
 The accounts themselves are not in the saved state. They live with the sign-in, which the platform offers as core's
-`accounts` service (`SERVICES.accounts`: `list`, `create`, `remove`, `setGrant`, `setRole`, `interns`, `linkIntern`, `setWorksAs`; `rename` and `changePassword` are
+`accounts` service (`SERVICES.accounts`: `list`, `create`, `remove`, `setGrant`, `setRole`, `interns`, `linkIntern`, `setWorksAs`, `setDepartments`; `rename` and `changePassword` are
 My Profile's) when the build keeps its records in the cloud (docs/adr/0033); the app's `platform/firestore.ts` makes the sign-in and the member document
 (`keystone/apg/members/{uid}`: `role`, `name`, `email`), and removing deletes that document (the sign-in stays,
-opening nothing). `firestore.rules` let only a CEO write or delete a member, but for `worksAs`, which IT writes too; a member changes only their own name.
+opening nothing). `firestore.rules` let only a CEO write or delete a member, but for `worksAs` and `departments`, which IT writes too; a member changes only their own name.
 
 ## Contributes
 - **Activity:** log tag `ACCT` (filter "User Accounts"): each account made or removed, and each role changed. Passwords

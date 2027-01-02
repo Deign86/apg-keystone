@@ -504,14 +504,42 @@ export const blankOther = () => ({ name: '', position: '', signature: '' });
 /** Whether Company Details keeps a signature for this name, to sign with. */
 export const hasKept = (s: TerminalState, name: string) => !!signatureOf(companyOf(s), name);
 
-/** A new letter, for the next day, with the department and position this person gave last. */
-export function newLetter(s: TerminalState, ctx: Ctx): LetterDraft {
+/** The department to start with: as Letter settings name it, or as given while they name none; '' for one they do not name. */
+function startsIn(s: TerminalState, given: string): string {
+  const departments = departmentsOf(officeOf(s));
+
+  return departments.length ? departments.find((x) => nameKey(x) === nameKey(given)) ?? '' : given;
+}
+
+/**
+ * The department a letter starts in, of those on the account of whoever it is from (docs/adr/0108): theirs, or in more than one,
+ * `before` if it is among them, and else left to pick.
+ */
+function oneOfTheirs(s: TerminalState, theirs: readonly string[] | undefined, before: string): string {
+  const all = (theirs ?? []).flatMap((d) => startsIn(s, d) || []);
+
+  return all.length > 1 ? all.find((d) => nameKey(d) === nameKey(before)) ?? '' : all[0] ?? '';
+}
+
+/** The department for a name typed on a letter: '' when their account leaves it to pick, and nothing for a name with no account. */
+export function departmentFor(s: TerminalState, name: string, known: readonly Known[]): string | undefined {
+  const uid = accountOf(name, known);
+
+  return uid === undefined ? undefined : oneOfTheirs(s, known.find((k) => k.uid === uid)?.departments, '');
+}
+
+/**
+ * A new letter, for the next day, with this person's department by their account (docs/adr/0108), or else the one they gave last, and
+ * the position they gave last. `known` are the accounts; until they are read, one's own is as it was at sign-in.
+ */
+export function newLetter(s: TerminalState, ctx: Ctx, known: readonly Known[] = []): LetterDraft {
   const name = signerOf(ctx) ?? '';
   const before = name ? lettersOf(s).find((l) => filedBy(l, ctx) && l.people[0]?.name === name) : undefined;
   const tomorrow = addDays(today(ctx), 1);
-  const departments = departmentsOf(officeOf(s));
-  const last = before?.department ?? '';
-  const department = departments.length ? departments.find((x) => nameKey(x) === nameKey(last)) ?? '' : last;
+  const own = known.find((k) => k.uid === ctx.who?.uid) ?? ctx.who;
+  const last = startsIn(s, before?.department ?? '');
+  // In more than one and none given before, it is theirs to pick.
+  const department = oneOfTheirs(s, own?.departments, last) || (own?.departments?.length ? '' : last);
 
   return {
     name, kind: ctx.who?.worksAs ?? before?.kind ?? 'intern', position: before?.people[0]?.position ?? '', department, group: false, others: [blankOther()],
@@ -520,10 +548,10 @@ export function newLetter(s: TerminalState, ctx: Ctx): LetterDraft {
 }
 
 /** A letter already sent outside Keystone, to put on file (docs/adr/0103): from today, until its own days are given. */
-export function sentLetter(s: TerminalState, ctx: Ctx): LetterDraft {
+export function sentLetter(s: TerminalState, ctx: Ctx, known: readonly Known[] = []): LetterDraft {
   const now = today(ctx);
 
-  return { ...newLetter(s, ctx), from: now, to: now, signing: 'hand', sent: true, sentOn: now };
+  return { ...newLetter(s, ctx, known), from: now, to: now, signing: 'hand', sent: true, sentOn: now };
 }
 
 export function letterDraftOf(l: Letter): LetterDraft {
@@ -669,7 +697,7 @@ function checkOneKind(l: Letter, known: readonly Known[]): void {
 }
 
 /** Someone with an account, as the accounts service lists them. */
-export type Known = { uid: string; name: string; signatory?: string; worksAs?: WorksAs };
+export type Known = { uid: string; name: string; signatory?: string; worksAs?: WorksAs; departments?: string[] };
 
 /** Said in place of sending a letter that would not reach everyone on it. */
 export const ACCOUNTS_UNREAD = 'Keystone could not look up the accounts of the people on this letter, so they would not see it. Check the internet and send it again.';

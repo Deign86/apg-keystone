@@ -74,6 +74,8 @@ export interface Member {
    * what their ID card or role says. It decides who their excuse letters are addressed to. Absent when nothing says.
    */
   worksAs?: WorksAs;
+  /** The departments they work in, of those Letter settings name (docs/adr/0108). Absent until the CEO or IT sets one. */
+  departments?: string[];
   /**
    * What the CEO has given this member, by the field each is kept under on their member document (`MemberGrant.field`,
    * docs/adr/0033): what a connected system lets them do, and a screen of their own (`ModuleDef.grant`, docs/adr/0059).

@@ -1,5 +1,5 @@
 import {
-  ceoRoleStays, COLLECTIONS, editsRoles, isOwner, jsonText, LIVE_REREAD_MS, memberRoleOf, NOT_YOUR_OWN_ACCOUNT, ONLY_ADMINS_EDIT_ROLES, ONLY_ADMINS_SET_WORKS, ONLY_OWNER_CHANGES_ROLES, ONLY_OWNER_MAKES, MEMBER_FIELD, ONLY_OWNER_LINKS, ONLY_OWNER_LINKS_CARDS, ONLY_OWNER_REMOVES, onlyOwnerGrants,
+  ceoRoleStays, COLLECTIONS, editsRoles, isOwner, jsonText, LIVE_REREAD_MS, memberRoleOf, NOT_YOUR_OWN_ACCOUNT, ONLY_ADMINS_EDIT_ROLES, ONLY_ADMINS_SET_DEPARTMENTS, ONLY_ADMINS_SET_WORKS, ONLY_OWNER_CHANGES_ROLES, ONLY_OWNER_MAKES, MEMBER_FIELD, memberDepartmentsOf, ONLY_OWNER_LINKS, ONLY_OWNER_LINKS_CARDS, ONLY_OWNER_REMOVES, onlyOwnerGrants,
   onboardSharedFrom, payoutAccountOf, progressSharedFrom, roleGives, roleInUse, roleKept, rolesInForce, savedRoleOf, sentenceOf, sharedOf, withheldFrom, worksAsOf,
   type Accounts, type DocumentChanges, type DocumentLayout, type DocumentRef, type InternsShared, type JsonObject, type JsonValue, type Member, type MemberAccount, type MemberGrant,
   type ClaudeKey, type LetterReasons, type ListingOwners, type MemberRole, type OwnerTexts, type Roles, type SignReader, type StateDocument,
@@ -21,13 +21,13 @@ import { claudeKey, letterReasons, ownerTexts, signReader, REGION as FUNCTIONS_R
 import { listingOwners } from './list-it';
 import { cloudFiles } from './storage';
 import type { FirebaseEmulators } from './config';
-import { checkWorksAs, grantsHeld, grantToWrite, roleToSave, roleToStart, roleToWrite } from './grants';
+import { checkDepartments, checkWorksAs, grantsHeld, grantToWrite, roleToSave, roleToStart, roleToWrite } from './grants';
 
 // The company's records in Firestore, behind the RemoteDocs interface (docs/adr/0009). Loaded only when the build
 // has a Firebase project (VITE_FIREBASE_*), so the SDK never reaches a build without one.
 //
 //   keystone/apg                  { status: 'ready', by, at }: the records have been started, by an owner (docs/adr/0018)
-//   keystone/apg/members/{uid}    { role, name, email, bank?, signatory?, internId?, madeRole?, worksAs?, …a yes-or-no field per grant }: who may open them
+//   keystone/apg/members/{uid}    { role, name, email, bank?, signatory?, internId?, madeRole?, worksAs?, departments?, …a yes-or-no field per grant }: who may open them
 //                                 (firestore.rules), as `owner`, `staff` or a role this Keystone names (docs/adr/0072),
 //                                 and what the CEO gave them: what a connected system lets them do (docs/adr/0030), and
 //                                 a screen of their own (docs/adr/0059)
@@ -381,9 +381,10 @@ export function openFirebase(
 
           const role = memberRoleOf(d.get(MEMBER_FIELD.role), roles, d.get(MEMBER_FIELD.madeRole));
           const worksAs = worksAsOf(d.get(MEMBER_FIELD.worksAs), { role, internId }, roles);
+          const departments = memberDepartmentsOf(d.get(MEMBER_FIELD.departments));
 
           return {
-            uid: d.id, name: jsonText(d.get(MEMBER_FIELD.name)) || email || 'A member', role, email, ...(worksAs && { worksAs }),
+            uid: d.id, name: jsonText(d.get(MEMBER_FIELD.name)) || email || 'A member', role, email, ...(worksAs && { worksAs }), ...(departments.length && { departments }),
             grants: grantsHeld(grants, (field) => d.get(field) === true), ...(signatory && { signatory }), ...(internId && { internId }),
           };
         });
@@ -580,6 +581,20 @@ export function openFirebase(
         throw new Error(e instanceof FirebaseError && e.code === 'permission-denied' ? ONLY_ADMINS_SET_WORKS : explainCloudError(e));
       }
     },
+
+    // The same line for this one (docs/adr/0108).
+    async setDepartments(uid, departments) {
+      checkDepartments(shippedRoles, { owner: false, name: '' }, who);
+
+      try {
+        const found = await getDoc(doc(members, uid));
+
+        checkDepartments(shippedRoles, { owner: found.get(MEMBER_FIELD.role) === 'owner', name: jsonText(found.get(MEMBER_FIELD.name)) || 'This member' }, who);
+        await updateDoc(doc(members, uid), { [MEMBER_FIELD.departments]: departments.length ? [...departments] : deleteField() });
+      } catch (e) {
+        throw new Error(e instanceof FirebaseError && e.code === 'permission-denied' ? ONLY_ADMINS_SET_DEPARTMENTS : explainCloudError(e));
+      }
+    },
   });
 
   // What each role opens (docs/adr/0095). firestore.rules hold the same lines: only an owner and IT write a role, never one that
@@ -687,6 +702,9 @@ export function openFirebase(
       const worksAs = worksAsOf(found.get(MEMBER_FIELD.worksAs), { role: who.role, internId: jsonText(found.get(MEMBER_FIELD.internId)) }, roles);
 
       if (worksAs) who.worksAs = worksAs;
+      const departments = memberDepartmentsOf(found.get(MEMBER_FIELD.departments));
+
+      if (departments.length) who.departments = departments;
       // What the CEO gave them: what a connected system lets them do, and the screens of their own (docs/adr/0059),
       // and what their role comes with (docs/adr/0084).
       const held = grantsHeld(grants, (field) => found.get(field) === true || roleGives(roles, who.role, field));

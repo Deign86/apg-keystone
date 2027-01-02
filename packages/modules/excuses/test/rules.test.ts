@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { companyOf, emptyState, isJsonObject, jsonObjects, KeystoneError, moduleData, sharedOf, toDocuments, type Ctx, type JsonObject, type Member, type TerminalState } from '@keystone/core';
 import {
-  absencesIn, absencesLine, addressedTo, alsoOut, answerLetter, answerRefusal, APPROVER, approves, deleteLetter, earlierLetters, ID, letterDraftBlank, letterDraftOf, letterDraftTitle, letterDocuments, letterLock, letterOf, letterPreview,
+  absencesIn, absencesLine, addressedTo, alsoOut, answerLetter, answerRefusal, APPROVER, approves, deleteLetter, departmentFor, earlierLetters, ID, letterDraftBlank, letterDraftOf, letterDraftTitle, letterDocuments, letterLock, letterOf, letterPreview,
   lettersFinding, lettersLine, lettersOf, lettersWaiting, monthAfter, monthBefore, monthName, newLetter, nextLetterNo, officeOf, openingOf, paperReceived, prints, reasonText, printsSignature, saveOffice, sendLetter, sentLetter, signatoriesOf, signatoriesText, signingLine, waitingLetters, whenText, whose,
   withdrawLetter, wordsOf, type LetterDraft, type Office,
 } from '../src/rules';
@@ -547,6 +547,22 @@ describe('who signs for a department (docs/adr/0106)', () => {
 
     expect(newLetter(s, as(bianca)).department).toBe('IT');
     expect(newLetter(send(set(), as(bianca), { department: 'Sales' }).state, as(bianca)).department).toBe('');
+  });
+
+  it('starts a letter in the department on the account, as Letter settings name it (docs/adr/0108)', () => {
+    const s = send(set(), as(bianca), { department: 'Marketing' }).state;
+    const inIt = { ...bianca, departments: ['it'] };
+
+    expect(newLetter(s, as(inIt)).department).toBe('IT');
+    // The accounts as read now go before what the sign-in said.
+    expect(newLetter(s, as(inIt), [{ ...inIt, departments: ['HR'] }]).department).toBe('HR');
+    // In two, the one given last if it is among them, and else theirs to pick.
+    expect(newLetter(s, as({ ...bianca, departments: ['HR', 'Marketing'] })).department).toBe('Marketing');
+    expect(newLetter(s, as({ ...bianca, departments: ['HR', 'IT'] })).department).toBe('');
+    expect(newLetter(s, as(bianca)).department).toBe('Marketing');
+    expect(departmentFor(s, 'Bianca Torres', [inIt])).toBe('IT');
+    expect(departmentFor(s, 'Bianca Torres', known)).toBe('');
+    expect(departmentFor(s, 'Nobody Here', known)).toBeUndefined();
   });
 
   it('needs the department and the name a title goes with, and stays one page', () => {

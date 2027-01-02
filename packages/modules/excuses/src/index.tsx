@@ -1,6 +1,6 @@
 import { Button, cn, EmptyState, Field, FieldRow, FormSection, Panel, Register, ScreenHeader, SelectInput, Sheet, StatusPill, Tabs, TextArea, TextInput, Tip, useConfirm, type Column, type Refusal } from '@keystone/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { companyOf, SERVICES, shortDate, signerOf, today } from '@keystone/core';
+import { companyOf, SERVICES, shortDate, signerOf, today, type Departments } from '@keystone/core';
 import {
   Fills, FormCard, PaperActions, SaveDraftButton, SavedDrafts, SignaturePad, useDraft, useKeystone, useModuleApp, useSavedDrafts, Workspace, type ModuleDef,
 } from '@keystone/kit';
@@ -13,7 +13,7 @@ import { Others } from './Others';
 import { ReasonHelp } from './ReasonHelp';
 import { Review } from './Review';
 import {
-  ACCOUNTS_UNREAD, addressedTo, answerLine, answerRefusal, APPROVER, approves, blankOther, CATEGORIES, daysText, deleteLetter, deletes, departmentsOf, HALF_HOURS, hasKept, ID, isGroup, letterDocuments, letterDraftBlank, letterDraftFrom, letterDraftOf,
+  ACCOUNTS_UNREAD, addressedTo, answerLine, answerRefusal, APPROVER, approves, blankOther, CATEGORIES, daysText, deleteLetter, deletes, departmentFor, departmentsOf, HALF_HOURS, hasKept, ID, isGroup, letterDocuments, letterDraftBlank, letterDraftFrom, letterDraftOf,
   letterDraftTitle, letterLock, letterOf, letterPreview, lettersFinding, lettersLine, lettersOf, lettersWaiting, lettersWithHr, kindOf, monthOf, names, newLetter, officeOf, pdfName, prints, REASON_LEAST, REASON_MOST, reasonText,
   sendLetter, sentLetter, setsOffice, statusTone, TAG, waitingLetters, whatTheyAre, whenText, whose, withdrawLetter, withKind,
   type Known, type Letter, type LetterDraft, type Signing, type Span, type Status,
@@ -134,8 +134,8 @@ function Excuses() {
     setView('review');
   };
 
-  const fresh = () => { setDraft(newLetter(state, ctx)); setError(null); setView('entry'); };
-  const putOnFile = () => { setDraft(sentLetter(state, ctx)); setError(null); setView('entry'); };
+  const fresh = () => { setDraft(newLetter(state, ctx, known)); setError(null); setView('entry'); };
+  const putOnFile = () => { setDraft(sentLetter(state, ctx, known)); setError(null); setView('entry'); };
 
   const send = useCallback(async () => {
     if (sending) return;
@@ -215,7 +215,7 @@ function Excuses() {
               <TextInput
                 capitalize readOnly={ownName} suggestions={suggestions} value={d.name}
                 // A kept signature is only its own person's to sign with, so another name is signed by drawing.
-                onChange={(name) => set({ name, ...(draft.signing === 'kept' && { signing: 'draw' }) })}
+                onChange={(name) => set({ name, department: departmentFor(state, name, known) ?? draft.department, ...(draft.signing === 'kept' && { signing: 'draw' }) })}
               />
             </Field>
           </Fills>
@@ -357,5 +357,6 @@ export const excusesModule: ModuleDef = {
   logTags: { [TAG]: 'Excuse letters' },
   documents: letterDocuments,
   memberGrant: APPROVER,
+  provides: { [SERVICES.departments]: { list: (s) => departmentsOf(officeOf(s)) } satisfies Departments },
   Screen: Excuses,
 };

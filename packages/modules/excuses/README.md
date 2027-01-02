@@ -41,6 +41,8 @@ and its letterhead come from the Excuse Letter System (`luanglorenz234/Excuse-Le
   - a letter on file needs the day it was sent, and its original (600 KB at most) or the reason; it is kept as For Review with `onFile`.
 
 ## Contributes
+- **Service** `SERVICES.departments` (docs/adr/0108): the departments Letter settings name, for User Accounts to say who is in which. A new letter
+  starts in its writer's.
 - **Member grant** (`memberGrant`, docs/adr/0084): "Excuse letters approver" in User Accounts, kept as
   `excuseApprover: true` on a member. The HR Intern role comes with it (`gives` in `apps/keystone/src/roles.ts`). The screen opens for everyone either way.
 - **Home:** a tile, with how many letters wait for HR: everyone's for whoever answers them, one's own for anyone else.

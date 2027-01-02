@@ -205,11 +205,14 @@ export interface MemberGrant {
   personal?: boolean;
 }
 
+/** The departments a member document names, each once (docs/adr/0108), or none. */
+export const memberDepartmentsOf = (v: JsonValue | undefined): string[] => [...new Set(texts(v))];
+
 /** What a member document already holds; a grant is never kept under one of these. */
-export const MEMBER_FIELDS = ['role', 'name', 'email', 'bank', 'signatory', 'internId', 'madeRole', 'worksAs'] as const;
+export const MEMBER_FIELDS = ['role', 'name', 'email', 'bank', 'signatory', 'internId', 'madeRole', 'worksAs', 'departments'] as const;
 
 /** The same names to write by, so the platform spells none of them: `MEMBER_FIELD.role`. */
-export const MEMBER_FIELD = { role: MEMBER_FIELDS[0], name: MEMBER_FIELDS[1], email: MEMBER_FIELDS[2], bank: MEMBER_FIELDS[3], signatory: MEMBER_FIELDS[4], internId: MEMBER_FIELDS[5], madeRole: MEMBER_FIELDS[6], worksAs: MEMBER_FIELDS[7] } as const;
+export const MEMBER_FIELD = { role: MEMBER_FIELDS[0], name: MEMBER_FIELDS[1], email: MEMBER_FIELDS[2], bank: MEMBER_FIELDS[3], signatory: MEMBER_FIELDS[4], internId: MEMBER_FIELDS[5], madeRole: MEMBER_FIELDS[6], worksAs: MEMBER_FIELDS[7], departments: MEMBER_FIELDS[8] } as const;
 
 /**
  * A member's bank account as their member document holds it (docs/adr/0052), read leniently: absent unless it names at
@@ -248,6 +251,7 @@ export const ONLY_OWNER_CHANGES_ROLES = 'Only the CEO changes roles.';
 export const NOT_YOUR_OWN_ROLE = 'You cannot change your own role.';
 export const ONLY_ADMINS_EDIT_ROLES = 'Only the CEO and IT make and change roles.';
 export const ONLY_ADMINS_SET_WORKS = 'Only the CEO and IT say who is an employee and who is an intern.';
+export const ONLY_ADMINS_SET_DEPARTMENTS = 'Only the CEO and IT say which departments someone is in.';
 export const NO_SUCH_ROLE = 'This Keystone has no such role.';
 
 /** "Mark Reyes is the CEO. A CEO's role is changed in the Firebase console (docs/FIREBASE.md)." */
@@ -255,6 +259,9 @@ export const ceoRoleStays = (name: string) => `${name} is the CEO. A CEO's role 
 
 /** "Mark Reyes is the CEO, and so an employee." */
 export const ceoIsEmployee = (name: string) => `${name} is the CEO, and so an employee.`;
+
+/** "Mark Reyes is the CEO, and in no one department." */
+export const ceoHasNoDepartment = (name: string) => `${name} is the CEO, and in no one department.`;
 
 /** "Jean Cruz and Ana Lim still have the role HR Desk. The CEO gives them another in User Accounts first." */
 export const roleInUse = (role: string, names: readonly string[]) =>

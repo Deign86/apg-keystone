@@ -22,6 +22,8 @@ export const SERVICES = {
   employeeAttendance: 'timekeeping.employee-attendance',
   /** Offered by the banks module: the company's bank accounts, for a document that says where to pay. */
   bankAccounts: 'banks.bank-accounts',
+  /** Offered by the excuses module: the company's departments, as Letter settings name them (docs/adr/0108). */
+  departments: 'excuses.departments',
   /** Offered by the vouchers module: a check voucher drafted for spending approved elsewhere (a request for funds). */
   voucherDrafts: 'vouchers.drafts',
   /** Offered by the platform of a build that signs in: who may open the records in the cloud (docs/adr/0014, 0033). */
@@ -57,6 +59,7 @@ export interface ServiceContracts {
   [SERVICES.clientBilling]: ClientBilling;
   [SERVICES.employeeAttendance]: EmployeeAttendance;
   [SERVICES.bankAccounts]: BankAccounts;
+  [SERVICES.departments]: Departments;
   [SERVICES.voucherDrafts]: VoucherDrafts;
   [SERVICES.accounts]: Accounts;
   [SERVICES.roles]: Roles;
@@ -198,6 +201,11 @@ export interface SignatureSizes {
   move(state: TerminalState, name: string, offset: SignatureOffset, ctx: Ctx): Change<CompanyDetails>;
 }
 
+export interface Departments {
+  /** Each department once, in the order they were set. None until someone sets one. */
+  list(state: TerminalState): string[];
+}
+
 export interface BankAccounts {
   /** The company's bank accounts as saved, in the order they were added. None until someone adds one. */
   accounts(state: TerminalState): BankAccount[];
@@ -330,6 +338,8 @@ export interface Accounts {
    * (`editsRoles`), and never of a CEO. Absent where it cannot be kept.
    */
   setWorksAs?(uid: string, worksAs: WorksAs): Promise<void>;
+  /** Says which departments a member is in, or none (docs/adr/0108): the CEO and IT, of anyone but a CEO. */
+  setDepartments?(uid: string, departments: readonly string[]): Promise<void>;
 }
 
 /**
