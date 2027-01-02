@@ -430,6 +430,37 @@ test('a letter is written in its writer\'s own words, which follow the days pick
   await expect(screen.getByRole('form', 'Editing EL-2026-0001').getByRole('textbox', 'Letter')).toHaveValue('I ask to be absent on Thursday, November 05, 2026, as I am seeing my dentist.');
 });
 
+test('the kind of reason follows what is typed until one is picked, which stays (docs/adr/0110)', async ({ app, screen }) => {
+  await app.open('/#excuses');
+  await setOffice(screen, 'Inés Navarro');
+  await screen.getByRole('button', 'New letter').tap();
+  const form = screen.getByRole('form', 'New letter');
+  const kind = form.getByRole('combobox', 'Kind of reason');
+  const reason = form.getByRole('textbox', 'Reason');
+
+  await form.getByRole('textbox', 'Name').fill('Bianca Torres');
+  await form.getByRole('textbox', 'Department').fill('Marketing');
+  await reason.fill(THESIS);
+  await expect(kind).toHaveText('Academic');
+  await reason.fill('nilalagnat po ako');
+  await expect(kind).toHaveText('Medical');
+  await reason.fill('as my mother is in the hospital and I have to look after her');
+  await expect(kind).toHaveText('Family emergency');
+
+  await pick(screen, form, 'Kind of reason', 'Personal');
+  await reason.fill('as I have a fever and need to rest at home for the day');
+  await expect(kind).toHaveText('Personal');
+  await sign(form);
+  await form.getByRole('button', 'Send to HR').tap();
+  await expect(screen.getByRole('dialog', 'EL-2026-0001 sent to HR.')).toBeVisible();
+
+  // It opens again with the kind picked, whatever the reason says.
+  await screen.getByRole('button', 'New letter').tap();
+  await screen.getByRole('tab', /^All letters/).tap();
+  await screen.getByRole('row', /^EL-2026-0001/).tap();
+  await expect(screen.getByRole('form', 'Editing EL-2026-0001').getByRole('combobox', 'Kind of reason')).toHaveText('Personal');
+});
+
 test('saves a letter already sent outside Keystone, with its original, without sending it to HR', async ({ app, screen }) => {
   await app.open('/#excuses');
   await screen.getByRole('button', 'Save a sent letter').tap();

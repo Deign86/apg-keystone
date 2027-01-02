@@ -253,7 +253,7 @@ test('HR approves a letter, waits for the paper copy of one signed by hand, decl
   await expect(signed.getByRole('img', 'Signature of Bianca Torres')).toBeVisible();
   await expect(signed.getByRole('img', 'Signature of Ines Navarro')).toBeHidden();
   await screen.getByRole('tab', /^My letters/).tap();
-  await row(screen, /^EL-2026-0003 .* Declined/).getByText('Academic').tap();
+  await row(screen, /^EL-2026-0003 .* Declined/).getByText('Other').tap();
   const declined = screen.getByRole('form', 'Viewing EL-2026-0003');
 
   await expect(declined).toContainText('Declined by Ines Navarro on Nov 2, 2026. Use a leave day for this.');

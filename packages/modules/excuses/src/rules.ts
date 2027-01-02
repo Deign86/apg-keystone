@@ -4,6 +4,7 @@ import {
   type Change, type Ctx, type Editing, type Finding, type ISODate, type JsonObject, type JsonValue, type MemberGrant, type RecordDocuments, type TerminalState,
   type Tone, type WaitingItem, type WorksAs,
 } from '@keystone/core';
+import { kindOfReason } from './reason-kind';
 
 // Excuse Letters (docs/adr/0084): a member tells HR about an absence, theirs or a group's, in the company's Notice of
 // Absence. Whoever the CEO makes an approver, or the CEO, approves it, returns it to be changed, or declines it. A reason
@@ -138,8 +139,6 @@ export const ORIGINAL_MOST = 840_000;
 
 /** The longest one drawn signature may be, so six of them fit one record in the cloud. */
 const SIGNATURE_MOST = 100_000;
-
-export const CATEGORIES = ['Academic', 'Medical', 'Family emergency', 'School activity', 'Personal', 'Other'] as const;
 
 export const HALF_HOURS: Record<Half, string> = { morning: '8:00 AM to 12:00 PM', afternoon: '1:00 PM to 5:00 PM' };
 
@@ -539,6 +538,8 @@ export interface LetterDraft extends Editing {
   half: Half;
   hours: string;
   category: string;
+  /** Someone picked the kind of reason: it no longer follows what they type (docs/adr/0110). */
+  categoryPicked?: boolean;
   reason: string;
   /** The letter's own words (docs/adr/0109); without them it prints the company's. */
   body?: string;
@@ -596,7 +597,7 @@ export function newLetter(s: TerminalState, ctx: Ctx, known: readonly Known[] = 
 
   return {
     name, kind: ctx.who?.worksAs ?? before?.kind ?? 'intern', position: before?.people[0]?.position ?? '', department, group: false, others: [blankOther()],
-    span: 'full', from: tomorrow, to: tomorrow, half: 'morning', hours: HALF_HOURS.morning, category: 'Academic', reason: '', signing: hasKept(s, name) ? 'kept' : 'draw', signature: '',
+    span: 'full', from: tomorrow, to: tomorrow, half: 'morning', hours: HALF_HOURS.morning, category: 'Other', reason: '', signing: hasKept(s, name) ? 'kept' : 'draw', signature: '',
   };
 }
 
@@ -613,7 +614,7 @@ export function letterDraftOf(l: Letter): LetterDraft {
   return {
     editing: l.no, name: first?.name ?? '', kind: l.kind, position: first?.position ?? '', department: l.department, group: others.length > 0,
     others: others.length ? others.map((p) => ({ name: p.name, position: p.position, signature: p.signature ?? '' })) : [blankOther()],
-    span: l.span, from: l.from, to: l.to, half: l.half ?? 'morning', hours: l.hours ?? HALF_HOURS.morning, category: l.category, reason: l.reason, signing: l.signing,
+    span: l.span, from: l.from, to: l.to, half: l.half ?? 'morning', hours: l.hours ?? HALF_HOURS.morning, category: l.category, categoryPicked: l.category !== kindOfReason(l.reason, l.body), reason: l.reason, signing: l.signing,
     signature: first?.signature ?? '', ...(l.status === 'On file' && { sent: true, sentOn: l.date }), ...(l.original && { original: l.original }), ...(l.body && { body: l.body }),
   };
 }
@@ -659,7 +660,7 @@ export function letterPreview(s: TerminalState, d: LetterDraft, ctx: Ctx): Lette
     people: [person(d, d.signing === 'draw'), ...(d.group ? d.others.map((o) => person(o, d.signing !== 'hand')) : [])],
     kind: d.kind, department: clean(d.department), span: d.span, from: d.from, to: d.span === 'multi' ? d.to : d.from,
     ...(d.span === 'half' && { half: d.half, hours: clean(d.hours) }),
-    category: d.category, reason: clean(d.reason), signing: d.signing, status: d.sent ? 'On file' : 'For Review',
+    category: d.categoryPicked ? d.category : kindOfReason(d.reason, d.sent ? undefined : d.body), reason: clean(d.reason), signing: d.signing, status: d.sent ? 'On file' : 'For Review',
     ...(d.sent && d.original && { original: d.original }),
     ...(!d.sent && d.body !== undefined && { body: d.body }),
   };

@@ -20,6 +20,7 @@ and its letterhead come from the Excuse Letter System (`luanglorenz234/Excuse-Le
     only where the account does not say, or nobody signs in.
   - **Draft the letter with Claude** and **Write it myself** (`src/LetterWords.tsx`, docs/adr/0109): the letter's own words, from the reason typed in any
     language or from the company's words. Always the writer's to change, and never replaced without asking. Without them the letter prints the company's.
+  - **Kind of reason** follows what is typed, in English or Filipino, until someone picks one (`src/reason-kind.ts`, docs/adr/0110).
   - **Save a sent letter** (`src/Original.tsx`, docs/adr/0103): one sent by email or on paper, kept with its original and never sent to
     HR. It is On file.
   - **Letter settings…** (`src/OfficeForm.tsx`): who interns' letters are addressed to and who employees' are, each with a greeting,

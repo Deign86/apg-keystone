@@ -678,3 +678,21 @@ describe('a letter in its own words (docs/adr/0109)', () => {
     expect(() => own({ body: `${body} Or ${DAYS_BLANK}.` })).toThrow('Put the days there');
   });
 });
+
+describe('the kind of reason on a letter (docs/adr/0110)', () => {
+  const s = start();
+  const kind = (more: Partial<LetterDraft>) => letterPreview(s, draft(s, MONDAY, { name: 'Bianca Torres', ...more }), MONDAY).category;
+
+  it('follows the reason until one is picked, which stays', () => {
+    expect(kind({ reason: 'I have a fever' })).toBe('Medical');
+    expect(kind({ reason: WHY })).toBe('Academic');
+    expect(kind({ reason: 'I have a fever', category: 'Personal', categoryPicked: true })).toBe('Personal');
+  });
+
+  it('is kept as picked when the letter opens again, and follows a changed reason when it was not', () => {
+    const sent = (more: Partial<LetterDraft>) => letterDraftOf(sendLetter(s, draft(s, MONDAY, { name: 'Bianca Torres', ...more }), MONDAY).record);
+
+    expect(kind({ ...sent({}), reason: 'I have a fever' })).toBe('Medical');
+    expect(kind({ ...sent({ category: 'Other', categoryPicked: true }), reason: 'I have a fever' })).toBe('Other');
+  });
+});

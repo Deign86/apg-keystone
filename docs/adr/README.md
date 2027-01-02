@@ -118,6 +118,7 @@ Consequences**.
 | [0107](0107-signatories-sign-excuse-letters-by-hand.md) | An excuse letter's signatories sign the printed letter by hand, a department's on its interns' letters only; whoever is absent still chooses | Accepted |
 | [0108](0108-an-account-has-its-departments.md) | An account has its departments, one or more, set by the CEO and IT from those Letter settings name; its excuse letters start in them | Accepted |
 | [0109](0109-claude-drafts-an-excuse-letter.md) | Claude drafts an excuse letter from its reason, for its writer to change; it is not told who or when, and the letter may be written by hand | Accepted |
+| [0110](0110-the-kind-of-reason-follows-the-reason.md) | The kind of reason is guessed from what is typed, in English or Filipino, until someone picks one | Accepted |
 
 Template:
 
