@@ -332,7 +332,7 @@ test('the connected systems\' way to Claude answers nobody else', { timeout: 60_
   try {
     const token = await idToken(await makeAccount('it-intern', 'Paolo Santos'));
 
-    expect(await ask('saveClaudeKey', token, { key: GOOD_KEY })).toBe(200);
+    expect(await callFunction('saveClaudeKey', token, { key: GOOD_KEY })).toBe(200);
     const before = claude.asked.length;
 
     // Not with no sign-in, nor with a member's: only a system's own server has the Google token it takes.
