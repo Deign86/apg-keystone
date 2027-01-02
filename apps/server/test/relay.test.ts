@@ -128,6 +128,8 @@ describe('what it costs', () => {
 
   it('is counted by the month in Manila, each system on its own', () => {
     expect([monthAt(Date.UTC(2026, 11, 31, 15, 59)), monthAt(Date.UTC(2026, 11, 31, 16))]).toEqual(['2026-12', '2027-01']);
-    expect(new Set([...SYSTEMS.values()].map((s) => s.id)).size).toBe(SYSTEMS.size);
+    // Post-It asks as two accounts, one in each project it runs in, on one limit.
+    expect([...SYSTEMS.values()].map((s) => s.id)).toEqual(['list-it', 'post-it', 'post-it', 'website']);
+    expect(new Set(SYSTEMS.values()).size).toBe(3);
   });
 });
