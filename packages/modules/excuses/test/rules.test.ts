@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { companyOf, emptyState, isJsonObject, jsonObjects, KeystoneError, moduleData, sharedOf, toDocuments, type Ctx, type JsonObject, type Member, type TerminalState } from '@keystone/core';
 import {
-  absencesIn, absencesLine, alsoOut, answerLetter, answerRefusal, APPROVER, approves, deleteLetter, earlierLetters, ID, letterDraftBlank, letterDraftOf, letterDraftTitle, letterDocuments, letterLock, letterOf, letterPreview,
-  lettersFinding, lettersLine, lettersOf, lettersWaiting, monthAfter, monthBefore, monthName, newLetter, nextLetterNo, officeOf, openingOf, paperReceived, prints, reasonText, saveOffice, sendLetter, whenText, whose,
+  absencesIn, absencesLine, addressedTo, alsoOut, answerLetter, answerRefusal, APPROVER, approves, deleteLetter, earlierLetters, ID, letterDraftBlank, letterDraftOf, letterDraftTitle, letterDocuments, letterLock, letterOf, letterPreview,
+  lettersFinding, lettersLine, lettersOf, lettersWaiting, monthAfter, monthBefore, monthName, newLetter, nextLetterNo, officeOf, openingOf, paperReceived, prints, reasonText, saveOffice, sendLetter, sentLetter, waitingLetters, whenText, whose,
   withdrawLetter, wordsOf, type LetterDraft, type Office,
 } from '../src/rules';
 
@@ -436,5 +436,119 @@ describe('the calendar', () => {
     expect(absencesLine(s, '2026-12', as(hr))).toBe('Nobody has a letter for this month.');
     expect(absencesLine(s, '2026-11', as(bianca))).toBe('You are on 2 letters this month. 1 letter still waits for HR. Only HR and the CEO see everyone’s.');
     expect(absencesLine(s, '2026-12', as(bianca))).toBe('You are on no letter this month. Only HR and the CEO see everyone’s.');
+  });
+});
+
+describe('who a letter is addressed to (docs/adr/0103)', () => {
+  const both = { to: [{ name: 'Rafael Villanueva', title: 'President' }, { name: 'Carmela Reyes', title: 'HR Officer' }], greeting: 'Dear Sir Rafael and Ma’am Carmela:' };
+  const set = () => saveOffice(start(), { ...office, employee: both }, as(hr)).state;
+  const rosa: Member = { uid: 'u-rosa', name: 'Rosa Lim', role: 'marketing', worksAs: 'employee' };
+  const gio: Member = { uid: 'u-gio', name: 'Gio Sy', role: 'intern', worksAs: 'intern' };
+  const accounts = [...known, rosa, gio].map((k) => ({ ...k }));
+
+  it('follows the account, whatever the form holds', () => {
+    const s = set();
+    const hers = sendLetter(s, draft(s, as(rosa), { kind: 'intern', position: 'Designer' }), as(rosa), accounts).record;
+    const his = sendLetter(s, draft(s, as(gio), { kind: 'employee' }), as(gio), accounts).record;
+
+    expect(newLetter(s, as(rosa)).kind).toBe('employee');
+    expect([hers.kind, his.kind]).toEqual(['employee', 'intern']);
+    expect(addressedTo(hers, officeOf(s))).toEqual(both);
+    expect(addressedTo(his, officeOf(s))).toEqual({ to: [office.to], greeting: office.greeting });
+    // The accounts as read now go before what the sign-in said.
+    expect(sendLetter(s, draft(s, as(gio), { position: 'IT Head' }), as(gio), [{ ...gio, worksAs: 'employee' }]).record.kind).toBe('employee');
+    // For someone else, their account's; one that says nothing leaves it to whoever writes the letter.
+    expect(sendLetter(s, draft(s, as(hr), { name: 'Rosa Lim', position: 'Designer' }), as(hr), accounts).record.kind).toBe('employee');
+    expect(sendLetter(s, draft(s, as(bianca), { kind: 'employee', position: 'Cashier' }), as(bianca), accounts).record.kind).toBe('employee');
+  });
+
+  it('refuses a group of an employee and an intern', () => {
+    const s = set();
+    const group = draft(s, as(rosa), { position: 'Designer', group: true, others: [{ name: 'Gio Sy', position: 'Intern', signature: INK }] });
+
+    expect(refused(() => sendLetter(s, group, as(rosa), accounts))).toEqual({
+      text: 'Gio Sy is an intern and Rosa Lim an employee, so their letters go to different people. Send one for each.', fields: ['others.0.name'],
+    });
+  });
+
+  it('approves an employee\'s only once their addressees are set, and keeps them', () => {
+    const before = start();
+    const one = sendLetter(before, draft(before, as(rosa), { position: 'Designer' }), as(rosa), accounts);
+
+    expect(addressedTo(one.record, officeOf(before)).to).toEqual([]);
+    expect(refused(() => answerLetter(one.state, one.record.no, 'Approved', '', as(hr))).text).toBe('Set who employees’ letters go to first, under Letter settings.');
+    const ready = saveOffice(one.state, { ...office, employee: both }, as(hr)).state;
+    const done = answerLetter(ready, one.record.no, 'Approved', '', as(hr));
+    const later = saveOffice(done.state, office, as(hr)).state;
+
+    expect(addressedTo(letterOf(later, one.record.no)!, officeOf(later))).toEqual(both);
+    // One approved before employees had their own keeps the one it was addressed to.
+    expect(addressedTo({ kind: 'employee', office }, officeOf(ready)).to).toEqual([office.to]);
+  });
+
+  it('needs a title and a greeting with the names, and leaves employees\' out when none is given', () => {
+    const no = (employee: Office['employee']) => refused(() => saveOffice(emptyState(), { ...office, employee }, as(hr))).fields;
+    const blank = { name: '', title: '' };
+
+    expect(no({ to: [{ name: 'Ana', title: '' }], greeting: 'Dear Ana:' })).toEqual(['employee.to.0.title']);
+    expect(no({ to: [{ name: '', title: 'President' }], greeting: 'Dear Ana:' })).toEqual(['employee.to.0.name']);
+    expect(no({ to: both.to, greeting: '' })).toEqual(['employee.greeting']);
+    expect(no({ to: [blank], greeting: 'Dear Ana:' })).toEqual(['employee.to.0.name']);
+    expect(saveOffice(emptyState(), { ...office, employee: { to: [blank], greeting: '' } }, as(hr)).record).not.toHaveProperty('employee');
+  });
+});
+
+describe('a letter already sent outside Keystone (docs/adr/0103)', () => {
+  const original = { name: 'letter.pdf', data: 'data:application/pdf;base64,JVBERi0=' };
+  const file = (s: TerminalState, more: Partial<LetterDraft> = {}, ctx = as(bianca)) => sendLetter(s, { ...sentLetter(s, ctx), department: 'IT', from: '2026-09-01', sentOn: '2026-08-31', original, ...more }, ctx, known);
+
+  it('is put on file unsigned, for days long past, and waits for nobody', () => {
+    const { state, record, message } = file(start());
+
+    expect(record).toMatchObject({ no: 'EL-2026-0001', date: '2026-08-31', status: 'On file', uid: 'u-bianca', uids: ['u-bianca'], original });
+    expect(message).toBe('EL-2026-0001 saved. Nothing was sent to HR.');
+    expect(state.log[0].text).toBe('EL-2026-0001 put on file by Bianca Torres, sent outside Keystone.');
+    expect(letterOf(state, record.no)).toEqual(record);
+    expect(waitingLetters(state)).toEqual([]);
+    expect(lettersWaiting(state, as(hr))).toEqual([]);
+    expect(lettersFinding(state, as(hr))).toBeNull();
+    expect(lettersLine(state, as(hr))).toBe('No letter waits for HR.');
+    expect(answerRefusal(record, as(hr))).toBe('EL-2026-0001 is already on file.');
+    expect(prints(record)).toBe(false);
+    // The cloud's rules know only the statuses a letter had: it is kept as one of those.
+    expect(saved(state)[0]).toMatchObject({ status: 'For Review', onFile: true });
+  });
+
+  it('marks the calendar and holds its days, until its filer withdraws it', () => {
+    const { state } = file(start(), { from: '2026-11-04', to: '2026-11-04', sentOn: '2026-11-02' });
+
+    expect(absencesIn(state, '2026-11').find((d) => d.date === '2026-11-04')?.letters.map((l) => l.status)).toEqual(['On file']);
+    expect(refused(() => send(state, as(bianca), { from: '2026-11-04' })).text).toBe('Bianca Torres already has a letter for Nov 4, 2026: EL-2026-0001, on file.');
+    expect(refused(() => withdrawLetter(state, 'EL-2026-0001', as(hr))).text).toBe('EL-2026-0001 is changed only by whoever saved it.');
+    expect(send(withdrawLetter(state, 'EL-2026-0001', as(bianca)).state, as(bianca), { from: '2026-11-04' }).record.no).toBe('EL-2026-0002');
+  });
+
+  it('is changed by its filer, and stays on file', () => {
+    const { state, record } = file(start());
+    const again = sendLetter(state, { ...letterDraftOf(record), department: 'Marketing' }, as(bianca), known);
+
+    expect(again.record).toMatchObject({ no: record.no, date: '2026-08-31', department: 'Marketing', status: 'On file', original });
+    expect(again.message).toBe('EL-2026-0001 saved.');
+  });
+
+  it('needs the day it was sent, and the original or why', () => {
+    const no = (more: Partial<LetterDraft>) => refused(() => file(start(), more)).fields;
+
+    expect(no({ sentOn: '' })).toEqual(['sentOn']);
+    expect(no({ sentOn: '2026-11-03' })).toEqual(['sentOn']);
+    expect(no({ original: undefined })).toEqual(['original', 'reason']);
+    expect(no({ original: { name: 'big.pdf', data: `data:application/pdf;base64,${'A'.repeat(840_000)}` } })).toEqual(['original']);
+    expect(file(start(), { original: undefined, reason: 'as I was sick' }).record.reason).toBe('as I was sick');
+    // Anything but a PDF or a photo is never kept as one.
+    expect(letterOf(file(start(), { original: { name: 'x.html', data: 'data:text/html;base64,PGI+' }, reason: 'as I was sick' }).state, 'EL-2026-0001')).not.toHaveProperty('original');
+  });
+
+  it('is never saved as a draft, which would keep its file twice', () => {
+    expect(letterDraftBlank({ ...sentLetter(start(), as(bianca)), reason: WHY, original })).toBe(true);
   });
 });

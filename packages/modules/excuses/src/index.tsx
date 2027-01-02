@@ -8,12 +8,13 @@ import { CalendarOff } from 'lucide-react';
 import { Calendar } from './Calendar';
 import { LetterPaper } from './LetterPaper';
 import { OfficeForm } from './OfficeForm';
+import { OriginalView, PickOriginal } from './Original';
 import { Others } from './Others';
 import { Review } from './Review';
 import {
-  ACCOUNTS_UNREAD, answerLine, answerRefusal, APPROVER, approves, blankOther, CATEGORIES, daysText, deleteLetter, deletes, HALF_HOURS, hasKept, ID, isGroup, letterDocuments, letterDraftBlank, letterDraftFrom, letterDraftOf,
-  letterDraftTitle, letterLock, letterOf, letterPreview, lettersFinding, lettersLine, lettersOf, lettersWaiting, lettersWithHr, monthOf, names, newLetter, officeOf, pdfName, prints, REASON_LEAST, REASON_MOST, reasonText,
-  sendLetter, setsOffice, statusTone, TAG, waitingLetters, whatTheyAre, whenText, whose, withdrawLetter,
+  ACCOUNTS_UNREAD, addressedTo, answerLine, answerRefusal, APPROVER, approves, blankOther, CATEGORIES, daysText, deleteLetter, deletes, HALF_HOURS, hasKept, ID, isGroup, letterDocuments, letterDraftBlank, letterDraftFrom, letterDraftOf,
+  letterDraftTitle, letterLock, letterOf, letterPreview, lettersFinding, lettersLine, lettersOf, lettersWaiting, lettersWithHr, kindOf, monthOf, names, newLetter, officeOf, pdfName, prints, REASON_LEAST, REASON_MOST, reasonText,
+  sendLetter, sentLetter, setsOffice, statusTone, TAG, waitingLetters, whatTheyAre, whenText, whose, withdrawLetter, withKind,
   type Known, type Letter, type LetterDraft, type Signing, type Span, type Status,
 } from './rules';
 
@@ -44,7 +45,7 @@ const SIGNINGS: { value: Signing; label: string; hint: string }[] = [
 
 /** The band an answer is read on, by the status it left the letter with. */
 const ANSWERED: Record<Status, string> = {
-  Approved: 'bg-good-soft text-good', Declined: 'bg-bad-soft text-bad', Returned: 'bg-warn-soft text-warn', 'For Review': 'bg-warn-soft text-warn', Withdrawn: 'bg-warn-soft text-warn',
+  Approved: 'bg-good-soft text-good', Declined: 'bg-bad-soft text-bad', Returned: 'bg-warn-soft text-warn', 'For Review': 'bg-warn-soft text-warn', Withdrawn: 'bg-warn-soft text-warn', 'On file': 'bg-warn-soft text-warn',
 };
 
 interface KnownAccounts {
@@ -104,8 +105,11 @@ function Excuses() {
   const letters = lettersOf(state);
   const editing = draft.editing ? letterOf(state, draft.editing) : undefined;
   const locked = editing ? letterLock(editing, ctx) : null;
-  const d = useMemo(() => (locked && editing ? letterDraftOf(editing) : draft), [locked, editing, draft]);
-  const live = locked && editing ? editing : letterPreview(state, draft, ctx);
+  // Whoever it is from is an employee or an intern by their account, which decides who it is addressed to (docs/adr/0103).
+  const d = useMemo(() => (locked && editing ? letterDraftOf(editing) : withKind(draft, ctx, known)), [locked, editing, draft, ctx, known]);
+  const live = locked && editing ? editing : letterPreview(state, d, ctx);
+  const settled = !locked && kindOf(draft, ctx, known);
+  const goesTo = addressedTo(live, officeOf(state)).to.map((o) => o.name).join(' and ');
   const answer = editing?.decision ?? editing?.returned;
   // The names on the accounts, to pick from; none where nobody signs in.
   const suggestions = useMemo(() => (known.length ? known.map((k) => k.signatory || k.name) : undefined), [known]);
@@ -129,6 +133,7 @@ function Excuses() {
   };
 
   const fresh = () => { setDraft(newLetter(state, ctx)); setError(null); setView('entry'); };
+  const putOnFile = () => { setDraft(sentLetter(state, ctx)); setError(null); setView('entry'); };
 
   const send = useCallback(async () => {
     if (sending) return;
@@ -159,7 +164,7 @@ function Excuses() {
   }, [run, draft, known, read, answers, sending, drafts, setDraft]);
 
   const withdraw = (l: Letter) => confirm({
-    title: `Withdraw ${l.no}?`, body: 'HR no longer answers it. It stays in your list, and you can send another letter for the same day.', confirm: 'Withdraw',
+    title: `Withdraw ${l.no}?`, body: l.status === 'On file' ? 'It no longer counts as an absence. It stays in your list, and its days are free for another letter.' : 'HR no longer answers it. It stays in your list, and you can send another letter for the same day.', confirm: 'Withdraw',
     onConfirm: () => run((s, c) => withdrawLetter(s, l.no, c)),
   });
 
@@ -181,19 +186,20 @@ function Excuses() {
     <FormCard
       holds={editing && { label: editing.no, find: (s) => letterOf(s, editing.no) }}
       eyebrow="Notice of absence"
-      title={editing ? `${locked ? 'Viewing' : 'Editing'} ${editing.no}` : 'New letter'}
+      title={editing ? `${locked ? 'Viewing' : 'Editing'} ${editing.no}` : d.sent ? 'Letter already sent' : 'New letter'}
       onSubmit={() => void send()}
       error={error}
       actions={<>
         {editing && prints(editing) && <PaperActions paper={paper} file={pdfName(editing)} />}
         {locked ? <Button onClick={fresh}>New letter</Button> : <>
           {editing && <Button onClick={() => withdraw(editing)}>Withdraw…</Button>}
-          <SaveDraftButton drafts={drafts} />
-          <Button kind="primary" type="submit">{sending ? 'Sending…' : editing ? 'Send again' : 'Send to HR'}</Button>
+          {!d.sent && <SaveDraftButton drafts={drafts} />}
+          <Button kind="primary" type="submit">{d.sent ? 'Save letter' : sending ? 'Sending…' : editing ? 'Send again' : 'Send to HR'}</Button>
         </>}
       </>}
     >
       {editing?.status === 'For Review' && <p className="m-0 text-[13px] text-pretty text-ink">{editing.no} is with HR.{!locked && ' You can still change it, and it is sent again.'}</p>}
+      {d.sent && !locked && <p className="m-0 text-[13px] text-pretty text-ink">{editing ? `${editing.no} is on file. It was sent outside Keystone.` : 'For a letter you sent outside Keystone, by email or on paper. It is only kept here: nobody is asked to answer it.'}</p>}
       {editing && answer && (editing.decision || editing.status === 'For Review') && (
         <p className={cn('m-0 rounded-control px-3 py-2 text-[13px] text-pretty', ANSWERED[editing.status])}>
           <b className="font-semibold">{answerLine(answer, editing.decision ? editing.status : 'Returned')}</b>{answer.note && ` ${answer.note}`}
@@ -211,10 +217,12 @@ function Excuses() {
               />
             </Field>
           </Fills>
-          <Field label="Intern or employee" hint="Picks the letter’s wording."><SelectInput value={d.kind} onChange={(kind) => set({ kind: kind === 'employee' ? 'employee' : 'intern' })} options={KINDS} /></Field>
+          {settled
+            ? <Field label="Intern or employee" hint={`From ${ownName || d.name === me ? 'your' : 'their'} account.${d.sent ? '' : goesTo ? ` Addressed to ${goesTo}.` : ' HR still has to set who it is addressed to.'}`}><TextInput readOnly value={settled === 'employee' ? 'Employee' : 'Intern'} onChange={() => {}} /></Field>
+            : <Field label="Intern or employee" hint="Picks the letter’s wording and who it is addressed to."><SelectInput value={d.kind} onChange={(kind) => set({ kind: kind === 'employee' ? 'employee' : 'intern' })} options={KINDS} /></Field>}
         </FieldRow>
         <FieldRow>
-          {d.kind === 'employee' && <Fills part="position"><Field name="position" label="Position"><TextInput capitalize value={d.position} onChange={(position) => set({ position })} /></Field></Fills>}
+          {d.kind === 'employee' && <Fills part="position"><Field name="position" label="Position" optional={d.sent}><TextInput capitalize value={d.position} onChange={(position) => set({ position })} /></Field></Fills>}
           <Field name="department" label="Department"><TextInput capitalize value={d.department} onChange={(department) => set({ department })} /></Field>
           <Field name="group" label="Who it is for" hint="A group is absent the same days for the same reason.">
             <SelectInput value={d.group ? 'group' : 'me'} onChange={(v) => set({ group: v === 'group', others: draft.others.length ? draft.others : [blankOther()] })} options={FOR} />
@@ -237,21 +245,28 @@ function Excuses() {
             </FieldRow>
           )}
         </Fills>
+        {d.sent && <>
+          <FormSection>The letter</FormSection>
+          <Field name="sentOn" label="Sent on"><TextInput type="date" value={d.sentOn ?? ''} onChange={(sentOn) => set({ sentOn })} /></Field>
+          <Field name="original" label="Original letter" hint="A PDF of at most 600 KB, or a photo of it. Only the people on it, HR and the CEO can open it.">
+            <PickOriginal original={d.original} onPick={(original) => set({ original })} />
+          </Field>
+        </>}
         <FormSection>Reason</FormSection>
         <Field label="Kind of reason" hint="For HR’s records; it does not print."><SelectInput value={d.category} onChange={(category) => set({ category })} options={WHY} /></Field>
         <Fills part="reason">
-          <Field name="reason" label="Reason" hint={`Finishes the letter’s first sentence, so start with “as ${d.group ? 'we' : 'I'}…”. ${d.reason.trim().length} of ${REASON_MOST} characters, at least ${REASON_LEAST}.`}>
+          <Field name="reason" label="Reason" optional={d.sent} hint={d.sent ? 'Leave it blank when the original says it.' : `Finishes the letter’s first sentence, so start with “as ${d.group ? 'we' : 'I'}…”. ${d.reason.trim().length} of ${REASON_MOST} characters, at least ${REASON_LEAST}.`}>
             <TextArea rows={4} value={d.reason} onChange={(reason) => set({ reason })} />
           </Field>
         </Fills>
-        <FormSection>Signature</FormSection>
+        {!d.sent && <><FormSection>Signature</FormSection>
         <Fills part="signature">
           <Field name="signing" label="Signed" hint={SIGNINGS.find((s) => s.value === d.signing)?.hint}>
             <SelectInput value={d.signing} onChange={(v) => set({ signing: SIGNINGS.find((s) => s.value === v)?.value ?? 'draw' })} options={SIGNINGS.filter((s) => s.value !== 'kept' || mayKeep || d.signing === 'kept')} />
           </Field>
           {/* One box per letter: another letter's starts blank, or with what was drawn on it. */}
           {d.signing === 'draw' && !locked && <div className="max-w-md"><SignaturePad key={`${draft.editing} ${draft.savedDraft}`} start={draft.signature} onSign={(signature) => set({ signature })} /></div>}
-        </Fills>
+        </Fills></>}
       </fieldset>
     </FormCard>
   );
@@ -262,6 +277,7 @@ function Excuses() {
         eyebrow="People" title="Excuse Letters" line={lettersLine(state, ctx)}
         actions={<>
           {setsOffice(ctx) && <Button onClick={() => setSettings(true)}>Letter settings…</Button>}
+          <Button onClick={putOnFile}>Save a sent letter</Button>
           <Button kind={view === 'register' ? 'primary' : 'secondary'} onClick={fresh}>New letter</Button>
         </>}
       />
@@ -293,7 +309,12 @@ function Excuses() {
           { value: 'calendar', label: 'Calendar', panel: <Calendar month={month} onMonth={setMonth} onOpen={openAbsence} /> },
           {
             value: 'entry', label: 'Letter entry', note: editing ? editing.no : 'New',
-            panel: <Workspace form={form} preview={<LetterPaper ref={paper} letter={live} office={officeOf(state)} company={companyOf(state)} />} previewTitle="Letter" previewNote={locked ? 'As saved' : 'Updates as you type'} />,
+            panel: (
+              <Workspace
+                form={form} previewTitle="Letter" previewNote={d.sent ? 'As it was sent' : locked ? 'As saved' : 'Updates as you type'}
+                preview={d.sent || live.original ? <OriginalView no={live.no} original={live.original} /> : <LetterPaper ref={paper} letter={live} office={officeOf(state)} company={companyOf(state)} />}
+              />
+            ),
           },
         ]}
       />

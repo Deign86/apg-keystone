@@ -242,6 +242,7 @@ function YourProfile({ accounts, who }: { accounts: Accounts; who: Member }) {
               </Field>
             </FieldMarks>
             <p className="m-0 text-[13px] text-ink-2">Role: <span className="font-semibold text-ink">{roleLabel(who, registry.roles)}</span>. Only the CEO changes roles.</p>
+            {who.worksAs && <p className="m-0 text-[13px] text-ink-2">You are <span className="font-semibold text-ink">{who.worksAs === 'employee' ? 'an employee' : 'an intern'}</span>. The CEO and IT set this in User Accounts.</p>}
             <Foot said={said} error={error}>
               <Button kind="primary" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save name'}</Button>
             </Foot>

@@ -11,13 +11,17 @@ and its letterhead come from the Excuse Letter System (`luanglorenz234/Excuse-Le
     signed, Print and Export PDF, and the answer. Returning and declining need a note.
   - **My letters**, or **All letters** for whoever answers them: number, reason or who, days and status. A row opens the
     letter; its menu withdraws it, or deletes it (the CEO). Saved drafts show above.
-  - **Calendar** (`src/Calendar.tsx`): a month with who is absent on each day, by the letters waiting or approved, and each
+  - **Calendar** (`src/Calendar.tsx`): a month with who is absent on each day, by the letters waiting, approved or on file, and each
     opens its letter: one to answer under To review, any other in Letter entry. HR and the CEO see everyone's; anyone else,
     the letters they are on. Where a month's grid has no room, it lists the days someone is absent.
   - **Letter entry:** the form beside its letter. For one person or a group of up to six (`src/Others.tsx`), each signing
     on the device passed around.
-  - **Letter settings…** (`src/OfficeForm.tsx`): who letters are addressed to, the greeting, and who notes interns' and
-    employees' letters.
+  - **Intern or employee** comes from the account (docs/adr/0103), and decides who the letter is addressed to. The writer picks it
+    only where the account does not say, or nobody signs in.
+  - **Save a sent letter** (`src/Original.tsx`, docs/adr/0103): one sent by email or on paper, kept with its original and never sent to
+    HR. It is On file.
+  - **Letter settings…** (`src/OfficeForm.tsx`): who interns' letters are addressed to and who employees' are, each with a greeting,
+    and who notes them.
 - `src/LetterPaper.tsx` and `src/letterhead.jpg`: the letter, one A4 page to its edges, which shrinks to fit.
 - `src/rules.ts`, tested in `test/rules.test.ts`:
   - `EL-2026-0001` and on; a deleted number is never given out again (`last`);
@@ -30,7 +34,9 @@ and its letterhead come from the Excuse Letter System (`luanglorenz234/Excuse-Le
   - a letter signed by hand is approved once HR marks the paper copy received;
   - a letter prints and saves as a PDF from the moment it is sent until it is declined or withdrawn; only an approved one
     carries HR's signature;
-  - an approved letter keeps who it was addressed to and noted by.
+  - an approved letter keeps who it was addressed to and noted by;
+  - an employee's letter is approved only once Letter settings name who employees' go to, and a group is all employees or all interns;
+  - a letter on file needs the day it was sent, and its original (600 KB at most) or the reason; it is kept as For Review with `onFile`.
 
 ## Contributes
 - **Member grant** (`memberGrant`, docs/adr/0084): "Excuse letters approver" in User Accounts, kept as
@@ -46,7 +52,8 @@ and its letterhead come from the Excuse Letter System (`luanglorenz234/Excuse-Le
 - **Draft key:** `excuses.draft`. Saved drafts are private to their author (`private`, docs/adr/0041).
 
 ## Needs
-- `platform.accounts`, to tell which people on a letter have an account, by the name on it, so they see the letter.
+- `platform.accounts`, to tell which people on a letter have an account, by the name on it, so they see the letter,
+  and whether whoever it is from is an employee or an intern.
   A group's letter is not sent until they are read.
   Without it (nobody signs in) letters are written and printed, and none is answered.
 - A signature Company Details keeps, for whoever signs with theirs; without one they draw it or sign the printed copy.

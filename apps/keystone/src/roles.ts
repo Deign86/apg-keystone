@@ -44,6 +44,9 @@ const INTERNS_PAPERS = ['onboard', 'certify', 'interns', 'daily-progress'];
  *
  * `withholds` are the cloud's lists a role is never sent, being the records of screens it does not open.
  *
+ * `works` is whether its members are employees or interns (docs/adr/0103), until the CEO or IT says otherwise of one on User
+ * Accounts. IT is mostly interns, so its administrator is set to employee there.
+ *
  * Onboard opens for the CEO, staff, IT, HR and its interns, since it holds interns' medical papers, and Certify with it,
  * since it works from the same records (docs/adr/0088). firestore.rules (`atFirst`) and storage.rules (`opensOnboard`)
  * hold it, so change them with these lines.
@@ -53,9 +56,9 @@ const INTERNS_PAPERS = ['onboard', 'certify', 'interns', 'daily-progress'];
  * accounting's and marketing's interns, plain interns now, keep theirs until the CEO next changes their role (`formerly`).
  */
 export const roles: MemberRole[] = [
-  { id: 'it-intern', label: 'IT', opens: 'all', gives: ['excuseApprover', 'payroll'] },
-  { id: 'hr', label: 'HR', opens: [...EMPLOYEES, 'timekeeping', ...INTERNS_PAPERS], gives: ['excuseApprover', 'payroll'], withholds: MONEY },
-  { id: 'marketing', label: 'Marketing', opens: EMPLOYEES, withholds: [...MONEY, TIME] },
-  { id: 'intern', label: 'Intern', formerly: ['accounting-intern', 'marketing-intern'], opens: EVERYONE, systems: INTERN_SYSTEMS, withholds: EMPLOYEES_ONLY },
-  { id: 'hr-intern', label: 'HR Intern', opens: [...EVERYONE, ...INTERNS_PAPERS], systems: INTERN_SYSTEMS, gives: ['excuseApprover'], withholds: EMPLOYEES_ONLY },
+  { id: 'it-intern', label: 'IT', works: 'intern', opens: 'all', gives: ['excuseApprover', 'payroll'] },
+  { id: 'hr', label: 'HR', works: 'employee', opens: [...EMPLOYEES, 'timekeeping', ...INTERNS_PAPERS], gives: ['excuseApprover', 'payroll'], withholds: MONEY },
+  { id: 'marketing', label: 'Marketing', works: 'employee', opens: EMPLOYEES, withholds: [...MONEY, TIME] },
+  { id: 'intern', label: 'Intern', works: 'intern', formerly: ['accounting-intern', 'marketing-intern'], opens: EVERYONE, systems: INTERN_SYSTEMS, withholds: EMPLOYEES_ONLY },
+  { id: 'hr-intern', label: 'HR Intern', works: 'intern', opens: [...EVERYONE, ...INTERNS_PAPERS], systems: INTERN_SYSTEMS, gives: ['excuseApprover'], withholds: EMPLOYEES_ONLY },
 ];

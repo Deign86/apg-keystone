@@ -48,7 +48,7 @@ test('the CEO makes a staff account, and that person signs in with it on another
   const table = screen.getByRole('table', 'User accounts');
 
   await expect(table.getByRole('row', /^Mark Reyes \(you\) — CEO$/)).toBeVisible();
-  await expect(table.getByRole('row', /^Ana Cruz — Staff Actions for Ana Cruz$/)).toBeVisible();
+  await expect(table.getByRole('row', /^Ana Cruz — Staff Employee or intern not set Actions for Ana Cruz$/)).toBeVisible();
 
   // A slip is caught on the form, and nothing is made.
   const dialog = await makeAccountFor(screen, { ...liza, password: 'short' });
@@ -66,7 +66,7 @@ test('the CEO makes a staff account, and that person signs in with it on another
 
   await makeAccountFor(screen, liza);
   await expect(screen.getByRole('dialog', 'Liza Bautista can now sign in as liza.bautista@keystone.test.')).toBeVisible();
-  await expect(table.getByRole('row', /^Liza Bautista liza\.bautista@keystone\.test Staff Actions for Liza Bautista$/)).toBeVisible();
+  await expect(table.getByRole('row', /^Liza Bautista liza\.bautista@keystone\.test Staff Employee or intern not set Actions for Liza Bautista$/)).toBeVisible();
   await expect(screen.getByText('3 people can open APG\'s records. Make an account for each new staff member.')).toBeVisible();
 
   // Its log line reaches the cloud. Making it signed nobody else in here: reopened, Keystone is still the CEO's.
@@ -137,7 +137,7 @@ test('the CEO makes an HR account, and that person opens only HR\'s screens (doc
   await dialog.getByRole('button', 'Make account').tap();
 
   await expect(screen.getByRole('dialog', 'Liza Bautista can now sign in as liza.bautista@keystone.test.')).toBeVisible();
-  await expect(screen.getByRole('table', 'User accounts').getByRole('row', /^Liza Bautista liza\.bautista@keystone\.test HR Actions for Liza Bautista$/)).toBeVisible();
+  await expect(screen.getByRole('table', 'User accounts').getByRole('row', /^Liza Bautista liza\.bautista@keystone\.test HR Employee Actions for Liza Bautista$/)).toBeVisible();
 
   // The member is in the cloud under the role's id, which the other APG systems read too.
   const uid = (await documentIds('members')).find((id) => id !== owner.uid) ?? '';
@@ -169,7 +169,7 @@ test('the CEO makes an HR account, and that person opens only HR\'s screens (doc
   // She sees who has an account, under her role's name, and makes none and changes no role.
   await openSettings(screen, 'User Accounts');
   await expect(settingsList(screen)).toHaveText(OWN_SETTINGS);
-  await expect(screen.getByRole('table', 'User accounts').getByRole('row', /^Liza Bautista \(you\) liza\.bautista@keystone\.test HR$/)).toBeVisible();
+  await expect(screen.getByRole('table', 'User accounts').getByRole('row', /^Liza Bautista \(you\) liza\.bautista@keystone\.test HR Employee$/)).toBeVisible();
   await expect(screen.getByRole('button', 'Make account')).toBeHidden();
   await expect(screen.getByRole('button', /^Actions for/)).toBeHidden();
 });
@@ -199,7 +199,7 @@ test('the CEO changes a member\'s role, and their screens follow the next time t
   await dialog.getByRole('button', 'Change role').tap();
 
   await expect(screen.getByRole('dialog', 'Ana Cruz\'s role is now Marketing. It takes effect the next time they open Keystone.')).toBeVisible();
-  await expect(table.getByRole('row', /^Ana Cruz .* Marketing Actions for Ana Cruz$/)).toBeVisible();
+  await expect(table.getByRole('row', /^Ana Cruz .* Marketing Employee Actions for Ana Cruz$/)).toBeVisible();
   await expect.poll(() => field('members', ana.uid, 'role'), { timeout: 10_000 }).toBe('marketing');
   expect(await field('members', ana.uid, 'name')).toBe('Ana Cruz');
   await expect.poll(async () => (await documentIds('log')).length, { timeout: 10_000 }).toBe(logged + 1);
@@ -222,6 +222,72 @@ test('the CEO changes a member\'s role, and their screens follow the next time t
 
   await railEntry(screen, 'Settings').tap();
   await expect(settingsList(screen)).toHaveText(OWN_SETTINGS);
+});
+
+test('the CEO and IT say who is an employee and who is an intern, and My Profile shows it (docs/adr/0103)', async ({ app, screen }) => {
+  const owner = await makeAccount('owner', 'Mark Reyes');
+  const it = await makeAccount('it-intern', 'Carlo Mendoza');
+  const ana = await makeAccount('staff', 'Ana Cruz');
+
+  await recordsInCloud();
+  await app.open('/');
+  await signIn(screen, owner);
+  await expectHome(screen);
+
+  await app.open('/#accounts');
+  const table = screen.getByRole('table', 'User accounts');
+
+  await screen.getByRole('button', 'Actions for Ana Cruz').tap();
+  await screen.getByRole('menuitem', 'Set as employee…').tap();
+  await screen.getByRole('alertdialog', 'Set Ana Cruz as an employee?').getByRole('button', 'Set as employee').tap();
+  await expect(screen.getByRole('dialog', 'Ana Cruz is now an employee.')).toBeVisible();
+  await expect(table.getByRole('row', /^Ana Cruz — Staff Employee Actions for Ana Cruz$/)).toBeVisible();
+  await expect.poll(() => field('members', ana.uid, 'worksAs'), { timeout: 10_000 }).toBe('employee');
+
+  // IT, an intern by the role until someone says otherwise, sets their own account, and is offered nothing else.
+  await app.clearState();
+  await app.open('/');
+  await signIn(screen, it);
+  await expectHome(screen);
+  await app.open('/#accounts');
+  await expect(table.getByRole('row', /^Carlo Mendoza \(you\) — IT Intern Actions for Carlo Mendoza$/)).toBeVisible();
+  await expect(screen.getByRole('button', 'Actions for Mark Reyes')).toBeHidden();
+  await screen.getByRole('button', 'Actions for Carlo Mendoza').tap();
+  await expect(screen.getByRole('menuitem')).toHaveCount(1);
+  await screen.getByRole('menuitem', 'Set as employee…').tap();
+  await screen.getByRole('alertdialog', 'Set Carlo Mendoza as an employee?').getByRole('button', 'Set as employee').tap();
+  await expect.poll(() => field('members', it.uid, 'worksAs'), { timeout: 10_000 }).toBe('employee');
+
+  // Ana sees it, and may not change it.
+  await app.clearState();
+  await app.open('/');
+  await signIn(screen, ana);
+  await expectHome(screen);
+  await app.open('/#profile');
+  await expect(screen.getByText('You are an employee. The CEO and IT set this in User Accounts.')).toBeVisible();
+  await app.open('/#accounts');
+  await expect(table.getByRole('row', /^Carlo Mendoza — IT Employee$/)).toBeVisible();
+  await expect(screen.getByRole('button', /^Actions for/)).toHaveCount(0);
+});
+
+test('firestore.rules let only the CEO and IT say who is an employee, and IT write nothing else of a member (docs/adr/0103)', async () => {
+  const owner = await makeAccount('owner', 'Mark Reyes');
+  const it = await makeAccount('it-intern', 'Carlo Mendoza');
+  const hr = await makeAccount('hr', 'Ines Navarro');
+  const ana = await makeAccount('staff', 'Ana Cruz');
+  const [asOwner, asIt, asHr, asAna] = await Promise.all([owner, it, hr, ana].map(idToken));
+
+  for (const token of [asHr, asAna]) expect(await setMemberFieldAs(token, ana.uid, 'worksAs', 'employee')).toBe(403);
+
+  for (const token of [asOwner, asIt]) expect(await setMemberFieldAs(token, ana.uid, 'worksAs', 'intern')).toBe(200);
+  expect(await setMemberFieldAs(asIt, it.uid, 'worksAs', 'employee')).toBe(200);
+  // Only those two words, and never of a CEO.
+  expect(await setMemberFieldAs(asIt, ana.uid, 'worksAs', 'owner')).toBe(403);
+  expect(await setMemberFieldAs(asIt, owner.uid, 'worksAs', 'intern')).toBe(403);
+  // It opens nothing else of a member to IT.
+
+  for (const [name, value] of [['role', 'owner'], ['name', 'Someone Else'], ['internId', 'APG-2026-102'], ['madeRole', 'desk']]) expect(await setMemberFieldAs(asIt, ana.uid, name, value)).toBe(403);
+  expect(await setMemberFieldAs(asIt, it.uid, 'role', 'owner')).toBe(403);
 });
 
 test('firestore.rules let only the CEO change a role, whatever the role', async () => {
@@ -339,7 +405,7 @@ test('the CEO makes a staff member an attendance admin, and takes it back', asyn
 
   // Said once it is written. The register does not list it (docs/adr/0085): the menu does, by offering to take it back.
   await expect(screen.getByRole('dialog', 'Ana Cruz can now open the attendance tracker\'s admin screens.')).toBeVisible();
-  await expect(table.getByRole('row', /^Ana Cruz — Staff Actions for Ana Cruz$/)).toBeVisible();
+  await expect(table.getByRole('row', /^Ana Cruz — Staff Employee or intern not set Actions for Ana Cruz$/)).toBeVisible();
   expect(await flagField('members', hr.uid, 'attendanceAdmin')).toBe(true);
   // Their role and name are as they were: only the one field was written.
   expect(await field('members', hr.uid, 'role')).toBe('staff');
@@ -350,7 +416,7 @@ test('the CEO makes a staff member an attendance admin, and takes it back', asyn
   await screen.getByRole('alertdialog', 'Remove Ana Cruz as attendance admin?').getByRole('button', 'Remove as attendance admin').tap();
 
   await expect(screen.getByRole('dialog', 'Ana Cruz no longer opens the attendance tracker\'s admin screens.')).toBeVisible();
-  await expect(table.getByRole('row', /^Ana Cruz — Staff Actions for Ana Cruz$/)).toBeVisible();
+  await expect(table.getByRole('row', /^Ana Cruz — Staff Employee or intern not set Actions for Ana Cruz$/)).toBeVisible();
   expect(await flagField('members', hr.uid, 'attendanceAdmin')).toBe(false);
 });
 
@@ -366,7 +432,7 @@ test('the CEO removes a staff account after asking, and that person can no longe
   const table = screen.getByRole('table', 'User accounts');
 
   // The CEO's own row has no menu; a staff row's has Remove…, which asks first.
-  await expect(table.getByRole('row', /^Ana Cruz — Staff Actions for Ana Cruz$/)).toBeVisible();
+  await expect(table.getByRole('row', /^Ana Cruz — Staff Employee or intern not set Actions for Ana Cruz$/)).toBeVisible();
   await expect(table.getByRole('button', 'Actions for Mark Reyes')).toBeHidden();
   await table.getByRole('button', 'Actions for Ana Cruz').tap();
   await screen.getByRole('menuitem', 'Remove…').tap();

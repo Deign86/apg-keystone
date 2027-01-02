@@ -3,7 +3,7 @@ import type { ISODate } from './dates';
 import type { InternApps } from './intern-apps';
 import type { Centavos } from './money';
 import type { BankAccount, CompanyDetails, SignatureOffset, Statement, TerminalState, Tone, Voucher } from './schema';
-import type { Change, Ctx, MemberRole, PayoutAccount } from './state';
+import type { Change, Ctx, MemberRole, PayoutAccount, WorksAs } from './state';
 
 // Published service contracts. When one part needs something another part does, the
 // provider offers it under a name (ModuleDef.provides) and the consumer asks for it by
@@ -322,6 +322,11 @@ export interface Accounts {
    * owner may. Absent where it cannot be kept.
    */
   linkIntern?(uid: string, internId: string | null): Promise<void>;
+  /**
+   * Says whether a member is an employee or an intern (docs/adr/0103), their own account too. Only the CEO and IT may
+   * (`editsRoles`), and never of a CEO. Absent where it cannot be kept.
+   */
+  setWorksAs?(uid: string, worksAs: WorksAs): Promise<void>;
 }
 
 /**

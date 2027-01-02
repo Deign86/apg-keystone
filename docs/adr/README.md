@@ -111,6 +111,7 @@ Consequences**.
 | [0100](0100-a-clients-contracts-and-documents.md) | A client's contracts and documents are kept in the Directory, open to the roles it opens for, beside what Billing Statements billed them | Accepted |
 | [0101](0101-claude-drafts-the-text-to-an-owner.md) | Claude drafts the text to a property's owner from what its lead says, for a person to send; through Keystone's own small server, which keeps the key the CEO or IT pastes in Settings | Accepted |
 | [0102](0102-claude-reads-the-photo-of-a-sign.md) | Claude reads the number, the offer and the property off a tarp's photo into the lead's form, for the caller to check before saving | Accepted |
+| [0103](0103-an-account-is-an-employees-or-an-interns.md) | An account is an employee's or an intern's, set by the CEO and IT; excuse letters are addressed by it, and one already sent is kept on file with its original | Accepted |
 
 Template:
 

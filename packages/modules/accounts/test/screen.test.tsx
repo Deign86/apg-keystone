@@ -204,6 +204,25 @@ describe('User Accounts', () => {
     expect(screen.queryByRole('button', { name: /^Actions for / })).toBeNull();
   });
 
+  it('lets IT say who is an employee, their own account too, and nothing else (docs/adr/0103)', async () => {
+    const accounts = signIn();
+    const inIt: Member = { ...hr, role: 'it-intern' };
+
+    accounts.list = vi.fn(async () => [{ ...owner, email: '' }, { ...inIt, email: '' }]);
+    accounts.setWorksAs = vi.fn(async () => {});
+    await open(inIt, accounts, [tracker], roles);
+    expect(screen.getByText('2 people can open APG\'s records. Only the CEO makes accounts. You may say who is an employee and who is an intern.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Ana Cruz' }));
+    expect((await screen.findAllByRole('menuitem')).map((m) => m.textContent)).toEqual(['Set as employee…', 'Set as intern…']);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Set as employee…' }));
+    const asked = within(await screen.findByRole('alertdialog', { name: 'Set Ana Cruz as an employee?' }));
+
+    await act(async () => { fireEvent.click(asked.getByRole('button', { name: 'Set as employee' })); });
+    expect(accounts.setWorksAs).toHaveBeenCalledWith('hr-1', 'employee');
+    expect(screen.getByRole('row', { name: /^Ana Cruz .* IT Intern Employee/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Actions for Mark Reyes' })).toBeNull();
+  });
+
   it('lets the CEO make a staff account, lists it and logs it', async () => {
     const accounts = signIn();
     const store = await open(owner, accounts);

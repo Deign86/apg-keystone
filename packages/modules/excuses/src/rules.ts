@@ -2,7 +2,7 @@ import {
   addDays, count, datesBetween, isISODate, isJsonObject, isOwner, isWeekday, jsonObjects, jsonText, KeystoneError, logged, longDate, moduleData, newestFirst,
   nextNumber, shortDate, signatureOf, signerOf, stamp, companyOf, thisYear, today, weekdayOf, withModuleData,
   type Change, type Ctx, type Editing, type Finding, type ISODate, type JsonObject, type JsonValue, type MemberGrant, type RecordDocuments, type TerminalState,
-  type Tone, type WaitingItem,
+  type Tone, type WaitingItem, type WorksAs,
 } from '@keystone/core';
 
 // Excuse Letters (docs/adr/0084): a member tells HR about an absence, theirs or a group's, in the company's Notice of
@@ -14,16 +14,16 @@ import {
 export const ID = 'excuses';
 export const TAG = 'EL';
 
-export const STATUSES = ['For Review', 'Approved', 'Returned', 'Declined', 'Withdrawn'] as const;
+export const STATUSES = ['For Review', 'Approved', 'Returned', 'Declined', 'Withdrawn', 'On file'] as const;
 
 export type Status = (typeof STATUSES)[number];
 
-const TONES: Record<Status, Tone> = { 'For Review': 'warn', Approved: 'good', Returned: 'warn', Declined: 'bad', Withdrawn: 'neutral' };
+const TONES: Record<Status, Tone> = { 'For Review': 'warn', Approved: 'good', Returned: 'warn', Declined: 'bad', Withdrawn: 'neutral', 'On file': 'neutral' };
 
 export const statusTone = (s: Status): Tone => TONES[s];
 
-/** Picks the letter's wording and who notes it. */
-export type Kind = 'intern' | 'employee';
+/** Picks the letter's wording, who it is addressed to and who notes it: the person's own, from their account (docs/adr/0103). */
+export type Kind = WorksAs;
 
 export type Span = 'full' | 'half' | 'multi';
 
@@ -47,17 +47,26 @@ export type Answer = { by: string; uid: string; at: string; note?: string };
 /** A name and a title, as a letter prints them. */
 export type Officer = { name: string; title: string };
 
+/** Who an employee's letter is addressed to, and how it greets them. */
+export type Addressed = { to: Officer[]; greeting: string };
+
+/** A letter's original file, sent outside Keystone: a PDF or a photo, as a data URL. */
+export type Original = { name: string; data: string };
+
 /** Who letters are addressed to, and who notes them: set on the screen, never in the code (docs/adr/0018). */
 export type Office = {
+  /** Who interns' letters go to; employees' too, on one approved before docs/adr/0103. */
   to: Officer;
   /** "Dear Ma’am Carmela:" */
   greeting: string;
+  /** Who employees' letters go to. Absent until it is set. */
+  employee?: Addressed;
   noted: Record<Kind, Officer[]>;
 };
 
 export type Letter = {
   no: string;
-  /** The day it was first sent, which the letter is dated. */
+  /** The day it was first sent, which the letter is dated; for one on file, the day it was sent outside Keystone. */
   date: ISODate;
   /** Everyone absent, whoever it is from first. */
   people: Person[];
@@ -86,6 +95,8 @@ export type Letter = {
   paperIn?: string;
   /** Who it was addressed to and noted by when it was approved, so a later change never rewrites it. */
   office?: Office;
+  /** On file (docs/adr/0103): the letter as it was sent outside Keystone. */
+  original?: Original;
 }
 
 /** The most people one letter is for. */
@@ -101,6 +112,12 @@ const MOST_DAYS = 60;
 
 /** The most people under "Noted by", so an employee's letter stays one page. */
 export const MOST_NOTED = 4;
+
+/** The most people an employee's letter is addressed to. */
+export const MOST_TO = 3;
+
+/** The most a letter's original file may come to, in characters of its data URL, so the letter fits one record in the cloud. */
+export const ORIGINAL_MOST = 840_000;
 
 /** The longest one drawn signature may be, so six of them fit one record in the cloud. */
 const SIGNATURE_MOST = 100_000;
@@ -165,12 +182,28 @@ function officeFrom(v: JsonValue | undefined): Office | undefined {
   const to = isJsonObject(v.to) ? v.to : {};
   const noted = isJsonObject(v.noted) ? v.noted : {};
 
+  const employee = isJsonObject(v.employee) ? { to: officersOf(v.employee.to), greeting: jsonText(v.employee.greeting) } : undefined;
+
   return {
-    to: { name: jsonText(to.name), title: jsonText(to.title) }, greeting: jsonText(v.greeting),
+    to: { name: jsonText(to.name), title: jsonText(to.title) }, greeting: jsonText(v.greeting), ...(employee?.to.length && { employee }),
     noted: { intern: officersOf(noted.intern), employee: officersOf(noted.employee) },
   };
 }
 
+/** A kept original: only a PDF or a JPEG, so nothing else is ever opened as one. */
+function originalOf(v: JsonValue | undefined): Original | undefined {
+  if (!isJsonObject(v)) return undefined;
+  const data = jsonText(v.data);
+
+  return /^data:(application\/pdf|image\/jpeg);base64,/.test(data.slice(0, 40)) ? { name: jsonText(v.name), data } : undefined;
+}
+
+export const isPdf = (o: Original) => o.data.startsWith('data:application/pdf');
+
+/**
+ * A letter on file is kept as one For Review with `onFile` beside it (docs/adr/0103): the cloud's rules, which let a member
+ * keep their own letter under that status only, then need no status of their own for it.
+ */
 function letterFrom(r: JsonObject): Letter {
   const l: Letter = {
     no: jsonText(r.no), date: jsonText(r.date),
@@ -186,6 +219,11 @@ function letterFrom(r: JsonObject): Letter {
   const decision = answerOf(r.decision);
   const returned = answerOf(r.returned);
   const office = officeFrom(r.office);
+  const original = originalOf(r.original);
+
+  if (r.onFile === true && l.status === 'For Review') l.status = 'On file';
+
+  if (original) l.original = original;
 
   if (l.span === 'half') {
     l.half = r.half === 'afternoon' ? 'afternoon' : 'morning';
@@ -223,13 +261,25 @@ export const letterOf = (s: TerminalState, no: string) => lettersOf(s).find((l) 
 export const officeOf = (s: TerminalState): Office => officeFrom(raw(s).office) ?? { to: { name: '', title: '' }, greeting: '', noted: { intern: [], employee: [] } };
 
 /**
+ * Who this letter is addressed to, by its kind: nobody yet for an employee's until Letter settings name them. One
+ * already approved keeps whom it was approved with.
+ */
+export function addressedTo(l: Pick<Letter, 'kind' | 'office'>, now: Office): Addressed {
+  const office = l.office ?? now;
+
+  if (l.kind === 'employee' && (office.employee || !l.office)) return office.employee ?? { to: [], greeting: '' };
+
+  return { to: office.to.name ? [office.to] : [], greeting: office.greeting };
+}
+
+/**
  * The state with one letter added or changed. Every other letter is kept exactly as it was read, so a save never
  * writes someone else's.
  */
 function withLetter(s: TerminalState, l: Letter): TerminalState {
   const data = raw(s);
   const letters = jsonObjects(data.letters);
-  const next: JsonObject = JSON.parse(JSON.stringify(l));
+  const next: JsonObject = JSON.parse(JSON.stringify(l.status === 'On file' ? { ...l, status: 'For Review', onFile: true } : l));
   const known = letters.some((r) => r.no === l.no);
 
   return withModuleData(s, ID, { ...data, letters: known ? letters.map((r) => (r.no === l.no ? next : r)) : [...letters, next], ...(!known && { last: l.no }) });
@@ -279,6 +329,9 @@ export const whenText = (l: Days) => (l.span === 'multi' ? `${shortDate(l.from)}
 /** The reason as a sentence of its own: "As we are required…" is said "We are required…". */
 export function reasonText(l: Pick<Letter, 'reason'>): string {
   const said = l.reason.trim().replace(/^as\s+/i, '');
+
+  // One on file may say why only in its original.
+  if (!said) return 'In the original letter.';
 
   return said.charAt(0).toUpperCase() + said.slice(1) + (/[.!?]$/.test(said) ? '' : '.');
 }
@@ -345,9 +398,9 @@ const isOn = (l: Letter, ctx: Ctx) => !!ctx.who && !!l.uids?.includes(ctx.who.ui
 
 /** Why a letter can no longer be changed by this person, or null while they may change or withdraw it. */
 export function letterLock(l: Letter, ctx: Ctx): string | null {
-  if (l.status !== 'For Review' && l.status !== 'Returned') return `${l.no} is ${l.status.toLowerCase()} and can no longer be changed.`;
+  if (l.status !== 'For Review' && l.status !== 'Returned' && l.status !== 'On file') return `${l.no} is ${l.status.toLowerCase()} and can no longer be changed.`;
 
-  if (!filedBy(l, ctx)) return isOn(l, ctx) ? `Only whoever filed ${l.no} can change it.` : `${l.no} is changed only by whoever filed it. Return it to ask for a change.`;
+  if (!filedBy(l, ctx)) return isOn(l, ctx) ? `Only whoever filed ${l.no} can change it.` : l.status === 'On file' ? `${l.no} is changed only by whoever saved it.` : `${l.no} is changed only by whoever filed it. Return it to ask for a change.`;
 
   return null;
 }
@@ -410,6 +463,11 @@ export interface LetterDraft extends Editing {
   signing: Signing;
   /** Drawn on the form. */
   signature: string;
+  /** Saving a letter already sent outside Keystone (docs/adr/0103): no signature, and nothing goes to HR. */
+  sent?: boolean;
+  /** The day it was sent. */
+  sentOn?: string;
+  original?: Original;
 }
 
 export const blankOther = () => ({ name: '', position: '', signature: '' });
@@ -424,9 +482,16 @@ export function newLetter(s: TerminalState, ctx: Ctx): LetterDraft {
   const tomorrow = addDays(today(ctx), 1);
 
   return {
-    name, kind: before?.kind ?? 'intern', position: before?.people[0]?.position ?? '', department: before?.department ?? '', group: false, others: [blankOther()],
+    name, kind: ctx.who?.worksAs ?? before?.kind ?? 'intern', position: before?.people[0]?.position ?? '', department: before?.department ?? '', group: false, others: [blankOther()],
     span: 'full', from: tomorrow, to: tomorrow, half: 'morning', hours: HALF_HOURS.morning, category: 'Academic', reason: '', signing: hasKept(s, name) ? 'kept' : 'draw', signature: '',
   };
+}
+
+/** A letter already sent outside Keystone, to put on file (docs/adr/0103): from today, until its own days are given. */
+export function sentLetter(s: TerminalState, ctx: Ctx): LetterDraft {
+  const now = today(ctx);
+
+  return { ...newLetter(s, ctx), from: now, to: now, signing: 'hand', sent: true, sentOn: now };
 }
 
 export function letterDraftOf(l: Letter): LetterDraft {
@@ -436,20 +501,37 @@ export function letterDraftOf(l: Letter): LetterDraft {
     editing: l.no, name: first?.name ?? '', kind: l.kind, position: first?.position ?? '', department: l.department, group: others.length > 0,
     others: others.length ? others.map((p) => ({ name: p.name, position: p.position, signature: p.signature ?? '' })) : [blankOther()],
     span: l.span, from: l.from, to: l.to, half: l.half ?? 'morning', hours: l.hours ?? HALF_HOURS.morning, category: l.category, reason: l.reason, signing: l.signing,
-    signature: first?.signature ?? '',
+    signature: first?.signature ?? '', ...(l.status === 'On file' && { sent: true, sentOn: l.date }), ...(l.original && { original: l.original }),
   };
 }
 
 /** A saved draft back in the form (docs/adr/0041): over a new letter, its group as typed. */
 export const letterDraftFrom = (s: TerminalState, ctx: Ctx, d: Partial<LetterDraft>): LetterDraft => ({ ...newLetter(s, ctx), ...d, others: d.others?.length ? d.others : [blankOther()] });
 
-/** Nothing typed worth keeping as a draft. */
-export const letterDraftBlank = (d: LetterDraft) => !d.editing && !d.reason.trim() && !d.signature && !(d.group && d.others.some((o) => o.name.trim() || o.signature));
+/** Nothing typed worth keeping as a draft. One to put on file never is: its file is too large to keep twice. */
+export const letterDraftBlank = (d: LetterDraft) => !!d.sent || !d.editing && !d.reason.trim() && !d.signature && !(d.group && d.others.some((o) => o.name.trim() || o.signature));
 
 /** What the Drafts list calls one: never the reason. */
 export const letterDraftTitle = (d: LetterDraft) => `${d.editing ? `Changes to ${d.editing}` : 'Letter'}${isISODate(d.from) ? ` for ${shortDate(d.from)}` : ''}`;
 
 const clean = (x: string) => x.trim().replace(/\s+/g, ' ');
+
+/**
+ * Whether the person a letter is from is an employee or an intern, by their account, or undefined when it does not say: then
+ * whoever writes the letter does. `known` are the accounts; until they are read, one's own is as it was at sign-in.
+ */
+export function kindOf(d: Pick<LetterDraft, 'name'>, ctx: Ctx, known: readonly Known[]): Kind | undefined {
+  if (!ctx.who) return undefined;
+  const { uid, worksAs } = ctx.who;
+
+  if (!approves(ctx) || nameKey(d.name) === nameKey(signerOf(ctx) ?? '')) return known.find((k) => k.uid === uid)?.worksAs ?? worksAs;
+  const account = accountOf(d.name, known);
+
+  return known.find((k) => k.uid === account)?.worksAs;
+}
+
+/** The form with its kind as the account of whoever it is from says (docs/adr/0103). */
+export const withKind = (d: LetterDraft, ctx: Ctx, known: readonly Known[]): LetterDraft => ({ ...d, kind: kindOf(d, ctx, known) ?? d.kind });
 
 /** The letter as the form shows it now, nothing checked: what the paper previews, and what sending checks and saves. */
 export function letterPreview(s: TerminalState, d: LetterDraft, ctx: Ctx): Letter {
@@ -460,11 +542,12 @@ export function letterPreview(s: TerminalState, d: LetterDraft, ctx: Ctx): Lette
   });
 
   return {
-    no: original?.no ?? nextLetterNo(s, ctx), date: original?.date ?? today(ctx),
+    no: original?.no ?? nextLetterNo(s, ctx), date: d.sent ? d.sentOn ?? '' : original?.date ?? today(ctx),
     people: [person(d, d.signing === 'draw'), ...(d.group ? d.others.map((o) => person(o, d.signing !== 'hand')) : [])],
     kind: d.kind, department: clean(d.department), span: d.span, from: d.from, to: d.span === 'multi' ? d.to : d.from,
     ...(d.span === 'half' && { half: d.half, hours: clean(d.hours) }),
-    category: d.category, reason: clean(d.reason), signing: d.signing, status: 'For Review',
+    category: d.category, reason: clean(d.reason), signing: d.signing, status: d.sent ? 'On file' : 'For Review',
+    ...(d.sent && d.original && { original: d.original }),
   };
 }
 
@@ -473,7 +556,10 @@ function checkPeople(s: TerminalState, d: LetterDraft, l: Letter, me: string | u
 
   if (!first.name) throw new KeystoneError('Enter the name of whoever will be absent.', 'name');
 
-  if (l.kind === 'employee' && !first.position) throw new KeystoneError('Enter the position. It prints under the name.', 'position');
+  // What one on file prints is its own, already sent.
+  const filed = l.status === 'On file';
+
+  if (l.kind === 'employee' && !first.position && !filed) throw new KeystoneError('Enter the position. It prints under the name.', 'position');
 
   if (!l.department) throw new KeystoneError('Enter the department.', 'department');
 
@@ -484,10 +570,12 @@ function checkPeople(s: TerminalState, d: LetterDraft, l: Letter, me: string | u
   for (const [i, o] of others.entries()) {
     if (!o.name) throw new KeystoneError('Enter the name of everyone in the group, or remove the empty line.', `others.${i}.name`);
 
-    if (l.kind === 'employee' && !o.position) throw new KeystoneError(`Enter ${o.name}'s position. It prints under their name.`, `others.${i}.position`);
+    if (l.kind === 'employee' && !o.position && !filed) throw new KeystoneError(`Enter ${o.name}'s position. It prints under their name.`, `others.${i}.position`);
 
     if (l.people.findIndex((p) => nameKey(p.name) === nameKey(o.name)) !== i + 1) throw new KeystoneError(`${o.name} is on the letter twice.`, `others.${i}.name`);
   }
+
+  if (filed) return;
 
   // Nobody signs for someone else: a kept signature is used only by the one it is kept for.
   if (l.signing === 'kept' && me && nameKey(first.name) !== nameKey(me)) throw new KeystoneError(`Only ${first.name} signs with their kept signature. Have them draw it here, or sign the printed copy.`, 'signing');
@@ -516,6 +604,8 @@ function checkDays(l: Letter, ctx: Ctx): void {
     if (!days || days > MOST_DAYS) throw new KeystoneError(`One letter covers at most ${MOST_DAYS} weekdays. Talk to HR about a longer leave.`, 'to');
   }
 
+  if (l.status === 'On file') return;
+
   if (l.from < addDays(today(ctx), -LATE_DAYS)) throw new KeystoneError(`A letter is sent at most ${LATE_DAYS} days after the absence. Talk to HR about an earlier one.`, 'from');
 }
 
@@ -523,8 +613,31 @@ function checkReason(l: Letter): void {
   if (l.reason.length < REASON_LEAST || l.reason.length > REASON_MOST) throw new KeystoneError(`Give the reason in ${REASON_LEAST} to ${REASON_MOST} characters.`, 'reason');
 }
 
+/** What one on file needs: the day it was sent, and the original or why. */
+function checkOnFile(l: Letter, ctx: Ctx): void {
+  if (!isISODate(l.date)) throw new KeystoneError('Choose the day it was sent.', 'sentOn');
+
+  if (l.date > today(ctx)) throw new KeystoneError('A letter already sent was sent today or earlier.', 'sentOn');
+
+  if (l.original && l.original.data.length > ORIGINAL_MOST) throw new KeystoneError('That PDF is too large to keep with the letter: 600 KB is the most. Save it smaller, or pick a photo of it.', 'original');
+
+  if (!l.original && !l.reason) throw new KeystoneError('Pick the original letter, or give the reason.', 'original', 'reason');
+
+  if (l.reason.length > REASON_MOST) throw new KeystoneError(`Give the reason in at most ${REASON_MOST} characters.`, 'reason');
+}
+
+/** Refuses a group of employees and interns: their letters go to different people (docs/adr/0103). */
+function checkOneKind(l: Letter, known: readonly Known[]): void {
+  for (const [i, p] of l.people.slice(1).entries()) {
+    const account = accountOf(p.name, known);
+    const is = known.find((k) => k.uid === account)?.worksAs;
+
+    if (is && is !== l.kind) throw new KeystoneError(`${p.name} is an ${is} and ${l.people[0].name} an ${l.kind}, so their letters go to different people. Send one for each.`, `others.${i}.name`);
+  }
+}
+
 /** Someone with an account, as the accounts service lists them. */
-export type Known = { uid: string; name: string; signatory?: string };
+export type Known = { uid: string; name: string; signatory?: string; worksAs?: WorksAs };
 
 /** Said in place of sending a letter that would not reach everyone on it. */
 export const ACCOUNTS_UNREAD = 'Keystone could not look up the accounts of the people on this letter, so they would not see it. Check the internet and send it again.';
@@ -538,9 +651,11 @@ function accountOf(name: string, known: readonly Known[]): string | undefined {
 
 /**
  * Sends a new letter to HR, or a changed one again, which waits for a new answer. `known` are the accounts, so
- * everyone on a group's letter who has one reads it on theirs. The log names the letter and who filed it, no more.
+ * everyone on a group's letter who has one reads it on theirs, and says who it is addressed to (docs/adr/0103). The log names
+ * the letter and who filed it, no more. One already sent outside Keystone is put on file instead, and waits for nobody.
  */
-export function sendLetter(s: TerminalState, d: LetterDraft, ctx: Ctx, known: readonly Known[] = []): Change<Letter> {
+export function sendLetter(s: TerminalState, typedIn: LetterDraft, ctx: Ctx, known: readonly Known[] = []): Change<Letter> {
+  const d = withKind(typedIn, ctx, known);
   const original = d.editing ? letterOf(s, d.editing) : undefined;
 
   if (d.editing && !original) throw new KeystoneError(`${d.editing} is no longer among your letters.`);
@@ -555,8 +670,14 @@ export function sendLetter(s: TerminalState, d: LetterDraft, ctx: Ctx, known: re
 
   checkPeople(s, d, l, me);
   checkDays(l, ctx);
-  checkReason(l);
-  const twice = clash(l, lettersOf(s).filter((x) => x.status === 'For Review' || x.status === 'Approved'));
+
+  if (d.sent) checkOnFile(l, ctx);
+  else {
+    checkReason(l);
+    checkOneKind(l, known);
+  }
+
+  const twice = clash(l, lettersOf(s).filter(holds));
 
   if (twice) throw new KeystoneError(`${twice.who} already has a letter for ${whenText(twice.with)}: ${twice.with.no}, ${twice.with.status.toLowerCase()}.`, 'from');
 
@@ -568,16 +689,27 @@ export function sendLetter(s: TerminalState, d: LetterDraft, ctx: Ctx, known: re
     l.uids = [...new Set([own ? mine : accountOf(from, known), ...l.people.slice(1).map((p) => accountOf(p.name, known))])].filter((u) => u !== undefined);
   }
 
+  const by = ctx.who?.name ?? from;
+
+  if (d.sent) {
+    return {
+      state: logged(withLetter(s, l), TAG, original ? `${l.no}, on file, changed by ${by}.` : `${l.no} put on file by ${by}, sent outside Keystone.`, ctx),
+      record: l, message: original ? `${l.no} saved.` : `${l.no} saved. Nothing was sent to HR.`,
+    };
+  }
+
   const returned = original?.status === 'Returned' ? original.decision : original?.returned;
 
   if (returned) l.returned = returned;
-  const by = ctx.who?.name ?? from;
 
   return {
     state: logged(withLetter(s, l), TAG, original ? `${l.no} changed and sent to HR again by ${by}.` : `${l.no} sent to HR by ${by}.`, ctx),
     record: l, message: original ? `${l.no} sent to HR again.` : `${l.no} sent to HR.`,
   };
 }
+
+/** Whether a letter holds its days: one waiting, approved or on file. A returned one does not until it is sent again. */
+const holds = (l: Letter) => l.status === 'For Review' || l.status === 'Approved' || l.status === 'On file';
 
 /** Takes back a letter HR has not approved. It stays on record as withdrawn, and its days are free again. */
 export function withdrawLetter(s: TerminalState, no: string, ctx: Ctx): Change<Letter> {
@@ -633,7 +765,7 @@ export function answerLetter(s: TerminalState, no: string, verdict: Verdict, not
   if (verdict === 'Approved') {
     const office = officeOf(s);
 
-    if (!office.to.name) throw new KeystoneError('Set who letters go to first, under Letter settings.');
+    if (!addressedTo(l, office).to.length) throw new KeystoneError(`Set who ${l.kind === 'employee' ? 'employees’' : 'interns’'} letters go to first, under Letter settings.`);
 
     if (awaitsPaper(l)) throw new KeystoneError(`Mark the paper copy of ${no} as received first.`);
     const twice = clash(l, lettersOf(s).filter((x) => x.status === 'Approved'));
@@ -680,8 +812,8 @@ export function signingLine(s: TerminalState, l: Letter, ctx: Ctx): string {
 /** What a letter that is answered says of it, for its filer: "Approved by Ana Cruz on Nov 2, 2026." */
 export const answerLine = (a: Answer, status: string) => `${status} by ${a.by} on ${shortDate(a.at.slice(0, 10))}.`;
 
-/** Whether a letter prints and saves as a PDF: every one sent, until it is declined or withdrawn. HR signs only an approved one. */
-export const prints = (l: Pick<Letter, 'status'>) => l.status !== 'Declined' && l.status !== 'Withdrawn';
+/** Whether a letter prints and saves as a PDF: every one sent, until it is declined or withdrawn. HR signs only an approved one. One on file is its own original. */
+export const prints = (l: Pick<Letter, 'status'>) => l.status !== 'Declined' && l.status !== 'Withdrawn' && l.status !== 'On file';
 
 export const pdfName = (l: Pick<Letter, 'no'>) => `${l.no} excuse letter.pdf`;
 
@@ -719,10 +851,10 @@ export const monthAfter = (month: string) => monthOf(addDays(`${month}-01`, 31))
 /** "November 2026" */
 export const monthName = (month: string) => longDate(`${month}-01`).replace(' 1,', '');
 
-/** Each day of a month with the letters that take it: those waiting or approved. A returned one holds no day until it is sent again. */
+/** Each day of a month with the letters that take it: those waiting, approved or on file. */
 export function absencesIn(s: TerminalState, month: string): { date: ISODate; letters: Letter[] }[] {
   const days = datesBetween(`${month}-01`, addDays(`${monthAfter(month)}-01`, -1)).map((date) => ({ date, letters: new Array<Letter>() }));
-  const held = lettersOf(s).filter((l) => l.status === 'For Review' || l.status === 'Approved').sort((a, b) => whose(a).localeCompare(whose(b)) || a.no.localeCompare(b.no));
+  const held = lettersOf(s).filter(holds).sort((a, b) => whose(a).localeCompare(whose(b)) || a.no.localeCompare(b.no));
 
   for (const l of held) for (const d of daysTaken(l)) if (monthOf(d) === month) days[Number(d.slice(8)) - 1].letters.push(l);
 
@@ -768,7 +900,24 @@ export function saveOffice(s: TerminalState, d: OfficeDraft, ctx: Ctx): Change<O
     return !!o.name;
   });
 
-  const office: Office = { to, greeting, noted: { intern: noted('intern'), employee: noted('employee') } };
+  const given = (d.employee?.to ?? []).map(officer);
+  const greets = clean(d.employee?.greeting ?? '');
+
+  for (const [i, o] of given.entries()) {
+    if (!o.name && o.title) throw new KeystoneError('Enter the name that goes with this title.', `employee.to.${i}.name`);
+
+    if (o.name && !o.title) throw new KeystoneError(`Enter ${o.name}'s title, like President.`, `employee.to.${i}.title`);
+  }
+
+  const theirs = given.filter((o) => o.name);
+
+  if (theirs.length > MOST_TO) throw new KeystoneError(`At most ${MOST_TO} people are on an employee's letter, so it stays one page.`);
+
+  if (theirs.length && !greets) throw new KeystoneError('Enter how employees’ letters greet them, like Dear Sir Ben and Ma’am Ana:', 'employee.greeting');
+
+  if (!theirs.length && greets) throw new KeystoneError('Enter who employees’ letters are addressed to.', 'employee.to.0.name');
+
+  const office: Office = { to, greeting, ...(theirs.length && { employee: { to: theirs, greeting: greets } }), noted: { intern: noted('intern'), employee: noted('employee') } };
 
   if (office.noted.intern.length > MOST_NOTED || office.noted.employee.length > MOST_NOTED) throw new KeystoneError(`At most ${MOST_NOTED} people note a letter, so it stays one page.`);
 
@@ -811,7 +960,9 @@ export function lettersLine(s: TerminalState, ctx: Ctx): string {
   if (!letters.length) return approves(ctx) ? 'No letters yet. They show here once someone sends one.' : 'No letters yet. Write one here and HR answers it.';
   const waiting = waitingLetters(s).length;
 
-  return waiting ? `${count(waiting, 'letter')} ${waiting === 1 ? 'is' : 'are'} with HR.` : 'Every letter has an answer.';
+  if (waiting) return `${count(waiting, 'letter')} ${waiting === 1 ? 'is' : 'are'} with HR.`;
+
+  return letters.some((l) => l.status === 'On file') ? 'No letter waits for HR.' : 'Every letter has an answer.';
 }
 
 export function lettersWaiting(s: TerminalState, ctx: Ctx): WaitingItem[] {

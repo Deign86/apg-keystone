@@ -1,6 +1,6 @@
 import { CLOUD_LAYOUT } from './cloud-layout';
 import type { JsonValue } from './schema';
-import { isJsonObject, jsonText, type Member, type MemberRole, type PayoutAccount } from './state';
+import { isJsonObject, jsonText, type Member, type MemberRole, type PayoutAccount, type WorksAs } from './state';
 
 // Who may open the company's records in the cloud, as every part sees them (docs/adr/0014, 0033): a member with their
 // email, what the CEO asks for a new one, what a connected system lets the CEO give a member, the one test of "is this
@@ -90,6 +90,18 @@ export function memberRoleOf(v: JsonValue | undefined, roles: readonly MemberRol
   return (own ?? roles.find((r) => r.id === role) ?? roles.find((r) => r.formerly?.includes(role)))?.id ?? STAFF;
 }
 
+/**
+ * Whether a member is an employee or an intern (docs/adr/0103): what the CEO or IT said of them, or else an intern when the
+ * account is for an intern's ID card, or else what their role says; undefined when nothing does. A CEO is an employee.
+ */
+export function worksAsOf(said: JsonValue | undefined, m: Pick<Member, 'role' | 'internId'>, roles: readonly MemberRole[]): WorksAs | undefined {
+  if (isOwner(m)) return 'employee';
+
+  if (said === 'employee' || said === 'intern') return said;
+
+  return m.internId ? 'intern' : roles.find((r) => r.id === m.role)?.works;
+}
+
 /** What a member document keeps for this role: the role other APG systems know it as, and, for a role made on the Roles screen, its own id. */
 export function roleKept(roles: readonly MemberRole[], role: string): { role: string; made?: string } {
   const kind = roles.find((r) => r.id === role)?.kind;
@@ -141,7 +153,7 @@ export const canTick = (r: MemberRole): boolean => r.opens !== 'all';
  * role made from one this Keystone does not name, or from one that opens everything, is left out.
  */
 export function rolesInForce(named: readonly MemberRole[], saved: readonly SavedRole[]): MemberRole[] {
-  const as = (s: SavedRole, r: Pick<MemberRole, 'id' | 'label' | 'formerly' | 'kind'>): MemberRole => ({
+  const as = (s: SavedRole, r: Pick<MemberRole, 'id' | 'label' | 'formerly' | 'kind' | 'works'>): MemberRole => ({
     ...r, ticked: true, opens: s.opens, gives: s.gives, ...(s.systems && { systems: s.systems }),
     // Whoever the CEO gave Payroll is sent employees' days whatever their role: pay is worked out from them.
     withholds: ROLE_LISTS.flatMap((list) => (s.lists.includes(list) ? [] : [list === 'dtr' ? { list, unless: 'payroll' } : { list }])),
@@ -150,12 +162,16 @@ export function rolesInForce(named: readonly MemberRole[], saved: readonly Saved
   const known = named.map((r) => {
     const s = canTick(r) && saved.find((x) => x.id === r.id);
 
-    return s ? as(s, { id: r.id, label: r.label, ...(r.formerly && { formerly: r.formerly }) }) : r;
+    return s ? as(s, { id: r.id, label: r.label, ...(r.formerly && { formerly: r.formerly }), ...(r.works && { works: r.works }) }) : r;
   });
 
   const own = saved.filter((s) => s.id !== 'owner' && s.id !== STAFF && !named.some((r) => r.id === s.id || r.formerly?.includes(s.id)) && named.some((r) => r.id === s.kind && canTick(r)));
 
-  return [...known, ...own.map((s) => as(s, { id: s.id, label: s.name, kind: s.kind })).sort((a, b) => a.label.localeCompare(b.label))];
+  return [...known, ...own.map((s) => {
+    const works = named.find((r) => r.id === s.kind)?.works;
+
+    return as(s, { id: s.id, label: s.name, kind: s.kind, ...(works && { works }) });
+  }).sort((a, b) => a.label.localeCompare(b.label))];
 }
 
 /** Whether this member may make and change roles: the CEO, and a role this Keystone names that opens every screen (IT). Giving one to a person is the CEO's alone. */
@@ -190,10 +206,10 @@ export interface MemberGrant {
 }
 
 /** What a member document already holds; a grant is never kept under one of these. */
-export const MEMBER_FIELDS = ['role', 'name', 'email', 'bank', 'signatory', 'internId', 'madeRole'] as const;
+export const MEMBER_FIELDS = ['role', 'name', 'email', 'bank', 'signatory', 'internId', 'madeRole', 'worksAs'] as const;
 
 /** The same names to write by, so the platform spells none of them: `MEMBER_FIELD.role`. */
-export const MEMBER_FIELD = { role: MEMBER_FIELDS[0], name: MEMBER_FIELDS[1], email: MEMBER_FIELDS[2], bank: MEMBER_FIELDS[3], signatory: MEMBER_FIELDS[4], internId: MEMBER_FIELDS[5], madeRole: MEMBER_FIELDS[6] } as const;
+export const MEMBER_FIELD = { role: MEMBER_FIELDS[0], name: MEMBER_FIELDS[1], email: MEMBER_FIELDS[2], bank: MEMBER_FIELDS[3], signatory: MEMBER_FIELDS[4], internId: MEMBER_FIELDS[5], madeRole: MEMBER_FIELDS[6], worksAs: MEMBER_FIELDS[7] } as const;
 
 /**
  * A member's bank account as their member document holds it (docs/adr/0052), read leniently: absent unless it names at
@@ -231,10 +247,14 @@ export const CANNOT_KEEP_GRANT = 'This Keystone cannot keep that.';
 export const ONLY_OWNER_CHANGES_ROLES = 'Only the CEO changes roles.';
 export const NOT_YOUR_OWN_ROLE = 'You cannot change your own role.';
 export const ONLY_ADMINS_EDIT_ROLES = 'Only the CEO and IT make and change roles.';
+export const ONLY_ADMINS_SET_WORKS = 'Only the CEO and IT say who is an employee and who is an intern.';
 export const NO_SUCH_ROLE = 'This Keystone has no such role.';
 
 /** "Mark Reyes is the CEO. A CEO's role is changed in the Firebase console (docs/FIREBASE.md)." */
 export const ceoRoleStays = (name: string) => `${name} is the CEO. A CEO's role is changed in the Firebase console (docs/FIREBASE.md).`;
+
+/** "Mark Reyes is the CEO, and so an employee." */
+export const ceoIsEmployee = (name: string) => `${name} is the CEO, and so an employee.`;
 
 /** "Jean Cruz and Ana Lim still have the role HR Desk. The CEO gives them another in User Accounts first." */
 export const roleInUse = (role: string, names: readonly string[]) =>
