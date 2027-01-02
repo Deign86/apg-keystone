@@ -1,6 +1,6 @@
 import { Button, cn, EmptyState, Field, FieldRow, FormSection, Panel, Register, ScreenHeader, SelectInput, Sheet, StatusPill, Tabs, TextArea, TextInput, Tip, useConfirm, type Column, type Refusal } from '@keystone/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { companyOf, SERVICES, shortDate, signerOf, today } from '@keystone/core';
+import { companyOf, SERVICES, shortDate, signerOf, today, type Departments } from '@keystone/core';
 import {
   Fills, FormCard, PaperActions, SaveDraftButton, SavedDrafts, SignaturePad, useDraft, useKeystone, useModuleApp, useSavedDrafts, Workspace, type ModuleDef,
 } from '@keystone/kit';
@@ -9,12 +9,12 @@ import { Calendar } from './Calendar';
 import { LetterPaper } from './LetterPaper';
 import { OfficeForm } from './OfficeForm';
 import { OriginalView, PickOriginal } from './Original';
+import { LetterWords } from './LetterWords';
 import { Others } from './Others';
-import { ReasonHelp } from './ReasonHelp';
 import { Review } from './Review';
 import {
-  ACCOUNTS_UNREAD, addressedTo, answerLine, answerRefusal, APPROVER, approves, blankOther, CATEGORIES, daysText, deleteLetter, deletes, departmentsOf, HALF_HOURS, hasKept, ID, isGroup, letterDocuments, letterDraftBlank, letterDraftFrom, letterDraftOf,
-  letterDraftTitle, letterLock, letterOf, letterPreview, lettersFinding, lettersLine, lettersOf, lettersWaiting, lettersWithHr, kindOf, monthOf, names, newLetter, officeOf, pdfName, prints, REASON_LEAST, REASON_MOST, reasonText,
+  ACCOUNTS_UNREAD, addressedTo, answerLine, answerRefusal, APPROVER, approves, blankOther, CATEGORIES, daysText, deleteLetter, deletes, departmentFor, departmentsOf, HALF_HOURS, hasKept, ID, isGroup, letterDocuments, letterDraftBlank, letterDraftFrom, letterDraftOf,
+  letterDraftTitle, letterLock, letterOf, letterPreview, lettersFinding, lettersLine, lettersOf, lettersWaiting, lettersWithHr, kindOf, monthOf, movedDays, names, newLetter, officeOf, pdfName, prints, REASON_LEAST, REASON_MOST, reasonText,
   sendLetter, sentLetter, setsOffice, statusTone, TAG, waitingLetters, whatTheyAre, whenText, whose, withdrawLetter, withKind,
   type Known, type Letter, type LetterDraft, type Signing, type Span, type Status,
 } from './rules';
@@ -118,7 +118,14 @@ function Excuses() {
   // Whoever signs in writes their own letter; an approver also writes one for someone without an account.
   const ownName = !!ctx.who && !answers;
   const mayKeep = (!me || d.name === me) && hasKept(state, d.name);
-  const set = (patch: Partial<LetterDraft>) => setDraft({ ...draft, ...patch });
+
+  // A letter in its own words follows the days picked (docs/adr/0109).
+  const set = (patch: Partial<LetterDraft>) => {
+    const next = { ...draft, ...patch };
+    const shows = (x: LetterDraft) => letterPreview(state, withKind(x, ctx, known), ctx);
+
+    setDraft(next.body && patch.body === undefined ? { ...next, body: movedDays(next.body, shows(draft), shows(next)) } : next);
+  };
 
   const open = (l: Letter) => { setDraft(letterDraftOf(l)); setError(null); setView('entry'); };
 
@@ -134,8 +141,8 @@ function Excuses() {
     setView('review');
   };
 
-  const fresh = () => { setDraft(newLetter(state, ctx)); setError(null); setView('entry'); };
-  const putOnFile = () => { setDraft(sentLetter(state, ctx)); setError(null); setView('entry'); };
+  const fresh = () => { setDraft(newLetter(state, ctx, known)); setError(null); setView('entry'); };
+  const putOnFile = () => { setDraft(sentLetter(state, ctx, known)); setError(null); setView('entry'); };
 
   const send = useCallback(async () => {
     if (sending) return;
@@ -215,7 +222,7 @@ function Excuses() {
               <TextInput
                 capitalize readOnly={ownName} suggestions={suggestions} value={d.name}
                 // A kept signature is only its own person's to sign with, so another name is signed by drawing.
-                onChange={(name) => set({ name, ...(draft.signing === 'kept' && { signing: 'draw' }) })}
+                onChange={(name) => set({ name, department: departmentFor(state, name, known) ?? draft.department, ...(draft.signing === 'kept' && { signing: 'draw' }) })}
               />
             </Field>
           </Fills>
@@ -262,11 +269,11 @@ function Excuses() {
         <FormSection>Reason</FormSection>
         <Field label="Kind of reason" hint="For HR’s records; it does not print."><SelectInput value={d.category} onChange={(category) => set({ category })} options={WHY} /></Field>
         <Fills part="reason">
-          <Field name="reason" label="Reason" optional={d.sent} hint={d.sent ? 'Leave it blank when the original says it.' : `Finishes the letter’s first sentence, so start with “as ${d.group ? 'we' : 'I'}…”. ${d.reason.trim().length} of ${REASON_MOST} characters, at least ${REASON_LEAST}.`}>
+          <Field name="reason" label="Reason" optional={d.sent} hint={d.sent ? 'Leave it blank when the original says it.' : d.body !== undefined ? 'Why, in your own words, for HR’s records. What prints is the letter below.' : `Finishes the letter’s first sentence, so start with “as ${d.group ? 'we' : 'I'}…”. ${d.reason.trim().length} of ${REASON_MOST} characters, at least ${REASON_LEAST}.`}>
             <TextArea rows={4} value={d.reason} onChange={(reason) => set({ reason })} />
           </Field>
-          {!d.sent && !locked && <ReasonHelp key={`${draft.editing} ${draft.savedDraft}`} draft={d} onReason={(reason) => set({ reason })} />}
         </Fills>
+        {!d.sent && !locked && <LetterWords key={`${draft.editing} ${draft.savedDraft}`} letter={live} onBody={(body) => set({ body })} />}
         {!d.sent && <><FormSection>Signature</FormSection>
         <Fills part="signature">
           <Field name="signing" label="Signed" hint={SIGNINGS.find((s) => s.value === d.signing)?.hint}>
@@ -357,5 +364,6 @@ export const excusesModule: ModuleDef = {
   logTags: { [TAG]: 'Excuse letters' },
   documents: letterDocuments,
   memberGrant: APPROVER,
+  provides: { [SERVICES.departments]: { list: (s) => departmentsOf(officeOf(s)) } satisfies Departments },
   Screen: Excuses,
 };

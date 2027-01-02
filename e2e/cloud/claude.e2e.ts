@@ -1,11 +1,12 @@
 import type { Browser } from '@e2e-dev/web';
 import { test } from '@e2e-dev/web';
 import { expect, type Screen } from 'e2e';
+import { sign } from '../support/letters';
 import { openSettings, settingsList } from '../support/rail';
 import { BAD_KEY, claudeStandIn, GOOD_KEY } from './claude-stand-in';
 import { asMember, documentIds, emptyCloud, emptyFiles, expectHome, idToken, makeAccount, PROJECT, record, recordsInCloud, saveElsewhere, signIn, type Account } from './emulators';
 
-// Claude drafting the text to a property's owner (docs/adr/0101) and reading the photo of a sign (docs/adr/0102) and wording the reason in an excuse letter (docs/adr/0105), through Keystone's own functions in the emulator and a stand-in for
+// Claude drafting the text to a property's owner (docs/adr/0101) and reading the photo of a sign (docs/adr/0102) and drafting an excuse letter (docs/adr/0109), through Keystone's own functions in the emulator and a stand-in for
 // Claude: IT puts the key in, an intern drafts, changes and copies a text, and nobody reads the key back.
 
 const TEXT = 'Good day, Liza Ramos. This is an admin of Alpha Premier Realty. Is your warehouse on Shaw Boulevard open to brokers?';
@@ -222,9 +223,10 @@ test('a lead deleted while its text is written stays deleted', { timeout: 120_00
   }
 });
 
-test('someone says why they will be absent in their own words, and Claude words it for the letter (docs/adr/0105)', { timeout: 120_000 }, async ({ app, screen }) => {
+test('someone says only why they will be absent, and Claude drafts the letter for them to change (docs/adr/0109)', { timeout: 120_000 }, async ({ app, screen }) => {
   const claude = await claudeStandIn();
-  const worded = 'as I am unwell and need to rest at home and recover';
+  const first = 'I respectfully ask for permission to be absent [days] because I am not feeling well.\n\nThank you for your kind consideration.';
+  const again = 'I am unwell, and I ask for permission to be absent [days] so that I may rest.\n\nThank you for your understanding.';
 
   try {
     const bianca = await makeAccount('intern', 'Bianca Torres');
@@ -234,22 +236,24 @@ test('someone says why they will be absent in their own words, and Claude words 
     await app.open('/#excuses');
     await screen.getByRole('button', 'New letter').tap();
     const form = screen.getByRole('form', 'New letter');
-    const reason = form.getByRole('textbox', 'Reason');
-    const ask = form.getByRole('button', 'Word it with Claude');
+    const paper = screen.getByRole('article', /^Excuse letter/);
+    const letter = form.getByRole('textbox', 'Letter');
+    const ask = form.getByRole('button', 'Draft the letter with Claude');
 
     await expect(ask).toBeDisabled();
-    await reason.fill('masama pakiramdam ko');
-    // With no key yet, what was typed stays.
+    await form.getByRole('textbox', 'Reason').fill('masama pakiramdam ko');
+    // With no key yet, nothing changes but what is said of it.
     await ask.tap();
     await expect(form.getByRole('alert')).toHaveText('Claude is not set up yet. The CEO or IT puts its key in Settings › Claude API Key.', { timeout: 20_000 });
-    await expect(reason).toHaveValue('masama pakiramdam ko');
+    await expect(letter).toHaveCount(0);
 
     expect(await callFunction('saveClaudeKey', await idToken(await makeAccount('it-intern', 'Paolo Santos')), { key: GOOD_KEY })).toBe(200);
-    claude.writes(worded);
+    claude.writes(first);
     await ask.tap();
-    await expect(reason).toHaveValue(worded, { timeout: 20_000 });
-    await expect(screen.getByRole('article', /^Excuse letter/)).toContainText(`November 03, 2026 ${worded}.`);
-    await expect(form.getByText('Claude worded this. Read it and check that it is true before you send it.')).toBeVisible();
+    // The days are this letter's, put there by Keystone.
+    await expect(letter).toHaveValue(first.replace('[days]', 'on Tuesday, November 03, 2026'), { timeout: 20_000 });
+    await expect(paper).toContainText('absent on Tuesday, November 03, 2026 because I am not feeling well.');
+    await expect(form.getByText('Claude drafted this. Read it, change what you like, and check that it is true before you send it.')).toBeVisible();
     // Claude was told why, and neither who nor when.
     const told = claude.asked.at(-1)?.text;
 
@@ -257,10 +261,39 @@ test('someone says why they will be absent in their own words, and Claude words 
     expect(told).not.toContain('Bianca');
     expect(told).not.toContain('2026');
 
-    await form.getByRole('button', 'Put my words back').tap();
-    await expect(reason).toHaveValue('masama pakiramdam ko');
+    // The writer's changes are never replaced without asking.
+    const mine = 'I am not feeling well, so I ask to be absent on Tuesday, November 03, 2026. Thank you.';
+
+    await letter.fill(mine);
+    claude.writes(again);
+    await form.getByRole('button', 'Draft it again with Claude').tap();
+    const sure = screen.getByRole('alertdialog', 'Replace your letter with a new draft?');
+
+    await sure.getByRole('button', 'Cancel').tap();
+    await expect(letter).toHaveValue(mine);
+    await form.getByRole('button', 'Draft it again with Claude').tap();
+    await sure.getByRole('button', 'Draft it again').tap();
+    await expect(letter).toHaveValue(again.replace('[days]', 'on Tuesday, November 03, 2026'), { timeout: 20_000 });
+
+    // Nor is what is typed while Claude writes.
+    let write = () => {};
+    const before = claude.asked.length;
+
+    claude.writes(first, new Promise((go) => { write = go; }));
+    await form.getByRole('button', 'Draft it again with Claude').tap();
+    await expect(form.getByRole('button', 'Writing…')).toBeDisabled();
+    await expect.poll(() => claude.asked.length, { timeout: 15_000 }).toBe(before + 1);
+    await letter.fill(mine);
+    write();
+    await expect(form.getByRole('alert')).toHaveText('The letter changed while Claude wrote, so yours is kept. Try again.', { timeout: 20_000 });
+    await expect(letter).toHaveValue(mine);
     // Nothing was sent by any of it.
     expect(await documentIds('el')).toEqual([]);
+
+    await sign(form);
+    await form.getByRole('textbox', 'Department').fill('Marketing');
+    await form.getByRole('button', 'Send to HR').tap();
+    await expect.poll(async () => JSON.stringify(await record('el', 'EL-2026-0001').catch(() => null)), { timeout: 15_000 }).toContain('so I ask to be absent on Tuesday');
   } finally {
     await claude.close();
   }
@@ -300,9 +333,13 @@ test('the key is read by nobody, and changed only by the CEO and IT', { timeout:
     // The same for the reason in a letter.
     claude.writes('as I am unwell and need to rest at home');
     expect(await callFunction('draftLetterReason', others[0], { said: 'sick' })).toBe(200);
+    claude.writes(`I ask to be absent [days]. ${'I am sick. '.repeat(8)}`);
+    expect(await callFunction('draftLetter', others[0], { said: 'sick' })).toBe(200);
 
-    for (const token of [outsider, null]) expect(await callFunction('draftLetterReason', token, { said: 'sick' })).toBe(403);
-    expect(await callFunction('draftLetterReason', others[0], { said: '' })).toBe(400);
+    for (const name of ['draftLetterReason', 'draftLetter']) {
+      for (const token of [outsider, null]) expect(await callFunction(name, token, { said: 'sick' })).toBe(403);
+      expect(await callFunction(name, others[0], { said: '' })).toBe(400);
+    }
 
     // The same for a photo, which has to be one.
     const photos = ['/9j/4AAQSkZJRg=='];

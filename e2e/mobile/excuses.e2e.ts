@@ -72,3 +72,28 @@ test('a letter already sent, with its picture, and the settings for both kinds f
 
   expect(problems).toEqual([]);
 });
+
+test('a letter in its writer\'s own words is written by touch, and its box fits at every size (docs/adr/0109)', { timeout: 120_000 }, async ({ app, screen, browser }) => {
+  await app.open('/#excuses');
+  await screen.getByRole('button', 'New letter').tap();
+  const form = screen.getByRole('form', 'New letter');
+  const words = form.getByRole('textbox', 'Letter');
+  const problems: string[] = [];
+
+  await form.getByRole('textbox', 'Reason').fill('Dentist');
+  await form.getByRole('button', 'Write it myself').tap();
+  // Words that do not say the days, so what is said of them has to fit too.
+  await words.fill('I am seeing my dentist.');
+  await expect(form.getByRole('note')).toContainText('The letter does not say');
+  await expect(screen.getByRole('article', 'Excuse letter EL-2026-0001')).toContainText('I am seeing my dentist.');
+
+  for (const [width, height] of SIZES) {
+    await browser.setViewport({ width, height });
+    problems.push(...(await layoutProblems(browser)).map((p) => `${width}×${height} ${p}`));
+  }
+
+  expect(problems).toEqual([]);
+  await form.getByRole('button', 'Use the company’s words').tap();
+  await screen.getByRole('alertdialog', 'Go back to the company’s words?').getByRole('button', 'Use the company’s words').tap();
+  await expect(words).toHaveCount(0);
+});

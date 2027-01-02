@@ -1,10 +1,10 @@
-import { Button, cn, EmptyState, Field, FieldMarks, FilterBar, FilterChips, Tip, initialsOf, Panel, Register, ScreenHeader, SelectInput, Sheet, SheetActions, TextInput, useConfirm, type Column, type Refusal } from '@keystone/ui';
+import { Button, Checkbox, cn, EmptyState, Field, FieldMarks, FilterBar, FilterChips, Tip, initialsOf, Panel, Register, ScreenHeader, SelectInput, Sheet, SheetActions, TextInput, useConfirm, type Column, type Refusal } from '@keystone/ui';
 import { CANNOT_KEEP_GRANT, DASH, editsRoles, fieldsOf, MIN_PASSWORD, NO_SUCH_ROLE, roleLabel, sentenceOf, SERVICES, type Accounts, type InternsKnown, type MemberAccount, type MemberGrant, type MemberRole, type Roles, type WorksAs } from '@keystone/core';
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { useKeystone, useModuleApp, type ModuleDef, type Registry } from '@keystone/kit';
 import { Users } from 'lucide-react';
 import {
-  accountMade, accountRemoved, EVERYONE, filterOf, accountsLine, cardChanged, cardOptions, checkAccount, checkCardChange, checkRoleChange, finishedNote, finishedOn, finishedReminder, grantAction, grantQuestion, grantRefusal, grantSet, grantTitle, hasGrant, checkRemoval, CLOUD_ONLY, makesAccounts,
+  accountMade, accountRemoved, EVERYONE, filterOf, accountsLine, cardChanged, cardOptions, checkAccount, checkCardChange, checkRoleChange, finishedNote, finishedOn, finishedReminder, grantAction, grantQuestion, grantRefusal, grantSet, grantTitle, hasGrant, checkRemoval, CLOUD_ONLY, departmentChoices, departmentsRefusal, departmentsSet, departmentsText, makesAccounts,
   membersInOrder, newAccountDraft, NO_SIGN_IN, removalQuestion, removeRefusal, roleChanged, roleFilters, roleOpens, roleOptions, roleRefusal, TAG, ID, WORKS_AS, worksAsAction, worksAsNote, worksAsQuestion, worksAsRefusal, worksAsSet, worksAsTitle,
 } from './rules';
 
@@ -176,9 +176,56 @@ function CardForm({ accounts, member, members, known, onDone, onCancel }: {
   );
 }
 
+/** The CEO or IT saying which departments a member is in (docs/adr/0108). */
+function DepartmentsForm({ accounts, roles, member, departments, onDone, onCancel }: {
+  accounts: Accounts; roles: MemberRole[]; member: MemberAccount; departments: string[]; onDone: (changed: MemberAccount) => void; onCancel: () => void;
+}) {
+  const { ctx, run } = useKeystone();
+  const [picked, setPicked] = useState(member.departments ?? []);
+  const choices = departmentChoices(member, departments);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setBusy(true);
+
+    try {
+      const refusal = departmentsRefusal(member, ctx, roles);
+
+      if (refusal || !accounts.setDepartments) throw new Error(refusal ?? CANNOT_KEEP_GRANT);
+      await accounts.setDepartments(member.uid, picked);
+      const changed = run((s, c) => departmentsSet(s, member, picked, c, roles));
+
+      if (changed.ok) onDone(changed.record);
+      else setBusy(false);
+    } catch (err) {
+      setError(sentenceOf(err));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form className="flex flex-col gap-4" aria-label="Departments" onSubmit={(e) => void save(e)}>
+      <div role="group" aria-label="Departments" className="flex flex-col items-start gap-2.5">
+        {choices.map((d) => <Checkbox key={d} checked={picked.includes(d)} onChange={(on) => setPicked(choices.filter((x) => (x === d ? on : picked.includes(x))))}>{d}</Checkbox>)}
+      </div>
+      <p className="m-0 text-xs text-pretty text-ink-2">Their new excuse letters start in it. In more than one, they pick which.</p>
+      <SheetActions>
+        {error && <p role="alert" className="m-0 mr-auto max-w-[36ch] text-xs text-pretty text-bad">{error}</p>}
+        <Button onClick={onCancel}>Cancel</Button>
+        <Button kind="primary" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save'}</Button>
+      </SheetActions>
+    </form>
+  );
+}
+
 /** Who can open the records in the cloud; for the CEO, making and removing staff accounts. */
-function Members({ accounts, desk }: { accounts: Accounts; desk?: Roles }) {
+function Members({ accounts, desk, departments }: { accounts: Accounts; desk?: Roles; departments: string[] }) {
   const { ctx, run, notify, registry } = useKeystone();
+  // The member whose department is being picked, while the form for it is open.
+  const [departmentOf, setDepartmentOf] = useState<MemberAccount | null>(null);
   // What the CEO may give a staff member: the installed connectors' and screens' (Registry.grants). None installed: none offered.
   const grants = registry.grants;
   // The roles this Keystone names besides staff (Registry.roles, docs/adr/0072). None named: no role is picked or changed.
@@ -275,6 +322,11 @@ function Members({ accounts, desk }: { accounts: Accounts; desk?: Roles }) {
     onSelect: () => confirm({ title: worksAsTitle(m, to), body: worksAsQuestion(m, to), confirm: worksAsAction(to), onConfirm: () => void setWorksAs(m, to) }),
   })));
 
+  // Offered to the same people, once the company has a department to pick (docs/adr/0108).
+  const departmentItems = (m: MemberAccount) => (!accounts.setDepartments || !(departments.length || m.departments) || departmentsRefusal(m, ctx, roles) ? [] : [{
+    label: 'Departments…', onSelect: () => setDepartmentOf(m),
+  }]);
+
   const columns: Column<MemberAccount>[] = [
     {
       key: 'name', header: 'Person',
@@ -296,7 +348,7 @@ function Members({ accounts, desk }: { accounts: Accounts; desk?: Roles }) {
 
         const works = accounts.setWorksAs ? worksAsNote(m, ctx, roles) : null;
 
-        return <>{roleLabel(m, roles)}{works && <> <span className="block text-xs text-ink-2">{works}</span></>}{on && <span className="block text-xs text-warn">{finishedNote(on)}</span>}</>;
+        return <>{roleLabel(m, roles)}{works && <> <span className="block text-xs text-ink-2">{works}</span></>}{m.departments && <> <span className="block text-xs text-ink-2">{departmentsText(m.departments)}</span></>}{on && <span className="block text-xs text-warn">{finishedNote(on)}</span>}</>;
       },
     },
   ];
@@ -330,8 +382,8 @@ function Members({ accounts, desk }: { accounts: Accounts; desk?: Roles }) {
           rows={shown === EVERYONE ? inOrder : inOrder.filter((m) => filterOf(m, roles) === shown)}
           rowKey={(m) => m.uid}
           rowLabel={(m) => m.name}
-          // The CEO removes staff accounts from a row's menu; owners' have none, and their own account only whether they are an employee.
-          actions={owner || (accounts.setWorksAs && editsRoles(ctx.who, roles)) ? (m) => [...worksAsItems(m), ...(removeRefusal(m, ctx) ? [] : [...(accounts.setRole && roles.length > 0 && !roleRefusal(m, ctx) ? [{
+          // The CEO removes staff accounts from a row's menu; owners' have none, and their own account only whether they are an employee and their departments.
+          actions={owner || (accounts.setWorksAs && editsRoles(ctx.who, roles)) ? (m) => [...worksAsItems(m), ...departmentItems(m), ...(removeRefusal(m, ctx) ? [] : [...(accounts.setRole && roles.length > 0 && !roleRefusal(m, ctx) ? [{
             label: 'Change role…', onSelect: () => setRoleOf(m),
           }] : []), ...(accounts.linkIntern && known && (known.cards.length > 0 || m.internId) ? [{
             label: 'ID card…', onSelect: () => setCardOf(m),
@@ -384,6 +436,23 @@ function Members({ accounts, desk }: { accounts: Accounts; desk?: Roles }) {
         )}
       </Sheet>
       <Sheet
+        open={departmentOf !== null}
+        onOpenChange={(o) => !o && setDepartmentOf(null)}
+        title={departmentOf ? `${departmentOf.name}'s departments` : 'Departments'}
+        description="The departments are those named in Excuse Letters, under Letter settings. Their role and what they open stay the same."
+      >
+        {departmentOf && (
+          <DepartmentsForm
+            accounts={accounts}
+            roles={roles}
+            member={departmentOf}
+            departments={departments}
+            onCancel={() => setDepartmentOf(null)}
+            onDone={(next) => { setMembers((ms) => ms && ms.map((x) => (x.uid === next.uid ? next : x))); setDepartmentOf(null); }}
+          />
+        )}
+      </Sheet>
+      <Sheet
         open={cardOf !== null}
         onOpenChange={(o) => !o && setCardOf(null)}
         title={cardOf ? `${cardOf.name}'s ID card` : 'ID card'}
@@ -406,9 +475,10 @@ function Members({ accounts, desk }: { accounts: Accounts; desk?: Roles }) {
 
 function Accounts() {
   const app = useModuleApp();
+  const { state } = useKeystone();
   const accounts = app.service(SERVICES.accounts);
 
-  if (accounts) return <Members accounts={accounts} desk={app.service(SERVICES.roles)} />;
+  if (accounts) return <Members accounts={accounts} desk={app.service(SERVICES.roles)} departments={app.service(SERVICES.departments)?.list(state) ?? []} />;
 
   return (
     <>

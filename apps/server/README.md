@@ -7,6 +7,8 @@ a text (docs/adr/0101) or read a photo (docs/adr/0102). Firebase functions in Ke
 |---|---|---|
 | `draftOwnerText` | Any member | Writes the text to a property's owner from what the lead says |
 | `readTarpPhoto` | Any member | Reads the numbers, the offer and the property off the photos of a sign |
+| `draftLetter` | Any member | Drafts an excuse letter from its reason (docs/adr/0109) |
+| `draftLetterReason` | Any member | Words only the reason, for a desktop Keystone from before 0109 |
 | `claudeKeyStatus` | The CEO and IT | Says whether there is a key: its last four characters, who put it in and when |
 | `saveClaudeKey` | The CEO and IT | Tries a key with Claude, and keeps it if it works |
 | `removeClaudeKey` | The CEO and IT | Forgets it |
@@ -17,6 +19,7 @@ a text (docs/adr/0101) or read a photo (docs/adr/0102). Firebase functions in Ke
   read it. It is never in an answer or a log.
 - `src/owner-text.ts`: what is taken of a lead, and how Claude is told to write. **The wording of the texts is changed here.**
 - `src/tarp-photo.ts`: what photos are taken, how Claude is told to read them, and what is taken of its answer (docs/adr/0102).
+- `src/letter.ts`: what is taken of an excuse letter, and how Claude is told to write it (docs/adr/0109). `src/letter-reason.ts`: the same for only its reason.
 - `src/relay.ts`: which connected systems may ask Claude through here, what they may ask, and each one's monthly limit (docs/adr/0104).
 - `src/claude.ts`: asking Claude, and what each of its refusals means in a sentence for whoever asked.
 - `src/index.ts`: the functions.

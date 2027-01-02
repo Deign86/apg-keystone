@@ -4,6 +4,7 @@ import { logger } from 'firebase-functions';
 import { onCall, onRequest } from 'firebase-functions/https';
 import { explainClaude, tryKey, write } from './claude.js';
 import { forgetKey, keepKey, keyKept, keyToUse, memberOf, onlyAdmins, Pasted, wholeKey } from './key.js';
+import { Letter, LETTER, letterAsked, letterFrom } from './letter.js';
 import { Reason, reasonAsked, reasonFrom, WORDING } from './letter-reason.js';
 import { Ask, asked, forSms, SYSTEM } from './owner-text.js';
 import { refusal } from './refusal.js';
@@ -56,7 +57,22 @@ export const readTarpPhoto = onCall(options, async ({ auth, data }) => {
   return { read };
 });
 
-/** Words the reason in an excuse letter, for any member: every one of them writes their own (docs/adr/0105). Nothing of it is logged. */
+/** Drafts an excuse letter from its reason, for any member: every one of them writes their own (docs/adr/0109). Nothing of it is logged. */
+export const draftLetter = onCall(options, async ({ auth, data }) => {
+  const db = getFirestore();
+
+  await memberOf(db, auth?.uid);
+  const ask = Letter.safeParse(data);
+
+  if (!ask.success) throw refusal('invalid-argument', 'Say why in a few words first, in at most 1,000 characters.');
+  const letter = letterFrom(await asClaude(write(await keyToUse(db), LETTER, letterAsked(ask.data))));
+
+  if (!letter) throw refusal('aborted', 'Claude did not finish the letter. Say a little more, then try again.');
+
+  return { letter };
+});
+
+/** Words only the reason (docs/adr/0105): what a desktop Keystone from before 0109 still asks for. */
 export const draftLetterReason = onCall(options, async ({ auth, data }) => {
   const db = getFirestore();
 

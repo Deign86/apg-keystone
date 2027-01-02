@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { companyOf, emptyState, isJsonObject, jsonObjects, KeystoneError, moduleData, sharedOf, toDocuments, type Ctx, type JsonObject, type Member, type TerminalState } from '@keystone/core';
 import {
-  absencesIn, absencesLine, addressedTo, alsoOut, answerLetter, answerRefusal, APPROVER, approves, deleteLetter, earlierLetters, ID, letterDraftBlank, letterDraftOf, letterDraftTitle, letterDocuments, letterLock, letterOf, letterPreview,
-  lettersFinding, lettersLine, lettersOf, lettersWaiting, monthAfter, monthBefore, monthName, newLetter, nextLetterNo, officeOf, openingOf, paperReceived, prints, reasonText, printsSignature, saveOffice, sendLetter, sentLetter, signatoriesOf, signatoriesText, signingLine, waitingLetters, whenText, whose,
-  withdrawLetter, wordsOf, type LetterDraft, type Office,
+  absencesIn, absencesLine, addressedTo, alsoOut, answerLetter, answerRefusal, APPROVER, approves, bodyDoubt, companyWords, DAYS_BLANK, deleteLetter, departmentFor, earlierLetters, ID, letterDraftBlank, letterDraftOf, letterDraftTitle, letterDocuments, letterLock, letterOf, letterPreview,
+  lettersFinding, lettersLine, lettersOf, lettersWaiting, monthAfter, monthBefore, monthName, movedDays, newLetter, nextLetterNo, officeOf, openingOf, paperReceived, paragraphsOf, prints, reasonText, printsSignature, saveOffice, sendLetter, sentLetter, signatoriesOf, signatoriesText, signingLine, waitingLetters, whenText, whose,
+  withDays, withdrawLetter, wordsOf, type LetterDraft, type Office,
 } from '../src/rules';
 
 // A Monday. Everyone here is made up.
@@ -549,6 +549,22 @@ describe('who signs for a department (docs/adr/0106)', () => {
     expect(newLetter(send(set(), as(bianca), { department: 'Sales' }).state, as(bianca)).department).toBe('');
   });
 
+  it('starts a letter in the department on the account, as Letter settings name it (docs/adr/0108)', () => {
+    const s = send(set(), as(bianca), { department: 'Marketing' }).state;
+    const inIt = { ...bianca, departments: ['it'] };
+
+    expect(newLetter(s, as(inIt)).department).toBe('IT');
+    // The accounts as read now go before what the sign-in said.
+    expect(newLetter(s, as(inIt), [{ ...inIt, departments: ['HR'] }]).department).toBe('HR');
+    // In two, the one given last if it is among them, and else theirs to pick.
+    expect(newLetter(s, as({ ...bianca, departments: ['HR', 'Marketing'] })).department).toBe('Marketing');
+    expect(newLetter(s, as({ ...bianca, departments: ['HR', 'IT'] })).department).toBe('');
+    expect(newLetter(s, as(bianca)).department).toBe('Marketing');
+    expect(departmentFor(s, 'Bianca Torres', [inIt])).toBe('IT');
+    expect(departmentFor(s, 'Bianca Torres', known)).toBe('');
+    expect(departmentFor(s, 'Nobody Here', known)).toBeUndefined();
+  });
+
   it('needs the department and the name a title goes with, and stays one page', () => {
     const no = (x: Office['departments']) => refused(() => saveOffice(emptyState(), { ...office, departments: x }, as(hr)));
 
@@ -611,5 +627,54 @@ describe('a letter already sent outside Keystone (docs/adr/0103)', () => {
 
   it('is never saved as a draft, which would keep its file twice', () => {
     expect(letterDraftBlank({ ...sentLetter(start(), as(bianca)), reason: WHY, original })).toBe(true);
+  });
+});
+
+describe('a letter in its own words (docs/adr/0109)', () => {
+  const s = start();
+  const shown = (more: Partial<LetterDraft>) => letterPreview(s, draft(s, MONDAY, { name: 'Bianca Torres', from: '2026-11-04', to: '2026-11-04', ...more }), MONDAY);
+
+  it('starts from the company’s, says the days, and follows them', () => {
+    const l = shown({});
+    const words = companyWords(l);
+
+    expect(words).toContain(`leave of absence on Wednesday, November 04, 2026 ${WHY}.`);
+    expect(paragraphsOf(words)).toHaveLength(3);
+    const later = shown({ span: 'multi', to: '2026-11-06' });
+
+    expect(movedDays(words, l, later)).toContain('from Wednesday, November 04, 2026 to Friday, November 06, 2026 (3 days)');
+    // Through a day not picked yet, and back.
+    const none = shown({ from: '', to: '' });
+
+    expect(movedDays(words, l, none)).toContain(DAYS_BLANK);
+    expect(movedDays(movedDays(words, l, none), none, l)).toBe(words);
+    expect(withDays('Absent [days].', '[days]', l)).toBe('Absent on Wednesday, November 04, 2026.');
+  });
+
+  it('points out what its words may have wrong', () => {
+    const says = 'absent on Wednesday, November 04, 2026.';
+    const others = [{ name: 'Carlo Mendoza', position: '', signature: '' }];
+
+    expect(bodyDoubt(shown({}))).toBeNull();
+    expect(bodyDoubt(shown({ body: `I am ${says}` }))).toBeNull();
+    expect(bodyDoubt(shown({ body: 'I am absent.' }))).toContain('does not say');
+    expect(bodyDoubt(shown({ body: `I am ${says}`, group: true, others }))).toContain('for a group');
+    expect(bodyDoubt(shown({ body: `We are ${says}` }))).toContain('for one person');
+  });
+
+  it('is sent with a short reason, trimmed, and refused when it is no letter', () => {
+    const body = 'I ask to be absent on Wednesday, November 04, 2026, as I am unwell.';
+    const own = (more: Partial<LetterDraft>) => sendLetter(s, draft(s, MONDAY, { name: 'Bianca Torres', from: '2026-11-04', to: '2026-11-04', reason: 'sick', body, ...more }), MONDAY);
+
+    expect(own({ body: ` ${body}\n` }).record).toMatchObject({ body, reason: 'sick' });
+    expect(lettersOf(own({}).state)[0].body).toBe(body);
+
+    expect(() => own({ body: undefined })).toThrow('Give the reason in 30');
+    expect(() => own({ reason: '' })).toThrow('Say why');
+
+    for (const wrong of ['', 'Absent.', 'x'.repeat(1201)]) expect(() => own({ body: wrong })).toThrow('Write the letter in 40');
+
+    expect(() => own({ body: `${body}\n\na\n\nb\n\nc\n\nd\n\ne\n\nf` })).toThrow('at most 6 paragraphs');
+    expect(() => own({ body: `${body} Or ${DAYS_BLANK}.` })).toThrow('Put the days there');
   });
 });

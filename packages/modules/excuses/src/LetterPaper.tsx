@@ -2,7 +2,7 @@ import { forwardRef, useLayoutEffect, useRef } from 'react';
 import { signatureOf, type CompanyDetails } from '@keystone/core';
 import { FullPage, SignatureImage, usePaperPart } from '@keystone/kit';
 import letterhead from './letterhead.jpg';
-import { addressedTo, isGroup, letterDate, openingOf, printsSignature, signatoriesOf, wordsOf, type Letter, type Office } from './rules';
+import { addressedTo, isGroup, letterDate, openingOf, paragraphsOf, printsSignature, signatoriesOf, wordsOf, type Letter, type Office } from './rules';
 
 /** The letter's type, 11pt, in CSS px, and the least it shrinks to. */
 const TYPE = 14.667;
@@ -56,6 +56,7 @@ export const LetterPaper = forwardRef<HTMLElement, { letter: Letter; office: Off
           </p>
           <p className="m-0 mb-[2lh] font-bold">Subject: Notice of Absence</p>
           <p className="m-0 mb-[1lh]">{greeting || <span className={BLANK}>[greeting]</span>}</p>
+          {l.body === undefined ? <>
           <p className="m-0 mb-[1lh] text-justify">
             {asks}
             <span {...mark('when')} className={when ? '' : BLANK}>{when || '[the days] '}</span>
@@ -63,6 +64,11 @@ export const LetterPaper = forwardRef<HTMLElement, { letter: Letter; office: Off
           </p>
           <p className="m-0 mb-[1lh] text-justify">{words.sorry}</p>
           <p className="m-0 mb-[2lh]">{words.thanks}</p>
+          </> : (
+            <div {...mark('body')} className="mb-[2lh] flex flex-col gap-[1lh]">
+              {l.body ? paragraphsOf(l.body).map((p, i) => <p key={i} className="m-0 text-justify [overflow-wrap:anywhere] whitespace-pre-line">{p}</p>) : <p className={`m-0 ${BLANK}`}>[the letter]</p>}
+            </div>
+          )}
           <p className="m-0">{words.closing}</p>
           <div {...mark('signature')} className={columns}>
             {l.people.map((p, i) => (

@@ -85,8 +85,10 @@ export type Letter = {
   /** "8:00 AM to 12:00 PM", with half a day. */
   hours?: string;
   category: string;
-  /** Finishes the letter's first sentence. */
+  /** Finishes the letter's first sentence, or with a `body`, why in the writer's own words, for HR. */
   reason: string;
+  /** The letter's own words, in place of the company's (docs/adr/0109): paragraphs between its greeting and its closing. */
+  body?: string;
   signing: Signing;
   status: Status;
   /** Who filed it: the first person, or an approver for someone without an account. Absent where nobody signs in. */
@@ -110,6 +112,14 @@ export type Letter = {
 export const MOST_PEOPLE = 6;
 export const REASON_LEAST = 30;
 export const REASON_MOST = 400;
+
+/** The least a reason says when the letter has words of its own. */
+export const REASON_SAID = 3;
+
+/** The least and the most a letter's own words come to, and the most paragraphs they are in, so it stays one page. */
+export const BODY_LEAST = 40;
+export const BODY_MOST = 1200;
+const PARAGRAPHS_MOST = 6;
 
 /** How long after an absence a letter may still be sent, in days. */
 const LATE_DAYS = 7;
@@ -229,10 +239,13 @@ function letterFrom(r: JsonObject): Letter {
   const returned = answerOf(r.returned);
   const office = officeFrom(r.office);
   const original = originalOf(r.original);
+  const body = jsonText(r.body);
 
   if (r.onFile === true && l.status === 'For Review') l.status = 'On file';
 
   if (original) l.original = original;
+
+  if (body) l.body = body;
 
   if (l.span === 'half') {
     l.half = r.half === 'afternoon' ? 'afternoon' : 'morning';
@@ -414,6 +427,44 @@ export function wordsOf(l: Pick<Letter, 'kind' | 'people'>) {
   return { sorry: isGroup(l) ? sorryAll : sorry, thanks, closing };
 }
 
+// ---------- a letter in its own words (docs/adr/0109) ----------
+
+/** Stands in a letter's own words for the days, until they are picked. */
+export const DAYS_BLANK = '[the days]';
+
+/** The days as a letter's own words say them: "on Monday, January 04, 2027". */
+export const daysSaid = (l: Parameters<typeof openingOf>[0]) => openingOf(l).when.trim().replace(/^tomorrow, /, 'on ').replace(/,$/, '') || DAYS_BLANK;
+
+/** The company's words for this letter, to start writing from. */
+export function companyWords(l: Letter): string {
+  const { asks, reason } = openingOf(l);
+  const { sorry, thanks } = wordsOf(l);
+
+  return [`${asks}${daysSaid(l)}${reason ? ` ${reason}` : '.'}`, sorry, thanks].join('\n\n');
+}
+
+/** Claude's words with this letter's days where it left `mark` for them. */
+export const withDays = (words: string, mark: string, l: Letter) => words.split(mark).join(daysSaid(l));
+
+/** A letter's own words after its days changed: where they said the days before, they say these. Anything else is as written. */
+export const movedDays = (body: string, before: Letter, after: Letter) => body.split(daysSaid(before)).join(daysSaid(after));
+
+/** The paragraphs of a letter's own words: what a blank line parts. */
+export const paragraphsOf = (body: string) => body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+
+/** What the letter's own words may have got wrong since they were written, for its writer to look at, or null. */
+export function bodyDoubt(l: Letter): string | null {
+  if (!l.body) return null;
+
+  if (!l.body.includes(daysSaid(l))) return `The letter does not say “${daysSaid(l)}”. Check that its days are right.`;
+
+  if (isGroup(l) && /\b(I|my)\b/.test(l.body)) return 'This letter is for a group, and it says “I” or “my”. Check its words.';
+
+  if (!isGroup(l) && /\b(we|our)\b/i.test(l.body) && !/\bI\b/.test(l.body)) return 'This letter is for one person, and it says “we” or “our”. Check its words.';
+
+  return null;
+}
+
 // ---------- who may do what ----------
 
 /** Whether this person answers letters: the CEO, or whoever the CEO made an approver. */
@@ -489,6 +540,8 @@ export interface LetterDraft extends Editing {
   hours: string;
   category: string;
   reason: string;
+  /** The letter's own words (docs/adr/0109); without them it prints the company's. */
+  body?: string;
   signing: Signing;
   /** Drawn on the form. */
   signature: string;
@@ -504,14 +557,42 @@ export const blankOther = () => ({ name: '', position: '', signature: '' });
 /** Whether Company Details keeps a signature for this name, to sign with. */
 export const hasKept = (s: TerminalState, name: string) => !!signatureOf(companyOf(s), name);
 
-/** A new letter, for the next day, with the department and position this person gave last. */
-export function newLetter(s: TerminalState, ctx: Ctx): LetterDraft {
+/** The department to start with: as Letter settings name it, or as given while they name none; '' for one they do not name. */
+function startsIn(s: TerminalState, given: string): string {
+  const departments = departmentsOf(officeOf(s));
+
+  return departments.length ? departments.find((x) => nameKey(x) === nameKey(given)) ?? '' : given;
+}
+
+/**
+ * The department a letter starts in, of those on the account of whoever it is from (docs/adr/0108): theirs, or in more than one,
+ * `before` if it is among them, and else left to pick.
+ */
+function oneOfTheirs(s: TerminalState, theirs: readonly string[] | undefined, before: string): string {
+  const all = (theirs ?? []).flatMap((d) => startsIn(s, d) || []);
+
+  return all.length > 1 ? all.find((d) => nameKey(d) === nameKey(before)) ?? '' : all[0] ?? '';
+}
+
+/** The department for a name typed on a letter: '' when their account leaves it to pick, and nothing for a name with no account. */
+export function departmentFor(s: TerminalState, name: string, known: readonly Known[]): string | undefined {
+  const uid = accountOf(name, known);
+
+  return uid === undefined ? undefined : oneOfTheirs(s, known.find((k) => k.uid === uid)?.departments, '');
+}
+
+/**
+ * A new letter, for the next day, with this person's department by their account (docs/adr/0108), or else the one they gave last, and
+ * the position they gave last. `known` are the accounts; until they are read, one's own is as it was at sign-in.
+ */
+export function newLetter(s: TerminalState, ctx: Ctx, known: readonly Known[] = []): LetterDraft {
   const name = signerOf(ctx) ?? '';
   const before = name ? lettersOf(s).find((l) => filedBy(l, ctx) && l.people[0]?.name === name) : undefined;
   const tomorrow = addDays(today(ctx), 1);
-  const departments = departmentsOf(officeOf(s));
-  const last = before?.department ?? '';
-  const department = departments.length ? departments.find((x) => nameKey(x) === nameKey(last)) ?? '' : last;
+  const own = known.find((k) => k.uid === ctx.who?.uid) ?? ctx.who;
+  const last = startsIn(s, before?.department ?? '');
+  // In more than one and none given before, it is theirs to pick.
+  const department = oneOfTheirs(s, own?.departments, last) || (own?.departments?.length ? '' : last);
 
   return {
     name, kind: ctx.who?.worksAs ?? before?.kind ?? 'intern', position: before?.people[0]?.position ?? '', department, group: false, others: [blankOther()],
@@ -520,10 +601,10 @@ export function newLetter(s: TerminalState, ctx: Ctx): LetterDraft {
 }
 
 /** A letter already sent outside Keystone, to put on file (docs/adr/0103): from today, until its own days are given. */
-export function sentLetter(s: TerminalState, ctx: Ctx): LetterDraft {
+export function sentLetter(s: TerminalState, ctx: Ctx, known: readonly Known[] = []): LetterDraft {
   const now = today(ctx);
 
-  return { ...newLetter(s, ctx), from: now, to: now, signing: 'hand', sent: true, sentOn: now };
+  return { ...newLetter(s, ctx, known), from: now, to: now, signing: 'hand', sent: true, sentOn: now };
 }
 
 export function letterDraftOf(l: Letter): LetterDraft {
@@ -533,7 +614,7 @@ export function letterDraftOf(l: Letter): LetterDraft {
     editing: l.no, name: first?.name ?? '', kind: l.kind, position: first?.position ?? '', department: l.department, group: others.length > 0,
     others: others.length ? others.map((p) => ({ name: p.name, position: p.position, signature: p.signature ?? '' })) : [blankOther()],
     span: l.span, from: l.from, to: l.to, half: l.half ?? 'morning', hours: l.hours ?? HALF_HOURS.morning, category: l.category, reason: l.reason, signing: l.signing,
-    signature: first?.signature ?? '', ...(l.status === 'On file' && { sent: true, sentOn: l.date }), ...(l.original && { original: l.original }),
+    signature: first?.signature ?? '', ...(l.status === 'On file' && { sent: true, sentOn: l.date }), ...(l.original && { original: l.original }), ...(l.body && { body: l.body }),
   };
 }
 
@@ -541,7 +622,7 @@ export function letterDraftOf(l: Letter): LetterDraft {
 export const letterDraftFrom = (s: TerminalState, ctx: Ctx, d: Partial<LetterDraft>): LetterDraft => ({ ...newLetter(s, ctx), ...d, others: d.others?.length ? d.others : [blankOther()] });
 
 /** Nothing typed worth keeping as a draft. One to put on file never is: its file is too large to keep twice. */
-export const letterDraftBlank = (d: LetterDraft) => !!d.sent || !d.editing && !d.reason.trim() && !d.signature && !(d.group && d.others.some((o) => o.name.trim() || o.signature));
+export const letterDraftBlank = (d: LetterDraft) => !!d.sent || !d.editing && !d.reason.trim() && !d.body?.trim() && !d.signature && !(d.group && d.others.some((o) => o.name.trim() || o.signature));
 
 /** What the Drafts list calls one: never the reason. */
 export const letterDraftTitle = (d: LetterDraft) => `${d.editing ? `Changes to ${d.editing}` : 'Letter'}${isISODate(d.from) ? ` for ${shortDate(d.from)}` : ''}`;
@@ -580,6 +661,7 @@ export function letterPreview(s: TerminalState, d: LetterDraft, ctx: Ctx): Lette
     ...(d.span === 'half' && { half: d.half, hours: clean(d.hours) }),
     category: d.category, reason: clean(d.reason), signing: d.signing, status: d.sent ? 'On file' : 'For Review',
     ...(d.sent && d.original && { original: d.original }),
+    ...(!d.sent && d.body !== undefined && { body: d.body }),
   };
 }
 
@@ -641,7 +723,24 @@ function checkDays(l: Letter, ctx: Ctx): void {
   if (l.from < addDays(today(ctx), -LATE_DAYS)) throw new KeystoneError(`A letter is sent at most ${LATE_DAYS} days after the absence. Talk to HR about an earlier one.`, 'from');
 }
 
+/** What a letter in its own words needs (docs/adr/0109): why, for HR's records, and words that fit its page. */
+function checkBody(l: Letter & { body: string }): void {
+  if (l.reason.length < REASON_SAID || l.reason.length > REASON_MOST) throw new KeystoneError(`Say why in a few words, at most ${REASON_MOST} characters.`, 'reason');
+
+  if (l.body.length < BODY_LEAST || l.body.length > BODY_MOST) throw new KeystoneError(`Write the letter in ${BODY_LEAST} to ${BODY_MOST} characters, or go back to the company’s words.`, 'body');
+
+  if (paragraphsOf(l.body).length > PARAGRAPHS_MOST) throw new KeystoneError(`Write the letter in at most ${PARAGRAPHS_MOST} paragraphs, so it stays one page.`, 'body');
+
+  if (l.body.includes(DAYS_BLANK)) throw new KeystoneError(`The letter still says “${DAYS_BLANK}”. Put the days there.`, 'body');
+}
+
 function checkReason(l: Letter): void {
+  if (l.body !== undefined) {
+    checkBody({ ...l, body: l.body });
+
+    return;
+  }
+
   if (l.reason.length < REASON_LEAST || l.reason.length > REASON_MOST) throw new KeystoneError(`Give the reason in ${REASON_LEAST} to ${REASON_MOST} characters.`, 'reason');
 }
 
@@ -669,7 +768,7 @@ function checkOneKind(l: Letter, known: readonly Known[]): void {
 }
 
 /** Someone with an account, as the accounts service lists them. */
-export type Known = { uid: string; name: string; signatory?: string; worksAs?: WorksAs };
+export type Known = { uid: string; name: string; signatory?: string; worksAs?: WorksAs; departments?: string[] };
 
 /** Said in place of sending a letter that would not reach everyone on it. */
 export const ACCOUNTS_UNREAD = 'Keystone could not look up the accounts of the people on this letter, so they would not see it. Check the internet and send it again.';
@@ -698,7 +797,7 @@ export function sendLetter(s: TerminalState, typedIn: LetterDraft, ctx: Ctx, kno
   const typed = letterPreview(s, d, ctx);
   // Only an approver files for someone else; anyone else's letter is from themselves, whatever the form holds.
   const from = me && !approves(ctx) ? original?.people[0]?.name ?? me : typed.people[0].name;
-  const l: Letter = { ...typed, people: [{ ...typed.people[0], name: from }, ...typed.people.slice(1)] };
+  const l: Letter = { ...typed, people: [{ ...typed.people[0], name: from }, ...typed.people.slice(1)], ...(typed.body !== undefined && { body: typed.body.trim() }) };
 
   checkPeople(s, d, l, me);
   checkDays(l, ctx);

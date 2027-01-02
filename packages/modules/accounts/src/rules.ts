@@ -1,5 +1,5 @@
 import {
-  ceoIsEmployee, ceoRoleStays, count, editsRoles, givenRole, isOwner, KeystoneError, logged, MIN_PASSWORD, NO_SUCH_ROLE, NOT_YOUR_OWN_ACCOUNT, NOT_YOUR_OWN_ROLE, ONLY_ADMINS_SET_WORKS, ONLY_OWNER_CHANGES_ROLES, ONLY_OWNER_LINKS_CARDS, ONLY_OWNER_MAKES, ONLY_OWNER_REMOVES,
+  ceoHasNoDepartment, ceoIsEmployee, ceoRoleStays, count, editsRoles, givenRole, isOwner, KeystoneError, logged, MIN_PASSWORD, NO_SUCH_ROLE, NOT_YOUR_OWN_ACCOUNT, NOT_YOUR_OWN_ROLE, ONLY_ADMINS_SET_DEPARTMENTS, ONLY_ADMINS_SET_WORKS, ONLY_OWNER_CHANGES_ROLES, ONLY_OWNER_LINKS_CARDS, ONLY_OWNER_MAKES, ONLY_OWNER_REMOVES,
   onlyOwnerGrants, roleGives, roleLabel, shortDate, STAFF, today,
   type Change, type Ctx, type InternsKnown, type Member, type MemberAccount, type MemberGrant, type MemberRole, type NewAccount, type TerminalState, type WorksAs,
 } from '@keystone/core';
@@ -51,7 +51,7 @@ export function accountsLine(members: MemberAccount[] | null, ctx: Ctx, roles: r
 
   if (makesAccounts(ctx)) return `${who} Make an account for each new staff member.`;
 
-  return `${who} ${ONLY_OWNER_MAKES}${editsRoles(ctx.who, roles) ? ' You may say who is an employee and who is an intern.' : ''}`;
+  return `${who} ${ONLY_OWNER_MAKES}${editsRoles(ctx.who, roles) ? ' You may say who is an employee and who is an intern, and which departments they are in.' : ''}`;
 }
 
 // ---------- making an account ----------
@@ -323,6 +323,33 @@ export function worksAsSet(s: TerminalState, m: MemberAccount, to: WorksAs, ctx:
   if (refusal) throw new KeystoneError(refusal);
 
   return { state: logged(s, TAG, `${named(m)} set as ${AS[to]}.`, ctx), record: { ...m, worksAs: to }, message: `${m.name} is now ${AS[to]}.` };
+}
+
+// ---------- the departments someone is in (docs/adr/0108) ----------
+
+/** Why this person may not say it of this member, or null when they may: the CEO and IT, of anyone but a CEO, themselves too. */
+export function departmentsRefusal(m: MemberAccount, ctx: Ctx, roles: readonly MemberRole[]): string | null {
+  if (!editsRoles(ctx.who, roles)) return ONLY_ADMINS_SET_DEPARTMENTS;
+
+  return isOwner(m) ? ceoHasNoDepartment(m.name) : null;
+}
+
+/** The company's departments to tick, and any they are in though it is no longer set. */
+export const departmentChoices = (m: MemberAccount, departments: readonly string[]): string[] => [...new Set([...departments, ...(m.departments ?? [])])];
+
+/** "HR and Marketing" */
+export const departmentsText = (departments: readonly string[]) =>
+  (departments.length > 1 ? `${departments.slice(0, -1).join(', ')} and ${departments[departments.length - 1]}` : departments[0] ?? 'no department');
+
+/** Logs which departments the CEO or IT said a member is in. */
+export function departmentsSet(s: TerminalState, m: MemberAccount, departments: readonly string[], ctx: Ctx, roles: readonly MemberRole[]): Change<MemberAccount> {
+  const refusal = departmentsRefusal(m, ctx, roles);
+
+  if (refusal) throw new KeystoneError(refusal);
+  const { departments: _, ...rest } = m;
+  const text = departmentsText(departments);
+
+  return { state: logged(s, TAG, `${named(m)} set in ${text}.`, ctx), record: departments.length ? { ...rest, departments: [...departments] } : rest, message: `${m.name} is now in ${text}.` };
 }
 
 // ---------- an intern's account (docs/adr/0083) ----------
