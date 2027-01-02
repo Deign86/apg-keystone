@@ -274,3 +274,27 @@ test('the key is read by nobody, and changed only by the CEO and IT', { timeout:
     await claude.close();
   }
 });
+
+test('the connected systems\' way to Claude answers nobody else', { timeout: 60_000 }, async () => {
+  const claude = await claudeStandIn();
+
+  try {
+    const token = await idToken(await makeAccount('it-intern', 'Paolo Santos'));
+
+    expect(await ask('saveClaudeKey', token, { key: GOOD_KEY })).toBe(200);
+    const before = claude.asked.length;
+
+    // Not with no sign-in, nor with a member's: only a system's own server has the Google token it takes.
+    for (const authorization of ['', `Bearer ${token}`]) {
+      const told = await fetch(`http://127.0.0.1:5001/${PROJECT}/asia-southeast1/claudeForSystems/v1/messages`, {
+        method: 'POST', headers: { 'content-type': 'application/json', authorization }, body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 16, messages: [{ role: 'user', content: 'Hello' }] }),
+      });
+
+      expect([told.status, await told.json()]).toEqual([401, { type: 'error', error: { type: 'authentication_error', message: 'Only the APG systems named in Keystone may ask Claude here.' } }]);
+    }
+
+    expect(claude.asked.length).toBe(before);
+  } finally {
+    await claude.close();
+  }
+});
