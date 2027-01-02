@@ -50,7 +50,7 @@ export type Officer = { name: string; title: string };
 /** Who an employee's letter is addressed to, and how it greets them. */
 export type Addressed = { to: Officer[]; greeting: string };
 
-/** A department letters come from, and who signs its letters besides whoever "Noted by" names: nobody while the name is blank. */
+/** A department letters come from, and who signs its interns' letters besides whoever "Noted by" names: nobody while the name is blank. */
 export type Department = Officer & { department: string };
 
 /** A letter's original file, sent outside Keystone: a PDF or a photo, as a data URL. */
@@ -65,7 +65,7 @@ export type Office = {
   /** Who employees' letters go to. Absent until it is set. */
   employee?: Addressed;
   noted: Record<Kind, Officer[]>;
-  /** The departments to pick from, and who else signs each one's letters (docs/adr/0106). Absent until one is set. */
+  /** The departments to pick from, and who else signs each one's interns' letters (docs/adr/0106, 0107). Absent until one is set. */
   departments?: Department[];
 };
 
@@ -284,15 +284,15 @@ export function addressedTo(l: Pick<Letter, 'kind' | 'office'>, now: Office): Ad
 }
 
 /**
- * Who signs under "Noted by": whoever is set for the letter's department, then whoever notes every letter of its kind, each
- * once (docs/adr/0106). Nobody notes a letter they are on. An approved one keeps those it was approved with.
+ * Who signs under "Noted by": on an intern's letter whoever is set for its department, then whoever notes every letter of its
+ * kind, each once (docs/adr/0106, 0107). Nobody notes a letter they are on. An approved one keeps those it was approved with.
  */
 export function signatoriesOf(l: Pick<Letter, 'kind' | 'department' | 'people' | 'office'>, now: Office): Officer[] {
   const { noted, departments } = l.office ?? now;
 
   // Approved before departments had signatories: as it was.
   if (!departments) return noted[l.kind];
-  const theirs = departments.filter((d) => d.name && nameKey(d.department) === nameKey(l.department)).map(({ name, title }) => ({ name, title }));
+  const theirs = departments.filter((d) => l.kind === 'intern' && d.name && nameKey(d.department) === nameKey(l.department)).map(({ name, title }) => ({ name, title }));
   const taken = new Set(names(l).map(nameKey));
 
   return [...theirs, ...noted[l.kind]].filter((o) => !taken.has(nameKey(o.name)) && taken.add(nameKey(o.name)));
@@ -965,9 +965,7 @@ export function saveOffice(s: TerminalState, d: OfficeDraft, ctx: Ctx): Change<O
   if (office.noted.intern.length > MOST_NOTED || office.noted.employee.length > MOST_NOTED) throw new KeystoneError(`At most ${MOST_NOTED} people note a letter, so it stays one page.`);
 
   for (const x of departmentsOf(office)) {
-    for (const kind of KINDS) {
-      if (signatoriesOf({ kind, department: x, people: [] }, office).length > MOST_NOTED) throw new KeystoneError(`At most ${MOST_NOTED} people sign a letter, and ${x}’s would have more.`);
-    }
+    if (signatoriesOf({ kind: 'intern', department: x, people: [] }, office).length > MOST_NOTED) throw new KeystoneError(`At most ${MOST_NOTED} people sign a letter, and ${x}’s would have more.`);
   }
 
   return { state: logged(withModuleData(s, ID, { ...raw(s), office }), TAG, 'Excuse letter settings saved.', ctx), record: office, message: 'Letter settings saved.' };

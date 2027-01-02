@@ -521,6 +521,8 @@ describe('who signs for a department (docs/adr/0106)', () => {
     expect(who({ ...one, department: 'HR' })).toEqual(['Carmela Reyes']);
     expect(who({ ...one, department: 'Legal' })).toEqual(['Carmela Reyes']);
     expect(who({ ...one, people: [{ name: 'Gio Sy', position: '' }] })).toEqual(['Carmela Reyes']);
+    // An employee's is signed only by those who note employees' letters, whatever the department.
+    expect(who({ ...one, kind: 'employee' })).toEqual(['Rafael Villanueva', 'Carmela Reyes']);
     // One approved before departments had signatories keeps whom it had.
     expect(who({ ...one, office })).toEqual(['Carmela Reyes']);
   });
@@ -552,7 +554,7 @@ describe('who signs for a department (docs/adr/0106)', () => {
 
     expect(no([{ department: '', name: 'Gio Sy', title: '' }]).fields).toEqual(['departments.0.department']);
     expect(no([{ department: 'IT', name: '', title: 'IT Head' }]).fields).toEqual(['departments.0.name']);
-    expect(no(['Ana', 'Ben', 'Caloy'].map((name) => ({ department: 'IT', name, title: 'Head' }))).text).toBe('At most 4 people sign a letter, and IT’s would have more.');
+    expect(no(['Ana', 'Ben', 'Caloy', 'Dina'].map((name) => ({ department: 'IT', name, title: 'Head' }))).text).toBe('At most 4 people sign a letter, and IT’s would have more.');
     expect(saveOffice(emptyState(), { ...office, departments: [{ department: '', name: '', title: '' }] }, as(hr)).record).not.toHaveProperty('departments');
   });
 });
