@@ -112,6 +112,7 @@ Consequences**.
 | [0101](0101-claude-drafts-the-text-to-an-owner.md) | Claude drafts the text to a property's owner from what its lead says, for a person to send; through Keystone's own small server, which keeps the key the CEO or IT pastes in Settings | Accepted |
 | [0102](0102-claude-reads-the-photo-of-a-sign.md) | Claude reads the number, the offer and the property off a tarp's photo into the lead's form, for the caller to check before saving | Accepted |
 | [0103](0103-an-account-is-an-employees-or-an-interns.md) | An account is an employee's or an intern's, set by the CEO and IT; excuse letters are addressed by it, and one already sent is kept on file with its original | Accepted |
+| [0104](0104-the-connected-systems-ask-claude-through-keystone.md) | List-It, Post-It and the website ask Claude through Keystone's server, on its key, each up to a limit a month | Accepted |
 | [0105](0105-claude-words-the-reason-in-a-letter.md) | Claude words the reason in an excuse letter from what its writer typed, for them to check; it is not told who or when | Accepted |
 | [0106](0106-each-department-has-its-signatories.md) | An excuse letter is signed by its department's signatory and HR, each in Keystone while it waits | Accepted |
 

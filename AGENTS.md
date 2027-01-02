@@ -274,7 +274,7 @@ This relies on two repository settings, **Allow auto-merge** and **Automatically
 - **The other APG repos:**
   - Treat them as external systems. Keystone only opens them; it reads nothing from them (docs/adr/0007), but for the
     interns' ID cards and last days on User Accounts (docs/adr/0083), and which List-It listings have a tarp's number
-    (docs/adr/0096).
+    (docs/adr/0096). The other way, the servers of List-It, Post-It and the website ask Claude through `apps/server` (docs/adr/0104).
   - A change to them is the owner's decision, made in that repo.
   - List-It (`imainzed5/apg-list-it`) runs its server in Keystone's Firebase project and reads each member's `role`
     as it changes: docs/adr/0073 says what that asks of Keystone.
