@@ -37,7 +37,7 @@ export { SIGNATURE_PIXELS, SignaturePad } from './signature-pad';
 
 export { Fills, usePaperPart } from './parts';
 
-export { FileLine, NoStorage, useKeptFiles } from './kept-files';
+export { FileLine, NoStorage, PickFile, useKeptFiles, type FileToKeep } from './kept-files';
 
 export { dataUrlBytes, drawPhoto, KEPT_IN_RECORD, openPhoto, readForRecord } from './photo';
 

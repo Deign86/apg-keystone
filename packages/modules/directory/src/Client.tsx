@@ -1,7 +1,7 @@
 import { Button, Field, FieldMarks, FieldRow, StatusPill, TextArea, TextInput, useConfirm, type Refusal } from '@keystone/ui';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { count, DOCUMENT_FILES, keptFile, peso, recordsOf, SERVICES, shortDate, type ClientContract, type DirectoryRecord } from '@keystone/core';
-import { FileLine, NoStorage, useKeptFiles, useKeystone, useModuleApp } from '@keystone/kit';
+import { FileLine, NoStorage, PickFile, useKeptFiles, useKeystone, useModuleApp, type FileToKeep } from '@keystone/kit';
 import {
   addPaper, canRenew, clientStanding, CONTRACT_NAMES, contractDraftOf, contractsOf, contractStanding, datesOf, ID, lastDay, newContract, PAPER_NAMES, papersOf, paperStanding,
   removeContract, removePaper, renewalOf, saveContract, type ContractDraft,
@@ -15,8 +15,6 @@ const LINK = 'text-gold-bright underline underline-offset-2 hover:text-ink';
 const LATEST = 5;
 
 type Kept = ReturnType<typeof useKeptFiles>;
-
-type Picked = NonNullable<Awaited<ReturnType<Kept['pick']>>>;
 
 /** One part of a client's record, under its heading. */
 function Part({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
@@ -33,22 +31,10 @@ function Part({ title, action, children }: { title: string; action?: ReactNode; 
   );
 }
 
-/** The file a form will keep: picking one, and which was picked. */
-function PickFile({ kept, label, picked, onPick }: { kept: Kept; label: string; picked: Picked | null; onPick: (file: Picked) => void }) {
-  if (!kept.stored) return <NoStorage stored={kept.stored} />;
-
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button size="sm" disabled={kept.busy !== null} onClick={() => void kept.pick(DOCUMENT_FILES).then((file) => { if (file) onPick(file); })}>{label}</Button>
-      <span className="min-w-0 text-[13px] [overflow-wrap:anywhere] text-ink-2">{picked?.name ?? 'PDF, Word, JPG or PNG, up to 15 MB.'}</span>
-    </div>
-  );
-}
-
 function ContractForm({ client: d, start, kept, onDone }: { client: DirectoryRecord; start: ContractDraft; kept: Kept; onDone: () => void }) {
   const { state, run } = useKeystone();
   const [draft, setDraft] = useState(start);
-  const [picked, setPicked] = useState<Picked | null>(null);
+  const [picked, setPicked] = useState<FileToKeep | null>(null);
   const [error, setError] = useState<Refusal | null>(null);
   const said = useId();
   const before = contractsOf(d).find((c) => c.id === start.editing)?.file;
@@ -74,7 +60,7 @@ function ContractForm({ client: d, start, kept, onDone }: { client: DirectoryRec
         </FieldRow>
         <Field label="Notes" optional><TextArea rows={2} value={draft.note} onChange={(note) => setDraft({ ...draft, note })} /></Field>
       </FieldMarks>
-      <PickFile kept={kept} label={before ? 'Replace signed copy…' : 'Choose signed copy…'} picked={picked} onPick={setPicked} />
+      <PickFile kept={kept} types={DOCUMENT_FILES} label={before ? 'Replace signed copy…' : 'Choose signed copy…'} picked={picked} onPick={setPicked} />
       <div className="flex flex-wrap items-center justify-end gap-2">
         {error && <p id={said} role="alert" className="m-0 mr-auto text-[13px] text-pretty text-bad">{error.error}</p>}
         <Button onClick={onDone}>Cancel</Button>
@@ -86,7 +72,7 @@ function ContractForm({ client: d, start, kept, onDone }: { client: DirectoryRec
 
 function PaperForm({ client: d, kept, onDone }: { client: DirectoryRecord; kept: Kept; onDone: () => void }) {
   const [draft, setDraft] = useState({ what: '', until: '' });
-  const [picked, setPicked] = useState<Picked | null>(null);
+  const [picked, setPicked] = useState<FileToKeep | null>(null);
   const [error, setError] = useState<Refusal | null>(null);
   const said = useId();
 
@@ -109,7 +95,7 @@ function PaperForm({ client: d, kept, onDone }: { client: DirectoryRecord; kept:
           <Field label="Valid until" optional><TextInput type="date" value={draft.until} onChange={(until) => setDraft({ ...draft, until })} /></Field>
         </FieldRow>
       </FieldMarks>
-      <PickFile kept={kept} label="Choose file…" picked={picked} onPick={(file) => { setPicked(file); setError(null); }} />
+      <PickFile kept={kept} types={DOCUMENT_FILES} label="Choose file…" picked={picked} onPick={(file) => { setPicked(file); setError(null); }} />
       <div className="flex flex-wrap items-center justify-end gap-2">
         {error && <p id={said} role="alert" className="m-0 mr-auto text-[13px] text-pretty text-bad">{error.error}</p>}
         <Button onClick={onDone}>Cancel</Button>

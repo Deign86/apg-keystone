@@ -476,7 +476,7 @@ export function saveStatement(s: TerminalState, d: StatementDraft, ctx: Ctx, asN
 
     if (no !== original.no && s.bs.some((x) => x.no === no)) throw new KeystoneError(`Invoice No. ${no} is already used by another statement.`, 'no');
     const { state: plans, repeat } = editedMonths(s, original, { ...b, no }, d);
-    const updated: Statement = { ...b, no, status: original.status, ...(repeat && { repeat }) };
+    const updated: Statement = { ...b, no, status: original.status, ...(repeat && { repeat }), ...(original.payment && { payment: original.payment }) };
     const renumbered = no === original.no ? '' : `, now ${no}`;
 
     return {

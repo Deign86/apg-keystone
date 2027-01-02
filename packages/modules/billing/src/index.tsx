@@ -5,6 +5,7 @@ import { FileText } from 'lucide-react';
 import { billingFigure, clientBilling, billingFinding, billingWaiting, EWT_RATES, late, markOverdue, newStatement, outstanding, outstandingTotal, statementDraftBlank, statementDraftFrom, statementDraftTitle, paidInto, payInto, earlierStatementEntries, readyStatements, rememberedCharges, saveStatement, setStatementStatus, setStatementsStatus, STATEMENT_STATUSES, statementDraftOf, statementLock, statementStages, statementTone, statementOf, statementsNewestFirst, statementTotals, withClient, withMonthly, withStatementDate, statementPayments, type StatementDraft, type StatementStatus, ID, TAG, refersTo } from './rules';
 import { BankAccountPicker, ESignChecks, Fills, SaveDraftButton, SavedDrafts, SignatoryPicker, useDraft, useESigns, useSavedDrafts, useKeystone, useModuleApp, type ModuleApp, type ModuleDef, FormCard, LineEditor, PaperActions, Workspace } from '@keystone/kit';
 import { ContractSheet, MonthlyClients, ReadyStatements, type ContractFor } from './MonthlyClients';
+import { PaymentKept, PaymentSheet, type PaymentFor } from './PaymentSheet';
 import { leadsMonths, monthlyClients } from './monthly';
 import { STATEMENT_ESIGNS, StatementPaper } from './StatementPaper';
 
@@ -59,6 +60,7 @@ function Billing() {
   // The statement just saved, offered back from the blank form after it.
   const [last, setLast] = useState<string | null>(null);
   const [contract, setContract] = useState<ContractFor | null>(null);
+  const [paying, setPaying] = useState<PaymentFor | null>(null);
   const editing = draft.editing ? state.bs.find((b) => b.no === draft.editing) : undefined;
   // Repeated details (docs/adr/0053): the charges billed before.
   const charges = useMemo(() => rememberedCharges(state), [state]);
@@ -127,7 +129,11 @@ function Billing() {
                   current={draft.editing}
                   paged
                   actions={(b) => [
-                    ...STATEMENT_STATUSES.filter((s) => s !== 'Void').map((s) => ({ label: `Mark ${s.toLowerCase()}`, disabled: b.status === s || b.status === 'Void', onSelect: () => run((st, c) => setStatementStatus(st, b.no, s, c)) })),
+                    ...STATEMENT_STATUSES.filter((s) => s !== 'Void').map((s) => ({
+                      label: s === 'Paid' ? 'Mark paid…' : `Mark ${s.toLowerCase()}`, disabled: b.status === s || b.status === 'Void',
+                      onSelect: () => { if (s === 'Paid') setPaying({ no: b.no, settle: true }); else run((st, c) => setStatementStatus(st, b.no, s, c)); },
+                    })),
+                    { label: 'Proof of payment…', disabled: b.status === 'Void', onSelect: () => setPaying({ no: b.no, settle: false }) },
                     { label: 'Bill every month…', disabled: b.status === 'Void' || !!b.repeat, onSelect: () => setContract({ name: nameOf(state, b.client), until: '', from: b.no }) },
                     { label: 'Void statement…', danger: true, disabled: b.status === 'Void', onSelect: () => confirm({ title: `Void ${b.no}?`, body: `${peso(statementTotals(b).due)} billed to ${nameOf(state, b.client)}. A void statement stays in the register and cannot be reopened.`, confirm: 'Void statement', danger: true, onConfirm: () => run((st, c) => setStatementStatus(st, b.no, 'Void', c)) }) },
                   ]}
@@ -180,6 +186,7 @@ function Billing() {
                     </>}
                   >
                     {closed && <p className="m-0 rounded-control bg-ink/6 px-3 py-2 text-[13px] text-pretty text-ink-2">{closed}</p>}
+                    {editing && <PaymentKept statement={editing} onPay={setPaying} />}
                     <FieldRow>
                       <Fills part="no">
                         <Field name="no" label="Invoice No." hint={editing ? 'Change it to renumber this statement.' : 'The next number; change it if you need to.'}>
@@ -278,6 +285,7 @@ function Billing() {
           },
         ]}
       />
+      {paying && <PaymentSheet asked={paying} onClose={() => setPaying(null)} />}
       {contract && <ContractSheet asked={contract} onClose={() => setContract(null)} />}
     </>
   );

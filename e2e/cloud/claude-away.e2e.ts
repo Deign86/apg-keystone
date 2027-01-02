@@ -106,7 +106,7 @@ test('a lead is saved by hand when Claude cannot read its photo', { timeout: 120
   }
 });
 
-test('the reason in a letter stays as it was typed while Claude is away', { timeout: 120_000 }, async ({ app, screen }) => {
+test('the reason in a letter stays as it was typed while Claude is away, and the letter is drafted once it is back', { timeout: 120_000 }, async ({ app, screen }) => {
   const claude = await claudeStandIn();
 
   try {
@@ -118,19 +118,23 @@ test('the reason in a letter stays as it was typed while Claude is away', { time
     await screen.getByRole('button', 'New letter').tap();
     const form = screen.getByRole('form', 'New letter');
     const reason = form.getByRole('textbox', 'Reason');
+    const letter = form.getByRole('textbox', 'Letter');
 
     await reason.fill('masama pakiramdam ko');
 
     for (const [{ status, type, message }, sentence] of SENTENCES) {
       claude.refuses(status, type, message);
-      await form.getByRole('button', 'Word it with Claude').tap();
+      await form.getByRole('button', 'Draft the letter with Claude').tap();
       await expect(form.getByRole('alert')).toHaveText(sentence, { timeout: 30_000 });
       await expect(reason).toHaveValue('masama pakiramdam ko');
+      await expect(letter).toHaveCount(0);
     }
 
-    claude.writes('as I am unwell and need to rest at home');
-    await form.getByRole('button', 'Word it with Claude').tap();
-    await expect(reason).toHaveValue('as I am unwell and need to rest at home', { timeout: 20_000 });
+    claude.writes('I respectfully ask for permission to be absent [days] because I am unwell.\n\nThank you for your kind consideration.');
+    await form.getByRole('button', 'Draft the letter with Claude').tap();
+    await expect(letter).toHaveValue('I respectfully ask for permission to be absent on Tuesday, November 03, 2026 because I am unwell.\n\nThank you for your kind consideration.', { timeout: 20_000 });
+    await expect(form.getByRole('alert')).toHaveCount(0);
+    await expect(reason).toHaveValue('masama pakiramdam ko');
   } finally {
     await claude.close();
   }

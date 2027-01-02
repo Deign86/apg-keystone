@@ -68,6 +68,24 @@ test('keeps the boxes to tick out of the way until Select, then a tap on a row t
   await expect(screen.getByRole('toolbar', 'Statements issued: selected')).toBeHidden();
 });
 
+test('marks a statement paid by touch with a proof picked on the device, in a dialog that fits the screen', async ({ app, screen, browser }) => {
+  await app.open('/#billing');
+  const register = screen.getByRole('table', 'Statements issued');
+
+  await register.getByRole('button', 'Actions for 010098-2026').tap();
+  await screen.getByRole('menuitem', 'Mark paid…').tap();
+  const asked = screen.getByRole('dialog', 'Mark 010098-2026 paid');
+
+  await asked.getByRole('textbox', 'Amount received').fill('90000');
+  await asked.getByRole('combobox', 'Why less than billed').fill('Bank charges');
+  await asked.getByRole('button', 'Choose proof of payment…').setInputFiles('shared/logo.png');
+  await expect(asked.getByText('logo.png')).toBeVisible();
+  expect(await onScreen(browser, '[role="dialog"]')).toBe(true);
+  await asked.getByRole('button', 'Mark paid').tap();
+  await expect(asked).toBeHidden();
+  await expect(register.getByRole('row', /^010098-2026 .*Paid/)).toBeVisible();
+});
+
 test('uploads a signature picked on the device, and saves a backup to the device and restores it from there', async ({ app, screen, browser }) => {
   await app.open('/#company');
   const panel = screen.getByRole('region', 'Signatures');

@@ -138,6 +138,8 @@ up Auth and Firestore, and deploy `firestore.rules`.
   and never hold it (docs/adr/0104). What each has spent is in `keystone/apg/claude-use/<system>-<month>`.
 - **Clients' contracts and documents** (docs/adr/0100): on the client's record under `keystone/apg/dir`, with their files under `files/directory/`, which
   `storage.rules` open only to the roles the Directory opens for. Publish `storage.rules` before the merge that brings them.
+- **Proofs of payment** (docs/adr/0110): on the statement under `keystone/apg/bs`, with their files under `files/billing/`, which `storage.rules` open
+  only to the roles Billing Statements opens for. Publish `storage.rules` before the merge that brings them.
 - **What connects an intern's systems** (docs/adr/0083): the kiosk writes interns' hours from the INTERN DTR sheet under
   `keystone/apg/internhours`, and APG Onboard their last days under `keystone/apg/internended`. Publish the rules
   before a release of either that uses them.

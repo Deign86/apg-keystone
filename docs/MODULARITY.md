@@ -137,6 +137,13 @@ core: SERVICES.voucherDrafts = 'vouchers.drafts', interface VoucherDrafts
 module-vouchers: provides it               module-funds: app.service(SERVICES.voucherDrafts) when the owner approves a check, or no voucher
 ```
 
+And Acknowledgement Receipts and billing (docs/adr/0110):
+
+```
+core: SERVICES.issuedReceipts = 'receipts.issued', interface IssuedReceipts
+module-receipts: provides it               module-billing: app.service(SERVICES.issuedReceipts) to name the receipt for a payment, or none
+```
+
 This is the OSGi service-registry pattern, and the "published interface" of Fowler and of Spring Modulith's named
 interfaces. The rules:
 - the contract (name and types) lives in core, owned by neither side;

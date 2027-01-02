@@ -154,10 +154,128 @@ test('marks a statement paid, and the outstanding total drops', async ({ app, sc
   const row = screen.getByRole('table', 'Statements issued').getByRole('row', /^010099-2026 /);
 
   await row.getByRole('button', 'Actions for 010099-2026').tap();
-  await screen.getByRole('menuitem', 'Mark paid').tap();
+  await screen.getByRole('menuitem', 'Mark paid…').tap();
+  await screen.getByRole('dialog', /^Mark .* paid$/).getByRole('button', 'Mark paid').tap();
 
   await expect(row.getByRole('cell', 'Paid')).toBeVisible();
   await expect(screen.getByText('₱91,000.00 outstanding on 1 statement, 1 overdue.')).toBeVisible();
+});
+
+test('marks an overdue statement paid with its proof, which opens from the statement, and a second proof is added after', async ({ app, screen, browser }) => {
+  await app.open('/#billing');
+  const register = screen.getByRole('table', 'Statements issued');
+
+  await register.getByRole('button', 'Actions for 010098-2026').tap();
+  await screen.getByRole('menuitem', 'Mark paid…').tap();
+  const asked = screen.getByRole('dialog', 'Mark 010098-2026 paid');
+
+  // It starts as the whole amount, paid today.
+  await expect(asked.getByText('₱91,000.00 billed to Dela Cruz, Maria Teresa, due Oct 10, 2026.')).toBeVisible();
+  await expect(asked.getByRole('textbox', 'Date paid')).toHaveValue('2026-11-02');
+  await expect(asked.getByRole('textbox', 'Amount received')).toHaveValue('91000.00');
+  await expect(asked.getByRole('combobox', 'Why less than billed')).toHaveCount(0);
+
+  await asked.getByRole('textbox', 'Date paid').fill('2026-10-09');
+  await asked.getByRole('textbox', 'Amount received').fill('86,450');
+  await asked.getByRole('combobox', 'Method').fill('Bank transfer');
+  await asked.getByRole('button', 'Choose proof of payment…').setInputFiles('e2e/support/fixtures/medical-certificate.pdf');
+  await expect(asked.getByText('medical-certificate.pdf')).toBeVisible();
+  await asked.getByRole('button', 'Mark paid').tap();
+  await expect(asked.getByRole('alert')).toHaveText('₱86,450.00 is ₱4,550.00 less than billed. Say why.');
+  await expect(asked.getByRole('combobox', 'Why less than billed')).toHaveAttribute('aria-invalid', 'true');
+  await asked.getByRole('combobox', 'Why less than billed').fill('Withholding tax');
+  await asked.getByRole('button', 'Mark paid').tap();
+  await expect(asked).toBeHidden();
+  await expect(register.getByRole('row', /^010098-2026 /).getByRole('cell', 'Paid')).toBeVisible();
+  await expect(screen.getByText('₱586,627.50 outstanding on 1 statement, 0 overdue.')).toBeVisible();
+
+  // After a reload the statement is still locked, says what was paid, and opens the proof.
+  await app.open('/?again#billing');
+  await register.getByRole('cell', '010098-2026').tap();
+  const form = screen.getByRole('form', 'Editing 010098-2026');
+  const proof = form.getByRole('region', 'Proof of payment');
+
+  await expect(form.getByText('010098-2026 is paid and can no longer be changed. Save it as a new statement instead.')).toBeVisible();
+  await expect(proof).toContainText('₱86,450.00 received on Oct 9, 2026 (Bank transfer). ₱4,550.00 less than billed: Withholding tax.');
+  await expect(proof.getByRole('button', 'Mark paid…')).toHaveCount(0);
+  await expect(proof.getByRole('button', 'Open medical-certificate.pdf')).toBeVisible();
+  expect(await browser.evaluate(`new Promise((done) => {
+    const open = window.open;
+    window.open = () => ({ location: { set href(url) { window.open = open; fetch(url).then((r) => r.text()).then((t) => done(t.slice(0, 5))); } }, close() {} });
+    document.querySelector('[aria-label="Open medical-certificate.pdf"]').click();
+  })`)).toBe('%PDF-');
+
+  // A picture is added beside it, and the first is removed.
+  await proof.getByRole('button', 'Change or add proof…').tap();
+  const more = screen.getByRole('dialog', 'Proof of payment for 010098-2026');
+
+  await expect(more.getByRole('textbox', 'Amount received')).toHaveValue('86450.00');
+  await more.getByRole('button', 'Choose proof of payment…').setInputFiles('shared/logo.png');
+  await more.getByRole('button', 'Save').tap();
+  await expect(proof.getByRole('list', 'Proofs of payment').getByRole('listitem')).toHaveCount(2);
+  await proof.getByRole('button', 'Remove medical-certificate.pdf').tap();
+  const sure = screen.getByRole('alertdialog', 'Remove this proof of payment?');
+
+  await expect(sure).toContainText('medical-certificate.pdf is deleted with it. 010098-2026 stays paid.');
+  await sure.getByRole('checkbox', 'I understand this can’t be undone').tap();
+  await sure.getByRole('button', 'Remove proof').tap();
+  await expect(proof.getByRole('list', 'Proofs of payment').getByRole('listitem')).toHaveCount(1);
+  await expect(proof.getByRole('button', 'Open logo.png')).toBeVisible();
+
+  await app.open('/#activity');
+  await expect(screen.getByRole('region', 'Entries')).toContainText('010098-2026 from Dela Cruz, Maria Teresa marked paid (₱86,450.00 on Oct 9, 2026, ₱4,550.00 less than billed), with proof of payment.');
+});
+
+test('keeps a proof on an overdue statement without marking it paid, and refuses one with no file or a file of another kind', async ({ app, screen }) => {
+  await app.open('/#billing');
+  const register = screen.getByRole('table', 'Statements issued');
+
+  await register.getByRole('cell', '010098-2026').tap();
+  const proof = screen.getByRole('form', 'Editing 010098-2026').getByRole('region', 'Proof of payment');
+
+  await expect(proof).toContainText('None kept yet.');
+  await proof.getByRole('button', 'Add proof…').tap();
+  const asked = screen.getByRole('dialog', 'Proof of payment for 010098-2026');
+
+  await asked.getByRole('button', 'Save').tap();
+  await expect(asked.getByRole('alert')).toHaveText('Choose the proof of payment to keep.');
+  await asked.getByRole('button', 'Choose proof of payment…').setInputFiles('package.json');
+  await asked.getByRole('button', 'Save').tap();
+  await expect(screen.getByText('Choose a PDF, JPG or PNG.')).toBeVisible();
+  await asked.getByRole('button', 'Choose proof of payment…').setInputFiles('shared/logo.png');
+  await asked.getByRole('button', 'Save').tap();
+  await expect(asked).toBeHidden();
+  await expect(proof.getByRole('button', 'Open logo.png')).toBeVisible();
+
+  await screen.getByRole('tab', /^Statements issued/).tap();
+  await expect(register.getByRole('row', /^010098-2026 /).getByRole('cell', 'Overdue')).toBeVisible();
+});
+
+test('names the acknowledgement receipt issued for a payment, and opens it from the statement', async ({ app, screen }) => {
+  await app.open('/#receipts');
+  await screen.getByRole('tab', /^Receipt entry/).tap();
+  const receipt = screen.getByRole('form', 'New receipt');
+
+  await receipt.getByRole('combobox', 'Client / Payor name').fill('Dela Cruz, Maria Teresa');
+  await receipt.getByRole('combobox', 'Line 1 description').fill('Unit rental, October');
+  await receipt.getByRole('textbox', 'Line 1 amount').fill('91000');
+  await receipt.getByRole('button', 'Save receipt').tap();
+  await expect(screen.getByRole('dialog', 'AR-2026-0001 saved.')).toBeVisible();
+
+  await app.open('/#billing');
+  await screen.getByRole('button', 'Actions for 010098-2026').tap();
+  await screen.getByRole('menuitem', 'Mark paid…').tap();
+  const asked = screen.getByRole('dialog', 'Mark 010098-2026 paid');
+
+  await asked.getByRole('combobox', 'Acknowledgement receipt').tap();
+  await screen.getByRole('option', 'AR-2026-0001 · Dela Cruz, Maria Teresa · ₱91,000.00').tap();
+  await expect(asked.getByRole('combobox', 'Method')).toHaveValue('Cash');
+  await asked.getByRole('button', 'Mark paid').tap();
+  await expect(asked).toBeHidden();
+
+  await screen.getByRole('table', 'Statements issued').getByRole('cell', '010098-2026').tap();
+  await screen.getByRole('button', 'Open receipt AR-2026-0001').tap();
+  await expect(screen.getByRole('form', 'Editing AR-2026-0001')).toBeVisible();
 });
 
 test('asks before voiding a statement', async ({ app, screen }) => {
@@ -543,7 +661,8 @@ test('paying the overdue statement moves Home and Overview on to the voucher wai
   const row = screen.getByRole('table', 'Statements issued').getByRole('row', /^010098-2026 /);
 
   await row.getByRole('button', 'Actions for 010098-2026').tap();
-  await screen.getByRole('menuitem', 'Mark paid').tap();
+  await screen.getByRole('menuitem', 'Mark paid…').tap();
+  await screen.getByRole('dialog', /^Mark .* paid$/).getByRole('button', 'Mark paid').tap();
   await expect(screen.getByRole('dialog', '010098-2026 marked paid.')).toBeVisible();
   await expect(row.getByRole('cell', 'Paid')).toBeVisible();
 
@@ -626,7 +745,8 @@ test('logs each statement sent, paid and voided, under the Billing filter', asyn
   await screen.getByRole('tab', /^Statements issued/).tap();
 
   await register.getByRole('button', 'Actions for 010099-2026').tap();
-  await screen.getByRole('menuitem', 'Mark paid').tap();
+  await screen.getByRole('menuitem', 'Mark paid…').tap();
+  await screen.getByRole('dialog', /^Mark .* paid$/).getByRole('button', 'Mark paid').tap();
   await expect(register.getByRole('row', /^010099-2026 /).getByRole('cell', 'Paid')).toBeVisible();
 
   await register.getByRole('button', 'Actions for 010098-2026').tap();
@@ -643,7 +763,7 @@ test('logs each statement sent, paid and voided, under the Billing filter', asyn
   await expect(entries).toHaveCount(5);
   await expect(entries).toContainText([
     '010098-2026 marked void.',
-    '010099-2026 from Harbor Point Logistics Corp. marked paid (₱586,627.50).',
+    '010099-2026 from Harbor Point Logistics Corp. marked paid (₱586,627.50 on Nov 2, 2026).',
     '888110226 sent to Novatek BPO Solutions Inc. (₱22,000.00 due Nov 17, 2026).',
     '010099-2026 sent to Harbor Point Logistics Corp. (₱586,627.50 due Nov 5, 2026).',
     '010097-2026 marked paid; BDO deposit ref 7731925.',

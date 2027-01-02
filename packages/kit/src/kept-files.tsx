@@ -1,4 +1,5 @@
 import { shortDate, fileSize, sentenceOf, type Change, type Ctx, type FileType, type KeptFile, type TerminalState } from '@keystone/core';
+import { Button } from '@keystone/ui';
 import { useState } from 'react';
 import { useKeystone } from './context';
 import type { StoredFiles } from './platform';
@@ -9,7 +10,8 @@ import type { Outcome } from './store';
 /** A path of its own for each file kept, so a replacement never overwrites the file the record still names. */
 const nonce = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => (b % 36).toString(36)).join('');
 
-type Picked = { name: string; bytes: Uint8Array };
+/** A file picked and read, to be kept once its form is saved. */
+export type FileToKeep = { name: string; bytes: Uint8Array };
 
 type Rule<T> = (s: TerminalState, c: Ctx) => Change<T>;
 
@@ -21,7 +23,7 @@ export function useKeptFiles() {
   const { files, stored, kind, run, notify, ctx } = useKeystone();
   const [busy, setBusy] = useState<string | null>(null);
 
-  const pick = async (types: readonly FileType[]): Promise<Picked | null> => {
+  const pick = async (types: readonly FileType[]): Promise<FileToKeep | null> => {
     try {
       return await files.open([{ name: types.some((t) => t.extension === 'docx') ? 'PDF, Word or picture' : 'PDF or picture', extensions: types.map((t) => t.extension) }]);
     } catch (e) {
@@ -35,7 +37,7 @@ export function useKeptFiles() {
    * Keeps a picked file as `make` says, and puts it on the record with `rule`, in place of `before`, which is then
    * removed. What the rule answered, or null when the file could not be kept (said already). `busy` is `what` meanwhile.
    */
-  async function keep<T>(what: string, picked: Picked, make: (picked: { name: string; size: number }, nonce: string, ctx: Ctx) => KeptFile, rule: (file: KeptFile) => Rule<T>, before?: KeptFile): Promise<Outcome<T> | null> {
+  async function keep<T>(what: string, picked: FileToKeep, make: (picked: { name: string; size: number }, nonce: string, ctx: Ctx) => KeptFile, rule: (file: KeptFile) => Rule<T>, before?: KeptFile): Promise<Outcome<T> | null> {
     if (!stored) return null;
     setBusy(what);
 
@@ -95,6 +97,18 @@ export function useKeptFiles() {
   }
 
   return { stored, busy, pick, keep, open, remove };
+}
+
+/** The file a form will keep: picking one, and which was picked. */
+export function PickFile({ kept, types, label, picked, onPick }: { kept: ReturnType<typeof useKeptFiles>; types: readonly FileType[]; label: string; picked: FileToKeep | null; onPick: (file: FileToKeep) => void }) {
+  if (!kept.stored) return <NoStorage stored={kept.stored} />;
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button size="sm" disabled={kept.busy !== null} onClick={() => void kept.pick(types).then((file) => { if (file) onPick(file); })}>{label}</Button>
+      <span className="min-w-0 text-[13px] [overflow-wrap:anywhere] text-ink-2">{picked?.name ?? `PDF, ${types.some((t) => t.extension === 'docx') ? 'Word, ' : ''}JPG or PNG, up to 15 MB.`}</span>
+    </div>
+  );
 }
 
 /** A kept file's line: its name, size, who kept it when, and Open. */
