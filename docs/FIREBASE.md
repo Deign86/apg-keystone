@@ -123,7 +123,8 @@ up Auth and Firestore, and deploy `firestore.rules`.
   IDs, and writes and reads the kiosk's records. To stop a kiosk, delete its `devices` document or disable the account.
 - **The attendance records:** the kiosk keeps its records under `keystone/apg/att_…`, and each TIN and bank account
   number apart under `keystone/apg/attprivate_…` (docs/adr/0027, 0028). The kiosk writes and reads them; besides it
-  only an owner can read them, in the console or in Keystone. A kiosk with an empty database fills itself from
+  an owner can read them, and an **attendance admin** (User Accounts) reads the days, the bathroom key log and the payroll,
+  which the attendance tracker's web version shows (docs/adr/0112). Publish the rules before that website. A kiosk with an empty database fills itself from
   here. Corrections are made on the kiosk: a document edited here by hand is overwritten when its row next changes.
 - **Excuse letters** (docs/adr/0084): each is a document under `keystone/apg/el`, read only by the people on it, an owner, and
   whoever the CEO makes an **Excuse letters approver** in User Accounts, and HR's interns by their role. Publish the rules before the merge that brings
