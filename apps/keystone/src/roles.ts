@@ -15,7 +15,7 @@ const EMPLOYEES = [...EVERYONE, 'directory', 'funds', 'accounts'];
  * their Home: listings and posts, their designs, the front desk's time-ins, ID cards, and the interns' own apps
  * as a desktop app. Not the website's admin portal, which holds inquiries, payments and applicants.
  */
-const INTERN_SYSTEMS = ['list-it', 'post-it', 'branding-studio', 'attendance', 'id-maker-app', 'intern-systems'];
+const INTERN_SYSTEMS = ['list-it', 'apg-map', 'post-it', 'branding-studio', 'attendance', 'id-maker-app', 'intern-systems'];
 
 /** The money records' lists in the cloud: vouchers, billing statements, and the drafts saved on those forms. */
 const MONEY = [{ list: 'cv' }, { list: 'bs' }, { list: 'drafts' }];

@@ -11,6 +11,7 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@keystone/connector-apg-map": "*",
     "@keystone/connector-attendance": "*",
     "@keystone/connector-branding-studio": "*",
     "@keystone/connector-id-maker-app": "*",

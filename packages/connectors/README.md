@@ -11,6 +11,7 @@ of installed connectors is `apps/keystone/src/connectors.ts`, the only place con
 | `website/` | alphapremiergroup.com (`apg-website`) | Opens the admin portal in the browser | [website/README.md](website/README.md) |
 | `intern-systems/` | APG Intern Systems, the interns' systems as one desktop app (`apg-onboarding-system`) | Opens the app; installs it from its latest release; offers its newer version | [intern-systems/README.md](intern-systems/README.md) |
 | `list-it/` | APG List-It, the listings app (`imainzed5/apg-list-it`) | Starts the app. Fetches it on a Mac when it is missing, and opens its download page on Windows, where it updates itself (docs/adr/0077) | [list-it/README.md](list-it/README.md) |
+| `apg-map/` | The APG map, in List-It's website (`Deign86/apg-list-it-app`) | Opens the map in the browser, which asks for a Keystone account (docs/adr/0114) | [apg-map/README.md](apg-map/README.md) |
 | `post-it/` | APG Post-It, which posts the listings to Facebook (`azure-cj/apr-post-it`) | Starts the app, and opens its download page where it is missing (docs/adr/0091) | [post-it/README.md](post-it/README.md) |
 
 ## Rules

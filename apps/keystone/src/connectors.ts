@@ -1,4 +1,5 @@
 import type { Connector } from '@keystone/core';
+import { apgMapConnector } from '@keystone/connector-apg-map';
 import { attendanceConnector } from '@keystone/connector-attendance';
 import { brandingStudioConnector } from '@keystone/connector-branding-studio';
 import { idMakerAppConnector } from '@keystone/connector-id-maker-app';
@@ -19,5 +20,6 @@ export const connectors: Connector[] = [
   websiteConnector,
   internSystemsConnector,
   listItConnector,
+  apgMapConnector,
   postItConnector,
 ];

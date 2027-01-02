@@ -122,6 +122,7 @@ Consequences**.
 | [0111](0111-the-kind-of-reason-follows-the-reason.md) | The kind of reason is guessed from what is typed, in English or Filipino, until someone picks one | Accepted |
 | [0112](0112-an-attendance-admin-reads-the-attendance-records.md) | An attendance admin reads the interns' days, bathroom key log and payroll, for the attendance tracker's web version | Accepted |
 | [0113](0113-the-website-moves-to-cloudflare.md) | The website moves from Vercel to Cloudflare, published by GitHub Actions after the checks | Accepted, the address not switched yet |
+| [0114](0114-the-apg-map-is-list-its.md) | The APG map is List-It's, behind a Keystone sign-in, with a shortcut of its own on Home | Accepted |
 
 Template:
 
