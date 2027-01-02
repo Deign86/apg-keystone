@@ -360,6 +360,13 @@ test('a letter is signed by whoever its department names beside HR, and never by
   await pick(screen, form, 'Department', 'HR');
   await expect(paper).toContainText('Noted by: Ines Navarro HR Officer');
 
+  // An employee's is signed by those who note employees' letters alone: nobody is set for those here.
+  await pick(screen, form, 'Intern or employee', 'Employee');
+  await pick(screen, form, 'Department', 'IT');
+  await expect(paper).not.toContainText('Gio Sy');
+  await pick(screen, form, 'Intern or employee', 'Intern');
+  await expect(paper).toContainText('Noted by: Gio Sy IT Head');
+
   // Their own letter is for the other to sign.
   await pick(screen, form, 'Department', 'IT');
   await form.getByRole('textbox', 'Name').fill('Gio Sy');

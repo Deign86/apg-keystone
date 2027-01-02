@@ -225,7 +225,7 @@ function Excuses() {
         </FieldRow>
         <FieldRow>
           {d.kind === 'employee' && <Fills part="position"><Field name="position" label="Position" optional={d.sent}><TextInput capitalize value={d.position} onChange={(position) => set({ position })} /></Field></Fills>}
-          <Field name="department" label="Department" hint={departments.length > 0 && !d.sent ? 'Decides who else signs the letter.' : undefined}>
+          <Field name="department" label="Department" hint={departments.length > 0 && d.kind === 'intern' && !d.sent ? 'Decides who else signs the letter.' : undefined}>
             {departments.length
               // One typed before the departments were set stays as it is until another is picked.
               ? <SelectInput value={d.department} onChange={(department) => set({ department })} options={[...new Set([...departments, ...(d.department ? [d.department] : [])])].map((v) => ({ value: v, label: v }))} />
@@ -326,7 +326,7 @@ function Excuses() {
           },
         ]}
       />
-      <Sheet open={settings} onOpenChange={setSettings} title="Letter settings" description="Who letters are addressed to, who notes them, and who signs for each department. Letters already approved keep theirs.">
+      <Sheet open={settings} onOpenChange={setSettings} title="Letter settings" description="Who letters are addressed to, who notes them, and who signs for each department’s interns. Letters already approved keep theirs.">
         {settings && <OfficeForm onDone={() => setSettings(false)} />}
       </Sheet>
     </>

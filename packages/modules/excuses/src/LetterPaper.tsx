@@ -2,7 +2,7 @@ import { forwardRef, useLayoutEffect, useRef } from 'react';
 import { signatureOf, type CompanyDetails } from '@keystone/core';
 import { FullPage, SignatureImage, usePaperPart } from '@keystone/kit';
 import letterhead from './letterhead.jpg';
-import { addressedTo, hasSigned, isGroup, letterDate, openingOf, signatoriesOf, wordsOf, type Letter, type Office } from './rules';
+import { addressedTo, isGroup, letterDate, openingOf, printsSignature, signatoriesOf, wordsOf, type Letter, type Office } from './rules';
 
 /** The letter's type, 11pt, in CSS px, and the least it shrinks to. */
 const TYPE = 14.667;
@@ -77,7 +77,7 @@ export const LetterPaper = forwardRef<HTMLElement, { letter: Letter; office: Off
           <div className={columns}>
             {noted.map((n, i) => (
               <div key={i}>
-                <Signed src={hasSigned(l, n.name) ? signatureOf(company, n.name) : undefined} who={n.name} />
+                <Signed src={printsSignature(l, n.name) ? signatureOf(company, n.name) : undefined} who={n.name} />
                 <p className="m-0">{n.name}<br />{n.title}</p>
               </div>
             ))}

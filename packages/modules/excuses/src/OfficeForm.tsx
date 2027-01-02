@@ -26,14 +26,14 @@ function Officers({ list, field, name, title, add, most, onChange }: {
   );
 }
 
-/** The departments letters come from, each with who signs its letters besides those who note every one (docs/adr/0106). */
+/** The departments letters come from, each with who signs its interns' letters besides those who note every one (docs/adr/0106, 0107). */
 function Departments({ list, onChange }: { list: Department[]; onChange: (list: Department[]) => void }) {
   const put = (i: number, patch: Partial<Department>) => onChange(list.map((x, j) => (j === i ? { ...x, ...patch } : x)));
 
   return (
     <div className="flex flex-col gap-2.5">
-      <FormSection>Departments, and who else signs</FormSection>
-      <p className="m-0 text-xs text-pretty text-ink-2">They sign with those above, but never a letter they are on. Leave the name blank where nobody else signs.</p>
+      <FormSection>Departments, and who else signs interns’ letters</FormSection>
+      <p className="m-0 text-xs text-pretty text-ink-2">They sign with those who note interns’ letters, but never a letter they are on. Employees’ letters are signed only by those who note them. Leave the name blank where nobody else signs.</p>
       {list.map((x, i) => (
         <div key={i} className="flex flex-wrap items-end gap-2">
           <Field name={`departments.${i}.department`} label={`Department ${i + 1}`} className="min-w-32 flex-1"><TextInput capitalize value={x.department} onChange={(department) => put(i, { department })} /></Field>
