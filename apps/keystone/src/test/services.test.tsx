@@ -69,6 +69,25 @@ describe('the bank-accounts service, as shipped', () => {
   });
 });
 
+// Excuse Letters publishes the company's departments for User Accounts to say who is in which (docs/adr/0108). Without it,
+// User Accounts offers none.
+
+describe('the departments service, as shipped', () => {
+  it('is provided by excuses under its published name, and lists none until Letter settings name one', () => {
+    const departments = findService(buildRegistry(builtInModules, connectors).modules, SERVICES.departments);
+
+    expect(departments?.list(sampleState())).toEqual([]);
+  });
+
+  it('is absent, not broken, without excuses, and accounts stays installed', () => {
+    const r = buildRegistry(builtInModules.filter((m) => m.id !== 'excuses'), connectors);
+
+    expect(r.refused).toEqual([]);
+    expect(findService(r.modules, SERVICES.departments)).toBeUndefined();
+    expect(r.modules.map((m) => m.id)).toContain('accounts');
+  });
+});
+
 // Check Vouchers publishes voucher-drafts for Requests for Funds to draft the check voucher of an approved request
 // (docs/adr/0011). Funds still installs without it, and an approval then drafts nothing (src/test/funds.test.tsx).
 

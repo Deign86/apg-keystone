@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { refusalOf } from '@keystone/kit/testing';
 import { ONLY_OWNER_LINKS_CARDS, ONLY_OWNER_MAKES, ONLY_OWNER_REMOVES, type Ctx, type InternsKnown, type Member, type MemberAccount, type MemberGrant, type MemberRole } from '@keystone/core';
-import { worksAsNote, worksAsRefusal, worksAsSet } from '../src/rules';
+import { departmentChoices, departmentsRefusal, departmentsSet, worksAsNote, worksAsRefusal, worksAsSet } from '../src/rules';
 import {
   accountMade, accountRemoved, accountsLine, cardOptions, checkAccount, checkCardChange, checkRoleChange, finishedOn, finishedReminder, grantAction, grantQuestion, grantRefusal, grantSet, grantTitle, checkRemoval, makesAccounts, membersInOrder,
   newAccountDraft, NO_SIGN_IN, removalQuestion, removeRefusal, roleChanged, roleFilters, roleOpens, roleOptions, roleRefusal,
@@ -338,6 +338,34 @@ describe('an intern\'s account (docs/adr/0083)', () => {
     expect(finishedReminder(members, known, asOwner)).toBeNull();
     expect(finishedReminder(everyone, null, asOwner)).toBeNull();
     expect(finishedReminder(everyone, known, asStaff)).toBeNull();
+  });
+});
+
+describe('departments (docs/adr/0108)', () => {
+  const named: MemberRole[] = [{ id: 'it-intern', label: 'IT', opens: 'all' }, { id: 'intern', label: 'Intern', opens: [] }];
+  const as = (role: string, ...departments: string[]): MemberAccount => ({ uid: `u-${role}`, name: 'Ana Cruz', email: '', role, ...(departments.length && { departments }) });
+  const asIt: Ctx = { now: at, who: as('it-intern') };
+
+  it('is said by the CEO and IT, of themselves too, and never of a CEO', () => {
+    for (const ctx of [asOwner, asIt]) expect(departmentsRefusal(as('it-intern'), ctx, named)).toBeNull();
+    expect(departmentsRefusal(as('intern'), asStaff, named)).toBe('Only the CEO and IT say which departments someone is in.');
+    expect(departmentsRefusal(as('owner'), asIt, named)).toBe('Ana Cruz is the CEO, and in no one department.');
+    expect(refusalOf(() => departmentsSet(sampleState(), as('intern'), ['IT'], asStaff, named))).toMatchObject({ error: 'Only the CEO and IT say which departments someone is in.' });
+  });
+
+  it('are any of the company\'s, one they had, or none, and are logged', () => {
+    expect(departmentChoices(as('intern', 'Legal'), ['IT', 'HR'])).toEqual(['IT', 'HR', 'Legal']);
+    const set = departmentsSet(sampleState(), as('intern'), ['IT'], asIt, named);
+
+    expect(set.record.departments).toEqual(['IT']);
+    expect(set.state.log[0]).toMatchObject({ mod: 'ACCT', text: 'Ana Cruz set in IT.' });
+    const two = departmentsSet(set.state, set.record, ['HR', 'Marketing'], asIt, named);
+
+    expect(two.message).toBe('Ana Cruz is now in HR and Marketing.');
+    const none = departmentsSet(two.state, two.record, [], asOwner, named);
+
+    expect(none.record).not.toHaveProperty('departments');
+    expect(none.message).toBe('Ana Cruz is now in no department.');
   });
 });
 

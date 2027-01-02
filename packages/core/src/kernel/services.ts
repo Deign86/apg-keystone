@@ -24,6 +24,8 @@ export const SERVICES = {
   employeeAttendance: 'timekeeping.employee-attendance',
   /** Offered by the banks module: the company's bank accounts, for a document that says where to pay. */
   bankAccounts: 'banks.bank-accounts',
+  /** Offered by the excuses module: the company's departments, as Letter settings name them (docs/adr/0108). */
+  departments: 'excuses.departments',
   /** Offered by the vouchers module: a check voucher drafted for spending approved elsewhere (a request for funds). */
   voucherDrafts: 'vouchers.drafts',
   /** Offered by the platform of a build that signs in: who may open the records in the cloud (docs/adr/0014, 0033). */
@@ -44,8 +46,8 @@ export const SERVICES = {
   ownerTexts: 'platform.owner-texts',
   /** Offered by the platform of a build that signs in: Claude reading the photo of a "for lease" or "for sale" sign (docs/adr/0102). */
   signReader: 'platform.sign-reader',
-  /** Offered by the platform of a build that signs in: Claude wording the reason in an excuse letter (docs/adr/0105). */
-  letterReasons: 'platform.letter-reasons',
+  /** Offered by the platform of a build that signs in: Claude drafting an excuse letter (docs/adr/0109). */
+  letterDrafts: 'platform.letter-drafts',
   /** Offered by the platform of a build that signs in: the company's Claude API key, put in and never read back (docs/adr/0101). */
   claudeKey: 'platform.claude-key',
 } as const;
@@ -60,6 +62,7 @@ export interface ServiceContracts {
   [SERVICES.issuedReceipts]: IssuedReceipts;
   [SERVICES.employeeAttendance]: EmployeeAttendance;
   [SERVICES.bankAccounts]: BankAccounts;
+  [SERVICES.departments]: Departments;
   [SERVICES.voucherDrafts]: VoucherDrafts;
   [SERVICES.accounts]: Accounts;
   [SERVICES.roles]: Roles;
@@ -70,7 +73,7 @@ export interface ServiceContracts {
   [SERVICES.listingOwners]: ListingOwners;
   [SERVICES.ownerTexts]: OwnerTexts;
   [SERVICES.signReader]: SignReader;
-  [SERVICES.letterReasons]: LetterReasons;
+  [SERVICES.letterDrafts]: LetterDrafts;
   [SERVICES.claudeKey]: ClaudeKey;
 }
 
@@ -227,6 +230,11 @@ export interface SignatureSizes {
   move(state: TerminalState, name: string, offset: SignatureOffset, ctx: Ctx): Change<CompanyDetails>;
 }
 
+export interface Departments {
+  /** Each department once, in the order they were set. None until someone sets one. */
+  list(state: TerminalState): string[];
+}
+
 export interface BankAccounts {
   /** The company's bank accounts as saved, in the order they were added. None until someone adds one. */
   accounts(state: TerminalState): BankAccount[];
@@ -359,6 +367,8 @@ export interface Accounts {
    * (`editsRoles`), and never of a CEO. Absent where it cannot be kept.
    */
   setWorksAs?(uid: string, worksAs: WorksAs): Promise<void>;
+  /** Says which departments a member is in, or none (docs/adr/0108): the CEO and IT, of anyone but a CEO. */
+  setDepartments?(uid: string, departments: readonly string[]): Promise<void>;
 }
 
 /**
@@ -421,18 +431,22 @@ export interface OwnerTexts {
   draft(ask: OwnerTextAsk): Promise<string>;
 }
 
-/** Why someone will be absent, as they typed it. Never who they are or which days: a reason can be medical. */
-export type LetterReasonAsk = {
+/** Where Claude leaves the days in a letter, for the app to put them: it is not told them. */
+export const LETTER_DAYS = '[days]';
+
+/** What Claude is told of an excuse letter: why, as typed, and how it is worded. Never who is absent, or when. */
+export type LetterDraftAsk = {
   said: string;
   category: string;
   group: boolean;
   kind: WorksAs;
+  span: 'full' | 'half' | 'multi';
 };
 
-/** Claude wording the reason in an excuse letter, for its writer to read and change before it is sent (docs/adr/0105). */
-export interface LetterReasons {
-  /** The reason as the letter says it: "as I …". Throws the sentence to show when there is none. */
-  word(ask: LetterReasonAsk): Promise<string>;
+/** Claude drafting an excuse letter from its reason, for its writer to read and change before it is sent (docs/adr/0109). */
+export interface LetterDrafts {
+  /** The paragraphs between the greeting and the closing, with `LETTER_DAYS` where the days go. Throws the sentence to show when there are none. */
+  draft(ask: LetterDraftAsk): Promise<string>;
 }
 
 /** What Claude read on a sign. '' or none for what the sign does not say. */

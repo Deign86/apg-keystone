@@ -1,5 +1,5 @@
 import {
-  CANNOT_KEEP_GRANT, canTick, ceoIsEmployee, editsRoles, givenRole, isOwner, NO_SUCH_ROLE, NOT_YOUR_OWN_ROLE, ONLY_ADMINS_EDIT_ROLES, ONLY_ADMINS_SET_WORKS, ONLY_OWNER_CHANGES_ROLES, onlyOwnerGrants, STAFF,
+  CANNOT_KEEP_GRANT, canTick, ceoHasNoDepartment, ceoIsEmployee, editsRoles, givenRole, isOwner, NO_SUCH_ROLE, NOT_YOUR_OWN_ROLE, ONLY_ADMINS_EDIT_ROLES, ONLY_ADMINS_SET_DEPARTMENTS, ONLY_ADMINS_SET_WORKS, ONLY_OWNER_CHANGES_ROLES, onlyOwnerGrants, STAFF,
   type Member, type MemberAccount, type MemberGrant, type MemberRole, type SavedRole,
 } from '@keystone/core';
 
@@ -71,4 +71,11 @@ export function checkWorksAs(shipped: readonly MemberRole[], of: { owner: boolea
   if (!editsRoles(who, shipped)) throw new Error(ONLY_ADMINS_SET_WORKS);
 
   if (of.owner) throw new Error(ceoIsEmployee(of.name));
+}
+
+/** The same of the departments a member is in (docs/adr/0108). */
+export function checkDepartments(shipped: readonly MemberRole[], of: { owner: boolean; name: string }, who: Member): void {
+  if (!editsRoles(who, shipped)) throw new Error(ONLY_ADMINS_SET_DEPARTMENTS);
+
+  if (of.owner) throw new Error(ceoHasNoDepartment(of.name));
 }

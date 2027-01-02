@@ -95,7 +95,7 @@ export async function setDevice(uid: string, name: string) {
 /** A document as the Firestore REST API gives it: its full path, and its string fields. */
 interface FirestoreDocument {
   name: string;
-  fields?: Record<string, { stringValue?: string; integerValue?: string; booleanValue?: boolean }>;
+  fields?: Record<string, { stringValue?: string; integerValue?: string; booleanValue?: boolean; arrayValue?: { values?: { stringValue?: string }[] } }>;
 }
 
 /** A document under keystone/apg, or null while it does not exist. */
@@ -134,6 +134,11 @@ export async function record(collection: string, id: string): Promise<JsonObject
 /** A string field beside a document's body (a request's `status` or `uid`, which firestore.rules check), or null. */
 export async function field(collection: string, id: string, name: string): Promise<string | null> {
   return (await readDocument(`/${collection}/${id}`))?.fields?.[name]?.stringValue ?? null;
+}
+
+/** A list of words in a document (a member's `departments`), empty while it is not set. */
+export async function listField(collection: string, id: string, name: string): Promise<string[]> {
+  return ((await readDocument(`/${collection}/${id}`))?.fields?.[name]?.arrayValue?.values ?? []).flatMap((v) => v.stringValue ?? []);
 }
 
 /** A whole-number field of a document (a Daily Progress task's `listingsCount`), or null while it is not set. */
@@ -185,11 +190,16 @@ export async function asMember(token: string, path: string, write?: Record<strin
  * What firestore.rules answer a member who changes one string field of a member document and nothing else, as Profile
  * changes a name, signed in with `token` (200 allowed, 403 refused).
  */
-export async function setMemberFieldAs(token: string, uid: string, name: string, value: string): Promise<number> {
+export const setMemberFieldAs = (token: string, uid: string, name: string, value: string) => setMemberAs(token, uid, name, { stringValue: value });
+
+/** The same of a list (docs/adr/0108). */
+export const setMemberListAs = (token: string, uid: string, name: string, values: FirestoreValue[]) => setMemberAs(token, uid, name, list(values));
+
+async function setMemberAs(token: string, uid: string, name: string, value: FirestoreValue): Promise<number> {
   const res = await fetch(`${DATABASE}/documents/keystone/apg/members/${uid}?updateMask.fieldPaths=${name}`, {
     method: 'PATCH',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ fields: { [name]: { stringValue: value } } }),
+    body: JSON.stringify({ fields: { [name]: value } }),
   });
 
   return res.status;

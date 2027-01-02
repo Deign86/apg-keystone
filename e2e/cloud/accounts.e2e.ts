@@ -1,9 +1,10 @@
 import { test } from '@e2e-dev/web';
 import { expect, type Screen } from 'e2e';
 import {
-  asMember, deleteAsMember, documentIds, emptyCloud, expectHome, field, flagField, idToken, makeAccount, recordsInCloud, setMember, setMemberFieldAs, signBackIn,
-  signIn,
+  asMember, deleteAsMember, documentIds, emptyCloud, expectHome, field, flagField, idToken, listField, makeAccount, record, recordsInCloud, setMember, setMemberFieldAs, setMemberListAs, signBackIn,
+  signIn, whole, words, type FirestoreValue,
 } from './emulators';
+import { setDepartments, setOffice } from '../support/letters';
 import { expectSignedInAs, openAccountMenu, openSettings, settingsList } from '../support/rail';
 
 // The CEO making and removing accounts, and anyone changing their own password (docs/adr/0014–0016,
@@ -288,6 +289,91 @@ test('firestore.rules let only the CEO and IT say who is an employee, and IT wri
 
   for (const [name, value] of [['role', 'owner'], ['name', 'Someone Else'], ['internId', 'APG-2026-102'], ['madeRole', 'desk']]) expect(await setMemberFieldAs(asIt, ana.uid, name, value)).toBe(403);
   expect(await setMemberFieldAs(asIt, it.uid, 'role', 'owner')).toBe(403);
+});
+
+test('IT says which departments someone is in, and their next excuse letter starts in theirs (docs/adr/0108)', { timeout: 90_000 }, async ({ app, screen }) => {
+  const it = await makeAccount('it-intern', 'Carlo Mendoza');
+  const ana = await makeAccount('intern', 'Ana Cruz');
+  const table = screen.getByRole('table', 'User accounts');
+
+  await recordsInCloud();
+  await app.open('/');
+  await signIn(screen, it);
+  await expectHome(screen);
+
+  // None to pick until Letter settings name the departments.
+  await app.open('/#accounts');
+  await screen.getByRole('button', 'Actions for Ana Cruz').tap();
+  await expect(screen.getByRole('menuitem', /^Set as/)).toBeVisible();
+  await expect(screen.getByRole('menuitem', 'Departments…')).toHaveCount(0);
+  await app.open('/#excuses');
+  await setOffice(screen, 'Ines Navarro');
+  await setDepartments(screen, [['IT', 'Carlo Mendoza', 'IT Head'], ['Marketing', 'Rosa Lim', 'Marketing Head']]);
+  await expect.poll(async () => JSON.stringify(await record('ext', 'excuses')), { timeout: 10_000 }).toContain('Marketing Head');
+
+  await app.open('/#accounts');
+  await screen.getByRole('button', 'Actions for Ana Cruz').tap();
+  await screen.getByRole('menuitem', 'Departments…').tap();
+  const form = screen.getByRole('form', 'Departments');
+
+  await form.getByRole('checkbox', 'Marketing').tap();
+  await form.getByRole('button', 'Save').tap();
+  await expect(screen.getByRole('dialog', 'Ana Cruz is now in Marketing.')).toBeVisible();
+  await expect(table.getByRole('row', /^Ana Cruz .*Marketing Actions for Ana Cruz$/)).toBeVisible();
+  await expect.poll(() => listField('members', ana.uid, 'departments'), { timeout: 10_000 }).toEqual(['Marketing']);
+
+  // Ana's letter starts in it, and is signed by its signatory.
+  await app.clearState();
+  await app.open('/');
+  await signIn(screen, ana);
+  await expectHome(screen);
+  await app.open('/#excuses');
+  await screen.getByRole('button', 'New letter').tap();
+  await expect(screen.getByRole('article', 'Excuse letter EL-2026-0001')).toContainText('Noted by: Rosa Lim Marketing Head Ines Navarro HR Officer');
+  await app.open('/#profile');
+  await expect(screen.getByText('You are an intern in Marketing. The CEO and IT set this in User Accounts.')).toBeVisible();
+
+  // IT gives a second, and takes both off again.
+  await app.clearState();
+  await app.open('/');
+  await signIn(screen, it);
+  await expectHome(screen);
+  await app.open('/#accounts');
+  await screen.getByRole('button', 'Actions for Ana Cruz').tap();
+  await screen.getByRole('menuitem', 'Departments…').tap();
+  await form.getByRole('checkbox', 'IT').tap();
+  await form.getByRole('button', 'Save').tap();
+  await expect(screen.getByRole('dialog', 'Ana Cruz is now in IT and Marketing.')).toBeVisible();
+  await expect(table.getByRole('row', /^Ana Cruz .*IT and Marketing Actions for Ana Cruz$/)).toBeVisible();
+  await screen.getByRole('button', 'Actions for Ana Cruz').tap();
+  await screen.getByRole('menuitem', 'Departments…').tap();
+  await form.getByRole('checkbox', 'IT').tap();
+  await form.getByRole('checkbox', 'Marketing').tap();
+  await form.getByRole('button', 'Save').tap();
+  await expect(screen.getByRole('dialog', 'Ana Cruz is now in no department.')).toBeVisible();
+  await expect.poll(() => listField('members', ana.uid, 'departments'), { timeout: 10_000 }).toEqual([]);
+});
+
+test('firestore.rules let only the CEO and IT say which departments someone is in (docs/adr/0108)', async () => {
+  const owner = await makeAccount('owner', 'Mark Reyes');
+  const it = await makeAccount('it-intern', 'Carlo Mendoza');
+  const hr = await makeAccount('hr', 'Ines Navarro');
+  const ana = await makeAccount('staff', 'Ana Cruz');
+  const [asOwner, asIt, asHr, asAna] = await Promise.all([owner, it, hr, ana].map(idToken));
+
+  const it1 = [words('IT')];
+
+  for (const token of [asHr, asAna]) expect(await setMemberListAs(token, ana.uid, 'departments', it1)).toBe(403);
+
+  for (const token of [asOwner, asIt]) expect(await setMemberListAs(token, ana.uid, 'departments', it1)).toBe(200);
+  // Ten names fit. Never an empty or an endless list, anything that is not a name, wherever it is in the list, or a CEO.
+  const ten = new Array<FirestoreValue>(10).fill(words('IT'));
+
+  expect(await setMemberListAs(asIt, ana.uid, 'departments', ten)).toBe(200);
+
+  for (const wrong of [[], [whole(1)], [...ten.slice(1), whole(1)], [words('x'.repeat(801))], new Array<FirestoreValue>(11).fill(words('IT'))]) expect(await setMemberListAs(asIt, ana.uid, 'departments', wrong)).toBe(403);
+  expect(await setMemberFieldAs(asIt, ana.uid, 'departments', 'IT')).toBe(403);
+  expect(await setMemberListAs(asIt, owner.uid, 'departments', it1)).toBe(403);
 });
 
 test('firestore.rules let only the CEO change a role, whatever the role', async () => {

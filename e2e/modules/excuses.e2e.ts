@@ -386,6 +386,50 @@ test('a letter is signed by whoever its department names beside HR, and never by
   await expect(screen.getByRole('option', 'Marketing')).toHaveCount(0);
 });
 
+test('a letter is written in its writer\'s own words, which follow the days picked and are sent as written (docs/adr/0109)', async ({ app, screen, browser }) => {
+  await app.open('/#excuses');
+  await setOffice(screen, 'Inés Navarro');
+  await screen.getByRole('button', 'New letter').tap();
+  const form = screen.getByRole('form', 'New letter');
+  const paper = screen.getByRole('article', 'Excuse letter EL-2026-0001');
+  const letter = form.getByRole('textbox', 'Letter');
+
+  await form.getByRole('textbox', 'Name').fill('Bianca Torres');
+  await form.getByRole('textbox', 'Department').fill('Marketing');
+  await form.getByRole('textbox', 'Reason').fill('Dentist');
+  // Nobody signs in here, so there is no Claude to ask.
+  await expect(form.getByRole('button', 'Draft the letter with Claude')).toHaveCount(0);
+
+  // It starts from the company's words, and going back to them needs no asking while they are untouched.
+  await form.getByRole('button', 'Write it myself').tap();
+  await expect(letter).toHaveValue(/^I am respectfully requesting permission .* on Tuesday, November 03, 2026 Dentist\./);
+  await form.getByRole('button', 'Use the company’s words').tap();
+  await expect(letter).toHaveCount(0);
+
+  await form.getByRole('button', 'Write it myself').tap();
+  await letter.fill('I ask to be absent on Tuesday, November 03, 2026, as I am seeing my dentist.\n\nThank you.');
+  await form.getByLabel('Date').fill('2026-11-05');
+  await expect(letter).toHaveValue('I ask to be absent on Thursday, November 05, 2026, as I am seeing my dentist.\n\nThank you.');
+  await expect(paper).toContainText('absent on Thursday, November 05, 2026, as I am seeing my dentist.');
+  await expect(paper).not.toContainText('I apologize for any inconvenience');
+
+  // Words that no longer say the days are pointed out, and too few are refused.
+  await letter.fill('I am seeing my dentist.');
+  await expect(form.getByRole('note')).toHaveText('The letter does not say “on Thursday, November 05, 2026”. Check that its days are right.');
+  await sign(form);
+  await form.getByRole('button', 'Send to HR').tap();
+  await expect(form.getByRole('alert')).toContainText('Write the letter in 40 to 1200 characters, or go back to the company’s words.');
+  await letter.fill('I ask to be absent on Thursday, November 05, 2026, as I am seeing my dentist.');
+  await form.getByRole('button', 'Send to HR').tap();
+  await expect(screen.getByRole('dialog', 'EL-2026-0001 sent to HR.')).toBeVisible();
+
+  // It opens again as it was written.
+  await browser.reload();
+  await screen.getByRole('tab', /^All letters/).tap();
+  await screen.getByRole('row', /^EL-2026-0001/).tap();
+  await expect(screen.getByRole('form', 'Editing EL-2026-0001').getByRole('textbox', 'Letter')).toHaveValue('I ask to be absent on Thursday, November 05, 2026, as I am seeing my dentist.');
+});
+
 test('saves a letter already sent outside Keystone, with its original, without sending it to HR', async ({ app, screen }) => {
   await app.open('/#excuses');
   await screen.getByRole('button', 'Save a sent letter').tap();

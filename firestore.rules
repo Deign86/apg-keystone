@@ -493,6 +493,17 @@ service cloud.firestore {
         allow update: if opensAll(company) && resource.data.role != 'owner'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['worksAs'])
           && request.resource.data.get('worksAs', '') in ['employee', 'intern'];
+        // And which departments they are in, by name, ten at most, or none (docs/adr/0108). Rules have no loop, so each place is named.
+        function named(list, i) { return list.size() <= i || list[i] is string; }
+        function departmentNames(list) {
+          return list is list && list.size() > 0 && list.size() <= 10
+            && named(list, 0) && named(list, 1) && named(list, 2) && named(list, 3) && named(list, 4)
+            && named(list, 5) && named(list, 6) && named(list, 7) && named(list, 8) && named(list, 9)
+            && list.join('').size() <= 800;
+        }
+        allow update: if opensAll(company) && resource.data.role != 'owner'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['departments'])
+          && (!('departments' in request.resource.data) || departmentNames(request.resource.data.departments));
       }
 
       // What each role opens (docs/adr/0095): read by every member, whose Keystone shows by it, and written by an owner or IT.

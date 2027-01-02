@@ -1,6 +1,6 @@
 # 0105. Claude words the reason in an excuse letter, for its writer to check
 
-Status: Accepted · Date: 2027-01-02 · Extends [0084](0084-excuse-letters.md) and [0101](0101-claude-drafts-the-text-to-an-owner.md)
+Status: Superseded by [0109](0109-claude-drafts-an-excuse-letter.md) · Date: 2027-01-02 · Extends [0084](0084-excuse-letters.md) and [0101](0101-claude-drafts-the-text-to-an-owner.md)
 
 ## Context
 

@@ -211,7 +211,7 @@ describe('User Accounts', () => {
     accounts.list = vi.fn(async () => [{ ...owner, email: '' }, { ...inIt, email: '' }]);
     accounts.setWorksAs = vi.fn(async () => {});
     await open(inIt, accounts, [tracker], roles);
-    expect(screen.getByText('2 people can open APG\'s records. Only the CEO makes accounts. You may say who is an employee and who is an intern.')).toBeInTheDocument();
+    expect(screen.getByText('2 people can open APG\'s records. Only the CEO makes accounts. You may say who is an employee and who is an intern, and which departments they are in.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Actions for Ana Cruz' }));
     expect((await screen.findAllByRole('menuitem')).map((m) => m.textContent)).toEqual(['Set as employee…', 'Set as intern…']);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Set as employee…' }));

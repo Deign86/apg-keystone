@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { explainClaude, MODEL, tryKey, write } from '../src/claude.js';
 import { Pasted, wholeKey } from '../src/key.js';
+import { Letter, letterAsked, letterFrom } from '../src/letter.js';
 import { Reason, reasonAsked, reasonFrom } from '../src/letter-reason.js';
 import { Ask, asked, forSms, SYSTEM } from '../src/owner-text.js';
 import { HOW, Photos, readFrom, READING, shown } from '../src/tarp-photo.js';
@@ -90,6 +91,29 @@ describe('the reason in an excuse letter', () => {
     expect(reasonFrom('"as I am unwell and\nneed to rest at home"')).toBe('as I am unwell and need to rest at home');
 
     for (const answer of [null, 'as I am sick', `as I ${'x'.repeat(400)}`]) expect(reasonFrom(answer)).toBeNull();
+  });
+});
+
+describe('a whole excuse letter', () => {
+  const body = 'I respectfully ask for permission to be absent [days] because I am unwell.\n\nThank you for your kind consideration.';
+
+  it('is asked for by its reason, never by who or when', () => {
+    const text = letterAsked(Letter.parse({ said: ' may sakit ako ', category: 'Medical', group: false, kind: 'employee', span: 'half', name: 'Ana Cruz', from: '2026-11-03' }));
+
+    expect(text).toContain('<reason>\nmay sakit ako\n</reason>');
+    expect(text).toContain('one employee, who writes as "I". They ask for half a day.');
+
+    for (const kept of ['Ana', '2026']) expect(text).not.toContain(kept);
+
+    expect(letterAsked(Letter.parse({ said: 'thesis', group: true }))).toContain('a group of interns, who write as "we"');
+
+    for (const wrong of [null, {}, { said: ' a ' }, { said: 'x'.repeat(1001) }, { said: 'sick', span: 'year' }]) expect(Letter.safeParse(wrong).success).toBe(false);
+  });
+
+  it('is taken in its paragraphs, with one place for the days', () => {
+    expect(letterFrom(`  ${body.replace('because', '\nbecause')}\n `)).toBe(body);
+
+    for (const answer of [null, 'I am sick [days].', body.replace('[days]', 'tomorrow'), `${body} [days]`, `${body} ${'x'.repeat(1000)}`, `${body}\n\na\n\nb\n\nc`]) expect(letterFrom(answer)).toBeNull();
   });
 });
 

@@ -123,6 +123,13 @@ module-banks: provides it                  module-billing: app.service(SERVICES.
                                            module-vouchers: the same for "Bank" (drawn on), or none
 ```
 
+And Excuse Letters and User Accounts (docs/adr/0108):
+
+```
+core: SERVICES.departments = 'excuses.departments', interface Departments
+module-excuses: provides it                module-accounts: app.service(SERVICES.departments) for "Departments…", or offers none
+```
+
 And Check Vouchers and Requests for Funds (docs/adr/0011):
 
 ```
