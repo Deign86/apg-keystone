@@ -19,6 +19,8 @@ export interface StandIn {
   asked: Asked[];
   /** What it writes from now on; held back until `go` when given. */
   writes(text: string, go?: Promise<void>): void;
+  /** Turns every question away from now on, as Anthropic does with this status, until it `writes` again. */
+  refuses(status: number, type: string, message: string): void;
   close(): Promise<void>;
 }
 
@@ -27,6 +29,7 @@ export async function claudeStandIn(): Promise<StandIn> {
   const asked: Asked[] = [];
   let text = '';
   let wait: Promise<void> | undefined;
+  let refusal: { status: number; type: string; message: string } | undefined;
 
   const server = createServer(async (req, res) => {
     const chunks: Buffer[] = [];
@@ -50,6 +53,17 @@ export async function claudeStandIn(): Promise<StandIn> {
       return;
     }
 
+    if (refusal) {
+      const { status, type, message } = refusal;
+
+      res.statusCode = status;
+      // The library asks again by itself unless it is told not to, which only slows the tests.
+      res.setHeader('x-should-retry', 'false');
+      res.end(JSON.stringify({ type: 'error', error: { type, message } }));
+
+      return;
+    }
+
     res.end(JSON.stringify({ id: 'msg_1', type: 'message', role: 'assistant', model: body.model, stop_reason: 'end_turn', content: [{ type: 'text', text }], usage: { input_tokens: 1, output_tokens: 1 } }));
   });
 
@@ -61,7 +75,8 @@ export async function claudeStandIn(): Promise<StandIn> {
 
   return {
     asked,
-    writes(next, go) { text = next; wait = go; },
+    writes(next, go) { text = next; wait = go; refusal = undefined; },
+    refuses(status, type, message) { refusal = { status, type, message }; },
     close: () => new Promise((done) => { server.close(() => done()); server.closeAllConnections(); }),
   };
 }
