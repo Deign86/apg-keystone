@@ -430,7 +430,7 @@ test('a letter is written in its writer\'s own words, which follow the days pick
   await expect(screen.getByRole('form', 'Editing EL-2026-0001').getByRole('textbox', 'Letter')).toHaveValue('I ask to be absent on Thursday, November 05, 2026, as I am seeing my dentist.');
 });
 
-test('the kind of reason follows what is typed until one is picked, which stays (docs/adr/0110)', async ({ app, screen }) => {
+test('the kind of reason follows what is typed until one is picked, which stays (docs/adr/0111)', async ({ app, screen }) => {
   await app.open('/#excuses');
   await setOffice(screen, 'Inés Navarro');
   await screen.getByRole('button', 'New letter').tap();

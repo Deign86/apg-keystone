@@ -1,4 +1,4 @@
-# 0110. The kind of reason follows the reason
+# 0111. The kind of reason follows the reason
 
 Status: Accepted · Date: 2027-01-02 · Extends [0084](0084-excuse-letters.md)
 

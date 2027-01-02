@@ -679,7 +679,7 @@ describe('a letter in its own words (docs/adr/0109)', () => {
   });
 });
 
-describe('the kind of reason on a letter (docs/adr/0110)', () => {
+describe('the kind of reason on a letter (docs/adr/0111)', () => {
   const s = start();
   const kind = (more: Partial<LetterDraft>) => letterPreview(s, draft(s, MONDAY, { name: 'Bianca Torres', ...more }), MONDAY).category;
 

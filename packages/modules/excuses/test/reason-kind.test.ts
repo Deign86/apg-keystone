@@ -14,7 +14,7 @@ const SAID = {
   Other: ['', 'hi', 'may gagawin lang ako', 'skill test', 'the building has no power'],
 };
 
-describe('the kind of a reason (docs/adr/0110)', () => {
+describe('the kind of a reason (docs/adr/0111)', () => {
   for (const [kind, all] of Object.entries(SAID)) {
     it(`is ${kind} by what was typed`, () => {
       for (const said of all) expect(kindOfReason(said), said).toBe(kind);

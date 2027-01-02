@@ -538,7 +538,7 @@ export interface LetterDraft extends Editing {
   half: Half;
   hours: string;
   category: string;
-  /** Someone picked the kind of reason: it no longer follows what they type (docs/adr/0110). */
+  /** Someone picked the kind of reason: it no longer follows what they type (docs/adr/0111). */
   categoryPicked?: boolean;
   reason: string;
   /** The letter's own words (docs/adr/0109); without them it prints the company's. */
