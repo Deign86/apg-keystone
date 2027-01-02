@@ -31,7 +31,7 @@ const opens = {
 } satisfies Record<string, readonly string[] | 'all'>;
 
 /** The connected systems on each role's Home (docs/adr/0092). One not installed yet is skipped. */
-const internSystems = ['list-it', 'post-it', 'branding-studio', 'attendance', 'id-maker-app', 'intern-systems'];
+const internSystems = ['list-it', 'apg-map', 'post-it', 'branding-studio', 'attendance', 'id-maker-app', 'intern-systems'];
 
 const reaches = {
   'it-intern': 'all', hr: 'all', marketing: 'all', intern: internSystems, 'hr-intern': internSystems,

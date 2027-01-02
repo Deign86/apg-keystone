@@ -19,7 +19,7 @@ const SCREENS = [
 ];
 
 /** Every connected system on IT's Home, by its shortcut's name. */
-const SYSTEMS = ['Attendance Tracker', 'Alpha Premier ID Maker', 'Alpha Branding Studio', 'APG Website', 'APG List-It', 'APG Post-It'];
+const SYSTEMS = ['Attendance Tracker', 'Alpha Premier ID Maker', 'Alpha Branding Studio', 'APG Website', 'APG List-It', 'APG Map', 'APG Post-It'];
 
 const INTERN = ['Home', 'Excuse Letters', 'Property Leads', 'Daily Progress', 'Settings'];
 const EMPLOYEE = [...INTERN, 'Directory', 'Requests for Funds'];

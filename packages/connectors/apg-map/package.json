@@ -1,0 +1,16 @@
+{
+  "name": "@keystone/connector-apg-map",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Connector for the APG map: its shortcut on Home opens List-It's map of the listings, behind a Keystone sign-in.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@keystone/core": "*"
+  }
+}
