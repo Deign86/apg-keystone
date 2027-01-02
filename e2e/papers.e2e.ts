@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { test, type Browser } from '@e2e-dev/web';
 import { expect, type Screen } from 'e2e';
-import { OUR_THESIS, pick, setOffice } from './support/letters';
+import { OUR_THESIS, pick, setEmployeesOffice, setOffice } from './support/letters';
 import { expectCleanPdf, paperAsPrinted, paperInks, readPdf, runsDown } from './support/paper';
 import { pickSignatory } from './support/signatory';
 
@@ -218,10 +218,11 @@ test('prints a fund transfer request alone on its A4 page', async ({ app, screen
 test('saves and prints a full group\'s excuse letter on its letterhead, on one whole A4 page, with its text', async ({ app, screen, browser }) => {
   await app.open('/#excuses');
   await setOffice(screen, 'Ma’am Inés Navarro');
+  await setEmployeesOffice(screen, [['Ben Aquino', 'President'], ['Rosa Lim', 'Operations Manager'], ['Inés Navarro', 'HR Officer']], 'Dear Sir Ben, Ma’am Rosa and Ma’am Inés:');
   await screen.getByRole('button', 'New letter').tap();
   const form = screen.getByRole('form', 'New letter');
 
-  // The most a letter holds: six employees with their positions, and the longest reason.
+  // The most a letter holds: three people it is addressed to, six employees with their positions, and the longest reason.
   await form.getByRole('textbox', 'Name').fill('Bianca Peña');
   await form.getByRole('textbox', 'Department').fill('Marketing');
   await pick(screen, form, 'Intern or employee', 'Employee');
@@ -251,7 +252,7 @@ test('saves and prints a full group\'s excuse letter on its letterhead, on one w
   expect(page.images[0].w).toBeCloseTo(A4.w, 0);
   expect(Math.abs(page.images[0].h - A4.h)).toBeLessThan(2);
 
-  for (const said of ['Subject: Notice of Absence', 'Dear Ma’am Inés Navarro:', 'We are writing to respectfully request permission', 'Bianca Peña', 'Lito Cruz', 'Marketing Associate']) expect(words(pages)).toContain(said);
+  for (const said of ['Subject: Notice of Absence', 'Rosa Lim, Operations Manager', 'Dear Sir Ben, Ma’am Rosa and Ma’am Inés:', 'We are writing to respectfully request permission', 'Bianca Peña', 'Lito Cruz', 'Marketing Associate']) expect(words(pages)).toContain(said);
   // Nothing is cut off: the text ends inside its room, above the letterhead's footer.
   expect(await browser.evaluate(() => {
     const text = document.querySelector<HTMLElement>('[aria-label="Excuse letter EL-2026-0001"] .overflow-hidden .overflow-hidden')!;

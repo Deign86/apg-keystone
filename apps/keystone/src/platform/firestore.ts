@@ -1,8 +1,8 @@
 import {
-  ceoRoleStays, COLLECTIONS, editsRoles, isOwner, jsonText, LIVE_REREAD_MS, memberRoleOf, NOT_YOUR_OWN_ACCOUNT, ONLY_ADMINS_EDIT_ROLES, ONLY_OWNER_CHANGES_ROLES, ONLY_OWNER_MAKES, MEMBER_FIELD, ONLY_OWNER_LINKS, ONLY_OWNER_LINKS_CARDS, ONLY_OWNER_REMOVES, onlyOwnerGrants,
-  onboardSharedFrom, payoutAccountOf, progressSharedFrom, roleGives, roleInUse, roleKept, rolesInForce, savedRoleOf, sentenceOf, sharedOf, withheldFrom,
+  ceoRoleStays, COLLECTIONS, editsRoles, isOwner, jsonText, LIVE_REREAD_MS, memberRoleOf, NOT_YOUR_OWN_ACCOUNT, ONLY_ADMINS_EDIT_ROLES, ONLY_ADMINS_SET_WORKS, ONLY_OWNER_CHANGES_ROLES, ONLY_OWNER_MAKES, MEMBER_FIELD, ONLY_OWNER_LINKS, ONLY_OWNER_LINKS_CARDS, ONLY_OWNER_REMOVES, onlyOwnerGrants,
+  onboardSharedFrom, payoutAccountOf, progressSharedFrom, roleGives, roleInUse, roleKept, rolesInForce, savedRoleOf, sentenceOf, sharedOf, withheldFrom, worksAsOf,
   type Accounts, type DocumentChanges, type DocumentLayout, type DocumentRef, type InternsShared, type JsonObject, type JsonValue, type Member, type MemberAccount, type MemberGrant,
-  type ClaudeKey, type ListingOwners, type MemberRole, type OwnerTexts, type Roles, type SignReader, type StateDocument,
+  type ClaudeKey, type LetterReasons, type ListingOwners, type MemberRole, type OwnerTexts, type Roles, type SignReader, type StateDocument,
 } from '@keystone/core';
 import { deleteApp, FirebaseError, initializeApp, type FirebaseOptions } from 'firebase/app';
 import {
@@ -17,17 +17,17 @@ import {
 import { connectFunctionsEmulator, getFunctions } from 'firebase/functions';
 import type { StoredFiles } from '@keystone/kit';
 import type { RemoteDocs } from './cloud';
-import { claudeKey, ownerTexts, signReader, REGION as FUNCTIONS_REGION } from './claude';
+import { claudeKey, letterReasons, ownerTexts, signReader, REGION as FUNCTIONS_REGION } from './claude';
 import { listingOwners } from './list-it';
 import { cloudFiles } from './storage';
 import type { FirebaseEmulators } from './config';
-import { grantsHeld, grantToWrite, roleToSave, roleToStart, roleToWrite } from './grants';
+import { checkWorksAs, grantsHeld, grantToWrite, roleToSave, roleToStart, roleToWrite } from './grants';
 
 // The company's records in Firestore, behind the RemoteDocs interface (docs/adr/0009). Loaded only when the build
 // has a Firebase project (VITE_FIREBASE_*), so the SDK never reaches a build without one.
 //
 //   keystone/apg                  { status: 'ready', by, at }: the records have been started, by an owner (docs/adr/0018)
-//   keystone/apg/members/{uid}    { role, name, email, bank?, signatory?, internId?, madeRole?, …a yes-or-no field per grant }: who may open them
+//   keystone/apg/members/{uid}    { role, name, email, bank?, signatory?, internId?, madeRole?, worksAs?, …a yes-or-no field per grant }: who may open them
 //                                 (firestore.rules), as `owner`, `staff` or a role this Keystone names (docs/adr/0072),
 //                                 and what the CEO gave them: what a connected system lets them do (docs/adr/0030), and
 //                                 a screen of their own (docs/adr/0059)
@@ -83,6 +83,7 @@ export interface CloudSession {
   listingOwners: ListingOwners;
   /** Claude writing texts to owners and reading signs, and its key, through Keystone's own functions (docs/adr/0101, 0102). */
   ownerTexts: OwnerTexts;
+  letterReasons: LetterReasons;
   signReader: SignReader;
   claudeKey: ClaudeKey;
   /** Hears what the interns' apps share (docs/adr/0088); Onboard's list only for whoever opens Onboard. Returns the way to stop. */
@@ -378,8 +379,11 @@ export function openFirebase(
           const signatory = jsonText(d.get(MEMBER_FIELD.signatory));
           const internId = jsonText(d.get(MEMBER_FIELD.internId));
 
+          const role = memberRoleOf(d.get(MEMBER_FIELD.role), roles, d.get(MEMBER_FIELD.madeRole));
+          const worksAs = worksAsOf(d.get(MEMBER_FIELD.worksAs), { role, internId }, roles);
+
           return {
-            uid: d.id, name: jsonText(d.get(MEMBER_FIELD.name)) || email || 'A member', role: memberRoleOf(d.get(MEMBER_FIELD.role), roles, d.get(MEMBER_FIELD.madeRole)), email,
+            uid: d.id, name: jsonText(d.get(MEMBER_FIELD.name)) || email || 'A member', role, email, ...(worksAs && { worksAs }),
             grants: grantsHeld(grants, (field) => d.get(field) === true), ...(signatory && { signatory }), ...(internId && { internId }),
           };
         });
@@ -398,7 +402,8 @@ export function openFirebase(
       try {
         return await withHelper(async (helper) => {
           const { user } = await createUserWithEmailAndPassword(helper, email, password);
-          const made: MemberAccount = { uid: user.uid, name, role, email, ...(internId && { internId }) };
+          const worksAs = worksAsOf(undefined, { role, internId }, roles);
+          const made: MemberAccount = { uid: user.uid, name, role, email, ...(internId && { internId }), ...(worksAs && { worksAs }) };
 
           try {
             await setDoc(doc(members, user.uid), { [MEMBER_FIELD.role]: kept.role, ...(kept.made && { [MEMBER_FIELD.madeRole]: kept.made }), [MEMBER_FIELD.name]: name, [MEMBER_FIELD.email]: email, ...(internId && { [MEMBER_FIELD.internId]: internId }) });
@@ -561,6 +566,20 @@ export function openFirebase(
         throw new Error(e instanceof FirebaseError && e.code === 'permission-denied' ? ONLY_OWNER_LINKS_CARDS : explainCloudError(e));
       }
     },
+
+    // firestore.rules hold the same line: an owner and IT write this one field of anyone's but a CEO's (docs/adr/0103).
+    async setWorksAs(uid, worksAs) {
+      checkWorksAs(shippedRoles, { owner: false, name: '' }, who);
+
+      try {
+        const found = await getDoc(doc(members, uid));
+
+        checkWorksAs(shippedRoles, { owner: found.get(MEMBER_FIELD.role) === 'owner', name: jsonText(found.get(MEMBER_FIELD.name)) || 'This member' }, who);
+        await updateDoc(doc(members, uid), { [MEMBER_FIELD.worksAs]: worksAs });
+      } catch (e) {
+        throw new Error(e instanceof FirebaseError && e.code === 'permission-denied' ? ONLY_ADMINS_SET_WORKS : explainCloudError(e));
+      }
+    },
   });
 
   // What each role opens (docs/adr/0095). firestore.rules hold the same lines: only an owner and IT write a role, never one that
@@ -607,6 +626,7 @@ export function openFirebase(
     // A demo project keeps files only in a Storage emulator: Google serves no bucket for it.
     listingOwners: listingOwners(app),
     ownerTexts: ownerTexts(app),
+    letterReasons: letterReasons(app),
     signReader: signReader(app),
     claudeKey: claudeKey(app),
     files: options.projectId?.startsWith('demo-') && !emulators?.storage ? null : cloudFiles(app, emulators?.storage ?? null),
@@ -664,6 +684,9 @@ export function openFirebase(
       const signatory = jsonText(found.get(MEMBER_FIELD.signatory));
 
       if (signatory) who.signatory = signatory;
+      const worksAs = worksAsOf(found.get(MEMBER_FIELD.worksAs), { role: who.role, internId: jsonText(found.get(MEMBER_FIELD.internId)) }, roles);
+
+      if (worksAs) who.worksAs = worksAs;
       // What the CEO gave them: what a connected system lets them do, and the screens of their own (docs/adr/0059),
       // and what their role comes with (docs/adr/0084).
       const held = grantsHeld(grants, (field) => found.get(field) === true || roleGives(roles, who.role, field));

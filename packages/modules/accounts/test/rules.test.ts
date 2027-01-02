@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { refusalOf } from '@keystone/kit/testing';
 import { ONLY_OWNER_LINKS_CARDS, ONLY_OWNER_MAKES, ONLY_OWNER_REMOVES, type Ctx, type InternsKnown, type Member, type MemberAccount, type MemberGrant, type MemberRole } from '@keystone/core';
+import { worksAsNote, worksAsRefusal, worksAsSet } from '../src/rules';
 import {
   accountMade, accountRemoved, accountsLine, cardOptions, checkAccount, checkCardChange, checkRoleChange, finishedOn, finishedReminder, grantAction, grantQuestion, grantRefusal, grantSet, grantTitle, checkRemoval, makesAccounts, membersInOrder,
   newAccountDraft, NO_SIGN_IN, removalQuestion, removeRefusal, roleChanged, roleFilters, roleOpens, roleOptions, roleRefusal,
@@ -337,5 +338,34 @@ describe('an intern\'s account (docs/adr/0083)', () => {
     expect(finishedReminder(members, known, asOwner)).toBeNull();
     expect(finishedReminder(everyone, null, asOwner)).toBeNull();
     expect(finishedReminder(everyone, known, asStaff)).toBeNull();
+  });
+});
+
+describe('an employee or an intern (docs/adr/0103)', () => {
+  const named: MemberRole[] = [{ id: 'it-intern', label: 'IT', opens: 'all' }, { id: 'intern', label: 'Intern', opens: [] }];
+  const as = (role: string, worksAs?: 'employee' | 'intern'): MemberAccount => ({ uid: `u-${role}`, name: 'Ana Cruz', email: '', role, ...(worksAs && { worksAs }) });
+  const asIt: Ctx = { now: at, who: as('it-intern') };
+
+  it('is said by the CEO and IT, of themselves too, and never of a CEO', () => {
+    expect(worksAsRefusal(as('intern'), asOwner, named)).toBeNull();
+    expect(worksAsRefusal(as('intern'), asIt, named)).toBeNull();
+    expect(worksAsRefusal(as('it-intern'), asIt, named)).toBeNull();
+    expect(worksAsRefusal(as('intern'), asStaff, named)).toBe('Only the CEO and IT say who is an employee and who is an intern.');
+    expect(worksAsRefusal(as('owner'), asIt, named)).toBe('Ana Cruz is the CEO, and so an employee.');
+    expect(refusalOf(() => worksAsSet(sampleState(), as('intern'), 'employee', asStaff, named))).toMatchObject({ error: 'Only the CEO and IT say who is an employee and who is an intern.' });
+  });
+
+  it('is logged, and shown under the role where the role does not say it', () => {
+    const { state, record, message } = worksAsSet(sampleState(), as('it-intern', 'intern'), 'employee', asIt, named);
+
+    expect(record.worksAs).toBe('employee');
+    expect(message).toBe('Ana Cruz is now an employee.');
+    expect(state.log[0]).toMatchObject({ mod: 'ACCT', text: 'Ana Cruz set as an employee.' });
+    expect(worksAsNote(record, asStaff, named)).toBe('Employee');
+    expect(worksAsNote(as('intern', 'intern'), asOwner, named)).toBeNull();
+    expect(worksAsNote(as('owner', 'employee'), asOwner, named)).toBeNull();
+    // Only whoever may set it is told that nobody did.
+    expect(worksAsNote(as('staff'), asOwner, named)).toBe('Employee or intern not set');
+    expect(worksAsNote(as('staff'), asStaff, named)).toBeNull();
   });
 });

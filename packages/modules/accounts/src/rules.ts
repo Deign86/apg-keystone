@@ -1,7 +1,7 @@
 import {
-  ceoRoleStays, count, givenRole, isOwner, KeystoneError, logged, MIN_PASSWORD, NO_SUCH_ROLE, NOT_YOUR_OWN_ACCOUNT, NOT_YOUR_OWN_ROLE, ONLY_OWNER_CHANGES_ROLES, ONLY_OWNER_LINKS_CARDS, ONLY_OWNER_MAKES, ONLY_OWNER_REMOVES,
+  ceoIsEmployee, ceoRoleStays, count, editsRoles, givenRole, isOwner, KeystoneError, logged, MIN_PASSWORD, NO_SUCH_ROLE, NOT_YOUR_OWN_ACCOUNT, NOT_YOUR_OWN_ROLE, ONLY_ADMINS_SET_WORKS, ONLY_OWNER_CHANGES_ROLES, ONLY_OWNER_LINKS_CARDS, ONLY_OWNER_MAKES, ONLY_OWNER_REMOVES,
   onlyOwnerGrants, roleGives, roleLabel, shortDate, STAFF, today,
-  type Change, type Ctx, type InternsKnown, type Member, type MemberAccount, type MemberGrant, type MemberRole, type NewAccount, type TerminalState,
+  type Change, type Ctx, type InternsKnown, type Member, type MemberAccount, type MemberGrant, type MemberRole, type NewAccount, type TerminalState, type WorksAs,
 } from '@keystone/core';
 
 // Who may open APG's records in the cloud, the CEO making an account for each staff member (docs/adr/0014), giving
@@ -45,11 +45,13 @@ export function roleFilters(members: MemberAccount[], roles: readonly MemberRole
 export const filterOf = (m: MemberAccount, roles: readonly MemberRole[] = []): string => (isOwner(m) ? EVERYONE : roles.find((r) => r.id === m.role)?.id ?? STAFF);
 
 /** The line under the screen's title. `members` is null until they have been read. */
-export function accountsLine(members: MemberAccount[] | null, ctx: Ctx): string {
+export function accountsLine(members: MemberAccount[] | null, ctx: Ctx, roles: readonly MemberRole[] = []): string {
   if (!ctx.who) return NO_SIGN_IN;
   const who = members ? `${count(members.length, 'person', 'people')} can open APG's records.` : 'Who can open APG\'s records.';
 
-  return makesAccounts(ctx) ? `${who} Make an account for each new staff member.` : `${who} ${ONLY_OWNER_MAKES}`;
+  if (makesAccounts(ctx)) return `${who} Make an account for each new staff member.`;
+
+  return `${who} ${ONLY_OWNER_MAKES}${editsRoles(ctx.who, roles) ? ' You may say who is an employee and who is an intern.' : ''}`;
 }
 
 // ---------- making an account ----------
@@ -278,6 +280,49 @@ export function roleChanged(s: TerminalState, m: MemberAccount, role: string, ro
     record,
     message: `${m.name}'s role is now ${now}. It takes effect the next time they open Keystone.`,
   };
+}
+
+// ---------- an employee or an intern (docs/adr/0103) ----------
+
+export const WORKS_AS: readonly WorksAs[] = ['employee', 'intern'];
+
+/**
+ * What a member's row says under their role: "Employee", "Intern", or, to whoever may set it, that nobody has. Nothing for a CEO,
+ * nor for the role named Intern, which says it already.
+ */
+export function worksAsNote(m: MemberAccount, ctx: Ctx, roles: readonly MemberRole[]): string | null {
+  if (isOwner(m)) return null;
+
+  if (!m.worksAs) return editsRoles(ctx.who, roles) ? 'Employee or intern not set' : null;
+  const says = m.worksAs === 'employee' ? 'Employee' : 'Intern';
+
+  return says === roleLabel(m, roles) ? null : says;
+}
+
+const AS: Record<WorksAs, string> = { employee: 'an employee', intern: 'an intern' };
+
+/** Why this person may not say it of this member, or null when they may: the CEO and IT, of anyone but a CEO, themselves too. */
+export function worksAsRefusal(m: MemberAccount, ctx: Ctx, roles: readonly MemberRole[]): string | null {
+  if (!editsRoles(ctx.who, roles)) return ONLY_ADMINS_SET_WORKS;
+
+  return isOwner(m) ? ceoIsEmployee(m.name) : null;
+}
+
+/** The row menu's item and the question's button: "Set as employee". */
+export const worksAsAction = (to: WorksAs) => `Set as ${to}`;
+
+export const worksAsTitle = (m: MemberAccount, to: WorksAs) => `Set ${m.name} as ${AS[to]}?`;
+
+export const worksAsQuestion = (m: MemberAccount, to: WorksAs) =>
+  `${named(m)} is ${AS[to]} of the company. It decides who their papers, like excuse letters, are addressed to. Their role and what they open stay the same.`;
+
+/** Logs whether the CEO or IT said a member is an employee or an intern. */
+export function worksAsSet(s: TerminalState, m: MemberAccount, to: WorksAs, ctx: Ctx, roles: readonly MemberRole[]): Change<MemberAccount> {
+  const refusal = worksAsRefusal(m, ctx, roles);
+
+  if (refusal) throw new KeystoneError(refusal);
+
+  return { state: logged(s, TAG, `${named(m)} set as ${AS[to]}.`, ctx), record: { ...m, worksAs: to }, message: `${m.name} is now ${AS[to]}.` };
 }
 
 // ---------- an intern's account (docs/adr/0083) ----------

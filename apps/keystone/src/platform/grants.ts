@@ -1,5 +1,5 @@
 import {
-  CANNOT_KEEP_GRANT, canTick, editsRoles, givenRole, isOwner, NO_SUCH_ROLE, NOT_YOUR_OWN_ROLE, ONLY_ADMINS_EDIT_ROLES, ONLY_OWNER_CHANGES_ROLES, onlyOwnerGrants, STAFF,
+  CANNOT_KEEP_GRANT, canTick, ceoIsEmployee, editsRoles, givenRole, isOwner, NO_SUCH_ROLE, NOT_YOUR_OWN_ROLE, ONLY_ADMINS_EDIT_ROLES, ONLY_ADMINS_SET_WORKS, ONLY_OWNER_CHANGES_ROLES, onlyOwnerGrants, STAFF,
   type Member, type MemberAccount, type MemberGrant, type MemberRole, type SavedRole,
 } from '@keystone/core';
 
@@ -61,4 +61,14 @@ export function roleToSave(shipped: readonly MemberRole[], role: SavedRole, who:
   if (!from || !canTick(from) || role.id === 'owner' || role.id === STAFF || (own && own !== from)) throw new Error(NO_SUCH_ROLE);
 
   return role;
+}
+
+/**
+ * Refuses, with the sentence to show, unless this member may say whether `of` is an employee or an intern (docs/adr/0103):
+ * the CEO and IT, never of a CEO. firestore.rules hold the same line.
+ */
+export function checkWorksAs(shipped: readonly MemberRole[], of: { owner: boolean; name: string }, who: Member): void {
+  if (!editsRoles(who, shipped)) throw new Error(ONLY_ADMINS_SET_WORKS);
+
+  if (of.owner) throw new Error(ceoIsEmployee(of.name));
 }

@@ -161,7 +161,11 @@ test('IT makes a role and ticks its screens, the CEO gives it, and that person o
   // IT gives it to nobody: that is the CEO's.
   await openSettings(screen, 'User Accounts');
   await expect(screen.getByRole('table', 'User accounts').getByRole('row', /Jo Lim/)).toBeVisible();
-  await expect(screen.getByRole('button', /^Actions for/)).toHaveCount(0);
+  // All IT has there is whether someone is an employee or an intern (docs/adr/0103).
+  await screen.getByRole('button', 'Actions for Jo Lim').tap();
+  await expect(screen.getByRole('menuitem', 'Set as employee…')).toBeVisible();
+  await expect(screen.getByRole('menuitem', 'Set as intern…')).toBeVisible();
+  await expect(screen.getByRole('menuitem')).toHaveCount(2);
 
   await app.clearState();
   await app.open('/');

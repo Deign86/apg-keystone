@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { explainClaude, MODEL, tryKey, write } from '../src/claude.js';
 import { Pasted, wholeKey } from '../src/key.js';
+import { Reason, reasonAsked, reasonFrom } from '../src/letter-reason.js';
 import { Ask, asked, forSms, SYSTEM } from '../src/owner-text.js';
 import { HOW, Photos, readFrom, READING, shown } from '../src/tarp-photo.js';
 
@@ -70,6 +71,25 @@ describe('the text', () => {
 
   it('is in letters a plain SMS holds', () => {
     expect(forSms('We’re “Alpha” — in Parañaque… 9–5')).toBe('We\'re "Alpha", in Parañaque... 9-5');
+  });
+});
+
+describe('the reason in an excuse letter', () => {
+  it('is told without who is absent or when, whatever is sent', () => {
+    const text = reasonAsked(Reason.parse({ said: ' may sakit ako ', category: 'Medical', group: false, kind: 'employee', name: 'Ana Cruz', from: '2026-11-03' }));
+
+    expect(text).toContain('<reason>\nmay sakit ako\n</reason>');
+    expect(text).toContain('one person, an employee.');
+    expect(text).toContain('Kind of reason: Medical');
+    expect(text).not.toMatch(/Ana Cruz|2026/);
+
+    for (const wrong of [null, {}, { said: ' a ' }, { said: 'x'.repeat(1001) }, { said: 'sick', kind: 'boss' }]) expect(Reason.safeParse(wrong).success).toBe(false);
+  });
+
+  it('comes back on one line, and not at all when it does not fit the letter', () => {
+    expect(reasonFrom('"as I am unwell and\nneed to rest at home"')).toBe('as I am unwell and need to rest at home');
+
+    for (const answer of [null, 'as I am sick', `as I ${'x'.repeat(400)}`]) expect(reasonFrom(answer)).toBeNull();
   });
 });
 

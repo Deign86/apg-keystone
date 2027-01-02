@@ -1,6 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { OUR_THESIS, pick, setOffice, sign, THESIS } from '../support/letters';
+import { OUR_THESIS, pick, setDepartments, setEmployeesOffice, setOffice, sign, THESIS } from '../support/letters';
 
 // Excuse Letters (packages/modules/excuses, docs/adr/0084). This suite runs the build that keeps its records on the
 // computer, where nobody signs in: letters are written, signed, changed, withdrawn and deleted here. HR's answers, and
@@ -233,13 +233,13 @@ test('letter settings need who letters go to, and a name taken off no longer not
 
   await save.tap();
   await expect(sheet.getByRole('alert')).toHaveText('Enter who letters are addressed to.');
-  await sheet.getByRole('textbox', 'Addressed to').fill('Ines Navarro');
+  await sheet.getByRole('textbox', 'Addressed to', { exact: true }).fill('Ines Navarro');
   await save.tap();
   await expect(sheet.getByRole('alert')).toHaveText('Enter their title, like HR Officer.');
   await sheet.getByRole('textbox', 'Title', { exact: true }).fill('HR Officer');
   await save.tap();
   await expect(sheet.getByRole('alert')).toHaveText('Enter the greeting, like Dear Ma’am Ana:');
-  await sheet.getByRole('textbox', 'Greeting').fill('Dear Ma’am Ines:');
+  await sheet.getByRole('textbox', 'Greeting', { exact: true }).fill('Dear Ma’am Ines:');
   // The first list is interns' letters'.
   await sheet.getByRole('button', 'Add a name').first().tap();
   await sheet.getByRole('textbox', 'Title 1').fill('IT Head');
@@ -318,4 +318,104 @@ test('the calendar marks each day someone is absent, opens their letter, and let
   await expect(calendar.getByText('1 person absent on 1 letter. 1 letter still waits for HR.')).toBeVisible();
   await calendar.getByRole('button', 'The month before').tap();
   await expect(calendar.getByRole('heading', { name: 'October 2026' })).toBeVisible();
+});
+
+test('an employee\'s letter goes to everyone set for employees, and an intern\'s to HR alone', async ({ app, screen }) => {
+  await app.open('/#excuses');
+  await setOffice(screen, 'Ma’am Ines Navarro');
+  await setEmployeesOffice(screen, [['Sir Ben Aquino', 'President'], ['Ma’am Ines Navarro', 'HR Officer']], 'Dear Sir Ben and Ma’am Ines:');
+  await screen.getByRole('button', 'New letter').tap();
+  const form = screen.getByRole('form', 'New letter');
+  const paper = screen.getByRole('article', 'Excuse letter EL-2026-0001');
+
+  await expect(paper).toContainText('Ma’am Ines Navarro Alpha Premier Group of Companies HR Officer');
+  await expect(paper).toContainText('Dear Ma’am Ines Navarro:');
+  await expect(paper).not.toContainText('Sir Ben');
+
+  await pick(screen, form, 'Intern or employee', 'Employee');
+  await expect(paper).toContainText('Sir Ben Aquino, President Ma’am Ines Navarro, HR Officer Alpha Premier Group of Companies');
+  await expect(paper).toContainText('Dear Sir Ben and Ma’am Ines:');
+
+  // Names without a greeting are refused.
+  await screen.getByRole('button', 'Letter settings…').tap();
+  const sheet = screen.getByRole('dialog', 'Letter settings');
+
+  await sheet.getByRole('textbox', 'Employees’ greeting').fill('');
+  await sheet.getByRole('button', 'Save settings').tap();
+  await expect(sheet.getByRole('alert')).toHaveText('Enter how employees’ letters greet them, like Dear Sir Ben and Ma’am Ana:');
+});
+
+test('a letter is signed by whoever its department names beside HR, and never by someone on it (docs/adr/0106)', async ({ app, screen }) => {
+  await app.open('/#excuses');
+  await setOffice(screen, 'Ines Navarro');
+  await setDepartments(screen, [['IT', 'Gio Sy', 'IT Head'], ['Marketing', 'Rosa Lim', 'Marketing Head'], ['HR', '', '']]);
+  await screen.getByRole('button', 'New letter').tap();
+  const form = screen.getByRole('form', 'New letter');
+  const paper = screen.getByRole('article', 'Excuse letter EL-2026-0001');
+
+  await pick(screen, form, 'Department', 'IT');
+  await expect(paper).toContainText('Noted by: Gio Sy IT Head Ines Navarro HR Officer');
+  await pick(screen, form, 'Department', 'Marketing');
+  await expect(paper).toContainText('Noted by: Rosa Lim Marketing Head Ines Navarro HR Officer');
+  await pick(screen, form, 'Department', 'HR');
+  await expect(paper).toContainText('Noted by: Ines Navarro HR Officer');
+
+  // Their own letter is for the other to sign.
+  await pick(screen, form, 'Department', 'IT');
+  await form.getByRole('textbox', 'Name').fill('Gio Sy');
+  await expect(paper).toContainText('Noted by: Ines Navarro HR Officer');
+
+  // A title with no name is refused, and a department taken off is no longer there to pick.
+  await screen.getByRole('button', 'Letter settings…').tap();
+  const sheet = screen.getByRole('dialog', 'Letter settings');
+
+  await sheet.getByRole('textbox', 'Signatory 2', { exact: true }).fill('');
+  await sheet.getByRole('button', 'Save settings').tap();
+  await expect(sheet.getByRole('alert')).toHaveText('Enter the name that goes with this title.');
+  await sheet.getByRole('button', 'Remove Marketing').tap();
+  await sheet.getByRole('button', 'Save settings').tap();
+  await form.getByRole('combobox', 'Department').tap();
+  await expect(screen.getByRole('option', 'HR')).toBeVisible();
+  await expect(screen.getByRole('option', 'Marketing')).toHaveCount(0);
+});
+
+test('saves a letter already sent outside Keystone, with its original, without sending it to HR', async ({ app, screen }) => {
+  await app.open('/#excuses');
+  await screen.getByRole('button', 'Save a sent letter').tap();
+  const form = screen.getByRole('form', 'Letter already sent');
+  const save = form.getByRole('button', 'Save letter');
+
+  await form.getByRole('textbox', 'Name').fill('Bianca Torres');
+  await form.getByRole('textbox', 'Department').fill('Marketing');
+  // Weeks ago, which a letter to send may not be.
+  await form.getByRole('textbox', 'Date', { exact: true }).fill('2026-10-05');
+  await form.getByRole('textbox', 'Sent on').fill('2026-10-02');
+  await expect(form.getByRole('button', 'Save draft')).toBeHidden();
+  await save.tap();
+  await expect(form.getByRole('alert')).toHaveText('Pick the original letter, or give the reason.');
+
+  // A picture shows as it is; the PDF picked in its place is opened from there.
+  await form.getByRole('button', 'Pick the letter…').setInputFiles('shared/logo.png');
+  await expect(screen.getByRole('img', 'Original of EL-2026-0001')).toBeVisible();
+  await form.getByRole('button', 'Pick another…').setInputFiles('e2e/support/fixtures/medical-certificate.pdf');
+  const original = screen.getByRole('region', 'Original of EL-2026-0001');
+
+  await expect(original).toContainText('medical-certificate.pdf');
+  await save.tap();
+  await expect(screen.getByRole('dialog', 'EL-2026-0001 saved. Nothing was sent to HR.')).toBeVisible();
+
+  await screen.getByRole('tab', /^All letters/).tap();
+  await expect(screen.getByRole('table', 'Excuse letters').getByRole('row', /^EL-2026-0001 Oct 2, 2026 Bianca Torres Intern · Marketing Oct 5, 2026 1 day On file/)).toBeVisible();
+  await expect(screen.getByText('No letter waits for HR.')).toBeVisible();
+
+  // The calendar marks the day, and the letter opens from it with its original, after a reload too.
+  await app.open('/?again#excuses');
+  await screen.getByRole('tab', 'Calendar').tap();
+  await screen.getByRole('button', 'The month before').tap();
+  await screen.getByRole('listitem', 'October 5, 2026', { exact: true }).getByRole('button', 'Bianca Torres On file').tap();
+  await expect(screen.getByRole('form', 'Editing EL-2026-0001')).toContainText('EL-2026-0001 is on file. It was sent outside Keystone.');
+  await expect(original.getByRole('button', 'Open original')).toBeVisible();
+
+  await app.open('/#activity');
+  await expect(screen.getByText('EL-2026-0001 put on file by Bianca Torres, sent outside Keystone.')).toBeVisible();
 });

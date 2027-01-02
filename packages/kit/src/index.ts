@@ -39,7 +39,7 @@ export { Fills, usePaperPart } from './parts';
 
 export { FileLine, NoStorage, useKeptFiles } from './kept-files';
 
-export { dataUrlBytes, drawPhoto, openPhoto } from './photo';
+export { dataUrlBytes, drawPhoto, KEPT_IN_RECORD, openPhoto, readForRecord } from './photo';
 
 export { printElement, savePdf } from './output';
 

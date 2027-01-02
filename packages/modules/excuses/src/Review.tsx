@@ -4,7 +4,7 @@ import { companyOf, shortDate } from '@keystone/core';
 import { PaperActions, useKeystone, Workspace } from '@keystone/kit';
 import { LetterPaper } from './LetterPaper';
 import {
-  alsoOut, answerLetter, answerRefusal, awaitsPaper, daysText, earlierLetters, isGroup, names, officeOf, paperReceived, pdfName, reasonText, signingLine, waitingLetters, whatTheyAre, whenText, whose,
+  alsoOut, answerLetter, answerRefusal, awaitsPaper, daysText, earlierLetters, isGroup, maySign, names, officeOf, paperReceived, pdfName, reasonText, signatoriesText, signingLine, signLetter, waitingLetters, whatTheyAre, whenText, whose,
   type Letter, type Verdict,
 } from './rules';
 
@@ -23,6 +23,8 @@ function Decide({ letter: l, paper }: { letter: Letter; paper: RefObject<HTMLEle
     setError(r.ok ? null : r);
   };
 
+  const signatories = signatoriesText(state, l);
+
   const facts: [label: string, value: string][] = [
     ...(isGroup(l) ? [['People', names(l).join(', ')] satisfies [string, string]] : []),
     ['Absent', `${whenText(l)}${l.hours ? ` (${l.hours})` : ''}, ${daysText(l).toLowerCase()}`],
@@ -31,6 +33,7 @@ function Decide({ letter: l, paper }: { letter: Letter; paper: RefObject<HTMLEle
     ['Earlier letters', earlierLetters(state, l)],
     ['Also out', alsoOut(state, l)],
     ['Signed', l.signing === 'hand' ? `By hand; paper copy ${l.paperIn ? 'received' : 'not received yet'}` : 'In Keystone'],
+    ...(signatories ? [['Noted by', signatories] satisfies [string, string]] : []),
     ...(l.returned?.note ? [['Returned before', l.returned.note] satisfies [string, string]] : []),
   ];
 
@@ -63,6 +66,7 @@ function Decide({ letter: l, paper }: { letter: Letter; paper: RefObject<HTMLEle
               Decline…
             </Button>
             <Button disabled={!note.trim()} onClick={() => answer('Returned')}>Return for changes</Button>
+            {maySign(state, l, ctx) && <Button onClick={() => run((s, c) => signLetter(s, l.no, c))}>Sign</Button>}
             {awaitsPaper(l)
               ? <Button kind="primary" onClick={() => run((s, c) => paperReceived(s, l.no, c))}>Paper copy received</Button>
               : <Button kind="primary" onClick={() => confirm({ title: `Approve ${l.no}?`, body: `${names(l).join(', ')}: excused ${whenText(l)}. ${signingLine(state, l, ctx)}`, confirm: 'Approve', onConfirm: () => answer('Approved') })}>Approve…</Button>}

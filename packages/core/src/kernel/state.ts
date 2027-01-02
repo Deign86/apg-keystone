@@ -42,6 +42,9 @@ export interface PayoutAccount {
   number: string;
 }
 
+/** How a person works for the company (docs/adr/0103). */
+export type WorksAs = 'employee' | 'intern';
+
 /** Who is signed in to the company's records in the cloud: their member document (docs/adr/0009, 0010). */
 export interface Member {
   uid: string;
@@ -66,6 +69,11 @@ export interface Member {
    * (docs/adr/0083). Absent for anyone who is not an intern, or whose card nobody picked.
    */
   internId?: string;
+  /**
+   * Whether they work here as an employee or an intern (docs/adr/0103): what the CEO or IT said on User Accounts, or else
+   * what their ID card or role says. It decides who their excuse letters are addressed to. Absent when nothing says.
+   */
+  worksAs?: WorksAs;
   /**
    * What the CEO has given this member, by the field each is kept under on their member document (`MemberGrant.field`,
    * docs/adr/0033): what a connected system lets them do, and a screen of their own (`ModuleDef.grant`, docs/adr/0059).
@@ -107,6 +115,8 @@ export interface MemberRole {
    * member document keeps the old id until the CEO next changes their role, so another APG system that reads it goes on.
    */
   formerly?: readonly string[];
+  /** Whether its members are employees or interns until the CEO or IT says otherwise of one (docs/adr/0103). Absent, nothing is assumed. */
+  works?: WorksAs;
   /** The screens it opens, by module id, or `all` for every screen. One that is not installed is skipped. */
   opens: 'all' | readonly string[];
   /** The connected systems on its Home, by connector id, or `all`; absent, all (docs/adr/0092). One that is not installed is skipped. */
