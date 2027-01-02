@@ -2,7 +2,7 @@ import {
   ceoRoleStays, COLLECTIONS, editsRoles, isOwner, jsonText, LIVE_REREAD_MS, memberRoleOf, NOT_YOUR_OWN_ACCOUNT, ONLY_ADMINS_EDIT_ROLES, ONLY_ADMINS_SET_DEPARTMENTS, ONLY_ADMINS_SET_WORKS, ONLY_OWNER_CHANGES_ROLES, ONLY_OWNER_MAKES, MEMBER_FIELD, memberDepartmentsOf, ONLY_OWNER_LINKS, ONLY_OWNER_LINKS_CARDS, ONLY_OWNER_REMOVES, onlyOwnerGrants,
   onboardSharedFrom, payoutAccountOf, progressSharedFrom, roleGives, roleInUse, roleKept, rolesInForce, savedRoleOf, sentenceOf, sharedOf, withheldFrom, worksAsOf,
   type Accounts, type DocumentChanges, type DocumentLayout, type DocumentRef, type InternsShared, type JsonObject, type JsonValue, type Member, type MemberAccount, type MemberGrant,
-  type ClaudeKey, type LetterReasons, type ListingOwners, type MemberRole, type OwnerTexts, type Roles, type SignReader, type StateDocument,
+  type ClaudeKey, type LetterDrafts, type ListingOwners, type MemberRole, type OwnerTexts, type Roles, type SignReader, type StateDocument,
 } from '@keystone/core';
 import { deleteApp, FirebaseError, initializeApp, type FirebaseOptions } from 'firebase/app';
 import {
@@ -17,7 +17,7 @@ import {
 import { connectFunctionsEmulator, getFunctions } from 'firebase/functions';
 import type { StoredFiles } from '@keystone/kit';
 import type { RemoteDocs } from './cloud';
-import { claudeKey, letterReasons, ownerTexts, signReader, REGION as FUNCTIONS_REGION } from './claude';
+import { claudeKey, letterDrafts, ownerTexts, signReader, REGION as FUNCTIONS_REGION } from './claude';
 import { listingOwners } from './list-it';
 import { cloudFiles } from './storage';
 import type { FirebaseEmulators } from './config';
@@ -83,7 +83,7 @@ export interface CloudSession {
   listingOwners: ListingOwners;
   /** Claude writing texts to owners and reading signs, and its key, through Keystone's own functions (docs/adr/0101, 0102). */
   ownerTexts: OwnerTexts;
-  letterReasons: LetterReasons;
+  letterDrafts: LetterDrafts;
   signReader: SignReader;
   claudeKey: ClaudeKey;
   /** Hears what the interns' apps share (docs/adr/0088); Onboard's list only for whoever opens Onboard. Returns the way to stop. */
@@ -641,7 +641,7 @@ export function openFirebase(
     // A demo project keeps files only in a Storage emulator: Google serves no bucket for it.
     listingOwners: listingOwners(app),
     ownerTexts: ownerTexts(app),
-    letterReasons: letterReasons(app),
+    letterDrafts: letterDrafts(app),
     signReader: signReader(app),
     claudeKey: claudeKey(app),
     files: options.projectId?.startsWith('demo-') && !emulators?.storage ? null : cloudFiles(app, emulators?.storage ?? null),

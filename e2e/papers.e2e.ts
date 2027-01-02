@@ -237,6 +237,22 @@ test('saves and prints a full group\'s excuse letter on its letterhead, on one w
   }
 
   await form.getByRole('textbox', 'Reason').fill(`${OUR_THESIS}, ${'and to help set up the hall before it starts '.repeat(9)}`.slice(0, 399).trim());
+  // Nothing is cut off: the text ends inside its room, above the letterhead's footer.
+
+  const cutOff = () => browser.evaluate(() => {
+    const text = document.querySelector<HTMLElement>('[aria-label="Excuse letter EL-2026-0001"] .overflow-hidden .overflow-hidden')!;
+
+    return text.scrollHeight - text.clientHeight;
+  });
+
+  // Nor of the longest in its own words (docs/adr/0109), which then goes back to the company's.
+  await form.getByRole('button', 'Write it myself').tap();
+  await form.getByRole('textbox', 'Letter').fill(Array.from({ length: 6 }, () => 'We ask to be absent for our defense. '.repeat(6).slice(0, 197).trim()).join('\n\n'));
+  await expect(screen.getByRole('article', 'Excuse letter EL-2026-0001')).toContainText('We ask to be absent for our defense.');
+  expect(await cutOff()).toBeLessThanOrEqual(1);
+  await form.getByRole('button', 'Use the company’s words').tap();
+  await screen.getByRole('alertdialog', 'Go back to the company’s words?').getByRole('button', 'Use the company’s words').tap();
+  await expect(form.getByRole('textbox', 'Letter')).toHaveCount(0);
   await form.getByRole('button', 'Send to HR').tap();
   await expect(screen.getByRole('dialog', 'EL-2026-0001 sent to HR.')).toBeVisible();
 
@@ -253,11 +269,6 @@ test('saves and prints a full group\'s excuse letter on its letterhead, on one w
   expect(Math.abs(page.images[0].h - A4.h)).toBeLessThan(2);
 
   for (const said of ['Subject: Notice of Absence', 'Rosa Lim, Operations Manager', 'Dear Sir Ben, Ma’am Rosa and Ma’am Inés:', 'We are writing to respectfully request permission', 'Bianca Peña', 'Lito Cruz', 'Marketing Associate']) expect(words(pages)).toContain(said);
-  // Nothing is cut off: the text ends inside its room, above the letterhead's footer.
-  expect(await browser.evaluate(() => {
-    const text = document.querySelector<HTMLElement>('[aria-label="Excuse letter EL-2026-0001"] .overflow-hidden .overflow-hidden')!;
-
-    return text.scrollHeight - text.clientHeight;
-  })).toBeLessThanOrEqual(1);
+  expect(await cutOff()).toBeLessThanOrEqual(1);
   await expectPrintedAlone(browser, 'Excuse letter');
 });

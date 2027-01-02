@@ -18,7 +18,8 @@ and its letterhead come from the Excuse Letter System (`luanglorenz234/Excuse-Le
     on the device passed around.
   - **Intern or employee** comes from the account (docs/adr/0103), and decides who the letter is addressed to. The writer picks it
     only where the account does not say, or nobody signs in.
-  - **Word it with Claude** (`src/ReasonHelp.tsx`, docs/adr/0105): the reason, from what was typed in any language, to check and change.
+  - **Draft the letter with Claude** and **Write it myself** (`src/LetterWords.tsx`, docs/adr/0109): the letter's own words, from the reason typed in any
+    language or from the company's words. Always the writer's to change, and never replaced without asking. Without them the letter prints the company's.
   - **Save a sent letter** (`src/Original.tsx`, docs/adr/0103): one sent by email or on paper, kept with its original and never sent to
     HR. It is On file.
   - **Letter settings…** (`src/OfficeForm.tsx`): who interns' letters are addressed to and who employees' are, each with a greeting,
@@ -27,7 +28,7 @@ and its letterhead come from the Excuse Letter System (`luanglorenz234/Excuse-Le
 - `src/rules.ts`, tested in `test/rules.test.ts`:
   - `EL-2026-0001` and on; a deleted number is never given out again (`last`);
   - whole days, half a day, or several days counted by their weekdays, 60 at most; sent at most 7 days after;
-  - a reason of 30 to 400 characters, and everyone named and signed, or all signing the printed copy;
+  - a reason of 30 to 400 characters, or in a letter with its own words, any reason and 40 to 1,200 characters of letter, and everyone named and signed, or all signing the printed copy;
   - nobody is on two letters for the same half day while one waits or is approved. A member's Keystone holds only their
     own letters, so one it cannot see is caught when HR approves;
   - a letter is changed and withdrawn by whoever filed it, until it is approved or declined;
@@ -60,7 +61,7 @@ and its letterhead come from the Excuse Letter System (`luanglorenz234/Excuse-Le
   and whether whoever it is from is an employee or an intern.
   A group's letter is not sent until they are read.
   Without it (nobody signs in) letters are written and printed, and none is answered.
-- `platform.letter-reasons`, for Claude to word the reason; without it, the button does not show.
+- `platform.letter-drafts`, for Claude to draft the letter; without it, its button does not show and the letter is written by hand.
 - A signature Company Details keeps, for whoever signs with theirs; without one they draw it or sign the printed copy.
 
 ## Removing it

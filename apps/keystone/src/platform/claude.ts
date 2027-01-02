@@ -1,4 +1,4 @@
-import type { ClaudeKey, ClaudeKeyKept, LetterReasonAsk, LetterReasons, OwnerTextAsk, OwnerTexts, SignRead, SignReader } from '@keystone/core';
+import type { ClaudeKey, ClaudeKeyKept, LetterDraftAsk, LetterDrafts, OwnerTextAsk, OwnerTexts, SignRead, SignReader } from '@keystone/core';
 import { FirebaseError, type FirebaseApp } from 'firebase/app';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 
@@ -53,16 +53,16 @@ export function ownerTexts(app: FirebaseApp): OwnerTexts {
   };
 }
 
-export function letterReasons(app: FirebaseApp): LetterReasons {
-  const write = functionOf<LetterReasonAsk, { reason?: string }>(app, 'draftLetterReason');
+export function letterDrafts(app: FirebaseApp): LetterDrafts {
+  const write = functionOf<LetterDraftAsk, { letter?: string }>(app, 'draftLetter');
 
   return {
-    async word(ask) {
-      const { reason } = await write(ask);
+    async draft(ask) {
+      const { letter } = await write(ask);
 
-      if (!reason) throw new Error(UNREACHED);
+      if (!letter) throw new Error(UNREACHED);
 
-      return reason;
+      return letter;
     },
   };
 }
