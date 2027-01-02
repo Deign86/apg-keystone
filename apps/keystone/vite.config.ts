@@ -17,7 +17,7 @@ const internApps = process.env.VITE_INTERN_APPS ?? (existsSync(new URL('./public
 /**
  * The web app's service worker (src/platform/service-worker.ts), built beside the page as /sw.js, with this build's
  * name and every file of its shell (the page, its scripts, styles, fonts and images, and public/) written in, so it
- * can keep them for a fast and offline start. Only `vite build` makes it; the dev server has none.
+ * can keep them for a fast and offline start. Not _headers, which the host reads and never serves. Only `vite build` makes it; the dev server has none.
  */
 function serviceWorker(): Plugin {
   return {
@@ -38,7 +38,7 @@ function serviceWorker(): Plugin {
 
       if (worker.imports.length) throw new Error(`The service worker must stand alone, but it imports ${worker.imports.join(', ')}.`);
       const built = Object.keys(bundle).filter((f) => f !== 'sw.js' && !f.endsWith('.map'));
-      const shell = [...built, ...readdirSync(new URL('./public/', import.meta.url)).filter((f) => f !== 'interns')].map((f) => `/${f}`).sort();
+      const shell = [...built, ...readdirSync(new URL('./public/', import.meta.url)).filter((f) => f !== 'interns' && f !== '_headers')].map((f) => `/${f}`).sort();
 
       worker.code = worker.code
         .replace(/(["'`])__KEYSTONE_SHELL__\1/, JSON.stringify(JSON.stringify(shell)))

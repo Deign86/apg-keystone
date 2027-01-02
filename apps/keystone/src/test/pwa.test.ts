@@ -4,9 +4,10 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { isAppleMobile, startServiceWorker, webInstaller, webUpdater, WORKER_URL, type InstallHost, type WorkerContainer, type WorkerHandle, type WorkerMessage, type WorkerRegistration } from '../platform/pwa';
 import { cacheName, PAGE, routeFor, staleCaches } from '../platform/sw-routes';
+import website from '../../website/worker';
 
 // The web app (docs/adr/0047): what its service worker keeps and what it leaves to the network, its updates, its
-// install, and how Vercel serves it.
+// install, and how Vercel and Cloudflare serve it.
 
 const ORIGIN = 'https://keystone.example.app';
 const SHELL = new Set(['/assets/index-3f9a.js', '/assets/index-77c1.css', '/icon-192.png', PAGE]);
@@ -250,5 +251,22 @@ describe('how the web app is served', () => {
     expect(new RegExp(`^${vercel.rewrites[0].source}$`).test('/interns/assets/index-3f9a.js')).toBe(false);
     expect(new RegExp(`^${vercel.rewrites[0].source}$`).test('/interns/onboard/interns/3')).toBe(true);
     expect(headerOf('/manifest.webmanifest', 'Content-Type')).toEqual(['application/manifest+json']);
+  });
+
+  it('on Cloudflare: an address with no file opens the app, and a build\'s own file that is gone is missing', async () => {
+    const asked: string[] = [];
+    const ASSETS = { fetch: (address: URL) => Promise.resolve(new Response(asked.push(address.pathname) ? 'the page' : '')) };
+    const open = (path: string) => website.fetch(new Request(`${ORIGIN}${path}`), { ASSETS });
+
+    for (const path of ['/', '/interns', '/interns/onboard/interns/3']) expect(await (await open(path)).text()).toBe('the page');
+    expect(asked).toEqual([PAGE, PAGE, PAGE]);
+
+    for (const path of ['/assets/index-3f9a.js', '/interns/assets/index-3f9a.js']) {
+      const gone = await open(path);
+
+      expect([gone.status, gone.headers.get('Cache-Control')]).toEqual([404, 'no-store']);
+    }
+
+    expect(asked).toHaveLength(3);
   });
 });
