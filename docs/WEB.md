@@ -4,6 +4,9 @@ The same Keystone as the desktop app, served as a web app that installs on a pho
 (docs/adr/0047). It keeps its records in the Firebase project, behind the same sign-in (docs/FIREBASE.md). This page is
 for the owner of APG's Vercel and Firebase accounts: the steps that need those accounts, done once.
 
+**The address is <https://keystone.alphapremiergroup.com>.** The first one, <https://apg-keystone.vercel.app>, still opens
+the same Keystone on the same records. Step 5 says how the address is set up.
+
 ## What is already in the repository
 
 - `vercel.json` builds the web app (`npm ci`, then `npm run build:shipped`, into `apps/keystone/dist`): the interns' apps at
@@ -46,8 +49,8 @@ records, whatever the pull request changes. A variable changed later takes effec
 ## 3. Let the Vercel address sign in to Firebase
 
 1. In the Firebase console (project `apg-keystone`): **Authentication › Settings › Authorized domains › Add domain**.
-2. Add the production address: the project's `<name>.vercel.app` from Vercel's **Domains** settings, and any custom
-   domain (say `keystone.alphapremiergroup.com`). One domain per entry, no `https://`.
+2. Add both production addresses: `keystone.alphapremiergroup.com` and `apg-keystone.vercel.app`. One domain per entry,
+   no `https://`.
 3. If the web API key is restricted (Google Cloud console › **APIs & Services › Credentials** › the Browser key ›
    **Website restrictions**), add `https://<the address>/*` there too. Unrestricted, nothing to do.
 
@@ -66,10 +69,20 @@ Once the repository is linked, Vercel builds every pull request and comments its
 records. Leave **Vercel Authentication** on (**Settings › Deployment Protection**), so only the team's Vercel accounts
 open them.
 
-## 5. A custom domain (optional)
+## 5. The address on the company's domain
 
-**Settings › Domains › Add**, then the DNS record Vercel names at the domain's registrar. Add the domain to Firebase's
-authorized domains (step 3).
+`keystone.alphapremiergroup.com` stays hosted on Vercel; only the name is the company's. To set it up again, or to give
+another system an address:
+
+1. Add the domain to Firebase's authorized domains (step 3), before anyone is sent to it.
+2. In the Vercel project: **Settings › Domains › Add**, for Production, with no redirect.
+3. Add the record Vercel shows, and only that one, where the domain's DNS is kept. That is **Cloudflare**, not Hostinger,
+   which hosts the website and the email: a record added at Hostinger does nothing. For Keystone it is a `CNAME` named
+   `keystone`, set to **DNS only**. Leave every other record as it is, since the website and the email depend on them.
+
+A browser treats each address as a separate app. On a new one a person signs in again and installs Keystone again, and
+what a browser kept only for itself stays at the old one. Keep `apg-keystone.vercel.app` working for phones that
+installed it from there.
 
 ## Installing it
 
