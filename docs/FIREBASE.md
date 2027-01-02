@@ -134,7 +134,8 @@ up Auth and Firestore, and deploy `firestore.rules`.
 - **Property Leads** (docs/adr/0096): each lead is a document under `keystone/apg/tarps`, which every member reads, writes and deletes, and its
   photos are under `files/tarps/`, which `storage.rules` open already. Publish `firestore.rules` before the merge that brings them.
 - **The Claude API key** (docs/adr/0101): in `keystone/apg/secrets/claude`, which the rules open to nobody. The functions read it; so does anyone who opens
-  this console, so never open that document in front of somebody.
+  this console, so never open that document in front of somebody. List-It, Post-It and the website ask Claude with it through `claudeForSystems`
+  and never hold it (docs/adr/0104). What each has spent is in `keystone/apg/claude-use/<system>-<month>`.
 - **Clients' contracts and documents** (docs/adr/0100): on the client's record under `keystone/apg/dir`, with their files under `files/directory/`, which
   `storage.rules` open only to the roles the Directory opens for. Publish `storage.rules` before the merge that brings them.
 - **What connects an intern's systems** (docs/adr/0083): the kiosk writes interns' hours from the INTERN DTR sheet under

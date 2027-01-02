@@ -1,11 +1,13 @@
 import { initializeApp } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
-import { onCall } from 'firebase-functions/https';
+import { FieldValue, getFirestore } from 'firebase-admin/firestore';
+import { logger } from 'firebase-functions';
+import { onCall, onRequest } from 'firebase-functions/https';
 import { explainClaude, tryKey, write } from './claude.js';
 import { forgetKey, keepKey, keyKept, keyToUse, memberOf, onlyAdmins, Pasted, wholeKey } from './key.js';
 import { Reason, reasonAsked, reasonFrom, WORDING } from './letter-reason.js';
 import { Ask, asked, forSms, SYSTEM } from './owner-text.js';
 import { refusal } from './refusal.js';
+import { addressIn, googleSays, relay } from './relay.js';
 import { HOW, Photos, readFrom, READING, shown } from './tarp-photo.js';
 
 // Keystone's functions (docs/adr/0101), each called by a member signed in. List-It's are in the same project under
@@ -100,4 +102,24 @@ export const removeClaudeKey = onCall(options, async ({ auth }) => {
   await forgetKey(db);
 
   return { kept: null };
+});
+
+/** Where each connected system's use of Claude is counted, a document a system a month. Closed to everyone by firestore.rules, as the key is. */
+const useOf = (system: string, month: string) => getFirestore().doc(`keystone/apg/claude-use/${system}-${month}`);
+
+/** Claude for the connected systems' own servers (docs/adr/0104). Open to the internet, as every function here is: relay.ts says who is answered. */
+export const claudeForSystems = onRequest({ ...options, timeoutSeconds: 120, memory: '512MiB', invoker: 'public' }, async (req, res) => {
+  const told = await relay({
+    method: req.method, path: req.path, authorization: req.get('authorization') ?? '', version: req.get('anthropic-version') ?? '', beta: req.get('anthropic-beta') ?? '', body: req.rawBody?.toString() ?? '',
+  }, {
+    address: addressIn(process.env.GCLOUD_PROJECT ?? ''),
+    verify: googleSays,
+    key: async () => (await keyKept(getFirestore()) ? keyToUse(getFirestore()) : null),
+    spent: async (system, month) => Number((await useOf(system, month).get()).get('usd') ?? 0),
+    spend: async (system, month, usd) => { await useOf(system, month).set({ usd: FieldValue.increment(usd), calls: FieldValue.increment(1) }, { merge: true }); },
+    lost: (system, usd) => logger.error('What an answer cost was not counted', { system, usd }),
+    now: () => Date.now(),
+  });
+
+  res.status(told.status).type('application/json').send(told.body);
 });
