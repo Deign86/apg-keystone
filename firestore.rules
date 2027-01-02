@@ -54,8 +54,9 @@ rules_version = '2';
 // A device is not a member. It is an account an owner lists under devices for a kiosk, such as the attendance tracker
 // (Deign86/alpha-premier-attendance), which takes new interns from the register. It reads issued IDs and its own
 // device document. The one thing it writes is its own records under att_… and attprivate_…, which it reads back to
-// rebuild itself on a new computer; besides it only an owner reads those. These documents are the attendance records
-// (docs/adr/0028); the kiosk is their only writer, so Keystone never writes them.
+// rebuild itself on a new computer; besides it an owner reads those, and an attendance admin reads the days, the
+// bathroom key log and the payroll (docs/adr/0112). These documents are the attendance records (docs/adr/0028); the
+// kiosk is their only writer, so Keystone never writes them.
 //
 // Two short lists connect the systems an intern passes through (docs/adr/0083), each written by one of them and named by
 // the ID number. The kiosk writes the hours the INTERN DTR sheet has for each intern, with no pay, and APG Onboard reads
@@ -164,6 +165,11 @@ service cloud.firestore {
         && d.gives is list && d.gives.toSet().hasOnly(['excuseApprover', 'payroll'])
         && d.lists is list && d.lists.toSet().hasOnly(['dir', 'cv', 'bs', 'rf', 'dtr', 'drafts'])
         && d.by == request.auth.uid && d.at == request.time;
+    }
+
+    // Whoever the CEO named an attendance admin (docs/adr/0030).
+    function attendanceAdmin(company) {
+      return member(company) && me(company).get('attendanceAdmin', false) == true;
     }
 
     function device(company) {
@@ -523,10 +529,12 @@ service cloud.firestore {
         allow delete: if owner(company);
       }
 
-      // The attendance kiosk's records (docs/adr/0027, 0028): written by a device, read by that device and an owner,
-      // and by nobody else. TINs and bank account numbers sit apart under attprivate_…, so a later rule that lets
-      // someone else read att_… cannot show them by accident.
+      // The attendance kiosk's records (docs/adr/0027, 0028): written by a device, read by that device and an owner.
+      // An attendance admin reads three of them, the ones the attendance tracker's web version shows (docs/adr/0112):
+      // not the people and their cards, not the audit log, and never attprivate_…, where TINs and bank account numbers
+      // sit apart.
       match /{backup}/{id} {
+        allow read: if backup in ['att_attendance', 'att_bathroom_log', 'att_payroll_cutoffs'] && attendanceAdmin(company);
         allow read: if backup.matches('att_[a-z_]+') && (owner(company) || device(company));
         allow write: if backup.matches('att_[a-z_]+') && device(company);
         allow read: if backup.matches('attprivate_[a-z_]+') && (owner(company) || device(company));

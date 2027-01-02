@@ -1,12 +1,12 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { asMember, commitAs, deleteAsMember, empty, emptyCloud, idToken, makeAccount, setDevice, whole, words } from './emulators';
+import { asMember, commitAs, deleteAsMember, empty, emptyCloud, idToken, makeAccount, setDevice, setMemberFlagAs, whole, words } from './emulators';
 
 // The attendance kiosk's backup (docs/adr/0027). Keystone does not write it: the kiosk
 // (Deign86/alpha-premier-attendance) does, in batches over Firestore's REST API, signed in as a device. Its own
 // documents here are the attendance records (docs/adr/0028). These tests ask firestore.rules what that is allowed: a
-// device writes, removes and reads back documents under att_… and attprivate_…; besides it only an owner reads them;
-// nobody else touches them; and a batch that reaches outside them writes nothing at all.
+// device writes, removes and reads back documents under att_… and attprivate_…; besides it only an owner reads them all,
+// and an attendance admin the three the attendance tracker's web version shows (docs/adr/0112); nobody else touches them; and a batch that reaches outside them writes nothing at all.
 
 test.beforeEach(async () => {
   await emptyCloud();
@@ -65,6 +65,43 @@ test('a kiosk device writes its backup in batches, and only an owner reads it', 
   expect(await commitAs(kioskToken, [['/att_attendance/A-1', null]])).toBe(200);
   expect(await asMember(ownerToken, '/att_attendance/A-1')).toBe(404);
   expect(await asMember(ownerToken, '/att_users/APG-2026-101')).toBe(200);
+});
+
+test('an attendance admin reads the days, the key log and the payroll, and nothing else of the kiosk', async () => {
+  const owner = await makeAccount('owner');
+  const hr = await makeAccount('staff', 'Hana Reyes');
+  const kiosk = await makeAccount();
+  await setDevice(kiosk.uid, 'Attendance kiosk');
+  const [ownerToken, hrToken, kioskToken] = await Promise.all([owner, hr, kiosk].map(idToken));
+  const shown = ['/att_attendance', '/att_bathroom_log', '/att_payroll_cutoffs'] as const;
+  const kept = ['/att_users', '/att_audit_logs', '/att_payroll', '/att_payroll_snapshots', '/attprivate_users', '/attprivate_payroll_cutoffs'] as const;
+  expect(await commitAs(kioskToken, [...shown, ...kept].map((list) => [`${list}/1`, day] as const))).toBe(200);
+
+  // A member without the tick reads none of them, and cannot give it to themselves.
+  for (const list of [...shown, ...kept]) expect(await asMember(hrToken, list)).toBe(403);
+
+  expect(await setMemberFlagAs(hrToken, hr.uid, 'attendanceAdmin', true)).toBe(403);
+
+  expect(await setMemberFlagAs(ownerToken, hr.uid, 'attendanceAdmin', true)).toBe(200);
+
+  for (const list of shown) {
+    expect(await asMember(hrToken, list)).toBe(200);
+    expect(await asMember(hrToken, `${list}/1`)).toBe(200);
+  }
+
+  for (const list of kept) {
+    expect(await asMember(hrToken, list)).toBe(403);
+    expect(await asMember(hrToken, `${list}/1`)).toBe(403);
+  }
+
+  // Reading is all it opens.
+  expect(await commitAs(hrToken, [['/att_attendance/2', day]])).toBe(403);
+  expect(await deleteAsMember(hrToken, '/att_attendance/1')).toBe(403);
+
+  // The tick taken away closes them on the next read.
+  expect(await setMemberFlagAs(ownerToken, hr.uid, 'attendanceAdmin', false)).toBe(200);
+
+  for (const list of shown) expect(await asMember(hrToken, list)).toBe(403);
 });
 
 test('a backup batch that reaches outside the backup writes nothing', async () => {
