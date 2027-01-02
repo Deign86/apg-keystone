@@ -640,6 +640,8 @@ describe('a letter in its own words (docs/adr/0109)', () => {
 
     expect(words).toContain(`leave of absence on Wednesday, November 04, 2026 ${WHY}.`);
     expect(paragraphsOf(words)).toHaveLength(3);
+    // An employee's has a comma after the days, as the company's does.
+    expect(companyWords(shown({ kind: 'employee', position: 'Associate' }))).toContain(`absent from work on Wednesday, November 04, 2026, ${WHY}.`);
     const later = shown({ span: 'multi', to: '2026-11-06' });
 
     expect(movedDays(words, l, later)).toContain('from Wednesday, November 04, 2026 to Friday, November 06, 2026 (3 days)');

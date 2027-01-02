@@ -216,6 +216,10 @@ test('an employees\' letter prints their positions, and names nobody twice', asy
   await form.getByRole('list', 'Others on this letter').getByRole('button', 'Remove Liza Ramos').tap();
   await expect(paper).not.toContainText('Liza Ramos');
   await expect(paper).toContainText('We are writing to respectfully request permission to be absent from work tomorrow, Tuesday, November 03, 2026,');
+  // Written by hand, it starts from the same words, the comma after the days with them.
+  await form.getByRole('button', 'Write it myself').tap();
+  await expect(form.getByRole('textbox', 'Letter')).toHaveValue(/absent from work on Tuesday, November 03, 2026, as we are required/);
+  await form.getByRole('button', 'Use the company’s words').tap();
   await expect(paper).toContainText('Very respectfully yours,');
   await expect(paper).toContainText('Rosa Lim Cashier');
   await expect(paper).toContainText('Paolo Santos Cashier');

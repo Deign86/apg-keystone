@@ -436,10 +436,10 @@ export const daysSaid = (l: Parameters<typeof openingOf>[0]) => openingOf(l).whe
 
 /** The company's words for this letter, to start writing from. */
 export function companyWords(l: Letter): string {
-  const { asks, reason } = openingOf(l);
+  const { asks, when, reason } = openingOf(l);
   const { sorry, thanks } = wordsOf(l);
 
-  return [`${asks}${daysSaid(l)}${reason ? ` ${reason}` : '.'}`, sorry, thanks].join('\n\n');
+  return [`${asks}${daysSaid(l)}${reason ? `${when.endsWith(', ') ? ',' : ''} ${reason}` : '.'}`, sorry, thanks].join('\n\n');
 }
 
 /** Claude's words with this letter's days where it left `mark` for them. */
