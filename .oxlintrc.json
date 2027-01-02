@@ -13,6 +13,7 @@
     ".roo/**",
     ".windsurf/**",
     ".e2e/**",
+    ".wrangler/**",
     ".taste-skill/**",
     ".unlazy/**",
     "apps/keystone/dist/**",

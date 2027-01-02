@@ -84,6 +84,26 @@ A browser treats each address as a separate app. On a new one a person signs in 
 what a browser kept only for itself stays at the old one. Keep `apg-keystone.vercel.app` working for phones that
 installed it from there.
 
+## 6. Cloudflare, which takes over from Vercel
+
+The website is moving to Cloudflare (docs/adr/0113). The repository is ready; the address is still answered by Vercel until
+the last step, which the owner approves on the day.
+
+- `wrangler.jsonc` says how Cloudflare serves the built files, `apps/keystone/public/_headers` what it sends with them, and
+  `apps/keystone/website/worker.ts` what answers an address that has no file. Until Vercel is retired, a change to
+  `vercel.json` is made in these too.
+- The job **Publish the website** in `.github/workflows/keystone.yml` publishes `main` once the checks pass, with the same
+  Actions variables as the installers. It is skipped until the variable `CLOUDFLARE_ACCOUNT_ID` exists.
+
+1. On Cloudflare: **Workers & Pages**, create a Worker named `apg-keystone` from the Hello World template. Under **Manage
+   Account › Account API Tokens**, create a token with the role **Editor** for that Worker alone.
+2. In the repository's Actions settings: the token as the secret `CLOUDFLARE_API_TOKEN`, then the variable
+   `CLOUDFLARE_ACCOUNT_ID`. The next merge to `main` publishes to the Worker, which has no address yet.
+3. Rehearse steps 4 and 5 on a spare name first, and sign in there.
+4. Add the route `keystone.alphapremiergroup.com/*` to the Worker, then turn the proxy on for the DNS record `keystone`. The
+   record keeps pointing at Vercel, so **turning the proxy off goes back**.
+5. Check the page, an address under `/interns`, and the sign-in. Keep the Vercel project for two weeks.
+
 ## Installing it
 
 - **iPhone and iPad (Safari):** open the address, tap **Share**, then **Add to Home Screen**. **Settings › This Device** says so too.

@@ -1,4 +1,4 @@
-// Builds the web app as Vercel does (vercel.json › build:shipped), the interns' apps in it at the version Keystone ships,
+// Builds the web app as the website is built (build:shipped), the interns' apps in it at the version Keystone ships,
 // for the Firebase emulators `firebase emulators:exec` started, into .e2e/shipped-site. Then Keystone's own folder is as
 // it was. Run by `npm run test:e2e:shipped`.
 import { execFileSync } from 'node:child_process';

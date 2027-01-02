@@ -121,6 +121,7 @@ Consequences**.
 | [0110](0110-a-statements-proof-of-payment.md) | A billing statement keeps what was paid on it and the proof, which only the roles that open billing can open | Accepted |
 | [0111](0111-the-kind-of-reason-follows-the-reason.md) | The kind of reason is guessed from what is typed, in English or Filipino, until someone picks one | Accepted |
 | [0112](0112-an-attendance-admin-reads-the-attendance-records.md) | An attendance admin reads the interns' days, bathroom key log and payroll, for the attendance tracker's web version | Accepted |
+| [0113](0113-the-website-moves-to-cloudflare.md) | The website moves from Vercel to Cloudflare, published by GitHub Actions after the checks | Accepted, the address not switched yet |
 
 Template:
 

@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // The website on Cloudflare (docs/WEB.md): the built files, with the headers in apps/keystone/public/_headers.
+  "name": "apg-keystone",
+  "compatibility_date": "2026-12-01",
+  "main": "apps/keystone/website/worker.ts",
+  // Files at their exact names only: the service worker keeps /index.html, which must not be sent on to /.
+  "assets": { "directory": "apps/keystone/dist", "binding": "ASSETS", "html_handling": "none", "not_found_handling": "none" },
+  "workers_dev": false,
+  "preview_urls": false
+}

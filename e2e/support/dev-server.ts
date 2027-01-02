@@ -6,14 +6,14 @@ import { dirname, join } from 'node:path';
 // Vite running, since Windows has no process groups.
 const appRequire = createRequire(new URL('../../apps/keystone/package.json', import.meta.url));
 const vite = join(dirname(appRequire.resolve('vite/package.json')), 'bin', 'vite.js');
+const wrangler = join(dirname(createRequire(import.meta.url).resolve('wrangler/package.json')), 'bin', 'wrangler.js');
 
-/** A built Keystone in `folder`, on the port the run picks: a file where there is one, else its page, as Vercel serves it. */
+/** A built Keystone in `folder`, on the port the run picks, as Cloudflare serves it (wrangler.jsonc). */
 export function builtSite(folder: string, log: string) {
   return {
     executable: process.execPath,
-    args: [vite, 'preview', '--host', '127.0.0.1', '--port', '{port}', '--strictPort', '--outDir', folder],
-    cwd: 'apps/keystone',
-    env: {},
+    args: [wrangler, 'dev', '--assets', folder, '--ip', '127.0.0.1', '--port', '{port}', '--inspector-port', '0', '--show-interactive-dev-session=false'],
+    env: { WRANGLER_SEND_METRICS: 'false' },
     log,
   };
 }
