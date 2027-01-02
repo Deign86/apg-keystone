@@ -2,7 +2,7 @@ import { forwardRef, useLayoutEffect, useRef } from 'react';
 import { signatureOf, type CompanyDetails } from '@keystone/core';
 import { FullPage, SignatureImage, usePaperPart } from '@keystone/kit';
 import letterhead from './letterhead.jpg';
-import { addressedTo, approverSigns, isGroup, letterDate, openingOf, wordsOf, type Letter, type Office } from './rules';
+import { addressedTo, hasSigned, isGroup, letterDate, openingOf, signatoriesOf, wordsOf, type Letter, type Office } from './rules';
 
 /** The letter's type, 11pt, in CSS px, and the least it shrinks to. */
 const TYPE = 14.667;
@@ -24,7 +24,7 @@ export const LetterPaper = forwardRef<HTMLElement, { letter: Letter; office: Off
   const text = useRef<HTMLDivElement>(null);
   const words = wordsOf(l);
   const { asks, when, reason } = openingOf(l);
-  const { noted } = l.office ?? office;
+  const noted = signatoriesOf(l, office);
   const { to, greeting } = addressedTo(l, office);
   const columns = isGroup(l) ? 'grid grid-cols-2 gap-x-8' : '';
 
@@ -73,11 +73,11 @@ export const LetterPaper = forwardRef<HTMLElement, { letter: Letter; office: Off
               </div>
             ))}
           </div>
-          {noted[l.kind].length > 0 && <p className="m-0 mt-[1lh]">Noted by:</p>}
+          {noted.length > 0 && <p className="m-0 mt-[1lh]">Noted by:</p>}
           <div className={columns}>
-            {noted[l.kind].map((n, i) => (
+            {noted.map((n, i) => (
               <div key={i}>
-                <Signed src={approverSigns(l, n.name) ? signatureOf(company, n.name) : undefined} who={n.name} />
+                <Signed src={hasSigned(l, n.name) ? signatureOf(company, n.name) : undefined} who={n.name} />
                 <p className="m-0">{n.name}<br />{n.title}</p>
               </div>
             ))}

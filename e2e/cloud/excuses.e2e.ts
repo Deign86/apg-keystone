@@ -1,6 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect, type Screen } from 'e2e';
-import { OUR_THESIS, pick, setEmployeesOffice, setOffice, sign, THESIS } from '../support/letters';
+import { OUR_THESIS, pick, setDepartments, setEmployeesOffice, setOffice, sign, THESIS } from '../support/letters';
 import { typeSignatory } from '../support/signatory';
 import {
   asMember, commitAs, deleteAsMember, documentIds, emptyCloud, expectHome, field, flagField, idToken, list, makeAccount, map, record, recordsInCloud, setMemberFieldAs, setMemberFlagAs, signIn, whole, words, type FirestoreValue,
@@ -258,6 +258,76 @@ test('HR signs the letter they approve, waits for the paper copy of one signed b
 
   await expect(declined).toContainText('Declined by Ines Navarro on Nov 2, 2026. Use a leave day for this.');
   await expect(declined.getByRole('button', 'Export PDF')).toBeHidden();
+});
+
+test('IT signs a letter from its department, HR approves it, and it carries both signatures (docs/adr/0106)', { timeout: 120_000 }, async ({ app, screen }) => {
+  const owner = await makeAccount('owner', 'Mark Reyes');
+  const hr = await makeAccount('hr', 'Ines Navarro');
+  const it = await makeAccount('it-intern', 'Gio Sy');
+  const bianca = await makeAccount('intern', 'Bianca Torres');
+
+  await recordsInCloud();
+  await app.open('/');
+  await signIn(screen, owner);
+  await expectHome(screen);
+  await app.open('/#company');
+  const signatures = screen.getByRole('region', 'Signatures');
+
+  for (const name of ['Ines Navarro', 'Gio Sy']) {
+    await typeSignatory(screen, signatures, 'Whose signature', name);
+    await signatures.getByRole('button', 'Draw signature…').tap();
+    const pad = screen.getByRole('dialog', `Signature of ${name}`);
+
+    await sign(pad);
+    await pad.getByRole('button', 'Save signature').tap();
+    await expect(screen.getByRole('dialog', `Signature for ${name} added.`)).toBeVisible();
+  }
+
+  await expect.poll(async () => JSON.stringify(await record('company', 'details')), { timeout: 10_000 }).toContain('GIO SY');
+
+  await lettersAs(app, screen, hr);
+  await setOffice(screen, 'Ines Navarro');
+  await setDepartments(screen, [['IT', 'Gio Sy', 'IT Head'], ['HR', '', '']]);
+  await expect.poll(async () => JSON.stringify(await record('ext', 'excuses')), { timeout: 10_000 }).toContain('IT Head');
+
+  await lettersAs(app, screen, bianca);
+  await screen.getByRole('button', 'New letter').tap();
+  const form = screen.getByRole('form', 'New letter');
+
+  await pick(screen, form, 'Department', 'IT');
+  await form.getByRole('textbox', 'Reason').fill(THESIS);
+  await sign(form);
+  await form.getByRole('button', 'Send to HR').tap();
+  await expect.poll(() => field('el', 'EL-2026-0001', 'status'), { timeout: 10_000 }).toBe('For Review');
+
+  // IT signs, and the letter still waits.
+  const letter = screen.getByRole('region', 'EL-2026-0001, Bianca Torres');
+  const paper = screen.getByRole('article', 'Excuse letter EL-2026-0001');
+
+  await lettersAs(app, screen, it);
+  await expect(letter).toContainText('Gio Sy (not yet), Ines Navarro (not yet)');
+  await letter.getByRole('button', 'Sign', { exact: true }).tap();
+  await expect(screen.getByRole('dialog', 'EL-2026-0001 signed. It still waits to be approved.')).toBeVisible();
+  await expect(paper.getByRole('img', 'Signature of Gio Sy')).toBeVisible();
+  await expect(letter.getByRole('button', 'Sign', { exact: true })).toBeHidden();
+  await expect.poll(async () => JSON.stringify(await record('el', 'EL-2026-0001')), { timeout: 10_000 }).toContain('signed');
+  expect(await field('el', 'EL-2026-0001', 'status')).toBe('For Review');
+
+  // HR is the last to sign, which is their approval.
+  await lettersAs(app, screen, hr);
+  await expect(letter).toContainText('Gio Sy (signed), Ines Navarro (not yet)');
+  await expect(letter.getByRole('button', 'Sign', { exact: true })).toBeHidden();
+  await letter.getByRole('button', 'Approve…').tap();
+  const ask = screen.getByRole('alertdialog', 'Approve EL-2026-0001?');
+
+  await expect(ask).not.toContainText('has not signed');
+  await ask.getByRole('button', 'Approve').tap();
+  await expect.poll(() => field('el', 'EL-2026-0001', 'status'), { timeout: 10_000 }).toBe('Approved');
+
+  await lettersAs(app, screen, bianca);
+  await row(screen, /^EL-2026-0001 /).getByText('Academic').tap();
+  await expect(paper.getByRole('img', 'Signature of Gio Sy')).toBeVisible();
+  await expect(paper.getByRole('img', 'Signature of Ines Navarro')).toBeVisible();
 });
 
 test('HR\'s calendar has everyone absent, opens a waiting letter to answer it, and an intern\'s has only their own', { timeout: 120_000 }, async ({ app, screen }) => {

@@ -50,6 +50,9 @@ export type Officer = { name: string; title: string };
 /** Who an employee's letter is addressed to, and how it greets them. */
 export type Addressed = { to: Officer[]; greeting: string };
 
+/** A department letters come from, and who signs its letters besides whoever "Noted by" names: nobody while the name is blank. */
+export type Department = Officer & { department: string };
+
 /** A letter's original file, sent outside Keystone: a PDF or a photo, as a data URL. */
 export type Original = { name: string; data: string };
 
@@ -62,6 +65,8 @@ export type Office = {
   /** Who employees' letters go to. Absent until it is set. */
   employee?: Addressed;
   noted: Record<Kind, Officer[]>;
+  /** The departments to pick from, and who else signs each one's letters (docs/adr/0106). Absent until one is set. */
+  departments?: Department[];
 };
 
 export type Letter = {
@@ -93,6 +98,8 @@ export type Letter = {
   returned?: Answer;
   /** Signed by hand: when an approver got the paper copy, "yyyy-MM-dd HH:mm". */
   paperIn?: string;
+  /** The signatories who signed it before it was approved (docs/adr/0106). Sent again, it is signed again. */
+  signed?: Answer[];
   /** Who it was addressed to and noted by when it was approved, so a later change never rewrites it. */
   office?: Office;
   /** On file (docs/adr/0103): the letter as it was sent outside Keystone. */
@@ -183,10 +190,12 @@ function officeFrom(v: JsonValue | undefined): Office | undefined {
   const noted = isJsonObject(v.noted) ? v.noted : {};
 
   const employee = isJsonObject(v.employee) ? { to: officersOf(v.employee.to), greeting: jsonText(v.employee.greeting) } : undefined;
+  const departments = jsonObjects(v.departments).map((d) => ({ department: jsonText(d.department), name: jsonText(d.name), title: jsonText(d.title) })).filter((d) => d.department);
 
   return {
     to: { name: jsonText(to.name), title: jsonText(to.title) }, greeting: jsonText(v.greeting), ...(employee?.to.length && { employee }),
     noted: { intern: officersOf(noted.intern), employee: officersOf(noted.employee) },
+    ...(departments.length && { departments }),
   };
 }
 
@@ -240,6 +249,10 @@ function letterFrom(r: JsonObject): Letter {
 
   if (jsonText(r.paperIn)) l.paperIn = jsonText(r.paperIn);
 
+  const signed = jsonObjects(r.signed).flatMap((a) => answerOf(a) ?? []);
+
+  if (signed.length) l.signed = signed;
+
   if (office) l.office = office;
 
   return l;
@@ -271,6 +284,24 @@ export function addressedTo(l: Pick<Letter, 'kind' | 'office'>, now: Office): Ad
 
   return { to: office.to.name ? [office.to] : [], greeting: office.greeting };
 }
+
+/**
+ * Who signs under "Noted by": whoever is set for the letter's department, then whoever notes every letter of its kind, each
+ * once (docs/adr/0106). Nobody notes a letter they are on. An approved one keeps those it was approved with.
+ */
+export function signatoriesOf(l: Pick<Letter, 'kind' | 'department' | 'people' | 'office'>, now: Office): Officer[] {
+  const { noted, departments } = l.office ?? now;
+
+  // Approved before departments had signatories: as it was.
+  if (!departments) return noted[l.kind];
+  const theirs = departments.filter((d) => d.name && nameKey(d.department) === nameKey(l.department)).map(({ name, title }) => ({ name, title }));
+  const taken = new Set(names(l).map(nameKey));
+
+  return [...theirs, ...noted[l.kind]].filter((o) => !taken.has(nameKey(o.name)) && taken.add(nameKey(o.name)));
+}
+
+/** The departments to pick from, each once: none until Letter settings name them, and then whoever writes a letter types theirs. */
+export const departmentsOf = (office: Office): string[] => (office.departments ?? []).map((d) => d.department).filter((d, i, all) => all.findIndex((x) => nameKey(x) === nameKey(d)) === i);
 
 /**
  * The state with one letter added or changed. Every other letter is kept exactly as it was read, so a save never
@@ -480,9 +511,12 @@ export function newLetter(s: TerminalState, ctx: Ctx): LetterDraft {
   const name = signerOf(ctx) ?? '';
   const before = name ? lettersOf(s).find((l) => filedBy(l, ctx) && l.people[0]?.name === name) : undefined;
   const tomorrow = addDays(today(ctx), 1);
+  const departments = departmentsOf(officeOf(s));
+  const last = before?.department ?? '';
+  const department = departments.length ? departments.find((x) => nameKey(x) === nameKey(last)) ?? '' : last;
 
   return {
-    name, kind: ctx.who?.worksAs ?? before?.kind ?? 'intern', position: before?.people[0]?.position ?? '', department: before?.department ?? '', group: false, others: [blankOther()],
+    name, kind: ctx.who?.worksAs ?? before?.kind ?? 'intern', position: before?.people[0]?.position ?? '', department, group: false, others: [blankOther()],
     span: 'full', from: tomorrow, to: tomorrow, half: 'morning', hours: HALF_HOURS.morning, category: 'Academic', reason: '', signing: hasKept(s, name) ? 'kept' : 'draw', signature: '',
   };
 }
@@ -794,9 +828,34 @@ export function deleteLetter(s: TerminalState, no: string, ctx: Ctx): Change<Let
   };
 }
 
-/** Whether this name under "Noted by" signs: whoever approved the letter, unless it is signed by hand. */
-export const approverSigns = (l: Pick<Letter, 'status' | 'signing' | 'decision'>, name: string) =>
-  l.status === 'Approved' && l.signing !== 'hand' && !!l.decision && nameKey(l.decision.by) === nameKey(name);
+/** Whether this name under "Noted by" has signed: as a signatory, or by approving the letter. Never one signed by hand. */
+export const hasSigned = (l: Pick<Letter, 'status' | 'signing' | 'decision' | 'signed'>, name: string) =>
+  l.signing !== 'hand' && [...(l.signed ?? []), ...(l.status === 'Approved' && l.decision ? [l.decision] : [])].some((a) => nameKey(a.by) === nameKey(name));
+
+/** The signatories whose line is still blank, but for this person. */
+const unsigned = (s: TerminalState, l: Letter, me: string) => signatoriesOf(l, officeOf(s)).filter((o) => nameKey(o.name) !== nameKey(me) && !hasSigned(l, o.name)).map((o) => o.name);
+
+/** Whether this person signs a waiting letter for someone else to approve: one of several signatories, who has not signed. */
+export function maySign(s: TerminalState, l: Letter, ctx: Ctx): boolean {
+  const me = signerOf(ctx) ?? '';
+
+  return !answerRefusal(l, ctx) && l.signing !== 'hand' && hasKept(s, me) && !hasSigned(l, me)
+    && signatoriesOf(l, officeOf(s)).some((o) => nameKey(o.name) === nameKey(me)) && unsigned(s, l, me).length > 0;
+}
+
+/** Signs a letter as one of its signatories, and leaves it waiting: another approves it (docs/adr/0106). */
+export function signLetter(s: TerminalState, no: string, ctx: Ctx): Change<Letter> {
+  const { l, by, uid } = answering(s, no, ctx);
+
+  if (!maySign(s, l, ctx)) throw new KeystoneError(`${no} does not wait for your signature.`);
+  const record: Letter = { ...l, signed: [...(l.signed ?? []), { by, uid, at: stamp(ctx.now()) }] };
+
+  return { state: logged(withLetter(s, record), TAG, `${no} signed by ${ctx.who?.name}.`, ctx), record, message: `${no} signed. It still waits to be approved.` };
+}
+
+/** Each signatory, and whether they signed: "Ana Cruz (signed), Ben Aquino (not yet)". */
+export const signatoriesText = (s: TerminalState, l: Letter) =>
+  signatoriesOf(l, officeOf(s)).map((o) => (l.signing === 'hand' ? o.name : `${o.name} (${hasSigned(l, o.name) ? 'signed' : 'not yet'})`)).join(', ');
 
 /** What approving does to the letter's paper, said before it is approved. */
 export function signingLine(s: TerminalState, l: Letter, ctx: Ctx): string {
@@ -804,9 +863,12 @@ export function signingLine(s: TerminalState, l: Letter, ctx: Ctx): string {
 
   if (l.signing === 'hand') return 'Sign the paper copy by hand.';
 
-  if (!officeOf(s).noted[l.kind].some((n) => nameKey(n.name) === nameKey(me))) return 'You are not under “Noted by”, so your signature does not go on the letter.';
+  const left = unsigned(s, l, me);
+  const blank = left.length ? ` ${left.join(' and ')} ${left.length > 1 ? 'have' : 'has'} not signed, and cannot in Keystone once it is approved.` : '';
 
-  return hasKept(s, me) ? 'Your signature goes on the letter.' : 'Company Details keeps no signature for you, so your line stays blank to sign by hand.';
+  if (!signatoriesOf(l, officeOf(s)).some((n) => nameKey(n.name) === nameKey(me))) return `You are not under “Noted by”, so your signature does not go on the letter.${blank}`;
+
+  return (hasKept(s, me) ? 'Your signature goes on the letter.' : 'Company Details keeps no signature for you, so your line stays blank to sign by hand.') + blank;
 }
 
 /** What a letter that is answered says of it, for its filer: "Approved by Ana Cruz on Nov 2, 2026." */
@@ -917,9 +979,23 @@ export function saveOffice(s: TerminalState, d: OfficeDraft, ctx: Ctx): Change<O
 
   if (!theirs.length && greets) throw new KeystoneError('Enter who employees’ letters are addressed to.', 'employee.to.0.name');
 
-  const office: Office = { to, greeting, ...(theirs.length && { employee: { to: theirs, greeting: greets } }), noted: { intern: noted('intern'), employee: noted('employee') } };
+  const departments = (d.departments ?? []).map((x): Department => ({ department: clean(x.department), ...officer(x) })).filter((x, i) => {
+    if (!x.department && (x.name || x.title)) throw new KeystoneError('Enter the department this person signs for.', `departments.${i}.department`);
+
+    if (!x.name && x.title) throw new KeystoneError('Enter the name that goes with this title.', `departments.${i}.name`);
+
+    return !!x.department;
+  });
+
+  const office: Office = { to, greeting, ...(theirs.length && { employee: { to: theirs, greeting: greets } }), noted: { intern: noted('intern'), employee: noted('employee') }, ...(departments.length && { departments }) };
 
   if (office.noted.intern.length > MOST_NOTED || office.noted.employee.length > MOST_NOTED) throw new KeystoneError(`At most ${MOST_NOTED} people note a letter, so it stays one page.`);
+
+  for (const x of departmentsOf(office)) {
+    for (const kind of KINDS) {
+      if (signatoriesOf({ kind, department: x, people: [] }, office).length > MOST_NOTED) throw new KeystoneError(`At most ${MOST_NOTED} people sign a letter, and ${x}’s would have more.`);
+    }
+  }
 
   return { state: logged(withModuleData(s, ID, { ...raw(s), office }), TAG, 'Excuse letter settings saved.', ctx), record: office, message: 'Letter settings saved.' };
 }

@@ -1,6 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { OUR_THESIS, pick, setEmployeesOffice, setOffice, sign, THESIS } from '../support/letters';
+import { OUR_THESIS, pick, setDepartments, setEmployeesOffice, setOffice, sign, THESIS } from '../support/letters';
 
 // Excuse Letters (packages/modules/excuses, docs/adr/0084). This suite runs the build that keeps its records on the
 // computer, where nobody signs in: letters are written, signed, changed, withdrawn and deleted here. HR's answers, and
@@ -343,6 +343,40 @@ test('an employee\'s letter goes to everyone set for employees, and an intern\'s
   await sheet.getByRole('textbox', 'Employees’ greeting').fill('');
   await sheet.getByRole('button', 'Save settings').tap();
   await expect(sheet.getByRole('alert')).toHaveText('Enter how employees’ letters greet them, like Dear Sir Ben and Ma’am Ana:');
+});
+
+test('a letter is signed by whoever its department names beside HR, and never by someone on it (docs/adr/0106)', async ({ app, screen }) => {
+  await app.open('/#excuses');
+  await setOffice(screen, 'Ines Navarro');
+  await setDepartments(screen, [['IT', 'Gio Sy', 'IT Head'], ['Marketing', 'Rosa Lim', 'Marketing Head'], ['HR', '', '']]);
+  await screen.getByRole('button', 'New letter').tap();
+  const form = screen.getByRole('form', 'New letter');
+  const paper = screen.getByRole('article', 'Excuse letter EL-2026-0001');
+
+  await pick(screen, form, 'Department', 'IT');
+  await expect(paper).toContainText('Noted by: Gio Sy IT Head Ines Navarro HR Officer');
+  await pick(screen, form, 'Department', 'Marketing');
+  await expect(paper).toContainText('Noted by: Rosa Lim Marketing Head Ines Navarro HR Officer');
+  await pick(screen, form, 'Department', 'HR');
+  await expect(paper).toContainText('Noted by: Ines Navarro HR Officer');
+
+  // Their own letter is for the other to sign.
+  await pick(screen, form, 'Department', 'IT');
+  await form.getByRole('textbox', 'Name').fill('Gio Sy');
+  await expect(paper).toContainText('Noted by: Ines Navarro HR Officer');
+
+  // A title with no name is refused, and a department taken off is no longer there to pick.
+  await screen.getByRole('button', 'Letter settings…').tap();
+  const sheet = screen.getByRole('dialog', 'Letter settings');
+
+  await sheet.getByRole('textbox', 'Signatory 2', { exact: true }).fill('');
+  await sheet.getByRole('button', 'Save settings').tap();
+  await expect(sheet.getByRole('alert')).toHaveText('Enter the name that goes with this title.');
+  await sheet.getByRole('button', 'Remove Marketing').tap();
+  await sheet.getByRole('button', 'Save settings').tap();
+  await form.getByRole('combobox', 'Department').tap();
+  await expect(screen.getByRole('option', 'HR')).toBeVisible();
+  await expect(screen.getByRole('option', 'Marketing')).toHaveCount(0);
 });
 
 test('saves a letter already sent outside Keystone, with its original, without sending it to HR', async ({ app, screen }) => {

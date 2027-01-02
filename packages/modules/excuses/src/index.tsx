@@ -10,9 +10,10 @@ import { LetterPaper } from './LetterPaper';
 import { OfficeForm } from './OfficeForm';
 import { OriginalView, PickOriginal } from './Original';
 import { Others } from './Others';
+import { ReasonHelp } from './ReasonHelp';
 import { Review } from './Review';
 import {
-  ACCOUNTS_UNREAD, addressedTo, answerLine, answerRefusal, APPROVER, approves, blankOther, CATEGORIES, daysText, deleteLetter, deletes, HALF_HOURS, hasKept, ID, isGroup, letterDocuments, letterDraftBlank, letterDraftFrom, letterDraftOf,
+  ACCOUNTS_UNREAD, addressedTo, answerLine, answerRefusal, APPROVER, approves, blankOther, CATEGORIES, daysText, deleteLetter, deletes, departmentsOf, HALF_HOURS, hasKept, ID, isGroup, letterDocuments, letterDraftBlank, letterDraftFrom, letterDraftOf,
   letterDraftTitle, letterLock, letterOf, letterPreview, lettersFinding, lettersLine, lettersOf, lettersWaiting, lettersWithHr, kindOf, monthOf, names, newLetter, officeOf, pdfName, prints, REASON_LEAST, REASON_MOST, reasonText,
   sendLetter, sentLetter, setsOffice, statusTone, TAG, waitingLetters, whatTheyAre, whenText, whose, withdrawLetter, withKind,
   type Known, type Letter, type LetterDraft, type Signing, type Span, type Status,
@@ -110,6 +111,7 @@ function Excuses() {
   const live = locked && editing ? editing : letterPreview(state, d, ctx);
   const settled = !locked && kindOf(draft, ctx, known);
   const goesTo = addressedTo(live, officeOf(state)).to.map((o) => o.name).join(' and ');
+  const departments = departmentsOf(officeOf(state));
   const answer = editing?.decision ?? editing?.returned;
   // The names on the accounts, to pick from; none where nobody signs in.
   const suggestions = useMemo(() => (known.length ? known.map((k) => k.signatory || k.name) : undefined), [known]);
@@ -223,7 +225,12 @@ function Excuses() {
         </FieldRow>
         <FieldRow>
           {d.kind === 'employee' && <Fills part="position"><Field name="position" label="Position" optional={d.sent}><TextInput capitalize value={d.position} onChange={(position) => set({ position })} /></Field></Fills>}
-          <Field name="department" label="Department"><TextInput capitalize value={d.department} onChange={(department) => set({ department })} /></Field>
+          <Field name="department" label="Department" hint={departments.length > 0 && !d.sent ? 'Decides who else signs the letter.' : undefined}>
+            {departments.length
+              // One typed before the departments were set stays as it is until another is picked.
+              ? <SelectInput value={d.department} onChange={(department) => set({ department })} options={[...new Set([...departments, ...(d.department ? [d.department] : [])])].map((v) => ({ value: v, label: v }))} />
+              : <TextInput capitalize value={d.department} onChange={(department) => set({ department })} />}
+          </Field>
           <Field name="group" label="Who it is for" hint="A group is absent the same days for the same reason.">
             <SelectInput value={d.group ? 'group' : 'me'} onChange={(v) => set({ group: v === 'group', others: draft.others.length ? draft.others : [blankOther()] })} options={FOR} />
           </Field>
@@ -258,6 +265,7 @@ function Excuses() {
           <Field name="reason" label="Reason" optional={d.sent} hint={d.sent ? 'Leave it blank when the original says it.' : `Finishes the letter’s first sentence, so start with “as ${d.group ? 'we' : 'I'}…”. ${d.reason.trim().length} of ${REASON_MOST} characters, at least ${REASON_LEAST}.`}>
             <TextArea rows={4} value={d.reason} onChange={(reason) => set({ reason })} />
           </Field>
+          {!d.sent && !locked && <ReasonHelp key={`${draft.editing} ${draft.savedDraft}`} draft={d} onReason={(reason) => set({ reason })} />}
         </Fills>
         {!d.sent && <><FormSection>Signature</FormSection>
         <Fills part="signature">
@@ -318,7 +326,7 @@ function Excuses() {
           },
         ]}
       />
-      <Sheet open={settings} onOpenChange={setSettings} title="Letter settings" description="Who letters are addressed to, and who notes them. Letters already approved keep theirs.">
+      <Sheet open={settings} onOpenChange={setSettings} title="Letter settings" description="Who letters are addressed to, who notes them, and who signs for each department. Letters already approved keep theirs.">
         {settings && <OfficeForm onDone={() => setSettings(false)} />}
       </Sheet>
     </>

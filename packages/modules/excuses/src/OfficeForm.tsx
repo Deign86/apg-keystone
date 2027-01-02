@@ -2,7 +2,7 @@ import { Button, Field, FieldMarks, FieldRow, FormSection, SheetActions, TextInp
 import { useId, useState, type FormEvent } from 'react';
 import { useKeystone } from '@keystone/kit';
 import { X } from 'lucide-react';
-import { blankOfficer, MOST_NOTED, MOST_TO, officeOf, saveOffice, type Kind, type Office, type Officer } from './rules';
+import { blankOfficer, MOST_NOTED, MOST_TO, officeOf, saveOffice, type Department, type Kind, type Office, type Officer } from './rules';
 
 const NOTED: [kind: Kind, title: string][] = [['intern', 'Interns’ letters, noted by'], ['employee', 'Employees’ letters, noted by']];
 
@@ -23,6 +23,27 @@ function Officers({ list, field, name, title, add, most, onChange }: {
       ))}
       <Button size="sm" className="self-start" disabled={list.length >= most} onClick={() => onChange([...list, blankOfficer()])}>{add}</Button>
     </>
+  );
+}
+
+/** The departments letters come from, each with who signs its letters besides those who note every one (docs/adr/0106). */
+function Departments({ list, onChange }: { list: Department[]; onChange: (list: Department[]) => void }) {
+  const put = (i: number, patch: Partial<Department>) => onChange(list.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+
+  return (
+    <div className="flex flex-col gap-2.5">
+      <FormSection>Departments, and who else signs</FormSection>
+      <p className="m-0 text-xs text-pretty text-ink-2">They sign with those above, but never a letter they are on. Leave the name blank where nobody else signs.</p>
+      {list.map((x, i) => (
+        <div key={i} className="flex flex-wrap items-end gap-2">
+          <Field name={`departments.${i}.department`} label={`Department ${i + 1}`} className="min-w-32 flex-1"><TextInput capitalize value={x.department} onChange={(department) => put(i, { department })} /></Field>
+          <Field name={`departments.${i}.name`} label={`Signatory ${i + 1}`} className="min-w-36 flex-1"><TextInput capitalize value={x.name} onChange={(name) => put(i, { name })} /></Field>
+          <Field name={`departments.${i}.title`} label={`Signatory ${i + 1}’s title`} className="min-w-36 flex-1"><TextInput capitalize value={x.title} onChange={(title) => put(i, { title })} /></Field>
+          <Button kind="quiet" className="px-2.5" aria-label={`Remove ${x.department || `department ${i + 1}`}`} onClick={() => onChange(list.filter((_, j) => j !== i))}><X size={16} aria-hidden="true" /></Button>
+        </div>
+      ))}
+      <Button size="sm" className="self-start" onClick={() => onChange([...list, { department: '', ...blankOfficer() }])}>Add a department</Button>
+    </div>
   );
 }
 
@@ -72,6 +93,7 @@ export function OfficeForm({ onDone }: { onDone: () => void }) {
             />
           </div>
         ))}
+        <Departments list={d.departments ?? []} onChange={(departments) => setD({ ...d, departments })} />
       </FieldMarks>
       <SheetActions>
         {error && <p id={said} role="alert" className="m-0 mr-auto max-w-[36ch] text-xs text-pretty text-bad">{error.error}</p>}

@@ -18,10 +18,11 @@ and its letterhead come from the Excuse Letter System (`luanglorenz234/Excuse-Le
     on the device passed around.
   - **Intern or employee** comes from the account (docs/adr/0103), and decides who the letter is addressed to. The writer picks it
     only where the account does not say, or nobody signs in.
+  - **Word it with Claude** (`src/ReasonHelp.tsx`, docs/adr/0105): the reason, from what was typed in any language, to check and change.
   - **Save a sent letter** (`src/Original.tsx`, docs/adr/0103): one sent by email or on paper, kept with its original and never sent to
     HR. It is On file.
   - **Letter settings…** (`src/OfficeForm.tsx`): who interns' letters are addressed to and who employees' are, each with a greeting,
-    and who notes them.
+    who notes them, and the departments with who else signs each one's letters (docs/adr/0106).
 - `src/LetterPaper.tsx` and `src/letterhead.jpg`: the letter, one A4 page to its edges, which shrinks to fit.
 - `src/rules.ts`, tested in `test/rules.test.ts`:
   - `EL-2026-0001` and on; a deleted number is never given out again (`last`);
@@ -35,6 +36,7 @@ and its letterhead come from the Excuse Letter System (`luanglorenz234/Excuse-Le
   - a letter prints and saves as a PDF from the moment it is sent until it is declined or withdrawn; only an approved one
     carries HR's signature;
   - an approved letter keeps who it was addressed to and noted by;
+  - a letter is noted by its department's signatory and those who note every letter, never by someone on it. Each signs while it waits, and the last by approving;
   - an employee's letter is approved only once Letter settings name who employees' go to, and a group is all employees or all interns;
   - a letter on file needs the day it was sent, and its original (600 KB at most) or the reason; it is kept as For Review with `onFile`.
 
@@ -56,6 +58,7 @@ and its letterhead come from the Excuse Letter System (`luanglorenz234/Excuse-Le
   and whether whoever it is from is an employee or an intern.
   A group's letter is not sent until they are read.
   Without it (nobody signs in) letters are written and printed, and none is answered.
+- `platform.letter-reasons`, for Claude to word the reason; without it, the button does not show.
 - A signature Company Details keeps, for whoever signs with theirs; without one they draw it or sign the printed copy.
 
 ## Removing it

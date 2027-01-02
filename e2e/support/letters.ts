@@ -45,3 +45,18 @@ export async function setEmployeesOffice(screen: Screen, to: readonly (readonly 
   await sheet.getByRole('textbox', 'Employees’ greeting').fill(greeting);
   await sheet.getByRole('button', 'Save settings').tap();
 }
+
+/** Names the departments and who else signs each one's letters, under Letter settings once interns' are set. */
+export async function setDepartments(screen: Screen, departments: readonly (readonly [department: string, name: string, title: string])[]) {
+  await screen.getByRole('button', 'Letter settings…').tap();
+  const sheet = screen.getByRole('dialog', 'Letter settings');
+
+  for (const [i, [department, name, title]] of departments.entries()) {
+    await sheet.getByRole('button', 'Add a department').tap();
+    await sheet.getByRole('textbox', `Department ${i + 1}`).fill(department);
+    await sheet.getByRole('textbox', `Signatory ${i + 1}`, { exact: true }).fill(name);
+    await sheet.getByRole('textbox', `Signatory ${i + 1}’s title`).fill(title);
+  }
+
+  await sheet.getByRole('button', 'Save settings').tap();
+}
