@@ -19,7 +19,7 @@ Status: Accepted · Date: 2027-01-02 · Extends [0101](0101-claude-drafts-the-te
   token is kept anywhere for this. A person's sign-in is refused, a member's too.
 - **One answer in text, and no more:** no tools, files, streaming or fast mode, 16,000 tokens at the most.
 - **Each system has a limit a month,** counted here at Anthropic's prices: $50 for List-It and for Post-It, as they have themselves, and $20 for the
-  website, whose visitors are strangers. Post-It runs in two projects while it moves to this one; its two accounts share one limit. Past it, that system is refused until the next month in Manila, and the others go on.
+  website, whose visitors are strangers. Post-It runs in two projects while it moves to this one; its two accounts share one limit. Here it runs as an account of its own, `post-it-functions`, and not as the project's default one, which other functions share. Past it, that system is refused until the next month in Manila, and the others go on.
 - **Not chosen:** giving each system the key (above), or List-It reading it from Keystone's database, which IAM can only allow for the whole database.
 
 ## Consequences

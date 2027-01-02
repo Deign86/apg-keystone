@@ -131,5 +131,7 @@ describe('what it costs', () => {
     // Post-It asks as two accounts, one in each project it runs in, on one limit.
     expect([...SYSTEMS.values()].map((s) => s.id)).toEqual(['list-it', 'post-it', 'post-it', 'website']);
     expect(new Set(SYSTEMS.values()).size).toBe(3);
+    // Never this project's default account, which every function here that names none runs as.
+    expect([...SYSTEMS.keys()].filter((email) => email.startsWith('805218421384-compute@'))).toEqual([]);
   });
 });

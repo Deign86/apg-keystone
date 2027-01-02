@@ -12,9 +12,10 @@ const POST_IT: System = { id: 'post-it', name: 'Post-It', monthlyUsd: 50 };
 /** Who may ask, by the service account their server runs as. */
 export const SYSTEMS = new Map<string, System>([
   ['list-it-functions@apg-keystone.iam.gserviceaccount.com', { id: 'list-it', name: 'List-It', monthlyUsd: 50 }],
-  // Post-It is moving from apr-listing-live to this project, and its functions run in both, as each one's default account. One limit for the two.
+  // Post-It is moving from apr-listing-live, where its functions run as the project's default account, to this project, where they need this
+  // account of their own: Keystone's functions run as the default one here. One limit for the two.
   ['277080072295-compute@developer.gserviceaccount.com', POST_IT],
-  ['805218421384-compute@developer.gserviceaccount.com', POST_IT],
+  ['post-it-functions@apg-keystone.iam.gserviceaccount.com', POST_IT],
   // The one the website reads the listings folder in Drive with.
   ['apg-drive-sync@gen-lang-client-0871968660.iam.gserviceaccount.com', { id: 'website', name: 'The website', monthlyUsd: 20 }],
 ]);
