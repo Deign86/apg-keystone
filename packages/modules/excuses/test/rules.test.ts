@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { companyOf, emptyState, isJsonObject, jsonObjects, KeystoneError, moduleData, sharedOf, toDocuments, type Ctx, type JsonObject, type Member, type TerminalState } from '@keystone/core';
 import {
   absencesIn, absencesLine, addressedTo, alsoOut, answerLetter, answerRefusal, APPROVER, approves, deleteLetter, earlierLetters, ID, letterDraftBlank, letterDraftOf, letterDraftTitle, letterDocuments, letterLock, letterOf, letterPreview,
-  lettersFinding, lettersLine, lettersOf, lettersWaiting, monthAfter, monthBefore, monthName, newLetter, nextLetterNo, officeOf, openingOf, paperReceived, prints, reasonText, maySign, saveOffice, sendLetter, sentLetter, signatoriesOf, signatoriesText, signingLine, signLetter, waitingLetters, whenText, whose,
+  lettersFinding, lettersLine, lettersOf, lettersWaiting, monthAfter, monthBefore, monthName, newLetter, nextLetterNo, officeOf, openingOf, paperReceived, prints, reasonText, printsSignature, saveOffice, sendLetter, sentLetter, signatoriesOf, signatoriesText, signingLine, waitingLetters, whenText, whose,
   withdrawLetter, wordsOf, type LetterDraft, type Office,
 } from '../src/rules';
 
@@ -525,31 +525,19 @@ describe('who signs for a department (docs/adr/0106)', () => {
     expect(who({ ...one, office })).toEqual(['Carmela Reyes']);
   });
 
-  it('lets each signatory sign, and another approve, with both signatures on it', () => {
+  it('leaves every signatory to sign by hand, and holds nothing up for it (docs/adr/0107)', () => {
     const s = send(set(), as(bianca), { department: 'IT' }).state;
     const l = letterOf(s, 'EL-2026-0001')!;
 
-    expect([itHead, hr, ceo, bianca].map((m) => maySign(s, l, as(m)))).toEqual([true, true, false, false]);
-    expect(signingLine(s, l, as(hr))).toBe('Your signature goes on the letter. Gio Sy has not signed, and cannot in Keystone once it is approved.');
-    const signed = signLetter(s, l.no, as(itHead));
+    expect(signingLine(s, l)).toBe('To be signed by hand on the printed letter: Gio Sy, Carmela Reyes.');
+    const done = answerLetter(s, l.no, 'Approved', '', as(hr)).state;
+    const approved = letterOf(done, l.no)!;
 
-    expect(signed.record).toMatchObject({ status: 'For Review', signed: [{ by: 'Gio Sy', uid: 'u-it' }] });
-    expect(signed.state.log[0].text).toBe('EL-2026-0001 signed by Gio Sy.');
-    expect(signatoriesText(signed.state, signed.record)).toBe('Gio Sy (signed), Carmela Reyes (not yet)');
-    expect(refused(() => signLetter(signed.state, l.no, as(itHead))).text).toBe('EL-2026-0001 does not wait for your signature.');
-    // The last to sign does it by approving.
-    expect(maySign(signed.state, signed.record, as(hr))).toBe(false);
-    expect(signingLine(signed.state, signed.record, as(hr))).toBe('Your signature goes on the letter.');
-    const done = answerLetter(signed.state, l.no, 'Approved', '', as(hr));
-
-    expect(signatoriesText(done.state, letterOf(done.state, l.no)!)).toBe('Gio Sy (signed), Carmela Reyes (signed)');
-  });
-
-  it('asks for the signatures again once the letter is changed', () => {
-    const s = signLetter(send(set(), as(bianca), { department: 'IT' }).state, 'EL-2026-0001', as(itHead)).state;
-    const again = sendLetter(s, { ...letterDraftOf(letterOf(s, 'EL-2026-0001')!), from: '2026-11-04' }, as(bianca), known);
-
-    expect(again.record).not.toHaveProperty('signed');
+    expect(approved.byHand).toBe(true);
+    expect(['Gio Sy', 'Carmela Reyes'].some((name) => printsSignature(approved, name))).toBe(false);
+    // One approved before this keeps the signature it was approved with.
+    expect(printsSignature({ ...approved, byHand: undefined }, 'Carmela Reyes')).toBe(true);
+    expect(signingLine(saveOffice(s, { ...office, noted: { intern: [], employee: [] } }, as(hr)).state, l)).toBe('Nobody is under “Noted by”, so nobody signs it for the company.');
   });
 
   it('is picked from the departments set, and one given before that is not among them is asked for again', () => {

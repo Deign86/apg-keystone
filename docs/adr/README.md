@@ -114,6 +114,7 @@ Consequences**.
 | [0103](0103-an-account-is-an-employees-or-an-interns.md) | An account is an employee's or an intern's, set by the CEO and IT; excuse letters are addressed by it, and one already sent is kept on file with its original | Accepted |
 | [0105](0105-claude-words-the-reason-in-a-letter.md) | Claude words the reason in an excuse letter from what its writer typed, for them to check; it is not told who or when | Accepted |
 | [0106](0106-each-department-has-its-signatories.md) | An excuse letter is signed by its department's signatory and HR, each in Keystone while it waits | Accepted |
+| [0107](0107-signatories-sign-excuse-letters-by-hand.md) | An excuse letter's signatories sign the printed letter by hand; whoever is absent still chooses | Accepted |
 
 Template:
 

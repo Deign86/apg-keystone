@@ -1,6 +1,6 @@
 # 0106. Each department has its own signatories on an excuse letter
 
-Status: Accepted · Date: 2027-01-02 · Extends [0084](0084-excuse-letters.md) and [0103](0103-an-account-is-an-employees-or-an-interns.md)
+Status: Accepted, signing in Keystone replaced by [0107](0107-signatories-sign-excuse-letters-by-hand.md) · Date: 2027-01-02 · Extends [0084](0084-excuse-letters.md) and [0103](0103-an-account-is-an-employees-or-an-interns.md)
 
 ## Context
 

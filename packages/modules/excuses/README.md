@@ -33,10 +33,10 @@ and its letterhead come from the Excuse Letter System (`luanglorenz234/Excuse-Le
   - a letter is changed and withdrawn by whoever filed it, until it is approved or declined;
   - who answers: the CEO, whoever the CEO made an approver, and HR's interns by their role, never on a letter they are on;
   - a letter signed by hand is approved once HR marks the paper copy received;
-  - a letter prints and saves as a PDF from the moment it is sent until it is declined or withdrawn; only an approved one
-    carries HR's signature;
+  - a letter prints and saves as a PDF from the moment it is sent until it is declined or withdrawn; those
+    under "Noted by" sign the printed letter by hand (docs/adr/0107);
   - an approved letter keeps who it was addressed to and noted by;
-  - a letter is noted by its department's signatory and those who note every letter, never by someone on it. Each signs while it waits, and the last by approving;
+  - a letter is noted by its department's signatory and those who note every letter, never by someone on it;
   - an employee's letter is approved only once Letter settings name who employees' go to, and a group is all employees or all interns;
   - a letter on file needs the day it was sent, and its original (600 KB at most) or the reason; it is kept as For Review with `onFile`.
 
