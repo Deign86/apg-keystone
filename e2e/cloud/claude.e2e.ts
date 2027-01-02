@@ -5,7 +5,7 @@ import { openSettings, settingsList } from '../support/rail';
 import { BAD_KEY, claudeStandIn, GOOD_KEY } from './claude-stand-in';
 import { asMember, documentIds, emptyCloud, emptyFiles, expectHome, idToken, makeAccount, PROJECT, record, recordsInCloud, saveElsewhere, signIn, type Account } from './emulators';
 
-// Claude drafting the text to a property's owner (docs/adr/0101) and reading the photo of a sign (docs/adr/0102), through Keystone's own functions in the emulator and a stand-in for
+// Claude drafting the text to a property's owner (docs/adr/0101) and reading the photo of a sign (docs/adr/0102) and wording the reason in an excuse letter (docs/adr/0105), through Keystone's own functions in the emulator and a stand-in for
 // Claude: IT puts the key in, an intern drafts, changes and copies a text, and nobody reads the key back.
 
 const TEXT = 'Good day, Liza Ramos. This is an admin of Alpha Premier Realty. Is your warehouse on Shaw Boulevard open to brokers?';
@@ -31,7 +31,7 @@ const noListings = (browser: Browser) => browser.route('**/findOwner', (route) =
 }));
 
 /** What a function of Keystone's answers someone who goes past Keystone: its HTTP status. */
-const ask = async (name: string, token: string | null, data: Record<string, string | string[]> | null = null) => (await fetch(`http://127.0.0.1:5001/${PROJECT}/asia-southeast1/${name}`, {
+const callFunction = async (name: string, token: string | null, data: Record<string, string | string[]> | null = null) => (await fetch(`http://127.0.0.1:5001/${PROJECT}/asia-southeast1/${name}`, {
   method: 'POST', headers: { 'content-type': 'application/json', ...(token && { authorization: `Bearer ${token}` }) }, body: JSON.stringify({ data }),
 })).status;
 
@@ -143,7 +143,7 @@ test('a caller adds a photo, and Claude fills in what the sign says for them to 
     await expect(form.getByRole('button', 'Save lead')).toBeEnabled();
     expect(claude.asked).toEqual([]);
 
-    expect(await ask('saveClaudeKey', await idToken(await makeAccount('it-intern', 'Paolo Santos')), { key: GOOD_KEY })).toBe(200);
+    expect(await callFunction('saveClaudeKey', await idToken(await makeAccount('it-intern', 'Paolo Santos')), { key: GOOD_KEY })).toBe(200);
     // What the caller typed stays; the empty boxes are filled.
     await form.getByRole('textbox', 'Property').fill('Bodega');
     let answer = () => {};
@@ -185,7 +185,7 @@ test('a lead deleted while its text is written stays deleted', { timeout: 120_00
     await recordsInCloud();
     await saveElsewhere('tarps', LEAD.no, LEAD);
     await noListings(browser);
-    expect(await ask('saveClaudeKey', token, { key: GOOD_KEY })).toBe(200);
+    expect(await callFunction('saveClaudeKey', token, { key: GOOD_KEY })).toBe(200);
     await openAs(app, screen, it);
     const sheet = await openLead(app, screen);
     let write = () => {};
@@ -222,6 +222,50 @@ test('a lead deleted while its text is written stays deleted', { timeout: 120_00
   }
 });
 
+test('someone says why they will be absent in their own words, and Claude words it for the letter (docs/adr/0105)', { timeout: 120_000 }, async ({ app, screen }) => {
+  const claude = await claudeStandIn();
+  const worded = 'as I am unwell and need to rest at home and recover';
+
+  try {
+    const bianca = await makeAccount('intern', 'Bianca Torres');
+
+    await recordsInCloud();
+    await openAs(app, screen, bianca);
+    await app.open('/#excuses');
+    await screen.getByRole('button', 'New letter').tap();
+    const form = screen.getByRole('form', 'New letter');
+    const reason = form.getByRole('textbox', 'Reason');
+    const ask = form.getByRole('button', 'Word it with Claude');
+
+    await expect(ask).toBeDisabled();
+    await reason.fill('masama pakiramdam ko');
+    // With no key yet, what was typed stays.
+    await ask.tap();
+    await expect(form.getByRole('alert')).toHaveText('Claude is not set up yet. The CEO or IT puts its key in Settings › Claude API Key.', { timeout: 20_000 });
+    await expect(reason).toHaveValue('masama pakiramdam ko');
+
+    expect(await callFunction('saveClaudeKey', await idToken(await makeAccount('it-intern', 'Paolo Santos')), { key: GOOD_KEY })).toBe(200);
+    claude.writes(worded);
+    await ask.tap();
+    await expect(reason).toHaveValue(worded, { timeout: 20_000 });
+    await expect(screen.getByRole('article', /^Excuse letter/)).toContainText(`November 03, 2026 ${worded}.`);
+    await expect(form.getByText('Claude worded this. Read it and check that it is true before you send it.')).toBeVisible();
+    // Claude was told why, and neither who nor when.
+    const told = claude.asked.at(-1)?.text;
+
+    expect(told).toContain('masama pakiramdam ko');
+    expect(told).not.toContain('Bianca');
+    expect(told).not.toContain('2026');
+
+    await form.getByRole('button', 'Put my words back').tap();
+    await expect(reason).toHaveValue('masama pakiramdam ko');
+    // Nothing was sent by any of it.
+    expect(await documentIds('el')).toEqual([]);
+  } finally {
+    await claude.close();
+  }
+});
+
 test('the key is read by nobody, and changed only by the CEO and IT', { timeout: 90_000 }, async ({ app, screen }) => {
   const claude = await claudeStandIn();
 
@@ -232,7 +276,7 @@ test('the key is read by nobody, and changed only by the CEO and IT', { timeout:
     const others = [await idToken(hr), await idToken(await makeAccount('intern', 'Bianca Torres')), await idToken(await makeAccount('staff', 'Jo Lim'))];
     const outsider = await idToken(await makeAccount());
 
-    expect(await ask('saveClaudeKey', owner, { key: GOOD_KEY })).toBe(200);
+    expect(await callFunction('saveClaudeKey', owner, { key: GOOD_KEY })).toBe(200);
     expect(await documentIds('secrets')).toEqual(['claude']);
 
     for (const token of [owner, ...others, outsider]) {
@@ -242,34 +286,41 @@ test('the key is read by nobody, and changed only by the CEO and IT', { timeout:
     }
 
     for (const token of [...others, outsider, null]) {
-      for (const name of ['claudeKeyStatus', 'saveClaudeKey', 'removeClaudeKey']) expect(await ask(name, token, { key: GOOD_KEY })).toBe(403);
+      for (const name of ['claudeKeyStatus', 'saveClaudeKey', 'removeClaudeKey']) expect(await callFunction(name, token, { key: GOOD_KEY })).toBe(403);
     }
 
     // Any member drafts; someone with a sign-in and no place in Keystone does not, nor does anyone past the size of a lead.
     claude.writes(TEXT);
 
-    for (const token of others) expect(await ask('draftOwnerText', token, { place: 'Shaw Boulevard' })).toBe(200);
+    for (const token of others) expect(await callFunction('draftOwnerText', token, { place: 'Shaw Boulevard' })).toBe(200);
 
-    for (const token of [outsider, null]) expect(await ask('draftOwnerText', token, { place: 'Shaw Boulevard' })).toBe(403);
-    expect(await ask('draftOwnerText', others[0], { notes: 'x'.repeat(2000) })).toBe(400);
+    for (const token of [outsider, null]) expect(await callFunction('draftOwnerText', token, { place: 'Shaw Boulevard' })).toBe(403);
+    expect(await callFunction('draftOwnerText', others[0], { notes: 'x'.repeat(2000) })).toBe(400);
+
+    // The same for the reason in a letter.
+    claude.writes('as I am unwell and need to rest at home');
+    expect(await callFunction('draftLetterReason', others[0], { said: 'sick' })).toBe(200);
+
+    for (const token of [outsider, null]) expect(await callFunction('draftLetterReason', token, { said: 'sick' })).toBe(403);
+    expect(await callFunction('draftLetterReason', others[0], { said: '' })).toBe(400);
 
     // The same for a photo, which has to be one.
     const photos = ['/9j/4AAQSkZJRg=='];
 
     claude.writes('{"numbers":[],"offer":"","property":""}');
-    expect(await ask('readTarpPhoto', others[0], { photos })).toBe(200);
+    expect(await callFunction('readTarpPhoto', others[0], { photos })).toBe(200);
 
-    for (const token of [outsider, null]) expect(await ask('readTarpPhoto', token, { photos })).toBe(403);
-    expect(await ask('readTarpPhoto', others[0], { photos: ['not a photo'] })).toBe(400);
+    for (const token of [outsider, null]) expect(await callFunction('readTarpPhoto', token, { photos })).toBe(403);
+    expect(await callFunction('readTarpPhoto', others[0], { photos: ['not a photo'] })).toBe(400);
 
     // And the page is the CEO's and IT's.
     await openAs(app, screen, hr);
     await screen.getByRole('navigation', 'Keystone').getByRole('button', /^Settings/).tap();
     await expect(settingsList(screen)).not.toContainText(['Claude API Key']);
 
-    expect(await ask('removeClaudeKey', owner)).toBe(200);
+    expect(await callFunction('removeClaudeKey', owner)).toBe(200);
     expect(await documentIds('secrets')).toEqual([]);
-    expect(await ask('draftOwnerText', others[0], { place: 'Shaw Boulevard' })).toBe(400);
+    expect(await callFunction('draftOwnerText', others[0], { place: 'Shaw Boulevard' })).toBe(400);
   } finally {
     await claude.close();
   }

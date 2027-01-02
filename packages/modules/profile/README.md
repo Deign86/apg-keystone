@@ -8,7 +8,7 @@ Settings, under You (docs/adr/0081), and in the menu under their name at the foo
 - `src/index.tsx`: the screen.
   - **Signed in to the cloud:** **Your name**, filled in with the name now shown, and **Save name**. The rail shows
     the new name at once, and a refusal stays on the form with its reason. The role is shown, not changed: only the
-    owner changes roles.
+    owner changes roles. So is whether they are an employee or an intern, which the CEO and IT set (docs/adr/0103).
   - **Change password** (docs/adr/0016): Current password, New password and New password again. They stay signed in. (A
     forgotten password is reset from the sign-in screen, which is the app's.)
   - **Your bank account** (docs/adr/0052): bank, branch, account name and account number, with **Save bank account**

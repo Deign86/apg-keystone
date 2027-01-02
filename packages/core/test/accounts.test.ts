@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ceoRoleStays, givenRole, isOwner, memberRoleOf, roleLabel, roleProblem, withheldFrom, STAFF, type MemberRole } from '../src';
+import { ceoRoleStays, givenRole, isOwner, memberRoleOf, roleLabel, rolesInForce, roleProblem, withheldFrom, worksAsOf, STAFF, type MemberRole } from '../src';
 
 // A member's role (docs/adr/0072): the CEO, staff, or one a Keystone names, which opens only its screens. What a role
 // is called, which may be given, and how one is read from a member document.
@@ -84,5 +84,28 @@ describe('the lists a role leaves in the cloud (docs/adr/0092)', () => {
     expect(withheldFrom(desk, 'desk-intern', [])).toEqual(['cv', 'dtr']);
     expect(withheldFrom(desk, 'desk-intern', ['payroll'])).toEqual(['cv']);
     expect(withheldFrom(desk, 'staff', [])).toEqual([]);
+  });
+});
+
+describe('an employee or an intern (docs/adr/0103)', () => {
+  const named: MemberRole[] = [{ id: 'hr', label: 'HR', works: 'employee', opens: [] }, { id: 'intern', label: 'Intern', works: 'intern', opens: [] }, { id: 'desk', label: 'Desk', opens: [] }];
+
+  it('is what the CEO or IT said, then the ID card, then the role', () => {
+    expect(worksAsOf('intern', { role: 'hr' }, named)).toBe('intern');
+    expect(worksAsOf('employee', { role: 'intern', internId: 'APG-2026-102' }, named)).toBe('employee');
+    expect(worksAsOf(undefined, { role: 'hr', internId: 'APG-2026-102' }, named)).toBe('intern');
+    expect(worksAsOf('boss', { role: 'hr' }, named)).toBe('employee');
+    expect(worksAsOf(undefined, { role: 'desk' }, named)).toBeUndefined();
+    expect(worksAsOf(undefined, { role: 'staff' }, named)).toBeUndefined();
+    // A CEO is always an employee.
+    expect(worksAsOf('intern', { role: 'owner' }, named)).toBe('employee');
+  });
+
+  it('stays with a role once it is ticked, and with one made from it', () => {
+    const tick = { opens: ['home'], gives: [], lists: [] };
+    const roles = rolesInForce(named, [{ id: 'hr', name: 'HR', kind: 'hr', ...tick }, { id: 'hr-officer', name: 'HR Officer', kind: 'hr', ...tick }]);
+
+    expect(worksAsOf(undefined, { role: 'hr' }, roles)).toBe('employee');
+    expect(worksAsOf(undefined, { role: 'hr-officer' }, roles)).toBe('employee');
   });
 });

@@ -2,7 +2,7 @@ import { forwardRef, useLayoutEffect, useRef } from 'react';
 import { signatureOf, type CompanyDetails } from '@keystone/core';
 import { FullPage, SignatureImage, usePaperPart } from '@keystone/kit';
 import letterhead from './letterhead.jpg';
-import { approverSigns, isGroup, letterDate, openingOf, wordsOf, type Letter, type Office } from './rules';
+import { addressedTo, hasSigned, isGroup, letterDate, openingOf, signatoriesOf, wordsOf, type Letter, type Office } from './rules';
 
 /** The letter's type, 11pt, in CSS px, and the least it shrinks to. */
 const TYPE = 14.667;
@@ -24,7 +24,8 @@ export const LetterPaper = forwardRef<HTMLElement, { letter: Letter; office: Off
   const text = useRef<HTMLDivElement>(null);
   const words = wordsOf(l);
   const { asks, when, reason } = openingOf(l);
-  const { to, greeting, noted } = l.office ?? office;
+  const noted = signatoriesOf(l, office);
+  const { to, greeting } = addressedTo(l, office);
   const columns = isGroup(l) ? 'grid grid-cols-2 gap-x-8' : '';
 
   useLayoutEffect(() => {
@@ -47,7 +48,12 @@ export const LetterPaper = forwardRef<HTMLElement, { letter: Letter; office: Off
             <span>{letterDate(l.date)}</span>
             <span className="font-normal tabular-nums">{l.no}</span>
           </div>
-          <p className="m-0 mb-[1lh] font-bold">{to.name || <span className={BLANK}>[who letters go to]</span>}<br />Alpha Premier Group of Companies<br />{to.title}</p>
+          <p className="m-0 mb-[1lh] font-bold">
+            {/* One is named as the company's own letters do, the company between name and title; more are listed over it. */}
+            {to.length > 1
+              ? <>{to.map((o, i) => <span key={i} className="block">{o.name}, {o.title}</span>)}Alpha Premier Group of Companies</>
+              : <>{to[0]?.name || <span className={BLANK}>[who letters go to]</span>}<br />Alpha Premier Group of Companies<br />{to[0]?.title}</>}
+          </p>
           <p className="m-0 mb-[2lh] font-bold">Subject: Notice of Absence</p>
           <p className="m-0 mb-[1lh]">{greeting || <span className={BLANK}>[greeting]</span>}</p>
           <p className="m-0 mb-[1lh] text-justify">
@@ -67,11 +73,11 @@ export const LetterPaper = forwardRef<HTMLElement, { letter: Letter; office: Off
               </div>
             ))}
           </div>
-          {noted[l.kind].length > 0 && <p className="m-0 mt-[1lh]">Noted by:</p>}
+          {noted.length > 0 && <p className="m-0 mt-[1lh]">Noted by:</p>}
           <div className={columns}>
-            {noted[l.kind].map((n, i) => (
+            {noted.map((n, i) => (
               <div key={i}>
-                <Signed src={approverSigns(l, n.name) ? signatureOf(company, n.name) : undefined} who={n.name} />
+                <Signed src={hasSigned(l, n.name) ? signatureOf(company, n.name) : undefined} who={n.name} />
                 <p className="m-0">{n.name}<br />{n.title}</p>
               </div>
             ))}

@@ -488,6 +488,11 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['signatory'])
           && (!('signatory' in request.resource.data) || (request.resource.data.signatory is string
             && request.resource.data.signatory.size() > 0 && request.resource.data.signatory.size() <= 80));
+        // IT, as well as an owner, says whether a member is an employee or an intern (docs/adr/0103), their own account too. Nothing
+        // else of it, and never a CEO's.
+        allow update: if opensAll(company) && resource.data.role != 'owner'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['worksAs'])
+          && request.resource.data.get('worksAs', '') in ['employee', 'intern'];
       }
 
       // What each role opens (docs/adr/0095): read by every member, whose Keystone shows by it, and written by an owner or IT.

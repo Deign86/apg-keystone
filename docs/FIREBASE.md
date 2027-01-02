@@ -49,7 +49,7 @@ up Auth and Firestore, and deploy `firestore.rules`.
      --cors-file=storage.cors.json`. It allows only reading; what is read is still decided by the rules.
 
    Without Storage, Keystone still opens: the record says files cannot be kept, and everything else works.
-7. **Functions (Blaze):** Keystone's own server (`apps/server`, docs/adr/0101), which asks Claude to draft texts and read photos of signs. From the repository
+7. **Functions (Blaze):** Keystone's own server (`apps/server`, docs/adr/0101), which asks Claude to draft texts, read photos of signs and word the reason in an excuse letter. From the repository
    root, after `npm ci`:
 
    ```bash

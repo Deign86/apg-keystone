@@ -40,3 +40,40 @@ export function dataUrlBytes(url: string): Uint8Array {
 
   return Uint8Array.from(text, (c) => c.charCodeAt(0));
 }
+
+/** The extensions a file picker offers for a file kept inside a record (`readForRecord`). */
+export const KEPT_IN_RECORD = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
+
+/** The long side a kept photo starts at, in pixels: still sharp enough to read. */
+const READABLE = 1600;
+
+/** Bytes as base64, a chunk at a time, so a large file does not overflow the call stack. */
+function base64(bytes: Uint8Array): string {
+  let text = '';
+
+  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+
+  return btoa(text);
+}
+
+/**
+ * A picked file as a record keeps it inside itself, a data URL: a PDF as it is, a photo as a JPEG, smaller each time until it
+ * comes to `most` characters. A record is one document in the cloud, so the rule that keeps it refuses one still too large.
+ * Throws when it is neither.
+ */
+export async function readForRecord(file: { name: string; bytes: Uint8Array }, most: number): Promise<{ name: string; data: string }> {
+  const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+
+  if (ext === 'pdf') return { name: file.name, data: `data:application/pdf;base64,${base64(file.bytes)}` };
+
+  const img = await openPhoto(file.name, file.bytes);
+  const name = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+  let data = drawPhoto(img, READABLE, 0.8);
+
+  for (const [side, quality] of [[1400, 0.7], [1200, 0.6], [1000, 0.55]] as const) {
+    if (data.length <= most) break;
+    data = drawPhoto(img, side, quality);
+  }
+
+  return { name, data };
+}

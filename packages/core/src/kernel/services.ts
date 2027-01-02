@@ -3,7 +3,7 @@ import type { ISODate } from './dates';
 import type { InternApps } from './intern-apps';
 import type { Centavos } from './money';
 import type { BankAccount, CompanyDetails, SignatureOffset, Statement, TerminalState, Tone, Voucher } from './schema';
-import type { Change, Ctx, MemberRole, PayoutAccount } from './state';
+import type { Change, Ctx, MemberRole, PayoutAccount, WorksAs } from './state';
 
 // Published service contracts. When one part needs something another part does, the
 // provider offers it under a name (ModuleDef.provides) and the consumer asks for it by
@@ -42,6 +42,8 @@ export const SERVICES = {
   ownerTexts: 'platform.owner-texts',
   /** Offered by the platform of a build that signs in: Claude reading the photo of a "for lease" or "for sale" sign (docs/adr/0102). */
   signReader: 'platform.sign-reader',
+  /** Offered by the platform of a build that signs in: Claude wording the reason in an excuse letter (docs/adr/0105). */
+  letterReasons: 'platform.letter-reasons',
   /** Offered by the platform of a build that signs in: the company's Claude API key, put in and never read back (docs/adr/0101). */
   claudeKey: 'platform.claude-key',
 } as const;
@@ -65,6 +67,7 @@ export interface ServiceContracts {
   [SERVICES.listingOwners]: ListingOwners;
   [SERVICES.ownerTexts]: OwnerTexts;
   [SERVICES.signReader]: SignReader;
+  [SERVICES.letterReasons]: LetterReasons;
   [SERVICES.claudeKey]: ClaudeKey;
 }
 
@@ -322,6 +325,11 @@ export interface Accounts {
    * owner may. Absent where it cannot be kept.
    */
   linkIntern?(uid: string, internId: string | null): Promise<void>;
+  /**
+   * Says whether a member is an employee or an intern (docs/adr/0103), their own account too. Only the CEO and IT may
+   * (`editsRoles`), and never of a CEO. Absent where it cannot be kept.
+   */
+  setWorksAs?(uid: string, worksAs: WorksAs): Promise<void>;
 }
 
 /**
@@ -382,6 +390,20 @@ export type OwnerTextAsk = {
 export interface OwnerTexts {
   /** The text asking the owner whether they work with brokers. Throws the sentence to show when there is none. */
   draft(ask: OwnerTextAsk): Promise<string>;
+}
+
+/** Why someone will be absent, as they typed it. Never who they are or which days: a reason can be medical. */
+export type LetterReasonAsk = {
+  said: string;
+  category: string;
+  group: boolean;
+  kind: WorksAs;
+};
+
+/** Claude wording the reason in an excuse letter, for its writer to read and change before it is sent (docs/adr/0105). */
+export interface LetterReasons {
+  /** The reason as the letter says it: "as I …". Throws the sentence to show when there is none. */
+  word(ask: LetterReasonAsk): Promise<string>;
 }
 
 /** What Claude read on a sign. '' or none for what the sign does not say. */

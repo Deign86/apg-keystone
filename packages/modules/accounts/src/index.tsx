@@ -1,11 +1,11 @@
 import { Button, cn, EmptyState, Field, FieldMarks, FilterBar, FilterChips, Tip, initialsOf, Panel, Register, ScreenHeader, SelectInput, Sheet, SheetActions, TextInput, useConfirm, type Column, type Refusal } from '@keystone/ui';
-import { CANNOT_KEEP_GRANT, DASH, fieldsOf, MIN_PASSWORD, NO_SUCH_ROLE, roleLabel, sentenceOf, SERVICES, type Accounts, type InternsKnown, type MemberAccount, type MemberGrant, type MemberRole, type Roles } from '@keystone/core';
+import { CANNOT_KEEP_GRANT, DASH, editsRoles, fieldsOf, MIN_PASSWORD, NO_SUCH_ROLE, roleLabel, sentenceOf, SERVICES, type Accounts, type InternsKnown, type MemberAccount, type MemberGrant, type MemberRole, type Roles, type WorksAs } from '@keystone/core';
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { useKeystone, useModuleApp, type ModuleDef, type Registry } from '@keystone/kit';
 import { Users } from 'lucide-react';
 import {
   accountMade, accountRemoved, EVERYONE, filterOf, accountsLine, cardChanged, cardOptions, checkAccount, checkCardChange, checkRoleChange, finishedNote, finishedOn, finishedReminder, grantAction, grantQuestion, grantRefusal, grantSet, grantTitle, hasGrant, checkRemoval, CLOUD_ONLY, makesAccounts,
-  membersInOrder, newAccountDraft, NO_SIGN_IN, removalQuestion, removeRefusal, roleChanged, roleFilters, roleOpens, roleOptions, roleRefusal, TAG, ID,
+  membersInOrder, newAccountDraft, NO_SIGN_IN, removalQuestion, removeRefusal, roleChanged, roleFilters, roleOpens, roleOptions, roleRefusal, TAG, ID, WORKS_AS, worksAsAction, worksAsNote, worksAsQuestion, worksAsRefusal, worksAsSet, worksAsTitle,
 } from './rules';
 
 /** What a role can be said to open: every screen but the one that only frames others' pages (Settings, docs/adr/0081). */
@@ -248,6 +248,33 @@ function Members({ accounts, desk }: { accounts: Accounts; desk?: Roles }) {
     }
   };
 
+  /** After a role or an ID card changed: either may say whether they are an employee (docs/adr/0103), so they are read again. */
+  const changed = (next: MemberAccount) => {
+    setMembers((ms) => ms && ms.map((x) => (x.uid === next.uid ? next : x)));
+
+    if (accounts.setWorksAs) void read();
+  };
+
+  const setWorksAs = async (m: MemberAccount, to: WorksAs) => {
+    try {
+      const refusal = worksAsRefusal(m, ctx, roles);
+
+      if (refusal || !accounts.setWorksAs) throw new Error(refusal ?? CANNOT_KEEP_GRANT);
+      await accounts.setWorksAs(m.uid, to);
+      const changed = run((s, c) => worksAsSet(s, m, to, c, roles));
+
+      if (changed.ok) setMembers((ms) => ms && ms.map((x) => (x.uid === m.uid ? changed.record : x)));
+    } catch (e) {
+      notify(sentenceOf(e), 'error');
+    }
+  };
+
+  // Offered to the CEO and IT, on their own row too, unlike everything else in the menu (docs/adr/0103).
+  const worksAsItems = (m: MemberAccount) => (!accounts.setWorksAs || worksAsRefusal(m, ctx, roles) ? [] : WORKS_AS.filter((to) => to !== m.worksAs).map((to) => ({
+    label: `${worksAsAction(to)}…`,
+    onSelect: () => confirm({ title: worksAsTitle(m, to), body: worksAsQuestion(m, to), confirm: worksAsAction(to), onConfirm: () => void setWorksAs(m, to) }),
+  })));
+
   const columns: Column<MemberAccount>[] = [
     {
       key: 'name', header: 'Person',
@@ -267,7 +294,9 @@ function Members({ accounts, desk }: { accounts: Accounts; desk?: Roles }) {
       cell: (m) => {
         const on = owner ? finishedOn(m, known, ctx) : null;
 
-        return <>{roleLabel(m, roles)}{on && <span className="block text-xs text-warn">{finishedNote(on)}</span>}</>;
+        const works = accounts.setWorksAs ? worksAsNote(m, ctx, roles) : null;
+
+        return <>{roleLabel(m, roles)}{works && <> <span className="block text-xs text-ink-2">{works}</span></>}{on && <span className="block text-xs text-warn">{finishedNote(on)}</span>}</>;
       },
     },
   ];
@@ -276,7 +305,7 @@ function Members({ accounts, desk }: { accounts: Accounts; desk?: Roles }) {
     <>
       <ScreenHeader
         title="User Accounts"
-        line={accountsLine(members, ctx)}
+        line={accountsLine(members, ctx, accounts.setWorksAs ? roles : [])}
         actions={owner && <Button kind="primary" disabled={!members} onClick={() => setMaking(true)}>Make account</Button>}
       />
       {reminder && (
@@ -301,8 +330,8 @@ function Members({ accounts, desk }: { accounts: Accounts; desk?: Roles }) {
           rows={shown === EVERYONE ? inOrder : inOrder.filter((m) => filterOf(m, roles) === shown)}
           rowKey={(m) => m.uid}
           rowLabel={(m) => m.name}
-          // The CEO removes staff accounts from a row's menu; owners and their own account have none.
-          actions={owner ? (m) => (removeRefusal(m, ctx) ? [] : [...(accounts.setRole && roles.length > 0 && !roleRefusal(m, ctx) ? [{
+          // The CEO removes staff accounts from a row's menu; owners' have none, and their own account only whether they are an employee.
+          actions={owner || (accounts.setWorksAs && editsRoles(ctx.who, roles)) ? (m) => [...worksAsItems(m), ...(removeRefusal(m, ctx) ? [] : [...(accounts.setRole && roles.length > 0 && !roleRefusal(m, ctx) ? [{
             label: 'Change role…', onSelect: () => setRoleOf(m),
           }] : []), ...(accounts.linkIntern && known && (known.cards.length > 0 || m.internId) ? [{
             label: 'ID card…', onSelect: () => setCardOf(m),
@@ -317,7 +346,7 @@ function Members({ accounts, desk }: { accounts: Accounts; desk?: Roles }) {
             onSelect: () => confirm({
               title: `Remove ${m.name}?`, body: removalQuestion(m), confirm: 'Remove account', danger: true, onConfirm: () => void remove(m),
             }),
-          }]) : undefined}
+          }])] : undefined}
           empty={<EmptyState text={members ? 'No accounts yet.' : 'Reading the accounts…'} />}
         />
       </Panel>
@@ -350,7 +379,7 @@ function Members({ accounts, desk }: { accounts: Accounts; desk?: Roles }) {
             roles={roles}
             member={roleOf}
             onCancel={() => setRoleOf(null)}
-            onDone={(changed) => { setMembers((ms) => ms && ms.map((x) => (x.uid === changed.uid ? changed : x))); setRoleOf(null); }}
+            onDone={(next) => { changed(next); setRoleOf(null); }}
           />
         )}
       </Sheet>
@@ -367,7 +396,7 @@ function Members({ accounts, desk }: { accounts: Accounts; desk?: Roles }) {
             members={members ?? []}
             known={known}
             onCancel={() => setCardOf(null)}
-            onDone={(changed) => { setMembers((ms) => ms && ms.map((x) => (x.uid === changed.uid ? changed : x))); setCardOf(null); }}
+            onDone={(next) => { changed(next); setCardOf(null); }}
           />
         )}
       </Sheet>

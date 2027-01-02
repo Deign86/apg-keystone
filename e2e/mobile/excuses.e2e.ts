@@ -47,3 +47,28 @@ test('the calendar with people on it fits, takes a finger at every size, and ope
 
   expect(problems).toEqual([]);
 });
+
+test('a letter already sent, with its picture, and the settings for both kinds fit at every size', { timeout: 120_000 }, async ({ app, screen, browser }) => {
+  await app.open('/#excuses');
+  await screen.getByRole('button', 'Save a sent letter').tap();
+  const form = screen.getByRole('form', 'Letter already sent');
+  const problems: string[] = [];
+
+  await form.getByRole('button', 'Pick the letter…').setInputFiles('shared/logo.png');
+  await expect(screen.getByRole('img', 'Original of EL-2026-0001')).toBeVisible();
+
+  for (const [width, height] of SIZES) {
+    await browser.setViewport({ width, height });
+    problems.push(...(await layoutProblems(browser)).map((p) => `${width}×${height} ${p}`));
+  }
+
+  await screen.getByRole('button', 'Letter settings…').tap();
+  await screen.getByRole('dialog', 'Letter settings').getByRole('button', 'Add an addressee').tap();
+
+  for (const [width, height] of SIZES) {
+    await browser.setViewport({ width, height });
+    problems.push(...(await layoutProblems(browser)).map((p) => `settings ${width}×${height} ${p}`));
+  }
+
+  expect(problems).toEqual([]);
+});
